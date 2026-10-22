@@ -24,6 +24,12 @@ describe('applyNodeState', () => {
 		expect(applyNodeState([lost], { name: 'node-a1', state: 'up', at: '2026-10-20T10:00:00.000Z' })).toEqual([lost]);
 	});
 
+	it('orders times by their instant, whatever their form', () => {
+		const seen = { ...node, observed_at: '2026-10-20T10:00:01.500Z' };
+		expect(applyNodeState([seen], { name: 'node-a1', state: 'up', at: '2026-10-20T10:00:01Z' })).toEqual([seen]);
+		expect(applyNodeState([seen], { name: 'node-a1', state: 'up', at: '2026-10-20T11:00:02+01:00' })[0]?.state).toBe('up');
+	});
+
 	it('leaves other nodes alone', () => {
 		expect(applyNodeState([node], { name: 'other', state: 'up', at: 'x' })).toEqual([node]);
 	});

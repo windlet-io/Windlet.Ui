@@ -1,5 +1,6 @@
 import { page } from '$app/state';
 import { fetchOwn, OwnFetchError } from './fetchOwn';
+import { Reread } from './reread';
 import { recheckSession, whenSessionResolved } from './state/session.svelte';
 
 export class OwnResource<T> {
@@ -7,6 +8,16 @@ export class OwnResource<T> {
 	loading = $state(true);
 	anonymous = $state(false);
 	error = $state('');
+	private pending = false;
+	private readonly reread = new Reread<T>(
+		() => fetchOwn<T>(page.url.pathname),
+		(data) => {
+			this.data = data;
+		},
+		(err) => {
+			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
+		}
+	);
 
 	async load(path: string = page.url.pathname, onLoaded?: (data: T) => void): Promise<void> {
 		this.loading = true;
@@ -32,14 +43,18 @@ export class OwnResource<T> {
 		} finally {
 			this.loading = false;
 		}
+		if (this.pending) {
+			this.pending = false;
+			void this.refresh();
+		}
 	}
 
-	async refresh(path: string = page.url.pathname): Promise<void> {
-		if (this.anonymous || this.loading) return;
-		try {
-			this.data = await fetchOwn<T>(path);
-		} catch {
+	async refresh(): Promise<void> {
+		if (this.anonymous) return;
+		if (this.loading) {
+			this.pending = true;
 			return;
 		}
+		await this.reread.request();
 	}
 }

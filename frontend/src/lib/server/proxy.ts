@@ -51,14 +51,14 @@ export function refusalOf(err: unknown): Response {
 	return json({ error: 'The Windlet API did not answer. Try again in a moment.' }, 502);
 }
 
-function apiErrorText(err: FetchError): string | null {
+export function apiErrorText(err: FetchError): string | null {
 	const body = err.body.trim();
 	if (!body) return null;
 	try {
 		const parsed = JSON.parse(body) as { error?: unknown };
 		return typeof parsed.error === 'string' && parsed.error ? parsed.error.slice(0, 300) : null;
 	} catch {
-		return body.slice(0, 300);
+		return null;
 	}
 }
 

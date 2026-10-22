@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FetchError } from './fetchTyped';
-import { ACCOUNT_BOUND, proxyRead, readMenu, refusalOf, refuseAccount } from './proxy';
+import { ACCOUNT_BOUND, apiErrorText, proxyRead, readMenu, refusalOf, refuseAccount } from './proxy';
 
 const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '' }));
 
@@ -110,10 +110,15 @@ describe('refusalOf', () => {
 		expect(await refusalOf(new FetchError(404, 'HTTP 404')).json()).toEqual({ error: 'Not found.' });
 	});
 
-	it('keeps a plain-text refusal and bounds it', async () => {
-		const res = refusalOf(new FetchError(400, 'HTTP 400', 'x'.repeat(400)));
+	it('passes through only the error text of a refusal shaped as the API states it, bounded', async () => {
+		const res = refusalOf(new FetchError(400, 'HTTP 400', JSON.stringify({ error: 'x'.repeat(400) })));
 		expect(res.status).toBe(400);
 		expect(((await res.json()) as { error: string }).error).toHaveLength(300);
+		expect(apiErrorText(new FetchError(413, 'HTTP 413', '<html><body>Request Entity Too Large</body></html>'))).toBeNull();
+		expect(apiErrorText(new FetchError(400, 'HTTP 400', JSON.stringify({ message: 'no' })))).toBeNull();
+		expect(apiErrorText(new FetchError(400, 'HTTP 400', JSON.stringify({ error: { code: 1 } })))).toBeNull();
+		expect(apiErrorText(new FetchError(400, 'HTTP 400', ''))).toBeNull();
+		expect(await refusalOf(new FetchError(429, 'HTTP 429', 'slow down')).json()).toEqual({ error: 'The Windlet API refused this request.' });
 	});
 
 	it('answers 502 for anything that is not a refusal', () => {
