@@ -1,0 +1,169 @@
+import type { BestFact, Receipt, Workload, WorkloadOutcome, WorkloadPhase } from './apiTypes';
+
+const PHASE_OF: Record<string, WorkloadPhase> = {
+	JobQueued: 'queued',
+	JobPlaced: 'pulling',
+	ImagePulling: 'pulling',
+	ImagePulled: 'pulling',
+	InputsFetched: 'pulling',
+	JobStarted: 'running',
+	OutputsStored: 'running',
+	JobFinished: 'ended',
+	JobFailed: 'ended',
+	JobStopped: 'ended'
+};
+
+const OUTCOME_OF: Record<string, WorkloadOutcome> = {
+	JobFinished: 'finished',
+	JobFailed: 'failed',
+	JobStopped: 'stopped'
+};
+
+const PHASE_RANK: Record<WorkloadPhase, number> = { queued: 0, pulling: 1, running: 2, ended: 3 };
+
+export const PHASE_LABEL: Record<WorkloadPhase, string> = {
+	queued: 'Queued',
+	pulling: 'Pulling',
+	running: 'Running',
+	ended: 'Ended'
+};
+
+export function phaseOf(type: string): WorkloadPhase | null {
+	return PHASE_OF[type] ?? null;
+}
+
+const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
+const int = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+function receiptOf(v: unknown): Receipt | null {
+	if (!v || typeof v !== 'object') return null;
+	const r = v as Record<string, unknown>;
+	const size = str(r.size);
+	const price = int(r.price_per_second);
+	const currency = str(r.currency);
+	return size !== null && price !== null && currency !== null ? { size, price_per_second: price, currency } : null;
+}
+
+function blank(order: string, fact: BestFact): Workload {
+	return {
+		job: null,
+		order,
+		cloud: str(fact.data.cloud) ?? '',
+		size: null,
+		phase: 'queued',
+		attempt: 1,
+		queued_at: fact.time,
+		started_at: null,
+		ended_at: null,
+		outcome: null,
+		reason: null,
+		deadline_seconds: null,
+		receipt: null,
+		peer: null,
+		device: null,
+		holder: null
+	};
+}
+
+function advance(w: Workload, phase: WorkloadPhase): Workload {
+	if (w.phase === 'ended') return w;
+	return PHASE_RANK[phase] >= PHASE_RANK[w.phase] ? { ...w, phase } : w;
+}
+
+function sizeName(v: unknown): string | null {
+	if (typeof v === 'string') return str(v);
+	if (v && typeof v === 'object') return str((v as Record<string, unknown>).name);
+	return null;
+}
+
+export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Workload[] {
+	const rows = new Map<string, Workload>(initial.map((w) => [w.order, w]));
+	const byCorrelation = new Map<string, string>();
+	const byJob = new Map<string, string>();
+	for (const w of initial) if (w.job) byJob.set(w.job, w.order);
+
+	const find = (fact: BestFact): string | null => {
+		const d = fact.data;
+		const order = str(d.order);
+		if (order && rows.has(order)) return order;
+		const job = str(d.job);
+		if (job && rows.has(job)) return job;
+		if (job && byJob.has(job)) return byJob.get(job) ?? null;
+		if (fact.correlationid && byCorrelation.has(fact.correlationid)) return byCorrelation.get(fact.correlationid) ?? null;
+		return null;
+	};
+
+	for (const fact of facts) {
+		const d = fact.data;
+		if (fact.type === 'JobQueued') {
+			const order = str(d.job);
+			if (!order) continue;
+			const prior = rows.get(order);
+			const attempt = int(d.attempt) ?? 1;
+			const base = prior && attempt > prior.attempt ? { ...prior, phase: 'queued' as const, ended_at: null, outcome: null, reason: null } : prior;
+			const row: Workload = {
+				...(base ?? blank(order, fact)),
+				cloud: str(d.cloud) ?? base?.cloud ?? '',
+				size: sizeName(d.size) ?? base?.size ?? null,
+				holder: str(d.holder) ?? base?.holder ?? null,
+				deadline_seconds: int(d.deadline_seconds) ?? base?.deadline_seconds ?? null,
+				attempt,
+				queued_at: fact.time
+			};
+			rows.set(order, row);
+			if (fact.correlationid) byCorrelation.set(fact.correlationid, order);
+			continue;
+		}
+		if (fact.type === 'PeerLost') {
+			const peer = str(d.peer);
+			const cloud = str(d.cloud);
+			for (const [key, w] of rows) {
+				if (w.phase === 'ended' || w.phase === 'queued' || !peer || w.peer !== peer || (cloud && w.cloud !== cloud)) continue;
+				rows.set(key, { ...w, phase: 'ended', outcome: 'lost', ended_at: str(d.last_heard) ?? fact.time, reason: str(d.reason) });
+			}
+			continue;
+		}
+		const phase = phaseOf(fact.type);
+		if (!phase) continue;
+		const key = find(fact);
+		if (!key) continue;
+		const prior = rows.get(key);
+		if (!prior) continue;
+		let w = advance(prior, phase);
+		const job = str(d.job);
+		if (fact.type === 'JobPlaced') {
+			w = { ...w, peer: str(d.peer) ?? w.peer, device: str(d.device) ?? w.device, receipt: receiptOf(d.receipt) ?? w.receipt };
+		}
+		if (fact.type === 'JobStarted') {
+			w = {
+				...w,
+				job: job ?? w.job,
+				peer: str(d.peer) ?? w.peer,
+				device: str(d.device) ?? w.device,
+				holder: str(d.holder) ?? w.holder,
+				receipt: receiptOf(d.receipt) ?? w.receipt,
+				size: receiptOf(d.receipt)?.size ?? w.size,
+				started_at: w.started_at ?? fact.time
+			};
+			if (job) byJob.set(job, key);
+		}
+		if (phase === 'ended' && prior.phase !== 'ended') {
+			w = { ...w, ended_at: fact.time, outcome: OUTCOME_OF[fact.type] ?? null, reason: str(d.reason) };
+		}
+		rows.set(key, w);
+	}
+	return [...rows.values()].sort((a, b) => b.queued_at.localeCompare(a.queued_at));
+}
+
+export function isLive(w: { phase: WorkloadPhase }): boolean {
+	return w.phase !== 'ended';
+}
+
+export function upsertBy<T>(rows: T[], row: T, key: (r: T) => string): T[] {
+	const k = key(row);
+	const i = rows.findIndex((r) => key(r) === k);
+	if (i === -1) return [row, ...rows];
+	const next = rows.slice();
+	next[i] = row;
+	return next;
+}
