@@ -8,8 +8,8 @@
 	import { handlePromiseError } from '#lib/handlePromiseError.js';
 	import { breadcrumbOf, homeTitleOf, isHomePage } from '#lib/navItems.js';
 	import { startClock } from '#lib/state/clock.svelte.js';
+	import { connectLive } from '#lib/state/live.svelte.js';
 	import { fetchCurrentUser, session, setUser } from '#lib/state/session.svelte.js';
-	import { windletHub } from '#lib/windletHub.js';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -26,7 +26,7 @@
 		try {
 			const user = await fetchCurrentUser();
 			setUser(user);
-			if (user.authenticated) void windletHub.connect(user.accountId, { mock: session.mockMode }).catch(() => undefined);
+			if (user.authenticated) connectLive(user.accountId);
 		} catch (e) {
 			handlePromiseError(e, 'Loading your account:');
 			error = 'Something went wrong while loading your account. Please try again.';

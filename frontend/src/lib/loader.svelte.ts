@@ -32,4 +32,13 @@ export class OwnResource<T> {
 			this.loading = false;
 		}
 	}
+
+	async refresh(path: string = page.url.pathname): Promise<void> {
+		if (this.anonymous || this.loading) return;
+		try {
+			this.data = await fetchOwn<T>(path);
+		} catch {
+			return;
+		}
+	}
 }

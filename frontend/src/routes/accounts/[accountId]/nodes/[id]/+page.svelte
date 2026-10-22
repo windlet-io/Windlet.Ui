@@ -9,38 +9,29 @@
 	import WorkloadTable from '#lib/components/WorkloadTable.svelte';
 	import { formatDate, formatTime } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { applyNodeState, NODE_STATE_LABEL } from '#lib/nodes.js';
-	import { isLive, upsertBy } from '#lib/phases.js';
-	import { windletHub } from '#lib/windletHub.js';
+	import { foldNodeWorkloads, layNodeStates } from '#lib/liveFold.js';
+	import { NODE_STATE_LABEL } from '#lib/nodes.js';
+	import { isLive } from '#lib/phases.js';
+	import { live as liveFacts } from '#lib/state/live.svelte.js';
 
 	const res = new OwnResource<NodeDetail>();
 
 	onMount(() => {
 		void res.load();
-		const offs = [
-			windletHub.on('NodeStateChanged', (m) => {
-				if (!res.data || m.node.name !== res.data.node.name) return;
-				const [node] = applyNodeState([res.data.node], m.node);
-				if (node) res.data = { ...res.data, node };
-			}),
-			windletHub.on('WorkloadPhaseChanged', (m) => {
-				if (!res.data || m.workload.node !== res.data.node.name) return;
-				res.data = { ...res.data, workloads: upsertBy(res.data.workloads, m.workload, (w) => w.order) };
-			})
-		];
-		return () => offs.forEach((off) => off());
 	});
 
-	const live = $derived((res.data?.workloads ?? []).filter(isLive));
-	const ended = $derived((res.data?.workloads ?? []).filter((w) => !isLive(w)).sort((a, b) => (b.ended_at ?? '').localeCompare(a.ended_at ?? '')));
-	const gpus = $derived((res.data?.node.devices ?? []).filter((d) => d.compute.some((c) => c.api !== 'cpu')));
+	const node = $derived(res.data ? (layNodeStates([res.data.node], liveFacts.nodes)[0] ?? res.data.node) : null);
+	const workloads = $derived(res.data ? foldNodeWorkloads(res.data.workloads, liveFacts.facts, res.data.node.name) : []);
+	const live = $derived(workloads.filter(isLive));
+	const ended = $derived(workloads.filter((w) => !isLive(w)).sort((a, b) => (b.ended_at ?? '').localeCompare(a.ended_at ?? '')));
+	const gpus = $derived((node?.devices ?? []).filter((d) => d.compute.some((c) => c.api !== 'cpu')));
 	const free = $derived(gpus.filter((d) => d.availability?.state !== 'busy').length);
 </script>
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} />
 
-{#if res.data}
-	{@const n = res.data.node}
+{#if res.data && node}
+	{@const n = node}
 	<div class="page">
 		<div class="stat-grid">
 			<StatTile label="State" value={NODE_STATE_LABEL[n.state]} sub={`seen ${formatTime(n.observed_at)}`} live={n.state === 'up'} />

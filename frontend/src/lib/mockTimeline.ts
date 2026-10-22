@@ -1,13 +1,10 @@
-import type { BestFact, HubMessages, Receipt } from './apiTypes';
-import { foldWorkloads } from './phases';
+import type { CloudEventEnvelope, Receipt } from './apiTypes';
 import { MOCK_CLOUD, MOCK_CURRENCY, MOCK_NODE, mockSizePrice } from './mockFixtures';
 
-export interface TimedFact {
+export interface TimedEvent {
 	at: number;
-	fact: BestFact;
+	event: CloudEventEnvelope;
 }
-
-export type Deliver = <K extends keyof HubMessages>(name: K, message: HubMessages[K]) => void;
 
 const S = 1000;
 
@@ -22,12 +19,11 @@ function receipt(size: string): Receipt {
 	return { size, price_per_second: mockSizePrice(size), currency: MOCK_CURRENCY };
 }
 
-export function buildTimeline(t0: number): TimedFact[] {
-	const fact = (s: number, type: string, data: Record<string, unknown>, correlationid?: string): TimedFact => ({
-		at: s * S,
-		fact: { type, time: new Date(t0 + s * S).toISOString(), correlationid, data }
-	});
-	const steps: TimedFact[] = [
+type Step = { at: number; type: string; data: Record<string, unknown>; correlationid?: string };
+
+export function buildTimeline(t0: number): TimedEvent[] {
+	const fact = (s: number, type: string, data: Record<string, unknown>, correlationid?: string): Step => ({ at: s * S, type, data, correlationid });
+	const steps: Step[] = [
 		fact(NODE_UP, 'NodeStateChanged', { node: MOCK_NODE, state: 'up' }),
 		fact(ON_NODE_RUN.queued, 'JobQueued', { job: ON_NODE.order, cloud: MOCK_CLOUD, image: ON_NODE.image, size: ON_NODE.size, holder: ON_NODE.holder, attempt: 1, waiting: false, deadline_seconds: 7200 }, 'c-7001'),
 		fact(ON_NODE_RUN.placed, 'JobPlaced', { job: ON_NODE.order, cloud: MOCK_CLOUD, peer: MOCK_NODE, device: 'gpu-0', receipt: receipt(ON_NODE.size) }, 'c-7001'),
@@ -41,35 +37,12 @@ export function buildTimeline(t0: number): TimedFact[] {
 		fact(OWN_RUN.started, 'JobStarted', { job: OWN.job, order: OWN.order, cloud: MOCK_CLOUD, image: OWN.image, receipt: receipt(OWN.size) }, 'c-8001'),
 		fact(OWN_RUN.finished, 'JobFinished', { job: OWN.job, cloud: MOCK_CLOUD, exit_code: 0 }, 'c-8001')
 	];
-	return steps.map((step, i) => ({ step, i })).sort((a, b) => a.step.at - b.step.at || a.i - b.i).map(({ step }) => step);
-}
-
-export interface TimelineRunner {
-	deliver(step: TimedFact): void;
-}
-
-export function createRunner(accountId: string, send: Deliver): TimelineRunner {
-	const facts: BestFact[] = [];
-	const orderOf = new Map<string, string>();
-	return {
-		deliver({ fact }: TimedFact) {
-			if (fact.type === 'NodeStateChanged') {
-				const { node, state } = fact.data as { node: string; state: 'registered' | 'up' | 'lost' };
-				send('NodeStateChanged', { accountId, node: { name: node, state, at: fact.time } });
-				return;
-			}
-			if (fact.type === 'JobQueued' && fact.correlationid && typeof fact.data.job === 'string') orderOf.set(fact.correlationid, fact.data.job);
-			facts.push(fact);
-			const order = fact.correlationid ? orderOf.get(fact.correlationid) : undefined;
-			const row = foldWorkloads(facts).find((w) => w.order === order);
-			if (row) send('WorkloadPhaseChanged', { accountId, workload: row });
-		}
-	};
-}
-
-export function startMockTimeline(accountId: string, send: Deliver): () => void {
-	const t0 = Date.now();
-	const runner = createRunner(accountId, send);
-	const timers = buildTimeline(t0).map((step) => setTimeout(() => runner.deliver(step), Math.max(0, t0 + step.at - Date.now())));
-	return () => timers.forEach(clearTimeout);
+	return steps
+		.map((step, i) => ({ step, i }))
+		.sort((a, b) => a.step.at - b.step.at || a.i - b.i)
+		.map(({ step }, n) => {
+			const event: CloudEventEnvelope = { id: String(n + 1), type: step.type, time: new Date(t0 + step.at).toISOString(), source: MOCK_CLOUD, data: step.data };
+			if (step.correlationid) event.correlationid = step.correlationid;
+			return { at: step.at, event };
+		});
 }

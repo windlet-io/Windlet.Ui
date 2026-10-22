@@ -175,18 +175,12 @@ export interface BestFact {
 	data: Record<string, unknown>;
 }
 
-export type WorkloadPhaseChangedMessage = { accountId: string; workload: Workload };
-
-export interface NodeStateChangedMessage {
-	accountId: string;
-	node: { name: string; state: NodeState; at: string };
+export interface CloudEventEnvelope {
+	id: string;
+	type: string;
+	time: string;
+	source?: string;
+	subject?: string;
+	correlationid?: string;
+	data: Record<string, unknown>;
 }
-
-export interface HubMessages {
-	WorkloadPhaseChanged: WorkloadPhaseChangedMessage;
-	NodeStateChanged: NodeStateChangedMessage;
-}
-
-export type HubHandlerName = keyof HubMessages;
-
-export const HUB_HANDLERS: HubHandlerName[] = ['WorkloadPhaseChanged', 'NodeStateChanged'];

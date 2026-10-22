@@ -28,7 +28,6 @@
 	"dependencies": {
 		"@fontsource/inter": "^5.3.0",
 		"@fontsource/jetbrains-mono": "^5.3.0",
-		"@microsoft/signalr": "^10.0.11",
 		"@teamhanko/hanko-elements": "^3.1.0",
 		"svelte": "^5.57.2",
 		"svelte-5-french-toast": "^2.0.6"

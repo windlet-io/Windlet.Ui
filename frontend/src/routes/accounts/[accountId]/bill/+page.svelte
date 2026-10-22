@@ -9,16 +9,24 @@
 	import UsageTable from '#lib/components/UsageTable.svelte';
 	import { formatDate, formatHours, formatMoney, formatPercent } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
+	import { startsAndEnds } from '#lib/liveFold.js';
 	import { liveUsage, sumByCurrency } from '#lib/numbers.js';
 	import { clock } from '#lib/state/clock.svelte.js';
+	import { live } from '#lib/state/live.svelte.js';
 
 	const res = new OwnResource<Usage>();
-	let loadedCost = $state<Record<string, number>>({});
 
 	onMount(() => {
-		void res.load(undefined, (data) => {
-			loadedCost = Object.fromEntries(sumByCurrency(data.jobs).map((t) => [t.currency, t.cost]));
-		});
+		void res.load();
+	});
+
+	let seen = 0;
+	$effect(() => {
+		const n = startsAndEnds(live.facts);
+		if (n > seen) {
+			seen = n;
+			void res.refresh();
+		}
 	});
 
 	const view = $derived.by(() => {
@@ -26,7 +34,8 @@
 		if (!d) return null;
 		const jobs = d.jobs.map((j) => liveUsage(j, clock.now));
 		const totals = sumByCurrency(jobs);
-		const since = (currency: string) => (totals.find((t) => t.currency === currency)?.cost ?? 0) - (loadedCost[currency] ?? 0);
+		const served = sumByCurrency(d.jobs);
+		const since = (currency: string) => (totals.find((t) => t.currency === currency)?.cost ?? 0) - (served.find((t) => t.currency === currency)?.cost ?? 0);
 		const cap = d.cap ? { ...d.cap, spent: d.cap.spent + Math.max(0, since(d.cap.currency)) } : null;
 		return { jobs: [...jobs].sort((a, b) => b.started.localeCompare(a.started)), totals, cap };
 	});

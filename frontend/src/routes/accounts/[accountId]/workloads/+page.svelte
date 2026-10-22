@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { AccountWorkloads, Order, WorkloadPhase } from '#lib/apiTypes.js';
+	import type { AccountWorkloads, WorkloadPhase } from '#lib/apiTypes.js';
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import OrderTable from '#lib/components/OrderTable.svelte';
+	import { foldOrders } from '#lib/liveFold.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { isLive, PHASE_LABEL, upsertBy } from '#lib/phases.js';
-	import { windletHub } from '#lib/windletHub.js';
+	import { isLive, PHASE_LABEL } from '#lib/phases.js';
+	import { live as liveFacts } from '#lib/state/live.svelte.js';
 
 	const res = new OwnResource<AccountWorkloads>();
 
@@ -19,14 +20,9 @@
 
 	onMount(() => {
 		void res.load();
-		return windletHub.on('WorkloadPhaseChanged', (m) => {
-			if (!res.data || m.workload.holder !== null) return;
-			const { node: _n, device: _d, holder: _h, ...order } = m.workload;
-			res.data = { workloads: upsertBy<Order>(res.data.workloads, order, (o) => o.order) };
-		});
 	});
 
-	const live = $derived((res.data?.workloads ?? []).filter(isLive));
+	const live = $derived(foldOrders(res.data?.workloads ?? [], liveFacts.facts).filter(isLive));
 </script>
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see what your orders are running." />

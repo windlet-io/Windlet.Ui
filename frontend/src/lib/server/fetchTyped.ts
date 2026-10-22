@@ -30,6 +30,13 @@ export async function fetchTyped<T>(fetchFn: typeof fetch, url: string, options?
 
 export type AuthEvent = { cookies: { get(name: string): string | undefined } };
 
+export function withSession(event: AuthEvent, init?: HeadersInit): Headers {
+	const headers = new Headers(init ?? {});
+	const jwt = event.cookies.get('hanko') ?? '';
+	if (jwt) headers.set('Authorization', `Bearer ${jwt}`);
+	return headers;
+}
+
 export async function fetchRemoteApiWithAuth<T>(
 	event: AuthEvent,
 	fetchFn: typeof fetch,
@@ -37,9 +44,7 @@ export async function fetchRemoteApiWithAuth<T>(
 	options: RequestInit = {},
 	timeoutMs = DEFAULT_TIMEOUT_MS
 ): Promise<T> {
-	const jwt = event.cookies.get('hanko') ?? '';
-	const headers = new Headers(options.headers ?? {});
-	if (jwt) headers.set('Authorization', `Bearer ${jwt}`);
+	const headers = withSession(event, options.headers);
 	headers.set('Accept', 'application/json');
 	return fetchTyped<T>(fetchFn, url, { ...options, headers }, timeoutMs);
 }

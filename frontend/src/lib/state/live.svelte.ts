@@ -1,0 +1,95 @@
+import type { BestFact, CloudEventEnvelope } from '#lib/apiTypes.js';
+import { applyEnvelope, EMPTY_LIVE, type LiveState } from '#lib/liveFold.js';
+import { accountHref } from '#lib/navItems.js';
+import type { NodeChange } from '#lib/nodes.js';
+import { createSseParser, toEnvelope } from '#lib/sse.js';
+import { reportStreamLost, reportStreamRestored } from './connectivity.svelte';
+import { recheckSession } from './session.svelte';
+
+const DEFAULT_RETRY_MS = 3000;
+
+class Live {
+	facts = $state.raw<BestFact[]>([]);
+	nodes = $state.raw<Record<string, NodeChange>>({});
+}
+
+export const live = new Live();
+
+let state: LiveState = EMPTY_LIVE;
+let accountId: string | null = null;
+let controller: AbortController | null = null;
+let lastEventId: string | null = null;
+
+export function receive(envelope: CloudEventEnvelope): void {
+	const next = applyEnvelope(state, envelope);
+	if (next === state) return;
+	state = next;
+	live.facts = next.facts;
+	live.nodes = next.nodes;
+}
+
+function wait(ms: number, signal: AbortSignal): Promise<void> {
+	return new Promise((resolve) => {
+		const timer = setTimeout(resolve, ms);
+		signal.addEventListener(
+			'abort',
+			() => {
+				clearTimeout(timer);
+				resolve();
+			},
+			{ once: true }
+		);
+	});
+}
+
+async function run(url: string, signal: AbortSignal): Promise<void> {
+	let retry = DEFAULT_RETRY_MS;
+	while (!signal.aborted) {
+		try {
+			const headers: Record<string, string> = { Accept: 'text/event-stream' };
+			if (lastEventId) headers['Last-Event-ID'] = lastEventId;
+			const res = await fetch(url, { headers, cache: 'no-store', credentials: 'include', signal });
+			if (res.status === 401 || res.status === 403) {
+				void recheckSession();
+			} else if (res.ok && res.body) {
+				reportStreamRestored();
+				const parser = createSseParser();
+				const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+				for (;;) {
+					const { value, done } = await reader.read();
+					if (done) break;
+					for (const frame of parser.push(value)) {
+						if (frame.id !== null) lastEventId = frame.id;
+						const envelope = toEnvelope(frame);
+						if (envelope) receive(envelope);
+					}
+					retry = parser.retry ?? retry;
+				}
+			}
+		} catch (err) {
+			if (signal.aborted) return;
+			console.error('[live] the event stream failed', err);
+		}
+		if (signal.aborted) return;
+		reportStreamLost();
+		await wait(retry, signal);
+	}
+}
+
+export function connectLive(id: string): void {
+	if (typeof window === 'undefined' || (accountId === id && controller)) return;
+	disconnectLive();
+	accountId = id;
+	controller = new AbortController();
+	void run(`${accountHref(id)}/events`, controller.signal);
+}
+
+export function disconnectLive(): void {
+	controller?.abort();
+	controller = null;
+	accountId = null;
+	lastEventId = null;
+	state = EMPTY_LIVE;
+	live.facts = [];
+	live.nodes = {};
+}

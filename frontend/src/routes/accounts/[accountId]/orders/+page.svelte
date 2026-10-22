@@ -1,27 +1,24 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { AccountOrders, Order } from '#lib/apiTypes.js';
+	import type { AccountOrders } from '#lib/apiTypes.js';
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import OrderTable from '#lib/components/OrderTable.svelte';
+	import { foldOrders } from '#lib/liveFold.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { isLive, upsertBy } from '#lib/phases.js';
-	import { windletHub } from '#lib/windletHub.js';
+	import { isLive } from '#lib/phases.js';
+	import { live as liveFacts } from '#lib/state/live.svelte.js';
 
 	const res = new OwnResource<AccountOrders>();
 
 	onMount(() => {
 		void res.load();
-		return windletHub.on('WorkloadPhaseChanged', (m) => {
-			if (!res.data || m.workload.holder !== null) return;
-			const { node: _n, device: _d, holder: _h, ...order } = m.workload;
-			res.data = { orders: upsertBy<Order>(res.data.orders, order, (o) => o.order) };
-		});
 	});
 
-	const live = $derived((res.data?.orders ?? []).filter(isLive));
-	const ended = $derived((res.data?.orders ?? []).filter((o) => !isLive(o)).sort((a, b) => (b.ended_at ?? '').localeCompare(a.ended_at ?? '')));
+	const orders = $derived(foldOrders(res.data?.orders ?? [], liveFacts.facts));
+	const live = $derived(orders.filter(isLive));
+	const ended = $derived(orders.filter((o) => !isLive(o)).sort((a, b) => (b.ended_at ?? '').localeCompare(a.ended_at ?? '')));
 </script>
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to follow the orders your agent placed." />

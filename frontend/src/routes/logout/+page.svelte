@@ -2,13 +2,13 @@
 	import { onMount } from 'svelte';
 	import { register } from '@teamhanko/hanko-elements';
 	import { HANKO_API_URL } from '#lib/config.js';
+	import { disconnectLive } from '#lib/state/live.svelte.js';
 	import { setUser } from '#lib/state/session.svelte.js';
-	import { windletHub } from '#lib/windletHub.js';
 
 	onMount(async () => {
 		try {
 			setUser(null);
-			await windletHub.disconnect();
+			disconnectLive();
 			sessionStorage.clear();
 			if (HANKO_API_URL) {
 				const { hanko } = await register(HANKO_API_URL);

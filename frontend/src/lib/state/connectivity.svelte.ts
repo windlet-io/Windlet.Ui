@@ -1,17 +1,17 @@
 class Connectivity {
-	hub = $state(false);
+	stream = $state(false);
 	api = $state(false);
-	degraded = $derived(this.hub || this.api);
+	degraded = $derived(this.stream || this.api);
 }
 
 export const connectivity = new Connectivity();
 
-export function reportConnectivityLost(): void {
-	connectivity.hub = true;
+export function reportStreamLost(): void {
+	connectivity.stream = true;
 }
 
-export function reportConnectivityRestored(): void {
-	connectivity.hub = false;
+export function reportStreamRestored(): void {
+	connectivity.stream = false;
 }
 
 const PROBE_INTERVAL_MS = 20_000;
