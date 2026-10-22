@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import type { BestFact } from './apiTypes';
+import { foldWorkloads, phaseOf } from './phases';
+
+const t = (s: number) => new Date(Date.UTC(2026, 9, 20, 10, 0, s)).toISOString();
+const f = (s: number, type: string, data: Record<string, unknown>, correlationid = 'c-1'): BestFact => ({ type, time: t(s), correlationid, data });
+const receipt = { size: 'large', price_per_second: 0.0002, currency: 'GBP' };
+
+const run: BestFact[] = [
+	f(0, 'JobQueued', { job: 'o-1', cloud: 'windlet', size: 'large', holder: 'c-aa', attempt: 1, waiting: true }),
+	f(2, 'JobPlaced', { job: 'o-1', cloud: 'windlet', peer: 'host-a1', device: 'gpu-0', receipt }),
+	f(3, 'ImagePulling', { image: 'img', cloud: 'windlet', peer: 'host-a1', progress_pct: 10 }),
+	f(5, 'JobStarted', { job: 'j-1', order: 'o-1', cloud: 'windlet', peer: 'host-a1', holder: 'c-aa', receipt }),
+	f(9, 'JobFinished', { job: 'j-1', cloud: 'windlet', exit_code: 0 })
+];
+
+describe('phaseOf', () => {
+	it('maps the job facts onto the four phases', () => {
+		expect(phaseOf('JobQueued')).toBe('queued');
+		expect(phaseOf('JobPlaced')).toBe('pulling');
+		expect(phaseOf('ImagePulling')).toBe('pulling');
+		expect(phaseOf('JobStarted')).toBe('running');
+		expect(phaseOf('JobFinished')).toBe('ended');
+		expect(phaseOf('JobFailed')).toBe('ended');
+		expect(phaseOf('JobStopped')).toBe('ended');
+		expect(phaseOf('DeploymentReady')).toBeNull();
+	});
+});
+
+describe('foldWorkloads', () => {
+	it('walks an order from queued to ended, step by step', () => {
+		const phases = run.map((_, i) => foldWorkloads(run.slice(0, i + 1))[0]?.phase);
+		expect(phases).toEqual(['queued', 'pulling', 'pulling', 'running', 'ended']);
+	});
+
+	it('keeps what each fact told: receipt, peer, job id, times and outcome', () => {
+		const [w] = foldWorkloads(run);
+		expect(w).toMatchObject({
+			order: 'o-1',
+			job: 'j-1',
+			peer: 'host-a1',
+			device: 'gpu-0',
+			holder: 'c-aa',
+			size: 'large',
+			receipt,
+			queued_at: t(0),
+			started_at: t(5),
+			ended_at: t(9),
+			outcome: 'finished'
+		});
+	});
+
+	it('folds facts delivered one at a time onto the rows it already has', () => {
+		let rows = foldWorkloads([run[0]!]);
+		for (const fact of [run[1]!, run[3]!, run[4]!]) rows = foldWorkloads([fact], rows);
+		expect(rows[0]?.phase).toBe('ended');
+		expect(rows[0]?.outcome).toBe('finished');
+	});
+
+	it('never moves a phase backwards', () => {
+		const late = [...run.slice(0, 4), f(6, 'ImagePulling', { image: 'img', progress_pct: 90 })];
+		expect(foldWorkloads(late)[0]?.phase).toBe('running');
+	});
+
+	it('ends running work on a lost peer at the last moment it was heard', () => {
+		const lost = [...run.slice(0, 4), f(20, 'PeerLost', { cloud: 'windlet', peer: 'host-a1', reason: 'unreachable', last_heard: t(15) })];
+		expect(foldWorkloads(lost)[0]).toMatchObject({ phase: 'ended', outcome: 'lost', ended_at: t(15), reason: 'unreachable' });
+	});
+
+	it('queues an order again on its second attempt', () => {
+		const again = [
+			...run.slice(0, 4),
+			f(20, 'PeerLost', { cloud: 'windlet', peer: 'host-a1', reason: 'unreachable' }),
+			f(21, 'JobQueued', { job: 'o-1', cloud: 'windlet', size: 'large', attempt: 2, waiting: true })
+		];
+		expect(foldWorkloads(again)[0]).toMatchObject({ phase: 'queued', attempt: 2, outcome: null, ended_at: null });
+	});
+
+	it('names the outcome of a failure and a stop', () => {
+		const failed = [...run.slice(0, 4), f(7, 'JobFailed', { job: 'j-1', reason: 'out of memory', fix: 'order a larger size' })];
+		expect(foldWorkloads(failed)[0]).toMatchObject({ outcome: 'failed', reason: 'out of memory' });
+		const stopped = [run[0]!, f(1, 'JobStopped', { job: 'o-1', reason: 'before it started' })];
+		expect(foldWorkloads(stopped)[0]).toMatchObject({ phase: 'ended', outcome: 'stopped' });
+	});
+
+	it('ignores facts about orders it never saw queued', () => {
+		expect(foldWorkloads([f(1, 'JobStarted', { job: 'j-9', order: 'o-9' }, 'c-9')])).toEqual([]);
+	});
+});
