@@ -1,12 +1,18 @@
-const LOCALE = 'en-GB';
+import { browser } from '$app/env';
+
+export const FALLBACK_LOCALE = 'en-GB';
+
+export function formatLocale(): string {
+	return (browser && navigator.language) || FALLBACK_LOCALE;
+}
 
 const moneyFormats = new Map<string, Intl.NumberFormat>();
 
-function moneyFormat(currency: string, minDigits: number, maxDigits: number): Intl.NumberFormat {
-	const key = `${currency}:${minDigits}:${maxDigits}`;
+function moneyFormat(locale: string, currency: string, minDigits: number, maxDigits: number): Intl.NumberFormat {
+	const key = `${locale}:${currency}:${minDigits}:${maxDigits}`;
 	let f = moneyFormats.get(key);
 	if (!f) {
-		f = new Intl.NumberFormat(LOCALE, {
+		f = new Intl.NumberFormat(locale, {
 			style: 'currency',
 			currency,
 			minimumFractionDigits: minDigits,
@@ -17,21 +23,21 @@ function moneyFormat(currency: string, minDigits: number, maxDigits: number): In
 	return f;
 }
 
-export function formatMoney(amount: number, currency: string): string {
+export function formatMoney(amount: number, currency: string, locale = formatLocale()): string {
 	const small = amount !== 0 && Math.abs(amount) < 0.1;
-	return moneyFormat(currency, 2, small ? 4 : 2).format(amount);
+	return moneyFormat(locale, currency, 2, small ? 4 : 2).format(amount);
 }
 
-export function formatPrice(amount: number, currency: string): string {
-	return moneyFormat(currency, 2, 6).format(amount);
+export function formatPrice(amount: number, currency: string, locale = formatLocale()): string {
+	return moneyFormat(locale, currency, 2, 6).format(amount);
 }
 
-export function formatPercent(ratio: number): string {
-	return new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 1 }).format(ratio);
+export function formatPercent(ratio: number, locale = formatLocale()): string {
+	return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(ratio);
 }
 
-export function formatNumber(n: number, maxDigits = 1): string {
-	return new Intl.NumberFormat(LOCALE, { maximumFractionDigits: maxDigits }).format(n);
+export function formatNumber(n: number, maxDigits = 1, locale = formatLocale()): string {
+	return new Intl.NumberFormat(locale, { maximumFractionDigits: maxDigits }).format(n);
 }
 
 export function formatDuration(seconds: number): string {
@@ -47,24 +53,24 @@ export function formatDuration(seconds: number): string {
 	return `${sec}s`;
 }
 
-export function formatHours(seconds: number): string {
-	return `${formatNumber(seconds / 3600, 1)} h`;
+export function formatHours(seconds: number, locale = formatLocale()): string {
+	return `${formatNumber(seconds / 3600, 1, locale)} h`;
 }
 
-export function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number, locale = formatLocale()): string {
 	const gib = bytes / 1024 ** 3;
-	if (gib >= 1) return `${formatNumber(gib, gib >= 10 ? 0 : 1)} GiB`;
-	return `${formatNumber(bytes / 1024 ** 2, 0)} MiB`;
+	if (gib >= 1) return `${formatNumber(gib, gib >= 10 ? 0 : 1, locale)} GiB`;
+	return `${formatNumber(bytes / 1024 ** 2, 0, locale)} MiB`;
 }
 
-export function formatTime(iso: string | null): string {
+export function formatTime(iso: string | null, locale = formatLocale()): string {
 	if (!iso) return '—';
-	return new Intl.DateTimeFormat(LOCALE, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+	return new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 }
 
-export function formatDate(iso: string | null): string {
+export function formatDate(iso: string | null, locale = formatLocale()): string {
 	if (!iso) return '—';
-	return new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
+	return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
 }
 
 export function formatCompute(c: { api: string; version?: string }, floor = false): string {

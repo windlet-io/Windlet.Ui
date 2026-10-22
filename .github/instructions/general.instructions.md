@@ -83,6 +83,7 @@ The Api endpoints the proxies forward to, all GET, all under `WINDLET_API_URL`:
 - **Utilisation** = Rented / Online (0 when Online is 0).
 - **Earnings**: gross = sum of usage `cost` on my machines; net = gross × (1 − `fee_rate`), the rate from the read model (the fixture's 10 % is a placeholder). Payouts are out of scope.
 - **Currency**: every figure carries its currency and is formatted with `Intl.NumberFormat`; totals are per currency, as `get-usage` returns them, never summed across currencies. A price per hour is the price per second × 3600. Fixtures are in GBP.
+- **Locale**: `#lib/format.ts` formats in the viewer's locale (`navigator.language` in the browser; `en-GB`, `FALLBACK_LOCALE`, on the server and in tests, never the host's system locale). The locale decides separators and symbol placement only; the currency always comes from the figure itself, never from the locale. Every formatter takes an optional trailing `locale`; tests asserting exact strings pass one explicitly.
 - The overview's window is the read model's usage window (`from` to `to`); live workloads keep counting from `#lib/state/clock.svelte.ts`.
 
 ## Live updates (`src/lib/windletHub.ts`)
