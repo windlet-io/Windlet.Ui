@@ -1,17 +1,15 @@
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci
 COPY . .
 ARG VITE_HANKO_API_URL
-ARG VITE_SYNCHRONISER_URL
 ARG VITE_APP_VERSION
 ENV VITE_HANKO_API_URL=$VITE_HANKO_API_URL
-ENV VITE_SYNCHRONISER_URL=$VITE_SYNCHRONISER_URL
 ENV VITE_APP_VERSION=$VITE_APP_VERSION
 RUN npm run build
 
-FROM node:22-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /app/package.json /app/package-lock.json /app/.npmrc ./
