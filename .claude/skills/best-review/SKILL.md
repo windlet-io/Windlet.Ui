@@ -48,8 +48,8 @@ For every finding, in order:
 1. **Verify** it against the code yourself. A finding you cannot reproduce from the code is set aside, with the
    reason, not fixed.
 2. **Fix** a real defect on `main`: a vitest test that fails without the fix where one applies, then the fix,
-   matching the surrounding code, with no code comments. A finding that reveals a design error, or a surface the door
-   does not serve with no entry on the spec follow-ups issue, is not patched: say so in the chat and stop before the
+   matching the surrounding code, with no code comments. A finding that reveals a design error, or a surface the API
+   does not serve with no fixture and no entry on the spec follow-ups issue, is not patched: say so in the chat and stop before the
    push; that goes back to the issue first.
 3. **The local gate** after the fixes, as SDLC.md section 4 gate 1 asks: `scripts/gate.sh all` must end in
    `GATE GREEN`. A red gate is reported as red, with the step that failed.

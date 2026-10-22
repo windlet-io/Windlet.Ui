@@ -16,7 +16,7 @@ Your arguments are: `$ARGUMENTS`. The first word says what you review: `main`, t
 that `origin/main` does not, which are about to be pushed; or a pull request number, `<n>` below, a contributor's
 pull request. Everything after it, if anything, is the list of findings already reported on this change by a previous
 run. You are reviewing it in the repository in the current directory, Windlet.Ui, a SvelteKit and TypeScript web UI
-that is a BEST client of a cloud door, as a fresh pair of eyes: you have not seen the conversation that wrote this
+that is the web front of the Windlet platform, colocated with its API, as a fresh pair of eyes: you have not seen the conversation that wrote this
 code. Report only defects you can demonstrate; no style notes, no praise, no edits.
 
 ## 1. Read the change
@@ -42,8 +42,8 @@ Then, for every file the diff touches, read the surrounding code (the whole comp
 hunk) and the tests that cover it. Read `SDLC.md` section 2, the design rules every change is held to, and
 `.github/instructions/general.instructions.md`, the repository's instructions. If a commit message or the pull request
 body links an issue, read it with `gh issue view <n> --repo <owner/repo>`: its decisions and its "Done when" list are
-part of the review. A change that relies on a surface the door does not serve must name its entry on the spec
-follow-ups issue (behavioralstate/spec#37); one that does not is a finding.
+part of the review. A change that relies on a surface the API does not serve must state it in the fixtures and name its entry on
+the spec follow-ups issue (behavioralstate/spec#37); one that does neither is a finding.
 
 If the arguments include findings already reported on this change (a previous run), do not report them again;
 report only what is new since, or what the fix for a previous finding broke.
@@ -54,19 +54,20 @@ Correctness first, then the rules in `SDLC.md` section 2 and the instructions. A
 failure: inputs or state → wrong result, crash, leak, a lost or doubled event, a credential shown.
 
 - A code path that renders the wrong value, throws, loops, or silently does nothing where the page promises an
-  outcome; a refusal from the door (a 400 that says what to do) that the page swallows instead of showing with its
+  outcome; a refusal from the API (a 400 that says what to do) that the page swallows instead of showing with its
   fix; a command sent whose terminal event the page never shows.
-- A credential that reaches a log, a URL, the page's markup, an error message or a request to anything but the door;
-  a page that shows one holder's or one workspace's facts under another's; an authorisation decision made in the page
-  instead of by the door.
+- A credential that reaches a log, a URL, the page's markup, an error message or a request to anything but the API;
+  a page that shows one holder's or one account's facts under another's; an authorisation decision made in the page
+  instead of by the API; a session the browser's script can read where the platform's rule says it cannot.
 - The three channels mixed: a fact taken from anywhere but the event stream, a current reading from anywhere but a
-  query, a number over time from anywhere but the operator's Prometheus; a value the page invents or clamps instead of
+  query, a number over time from anywhere but the platform's own series; a value the page invents or clamps instead of
   showing what the surface served.
 - An event stream that drops or doubles a fact on reconnect or redelivery; a subscription, timer or listener with no
   cleanup (an `$effect` that does not return one), which leaks across navigation.
-- An action on the page that is not a command an agent could send; something shown that the surface does not serve;
-  anything added to the door, or asked of it, for the UI alone.
-- A word that is not the protocol's (workspace, cloud, peer, device, workload, order, size) where the protocol has one.
+- An action on the page that is not a platform command an agent could send; something shown that the API does not
+  serve; anything in the page that assumes best-peer's door, its peers, clouds or approve codes.
+- A word that is not the protocol's (account, node, device, workload, order, size, menu, usage) where the protocol
+  has one.
 - Svelte 4 idiom (`export let`, `$:`, `on:click`, `<slot>`, `writable` stores, `$app/stores`) where runes are the
   rule; TypeScript strictness loosened (`any`, a non-null assertion that can fail, `@ts-ignore`, `@ts-expect-error`,
   a cast that hides a wrong shape).
