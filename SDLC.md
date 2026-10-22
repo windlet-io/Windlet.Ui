@@ -2,10 +2,11 @@
 
 > This is the one place the lifecycle of this repository is written down. Open work of any kind (a slice, a bug, a
 > decision, a spec gap) is an issue on the [board](https://github.com/orgs/Amarcode-Studios/projects/4), never a
-> file: the epic [behavioralstate/spec#86](https://github.com/behavioralstate/spec/issues/86) and its sub-issues are
-> the plan, its first slice [behavioralstate/spec#48](https://github.com/behavioralstate/spec/issues/48).
+> file: the epic [behavioralstate/spec#55](https://github.com/behavioralstate/spec/issues/55) and its sub-issues are
+> the plan, this spike [behavioralstate/spec#120](https://github.com/behavioralstate/spec/issues/120).
 
-Windlet.Ui is the user-facing web UI of windlet: a client of a cloud door and nothing more.
+Windlet.Ui is the web front of windlet, a platform selling GPU workloads by the second, colocated with the platform's
+API.
 
 ## 1. Intake
 
@@ -13,7 +14,7 @@ Windlet.Ui is the user-facing web UI of windlet: a client of a cloud door and no
   user's side, numbered decisions, and a "Done when" list. A spec gap met while implementing is an entry on the
   spec follow-ups issue ([behavioralstate/spec#37](https://github.com/behavioralstate/spec/issues/37)), never a silent
   patch and never a spec change up front.
-- Ambiguity is resolved by reading the spec and the running door, never by guessing.
+- Ambiguity is resolved by reading the spec and the running API, never by guessing.
 - The board's Status says where each issue is:
   - **Backlog** until its first change.
   - **In progress** from the first change, before it is made, until its code is pushed to `main`.
@@ -25,7 +26,7 @@ Windlet.Ui is the user-facing web UI of windlet: a client of a cloud door and no
     or a slice holds.
 - The board's labels say which epic an issue belongs to, and only that one:
   - An epic carries `epic` and one label of its own, the product's name with a number in the order its epics were
-    made, described as the epic it stands for. This epic's label is `windlet-03`.
+    made, described as the epic it stands for. This epic's label is `windlet-01`.
   - Every issue of the epic carries that label, open or closed: an issue filed for the epic's work, next to it, is
     made its sub-issue. No issue carries two epics' labels, and an issue that moves to another epic changes its label
     with its parent.
@@ -34,16 +35,20 @@ Windlet.Ui is the user-facing web UI of windlet: a client of a cloud door and no
 
 ## 2. Design rules every change is held to
 
-- The page is a BEST client: the same manifest, the same device-flow sign-in, the same queries, commands and event
-  stream an agent uses. It shows only what the surface serves, and every action on it is a command an agent could
-  send.
+- The page is the platform's web front, served on the platform's origin and colocated with its API: a public space
+  (the menu, sign-up and sign-in) and an authenticated space (one account's orders, workloads, bill and nodes).
+- It is a client of the platform like any agent. It shows only what the API serves, and every action on it is a
+  platform command an agent could send, sent as an agent would.
+- People sign in with Hanko and agents with the device flow, on the same surface. The page holds a Hanko session the
+  browser cannot read; the colocated server routes forward it to the API.
 - Three channels, kept apart: facts come from the event stream, current readings from queries, numbers over time
-  from the operator's Prometheus. No channel stands in for another.
-- The words are the protocol's: workspace, cloud, peer, device, workload, order, size.
-- Nothing is added to the door for the UI. A surface the page needs and the door lacks is an entry on the spec
-  follow-ups issue first.
-- Development and acceptance run against best-peer in fake mode (`BEST_PEER_GPU=none BEST_PEER_RUNTIME=fake`).
-- Where the page is served and how it holds the credential are decided on spec#86 before that code is written.
+  from the platform's own series. No channel stands in for another.
+- The words are the protocol's: account, node, device, workload, order, size, menu, usage.
+- Nothing assumes best-peer's door. Nodes run best-peer's code and register outward with the platform; the page sees
+  them only through the platform's API.
+- Until the API serves a surface, the page runs in `MOCK_MODE` against fixtures, and those fixtures are the page's
+  statement of what it needs served. A surface the page needs and the API lacks is an entry on the spec follow-ups
+  issue first.
 - No code comments.
 - Svelte 5 runes throughout; TypeScript strict.
 - Mobile first: every page is verified at phone width.
@@ -64,7 +69,7 @@ Windlet.Ui is the user-facing web UI of windlet: a client of a cloud door and no
   pull request is needed; a contributor without write access sends a pull request (section 5).
 - **Two gates before every push, in this order, both mandatory; nothing is pushed while one is open.**
   1. **The local proof**: section 3 on the maintainer's machine, `scripts/gate.sh all` ending in `GATE GREEN`; a
-     change the page shows is checked by hand against best-peer in fake mode, at phone width.
+     change the page shows is checked by hand in `MOCK_MODE`, at phone width.
   2. **The review**: `/best-review`, run by the author's assistant on what `main` holds that `origin/main` does not.
      It is the repository's own skill (`.claude/skills/best-review`, in every checkout), and it always runs the
      `best-reviewer` skill (`.claude/skills/best-reviewer`): a reviewer that has not seen the conversation, on a
@@ -84,8 +89,8 @@ Windlet.Ui is the user-facing web UI of windlet: a client of a cloud door and no
 
 - **A maintainer works as the owner does**: on `main`, with write access, the two gates before every push. One change
   per need the implementation proved, held to sections 2, 3 and 4 as any change is. Its commit names the spec text it
-  satisfies or the entry it adds to the spec follow-ups issue; a surface the door does not serve is that entry first,
-  so the spec and every implementation of it move together, and never a surface added to the door for this page.
+  satisfies or the entry it adds to the spec follow-ups issue; a surface the API does not serve is that entry first,
+  so the spec and every implementation of it move together.
 - **A contributor without write access sends a pull request from a fork**, held to the same sections. A maintainer
   runs `/best-review <number>` on it, which runs the `best-reviewer` skill the same way, posts the findings on the pull
   request and leaves them for the contributor to answer; once the findings are answered and the maintainer has read
@@ -101,5 +106,5 @@ Windlet.Ui is the user-facing web UI of windlet: a client of a cloud door and no
   finding fixed or set aside with its reason.
 - No force-push to `main`; no push on top of a red `main`; no merge of a pull request with an unanswered finding,
   without the local gate green on what would land, or with a red check.
-- Nothing added to the door for the UI; nothing shown that the surface does not serve.
+- Nothing shown that the API does not serve; no action that is not a platform command an agent could send.
 - No plan file, no `TODO`, no dated narrative: open work is an issue.
