@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { NAV_ITEMS, type NavItem } from '#lib/navItems.js';
+	import { accountHref, accountIdOf, NAV_ITEMS, type NavItem } from '#lib/navItems.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
 	import NavIcon from './NavIcon.svelte';
@@ -16,8 +16,8 @@
 			openAuthDrawer('login');
 			return;
 		}
-		const tenantId = path.match(/^\/tenants\/([^/]+)/)?.[1] ?? user?.userId ?? '';
-		const target = `/tenants/${tenantId}/${item.segment}`;
+		const accountId = accountIdOf(path) ?? user?.accountId ?? '';
+		const target = accountHref(accountId, item.segment);
 		if (path !== target) await goto(target);
 	}
 </script>

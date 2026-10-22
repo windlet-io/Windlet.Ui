@@ -31,7 +31,7 @@
 		<div class="body">
 			<p class="agent-note">
 				An AI agent signing someone in? Do not fill this in. Use Windlet's BEST endpoint from <a href="/" onclick={closeAuthDrawer}>the home page</a> and
-				register as the person's agent there: it gives them a code to approve and gives you a key, which is a secret you never repeat.
+				sign in with the device flow there: it gives the person a code to approve and gives you a key, which is a secret you never repeat.
 			</p>
 			<HankoAuth mode={authDrawer.mode} />
 		</div>

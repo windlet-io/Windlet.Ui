@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { BRAND } from '#lib/config.js';
-	import type { Crumb } from '#lib/navItems.js';
+	import { accountHref, type Crumb } from '#lib/navItems.js';
 	import { session } from '#lib/state/session.svelte.js';
 	import { theme, toggleTheme } from '#lib/state/theme.svelte.js';
 	import PrimaryNav from './PrimaryNav.svelte';
@@ -15,7 +15,7 @@
 
 	let { title = BRAND, subtitle = '', breadcrumb = [], titleAs = 'h1' }: Props = $props();
 
-	const home = $derived(session.state === 'authenticated' && session.user ? `/tenants/${session.user.userId}/host` : '/');
+	const home = $derived(session.state === 'authenticated' && session.user ? accountHref(session.user.accountId) : '/');
 </script>
 
 <header class="header">

@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { NAV_ITEMS, type NavItem } from '#lib/navItems.js';
+	import { accountHref, accountIdOf, NAV_ITEMS, type NavItem } from '#lib/navItems.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
 	import NavIcon from './NavIcon.svelte';
 
 	const path = $derived(page.url.pathname);
-	const tenantId = $derived(path.match(/^\/tenants\/([^/]+)/)?.[1] ?? session.user?.userId ?? '');
+	const accountId = $derived(accountIdOf(path) ?? session.user?.accountId ?? '');
 	const isAnonymous = $derived(session.state === 'anonymous');
 
 	async function onItemClick(e: MouseEvent, item: NavItem) {
@@ -16,11 +16,11 @@
 			openAuthDrawer('login');
 			return;
 		}
-		if (!tenantId) {
+		if (!accountId) {
 			e.preventDefault();
 			await ensureUserLoaded();
 			if (session.state !== 'authenticated' || !session.user) openAuthDrawer('login');
-			else await goto(`/tenants/${session.user.userId}/${item.segment}`);
+			else await goto(accountHref(session.user.accountId, item.segment));
 		}
 	}
 </script>
@@ -31,7 +31,7 @@
 			class="pnav-item"
 			class:active={item.isActive(path)}
 			class:locked={item.accountBound && isAnonymous}
-			href={tenantId && !isAnonymous ? `/tenants/${tenantId}/${item.segment}` : '/'}
+			href={accountId && !isAnonymous ? accountHref(accountId, item.segment) : '/'}
 			title={item.label}
 			aria-label={item.label}
 			aria-current={item.isActive(path) ? 'page' : undefined}

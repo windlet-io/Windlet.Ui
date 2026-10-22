@@ -12,7 +12,7 @@
 
 {#if session.expired}
 	<div class="banner" role="status" aria-live="polite">
-		<span>Your session has expired: sign in again to see your machines and orders.</span>
+		<span>Your session has expired: sign in again to see your orders, bill and nodes.</span>
 		<button type="button" class="signin" onclick={() => openAuthDrawer('login')}>Sign in</button>
 	</div>
 {/if}

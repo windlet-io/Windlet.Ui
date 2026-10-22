@@ -35,7 +35,7 @@
 				);
 				cleanups.push(
 					hanko.onSessionCreated(() => {
-						window.location.href = '/tenants';
+						window.location.href = '/accounts';
 					})
 				);
 			})

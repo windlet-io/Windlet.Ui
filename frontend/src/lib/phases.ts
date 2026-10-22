@@ -59,7 +59,7 @@ function blank(order: string, fact: BestFact): Workload {
 		reason: null,
 		deadline_seconds: null,
 		receipt: null,
-		peer: null,
+		node: null,
 		device: null,
 		holder: null
 	};
@@ -118,7 +118,7 @@ export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Work
 			const peer = str(d.peer);
 			const cloud = str(d.cloud);
 			for (const [key, w] of rows) {
-				if (w.phase === 'ended' || w.phase === 'queued' || !peer || w.peer !== peer || (cloud && w.cloud !== cloud)) continue;
+				if (w.phase === 'ended' || w.phase === 'queued' || !peer || w.node !== peer || (cloud && w.cloud !== cloud)) continue;
 				rows.set(key, { ...w, phase: 'ended', outcome: 'lost', ended_at: str(d.last_heard) ?? fact.time, reason: str(d.reason) });
 			}
 			continue;
@@ -132,13 +132,13 @@ export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Work
 		let w = advance(prior, phase);
 		const job = str(d.job);
 		if (fact.type === 'JobPlaced') {
-			w = { ...w, peer: str(d.peer) ?? w.peer, device: str(d.device) ?? w.device, receipt: receiptOf(d.receipt) ?? w.receipt };
+			w = { ...w, node: str(d.peer) ?? w.node, device: str(d.device) ?? w.device, receipt: receiptOf(d.receipt) ?? w.receipt };
 		}
 		if (fact.type === 'JobStarted') {
 			w = {
 				...w,
 				job: job ?? w.job,
-				peer: str(d.peer) ?? w.peer,
+				node: str(d.peer) ?? w.node,
 				device: str(d.device) ?? w.device,
 				holder: str(d.holder) ?? w.holder,
 				receipt: receiptOf(d.receipt) ?? w.receipt,

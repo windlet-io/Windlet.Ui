@@ -1,11 +1,11 @@
-export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const ACCOUNT_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 
-export const PEER_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
+export const NODE_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
-export function isUuid(value: unknown): value is string {
-	return typeof value === 'string' && UUID_PATTERN.test(value);
+export function isAccountId(value: unknown): value is string {
+	return typeof value === 'string' && ACCOUNT_ID_PATTERN.test(value);
 }
 
-export function isPeerName(value: unknown): value is string {
-	return typeof value === 'string' && PEER_NAME_PATTERN.test(value);
+export function isNodeName(value: unknown): value is string {
+	return typeof value === 'string' && NODE_NAME_PATTERN.test(value);
 }

@@ -19,7 +19,6 @@ export interface Size {
 }
 
 export interface Menu {
-	cloud: string;
 	currency: string | null;
 	sizes: Size[];
 }
@@ -46,22 +45,15 @@ export interface Device {
 	availability?: DeviceAvailability;
 }
 
-export type PeerState = 'up' | 'joining' | 'unreachable';
+export type NodeState = 'registered' | 'up' | 'lost';
 
-export interface PeerTransition {
-	type: 'PeerJoined' | 'PeerLost';
-	at: string;
-}
-
-export interface Machine {
-	cloud: string;
-	peer: string;
-	state: PeerState;
+export interface Node {
+	name: string;
+	state: NodeState;
 	driver: string | null;
+	registered_at: string;
 	observed_at: string;
-	approve_code?: string;
 	devices: Device[];
-	transitions: PeerTransition[];
 }
 
 export interface Receipt {
@@ -91,7 +83,7 @@ export interface Order {
 }
 
 export interface Workload extends Order {
-	peer: string | null;
+	node: string | null;
 	device: string | null;
 	holder: string | null;
 }
@@ -108,8 +100,6 @@ export interface UsageInterval {
 export interface UsageJob {
 	job: string;
 	order: string | null;
-	cloud: string;
-	peer: string | null;
 	size: string;
 	currency: string;
 	started: string;
@@ -143,37 +133,27 @@ export interface Usage {
 	cap?: SpendingCap;
 }
 
-export interface HostUsageJob extends UsageJob {
-	holder: string | null;
-}
-
-export interface HostUsage extends Omit<Usage, 'jobs' | 'cap'> {
-	jobs: HostUsageJob[];
-	fee_rate: number;
-}
-
-export interface HostOverview {
-	machines: Machine[];
-	workloads: Workload[];
-	usage: HostUsage;
-}
-
-export interface MachineDetail {
-	machine: Machine;
-	workloads: Workload[];
-	usage: HostUsage;
-}
-
-export interface HostHistory {
-	workloads: Workload[];
-}
-
-export interface ClientOffers {
-	menus: Menu[];
-}
-
-export interface ClientOrders {
+export interface AccountOverview {
 	orders: Order[];
+	nodes: Node[];
+	usage: Usage;
+}
+
+export interface AccountOrders {
+	orders: Order[];
+}
+
+export interface AccountWorkloads {
+	workloads: Order[];
+}
+
+export interface AccountNodes {
+	nodes: Node[];
+}
+
+export interface NodeDetail {
+	node: Node;
+	workloads: Workload[];
 }
 
 export interface AgentKey {
@@ -183,7 +163,7 @@ export interface AgentKey {
 }
 
 export interface AccountView {
-	tenantId: string;
+	account_id: string;
 	created_at: string;
 	keys: AgentKey[];
 }
@@ -195,29 +175,18 @@ export interface BestFact {
 	data: Record<string, unknown>;
 }
 
-export type WorkloadPhaseChangedMessage =
-	| { tenantId: string; role: 'host'; workload: Workload }
-	| { tenantId: string; role: 'client'; workload: Order };
+export type WorkloadPhaseChangedMessage = { accountId: string; workload: Workload };
 
-export interface MachineStateChangedMessage {
-	tenantId: string;
-	machine: Pick<Machine, 'cloud' | 'peer' | 'state'> & {
-		at: string;
-		approve_code?: string;
-		devices?: Device[];
-	};
+export interface NodeStateChangedMessage {
+	accountId: string;
+	node: { name: string; state: NodeState; at: string };
 }
-
-export type UsageUpdatedMessage =
-	| { tenantId: string; role: 'host'; job: HostUsageJob }
-	| { tenantId: string; role: 'client'; job: UsageJob };
 
 export interface HubMessages {
 	WorkloadPhaseChanged: WorkloadPhaseChangedMessage;
-	MachineStateChanged: MachineStateChangedMessage;
-	UsageUpdated: UsageUpdatedMessage;
+	NodeStateChanged: NodeStateChangedMessage;
 }
 
 export type HubHandlerName = keyof HubMessages;
 
-export const HUB_HANDLERS: HubHandlerName[] = ['WorkloadPhaseChanged', 'MachineStateChanged', 'UsageUpdated'];
+export const HUB_HANDLERS: HubHandlerName[] = ['WorkloadPhaseChanged', 'NodeStateChanged'];

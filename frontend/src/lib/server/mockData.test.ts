@@ -1,36 +1,46 @@
 import { describe, expect, it } from 'vitest';
-import { onlineSeconds, rentedSeconds, sumByCurrency } from '#lib/numbers.js';
-import { mockHostOverview, mockOrders, mockSpend } from './mockData';
+import { sumByCurrency } from '#lib/numbers.js';
+import { mockBill, mockMenu, mockNodeDetail, mockOrders, mockOverview, mockWorkloads } from './mockData';
 
 const NOW = Date.UTC(2026, 9, 22, 12);
 
 describe('the mock fixtures', () => {
-	it('bill no more host time than the machine was online', () => {
-		const { machines, usage } = mockHostOverview(NOW);
-		const online = onlineSeconds(machines[0]!.transitions, usage.from, new Date(NOW).toISOString());
-		expect(rentedSeconds(usage.jobs)).toBeLessThanOrEqual(online);
+	it('total what the jobs say, in GBP', () => {
+		const bill = mockBill(NOW);
+		expect(bill.totals).toEqual(sumByCurrency(bill.jobs));
+		expect(bill.totals.map((t) => t.currency)).toEqual(['GBP']);
+		expect(bill.cap?.currency).toBe('GBP');
+		expect(mockMenu().currency).toBe('GBP');
 	});
 
-	it('run every billed job inside a stretch the machine was up', () => {
-		const { machines, usage } = mockHostOverview(NOW);
-		const t = machines[0]!.transitions;
-		const stretches = t.flatMap((x, i) => (x.type === 'PeerJoined' && t[i + 1]?.type === 'PeerLost' ? [[Date.parse(x.at), Date.parse(t[i + 1]!.at)]] : []));
-		for (const j of usage.jobs) {
-			const a = Date.parse(j.started);
-			const b = Date.parse(j.ended!);
-			expect(stretches.some(([from, to]) => a >= from! && b <= to!)).toBe(true);
+	it('bill every order the account placed, once', () => {
+		const orders = mockOrders(NOW).orders.map((o) => o.order).sort();
+		expect(mockBill(NOW).jobs.map((j) => j.order).sort()).toEqual(orders);
+	});
+
+	it('list as workloads exactly the orders still live, on the overview too', () => {
+		const live = mockOrders(NOW).orders.filter((o) => o.phase !== 'ended');
+		expect(mockWorkloads(NOW).workloads).toEqual(live);
+		expect(mockOverview(NOW).orders).toEqual(live);
+		expect(live.length).toBeGreaterThan(0);
+	});
+
+	it('never name the node or device an order ran on', () => {
+		for (const o of mockOrders(NOW).orders) {
+			expect(o).not.toHaveProperty('node');
+			expect(o).not.toHaveProperty('device');
 		}
 	});
 
-	it('total what the jobs say, in GBP', () => {
-		const { usage } = mockHostOverview(NOW);
-		expect(usage.totals).toEqual(sumByCurrency(usage.jobs));
-		expect(usage.totals.map((t) => t.currency)).toEqual(['GBP']);
-		expect(mockSpend(NOW).cap?.currency).toBe('GBP');
+	it('show other accounts on the node only by an opaque holder id', () => {
+		const detail = mockNodeDetail('node-a1', NOW);
+		expect(detail?.workloads.length).toBeGreaterThan(0);
+		for (const w of detail!.workloads) expect(w.holder).toMatch(/^c-[0-9a-f]{4}$/);
+		expect(mockNodeDetail('other', NOW)).toBeNull();
 	});
 
-	it('never show a client the machine its order ran on', () => {
-		for (const o of mockOrders(NOW).orders) expect(o).not.toHaveProperty('peer');
-		for (const j of mockSpend(NOW).jobs) expect(j.peer).toBeNull();
+	it('carry no fee, gross or net anywhere', () => {
+		const all = JSON.stringify([mockMenu(), mockOverview(NOW), mockBill(NOW), mockNodeDetail('node-a1', NOW)]);
+		expect(all).not.toMatch(/fee|gross|net_/);
 	});
 });

@@ -1,36 +1,58 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { isUuid } from '#lib/ids.js';
-import { fetchRemoteApiWithAuth, FetchError } from './fetchTyped';
+import type { Menu } from '#lib/apiTypes.js';
+import { isAccountId } from '#lib/ids.js';
+import { fetchRemoteApiWithAuth, fetchTyped, FetchError } from './fetchTyped';
+import { mockMenu } from './mockData';
 import { getWindletApiBase, isMockMode, json } from './utils';
 
 export const ACCOUNT_BOUND = Symbol('account-bound');
 
 export interface ProxyRead<T> {
-	path: (tenantId: string) => string;
-	mock: (tenantId: string) => T | null;
+	path: (accountId: string) => string;
+	mock: (accountId: string) => T | null;
 	anonymous: T | typeof ACCOUNT_BOUND;
 }
 
+export function refuseAccount(event: RequestEvent): Response | null {
+	const accountId = event.params.accountId;
+	if (!isAccountId(accountId)) return json({ error: 'Not found.' }, 404);
+	if (!event.locals.isAuthenticated) return null;
+	if (accountId !== event.locals.accountId) return json({ error: 'This is not your account.' }, 403);
+	return null;
+}
+
 export async function proxyRead<T>(event: RequestEvent, read: ProxyRead<T>): Promise<Response> {
-	const tenantId = event.params.tenantId;
-	if (!isUuid(tenantId)) return json({ error: 'Not found.' }, 404);
+	const refused = refuseAccount(event);
+	if (refused) return refused;
+	const accountId = event.locals.accountId;
 	if (!event.locals.isAuthenticated) {
 		return read.anonymous === ACCOUNT_BOUND ? json({ error: 'Sign in to see this.' }, 401) : json(read.anonymous);
 	}
-	if (tenantId !== event.locals.userId) return json({ error: 'This is not your account.' }, 403);
 	if (isMockMode()) {
-		const fixture = read.mock(tenantId);
+		const fixture = read.mock(accountId);
 		return fixture === null ? json({ error: 'Not found.' }, 404) : json(fixture);
 	}
 	const base = getWindletApiBase();
 	if (!base) return json({ error: 'The Windlet API is not configured.' }, 503);
 	try {
-		const data = await fetchRemoteApiWithAuth<T>(event, event.fetch, `${base}${read.path(encodeURIComponent(tenantId))}`);
+		const data = await fetchRemoteApiWithAuth<T>(event, event.fetch, `${base}${read.path(encodeURIComponent(accountId))}`);
 		return json(data);
 	} catch (err) {
 		const status = err instanceof FetchError ? err.status : 502;
 		console.error(`[proxy] ${event.url.pathname}: ${err instanceof Error ? err.message : String(err)}`);
 		if (status === 401 || status === 403 || status === 404) return json({ error: 'Not found.' }, status);
 		return json({ error: 'The Windlet API did not answer. Try again in a moment.' }, 502);
+	}
+}
+
+export async function readMenu(fetchFn: typeof fetch): Promise<Menu | null> {
+	if (isMockMode()) return mockMenu();
+	const base = getWindletApiBase();
+	if (!base) return null;
+	try {
+		return await fetchTyped<Menu>(fetchFn, `${base}/menu`, { headers: { Accept: 'application/json' } });
+	} catch (err) {
+		console.error(`[proxy] /menu: ${err instanceof Error ? err.message : String(err)}`);
+		return null;
 	}
 }

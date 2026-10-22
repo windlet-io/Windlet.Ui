@@ -33,7 +33,7 @@ function hankoApiUrl(): string {
 	return (HANKO_API_URL || import.meta.env.VITE_HANKO_API_URL || '').replace(/\/$/, '');
 }
 
-async function resolveHanko(token: string): Promise<{ userId: string; userEmail: string } | null> {
+async function resolveHanko(token: string): Promise<{ accountId: string; userEmail: string } | null> {
 	const api = hankoApiUrl();
 	if (!api) return null;
 	try {
@@ -51,7 +51,7 @@ async function resolveHanko(token: string): Promise<{ userId: string; userEmail:
 		const userId = data.user_id || data.id || '';
 		if (!userId) return null;
 		const userEmail = data.emails?.find((e) => e.is_primary)?.address || data.emails?.[0]?.address || '';
-		return { userId, userEmail };
+		return { accountId: userId, userEmail };
 	} catch (err) {
 		console.error('[hooks] Hanko validation failed:', err instanceof Error ? err.message : err);
 		return null;
@@ -61,12 +61,12 @@ async function resolveHanko(token: string): Promise<{ userId: string; userEmail:
 export const handle: Handle = async ({ event, resolve }) => {
 	if (BOT_PATH_PATTERN.test(event.url.pathname)) return new Response(null, { status: 404 });
 
-	event.locals.userId = '';
+	event.locals.accountId = '';
 	event.locals.userEmail = '';
 	event.locals.isAuthenticated = false;
 
 	if (isMockMode()) {
-		event.locals.userId = MOCK_USER.userId;
+		event.locals.accountId = MOCK_USER.accountId;
 		event.locals.userEmail = MOCK_USER.userEmail;
 		event.locals.isAuthenticated = true;
 	} else {
@@ -74,7 +74,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		if (token) {
 			const user = await resolveHanko(token);
 			if (user) {
-				event.locals.userId = user.userId;
+				event.locals.accountId = user.accountId;
 				event.locals.userEmail = user.userEmail;
 				event.locals.isAuthenticated = true;
 			}
@@ -87,7 +87,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	response.headers.set('X-Frame-Options', 'DENY');
 	response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 	response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
-	if (event.url.pathname.startsWith('/tenants')) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+	if (event.url.pathname.startsWith('/accounts')) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 	if ((response.headers.get('content-type') ?? '').includes('text/html')) {
 		response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
 	}

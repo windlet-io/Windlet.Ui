@@ -1,0 +1,52 @@
+<script lang="ts">
+	import type { Workload } from '#lib/apiTypes.js';
+	import { formatDuration, formatPrice, formatTime } from '#lib/format.js';
+	import { liveSeconds } from '#lib/numbers.js';
+	import { clock } from '#lib/state/clock.svelte.js';
+	import PhaseChip from './PhaseChip.svelte';
+
+	let { workloads }: { workloads: Workload[] } = $props();
+</script>
+
+<div class="table-scroll">
+	<table class="data-table">
+		<thead>
+			<tr>
+				<th>Account</th>
+				<th>Size</th>
+				<th>Device</th>
+				<th>Phase</th>
+				<th>Started</th>
+				<th>Ended</th>
+				<th class="right">Running time</th>
+				<th class="right">Price</th>
+			</tr>
+		</thead>
+		<tbody>
+			{#each workloads as w (w.order)}
+				<tr>
+					<td data-label="Account">{#if w.holder}<span class="mono">{w.holder}</span>{:else}<span class="chip neutral">yours</span>{/if}</td>
+					<td data-label="Size" class="mono">{w.size ?? '—'}</td>
+					<td data-label="Device" class="mono">{w.device ?? '—'}</td>
+					<td data-label="Phase"><PhaseChip phase={w.phase} outcome={w.outcome} /></td>
+					<td data-label="Started" class="num">{formatTime(w.started_at ?? w.queued_at)}</td>
+					<td data-label="Ended" class="num">{formatTime(w.ended_at)}</td>
+					<td data-label="Running time" class="num right">{w.started_at ? formatDuration(liveSeconds(w.started_at, w.ended_at, clock.now)) : '—'}</td>
+					<td data-label="Price" class="num right">{w.receipt ? `${formatPrice(w.receipt.price_per_second, w.receipt.currency)}/s` : '—'}</td>
+				</tr>
+				{#if w.reason && w.outcome !== 'finished'}
+					<tr class="reason-row">
+						<td class="wide muted" data-label="Why" colspan="8">{w.reason}</td>
+					</tr>
+				{/if}
+			{/each}
+		</tbody>
+	</table>
+</div>
+
+<style>
+	.reason-row td {
+		white-space: normal;
+		font-size: 0.78rem;
+	}
+</style>

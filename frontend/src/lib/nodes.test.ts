@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import type { Node } from './apiTypes';
+import { applyNodeState } from './nodes';
+
+const node: Node = {
+	name: 'node-a1',
+	state: 'registered',
+	driver: null,
+	registered_at: '2026-10-20T09:00:00.000Z',
+	observed_at: '2026-10-20T10:00:00.000Z',
+	devices: []
+};
+
+describe('applyNodeState', () => {
+	it('moves a registered node up, then lost, stamping when it was seen', () => {
+		const [up] = applyNodeState([node], { name: 'node-a1', state: 'up', at: '2026-10-20T10:01:00.000Z' });
+		expect(up).toMatchObject({ state: 'up', observed_at: '2026-10-20T10:01:00.000Z' });
+		const [lost] = applyNodeState([up!], { name: 'node-a1', state: 'lost', at: '2026-10-20T11:00:00.000Z' });
+		expect(lost?.state).toBe('lost');
+	});
+
+	it('leaves other nodes alone', () => {
+		expect(applyNodeState([node], { name: 'other', state: 'up', at: 'x' })).toEqual([node]);
+	});
+});

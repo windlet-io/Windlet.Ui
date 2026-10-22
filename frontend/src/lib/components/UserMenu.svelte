@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { accountHref } from '#lib/navItems.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import { session } from '#lib/state/session.svelte.js';
 
@@ -6,7 +7,7 @@
 
 	const isAnonymous = $derived(session.state === 'anonymous');
 	const initial = $derived((session.user?.email || (session.user?.authenticated ? 'W' : '?')).charAt(0).toUpperCase());
-	const name = $derived(session.user?.email || (session.mockMode ? 'Mock tenant' : 'Signed in'));
+	const name = $derived(session.user?.email || (session.mockMode ? 'Mock account' : 'Signed in'));
 
 	function close() {
 		open = false;
@@ -35,7 +36,7 @@
 					<p class="hint">Not signed in</p>
 				{:else}
 					<p class="name">{name}</p>
-					{#if session.user?.userId}<p class="hint mono">{session.user.userId}</p>{/if}
+					{#if session.user?.accountId}<p class="hint mono">{session.user.accountId}</p>{/if}
 				{/if}
 			</div>
 			<div class="divider"></div>
@@ -43,7 +44,7 @@
 				<button type="button" class="item accent" role="menuitem" onclick={() => { close(); openAuthDrawer('registration'); }}>Sign up</button>
 				<button type="button" class="item" role="menuitem" onclick={() => { close(); openAuthDrawer('login'); }}>Sign in</button>
 			{:else if session.user}
-				<a class="item" role="menuitem" href="/tenants/{session.user.userId}/account" onclick={close}>Account</a>
+				<a class="item" role="menuitem" href={accountHref(session.user.accountId, 'account')} onclick={close}>Account</a>
 				<div class="divider"></div>
 				<a class="item danger" role="menuitem" href="/logout" data-sveltekit-reload onclick={close}>Log out</a>
 			{/if}

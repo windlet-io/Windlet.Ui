@@ -1,7 +1,5 @@
-import { HANKO_API_URL } from '#lib/config.js';
-
 export interface UserProfile {
-	userId: string;
+	accountId: string;
 	email: string;
 	authenticated: boolean;
 }
@@ -13,7 +11,7 @@ export function sessionStateOf(user: UserProfile | null): SessionState {
 	return user.authenticated ? 'authenticated' : 'anonymous';
 }
 
-export const ANONYMOUS: UserProfile = { userId: '', email: '', authenticated: false };
+export const ANONYMOUS: UserProfile = { accountId: '', email: '', authenticated: false };
 
 class Session {
 	user = $state<UserProfile | null>(null);
@@ -43,12 +41,12 @@ export function whenSessionResolved(): Promise<Exclude<SessionState, 'pending'>>
 
 export async function fetchCurrentUser(): Promise<UserProfile> {
 	try {
-		const res = await fetch('/tenants/currentUser', { credentials: 'include', cache: 'no-store' });
+		const res = await fetch('/accounts/currentUser', { credentials: 'include', cache: 'no-store' });
 		if (!res.ok) return ANONYMOUS;
-		const data = (await res.json()) as { isAuthenticated?: boolean; userId?: string; userEmail?: string; mockMode?: boolean };
+		const data = (await res.json()) as { isAuthenticated?: boolean; accountId?: string; userEmail?: string; mockMode?: boolean };
 		session.mockMode = data.mockMode === true;
-		if (data.isAuthenticated && data.userId) {
-			return { userId: data.userId, email: data.userEmail ?? '', authenticated: true };
+		if (data.isAuthenticated && data.accountId) {
+			return { accountId: data.accountId, email: data.userEmail ?? '', authenticated: true };
 		}
 	} catch {
 		return ANONYMOUS;
@@ -65,28 +63,13 @@ export async function ensureUserLoaded(): Promise<void> {
 const PROBE_INTERVAL_MS = 60_000;
 let probeTimer: ReturnType<typeof setInterval> | null = null;
 
-function hankoCookie(): string | null {
-	const match = document.cookie.match(/(?:^|;\s*)hanko=([^;]+)/);
-	return match?.[1] ? decodeURIComponent(match[1]) : null;
-}
-
 export async function recheckSession(): Promise<void> {
-	if (typeof document === 'undefined') return;
-	const token = hankoCookie();
-	if (!token) {
-		session.expired = false;
-		return;
-	}
-	if (!HANKO_API_URL) return;
+	if (typeof document === 'undefined' || session.state !== 'authenticated') return;
 	try {
-		const res = await fetch(`${HANKO_API_URL.replace(/\/$/, '')}/sessions/validate`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ session_token: token })
-		});
+		const res = await fetch('/accounts/currentUser', { credentials: 'include', cache: 'no-store' });
 		if (!res.ok) return;
-		const data = (await res.json().catch(() => null)) as { is_valid?: unknown } | null;
-		if (data && typeof data.is_valid === 'boolean') session.expired = !data.is_valid;
+		const data = (await res.json().catch(() => null)) as { isAuthenticated?: unknown } | null;
+		if (data && typeof data.isAuthenticated === 'boolean') session.expired = !data.isAuthenticated;
 	} catch {
 		return;
 	}

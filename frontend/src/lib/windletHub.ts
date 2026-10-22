@@ -12,12 +12,11 @@ export function hubUrl(base: string, origin: string): string {
 
 class WindletHub {
 	private connection: HubConnection | null = null;
-	private tenantId: string | null = null;
+	private accountId: string | null = null;
 	private stopMock: (() => void) | null = null;
 	private listeners: { [K in HubHandlerName]: Set<Listener<K>> } = {
 		WorkloadPhaseChanged: new Set(),
-		MachineStateChanged: new Set(),
-		UsageUpdated: new Set()
+		NodeStateChanged: new Set()
 	};
 
 	on<K extends HubHandlerName>(name: K, listener: Listener<K>): () => void {
@@ -27,7 +26,7 @@ class WindletHub {
 	}
 
 	private dispatch<K extends HubHandlerName>(name: K, message: HubMessages[K]): void {
-		if (this.tenantId && message.tenantId !== this.tenantId) return;
+		if (this.accountId && message.accountId !== this.accountId) return;
 		for (const listener of this.listeners[name] as Set<Listener<K>>) {
 			try {
 				listener(message);
@@ -37,13 +36,13 @@ class WindletHub {
 		}
 	}
 
-	async connect(tenantId: string, options: { mock: boolean }): Promise<void> {
+	async connect(accountId: string, options: { mock: boolean }): Promise<void> {
 		if (typeof window === 'undefined') return;
-		if (this.tenantId === tenantId && (this.stopMock || this.connection)) return;
+		if (this.accountId === accountId && (this.stopMock || this.connection)) return;
 		await this.disconnect();
-		this.tenantId = tenantId;
+		this.accountId = accountId;
 		if (options.mock) {
-			this.stopMock = startMockTimeline(tenantId, (name, message) => this.dispatch(name, message));
+			this.stopMock = startMockTimeline(accountId, (name, message) => this.dispatch(name, message));
 			return;
 		}
 		const connection = new HubConnectionBuilder()
@@ -74,8 +73,8 @@ class WindletHub {
 	}
 
 	private async join(): Promise<void> {
-		if (!this.connection || !this.tenantId || this.connection.state !== HubConnectionState.Connected) return;
-		await this.connection.invoke('JoinTenantGroup', this.tenantId);
+		if (!this.connection || !this.accountId || this.connection.state !== HubConnectionState.Connected) return;
+		await this.connection.invoke('JoinAccountGroup', this.accountId);
 	}
 
 	async disconnect(): Promise<void> {
@@ -83,7 +82,7 @@ class WindletHub {
 		this.stopMock = null;
 		const connection = this.connection;
 		this.connection = null;
-		this.tenantId = null;
+		this.accountId = null;
 		if (connection) await connection.stop().catch(() => undefined);
 	}
 }

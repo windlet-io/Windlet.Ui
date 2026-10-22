@@ -33,12 +33,12 @@ describe('foldWorkloads', () => {
 		expect(phases).toEqual(['queued', 'pulling', 'pulling', 'running', 'ended']);
 	});
 
-	it('keeps what each fact told: receipt, peer, job id, times and outcome', () => {
+	it('keeps what each fact told: receipt, node, job id, times and outcome', () => {
 		const [w] = foldWorkloads(run);
 		expect(w).toMatchObject({
 			order: 'o-1',
 			job: 'j-1',
-			peer: 'host-a1',
+			node: 'host-a1',
 			device: 'gpu-0',
 			holder: 'c-aa',
 			size: 'large',

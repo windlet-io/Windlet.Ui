@@ -1,0 +1,60 @@
+<script lang="ts">
+	import type { Order } from '#lib/apiTypes.js';
+	import { formatDuration, formatMoney, formatPrice, formatTime } from '#lib/format.js';
+	import { costSoFar, liveSeconds } from '#lib/numbers.js';
+	import { clock } from '#lib/state/clock.svelte.js';
+	import MockAction from './MockAction.svelte';
+	import PhaseChip from './PhaseChip.svelte';
+
+	let { orders, showStop = false }: { orders: Order[]; showStop?: boolean } = $props();
+</script>
+
+<div class="table-scroll">
+	<table class="data-table">
+		<thead>
+			<tr>
+				<th>Order</th>
+				<th>Size</th>
+				<th>Phase</th>
+				<th>Queued</th>
+				<th>Started</th>
+				<th class="right">Running time</th>
+				<th>Receipt</th>
+				<th class="right">Cost</th>
+				{#if showStop}<th></th>{/if}
+			</tr>
+		</thead>
+		<tbody>
+			{#each orders as o (o.order)}
+				<tr>
+					<td data-label="Order" class="mono">{o.order}{#if o.attempt > 1} <span class="chip warning">attempt {o.attempt}</span>{/if}</td>
+					<td data-label="Size" class="mono">{o.size ?? '—'}</td>
+					<td data-label="Phase"><PhaseChip phase={o.phase} outcome={o.outcome} /></td>
+					<td data-label="Queued" class="num">{formatTime(o.queued_at)}</td>
+					<td data-label="Started" class="num">{formatTime(o.started_at)}</td>
+					<td data-label="Running time" class="num right">{o.started_at ? formatDuration(liveSeconds(o.started_at, o.ended_at, clock.now)) : '—'}</td>
+					<td data-label="Receipt" class="num">
+						{#if o.receipt}<span class="mono">{o.receipt.size}</span> at {formatPrice(o.receipt.price_per_second, o.receipt.currency)}/s{:else}<span class="muted">when placed</span>{/if}
+					</td>
+					<td data-label="Cost" class="num right">{o.receipt ? formatMoney(costSoFar(o.receipt, o.started_at, o.ended_at, clock.now), o.receipt.currency) : '—'}</td>
+					{#if showStop}<td data-label="" class="action"><MockAction label="Stop" command={`stop-job naming ${o.order}`} /></td>{/if}
+				</tr>
+				{#if o.reason && o.outcome !== 'finished'}
+					<tr><td class="wide muted reason" data-label="Why" colspan={showStop ? 9 : 8}>{o.reason}</td></tr>
+				{/if}
+			{/each}
+		</tbody>
+	</table>
+</div>
+
+<style>
+	.reason {
+		white-space: normal;
+		font-size: 0.78rem;
+	}
+
+	.action :global(.mock-action) {
+		padding: 5px 10px;
+		font-size: 0.78rem;
+	}
+</style>

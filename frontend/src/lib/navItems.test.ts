@@ -1,32 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { backLinkOf, breadcrumbOf, isHomeSurface, surfaceOf } from './navItems';
+import { accountIdOf, backLinkOf, breadcrumbOf, homeTitleOf, isHomePage, NAV_ITEMS } from './navItems';
 
-const T = '/tenants/00000000-0000-4000-8000-000000000001';
+const A = '/accounts/00000000-0000-4000-8000-000000000001';
 
 describe('navigation', () => {
-	it('knows the home surfaces', () => {
-		expect(isHomeSurface(`${T}/host`)).toBe(true);
-		expect(isHomeSurface(`${T}/client/offers`)).toBe(true);
-		expect(isHomeSurface(`${T}/account`)).toBe(true);
-		expect(isHomeSurface(`${T}/host/earnings`)).toBe(false);
+	it('lists the authenticated space in five entries', () => {
+		expect(NAV_ITEMS.map((i) => i.label)).toEqual(['Overview', 'Orders', 'Workloads', 'Bill', 'Nodes']);
 	});
 
-	it('builds crumbs without the tenant id or the machines group', () => {
-		expect(breadcrumbOf(`${T}/host/machines/host-a1`)).toEqual([
-			{ label: 'Host', href: `${T}/host` },
-			{ label: 'host-a1', href: `${T}/host/machines/host-a1` }
-		]);
-		expect(breadcrumbOf(`${T}/client/orders`)).toEqual([
-			{ label: 'Client', href: `${T}/client/offers` },
-			{ label: 'Orders', href: `${T}/client/orders` }
-		]);
-		expect(backLinkOf(`${T}/host/earnings`)).toEqual({ label: 'Host', href: `${T}/host` });
-		expect(backLinkOf(`${T}/host`)).toBeNull();
+	it('marks one entry active, the overview only on its own path', () => {
+		const active = (p: string) => NAV_ITEMS.filter((i) => i.isActive(p)).map((i) => i.id);
+		expect(active(A)).toEqual(['overview']);
+		expect(active(`${A}/`)).toEqual(['overview']);
+		expect(active(`${A}/nodes/node-a1`)).toEqual(['nodes']);
+		expect(active(`${A}/account`)).toEqual([]);
 	});
 
-	it('names the surface a path is on', () => {
-		expect(surfaceOf(`${T}/host/history`)).toBe('host');
-		expect(surfaceOf(`${T}/client/spend`)).toBe('client');
-		expect(surfaceOf(`${T}/account`)).toBeNull();
+	it('knows the home pages and their titles', () => {
+		expect(isHomePage(A)).toBe(true);
+		expect(isHomePage(`${A}/bill`)).toBe(true);
+		expect(isHomePage(`${A}/account`)).toBe(true);
+		expect(isHomePage(`${A}/nodes/node-a1`)).toBe(false);
+		expect(homeTitleOf(A)).toBe('Overview');
+		expect(homeTitleOf(`${A}/workloads`)).toBe('Workloads');
+	});
+
+	it('builds crumbs without the account id', () => {
+		expect(breadcrumbOf(`${A}/nodes/node-a1`)).toEqual([
+			{ label: 'Nodes', href: `${A}/nodes` },
+			{ label: 'node-a1', href: `${A}/nodes/node-a1` }
+		]);
+		expect(backLinkOf(`${A}/nodes/node-a1`)).toEqual({ label: 'Nodes', href: `${A}/nodes` });
+		expect(backLinkOf(`${A}/nodes`)).toBeNull();
+	});
+
+	it('reads the account id from a path, never from the session route', () => {
+		expect(accountIdOf(`${A}/orders`)).toBe('00000000-0000-4000-8000-000000000001');
+		expect(accountIdOf('/accounts/currentUser')).toBeNull();
+		expect(accountIdOf('/')).toBeNull();
 	});
 });

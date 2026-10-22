@@ -2,7 +2,7 @@ declare global {
 	namespace App {
 		interface Locals {
 			userEmail: string;
-			userId: string;
+			accountId: string;
 			isAuthenticated: boolean;
 		}
 	}

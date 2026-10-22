@@ -1,4 +1,4 @@
-export type NavId = 'host' | 'client' | 'account';
+export type NavId = 'overview' | 'orders' | 'workloads' | 'bill' | 'nodes';
 
 export interface NavItem {
 	id: NavId;
@@ -9,76 +9,47 @@ export interface NavItem {
 	isActive: (path: string) => boolean;
 }
 
+const ROOT = /^\/accounts\/[^/]+/;
+
+function under(segment: string, deep: boolean): (path: string) => boolean {
+	const tail = segment ? `\\/${segment}` : '';
+	const re = new RegExp(`${ROOT.source}${tail}${deep ? '(\\/|$)' : '\\/?$'}`);
+	return (p) => re.test(p);
+}
+
 export const NAV_ITEMS: NavItem[] = [
-	{
-		id: 'host',
-		label: 'Host',
-		shortLabel: 'Host',
-		segment: 'host',
-		accountBound: true,
-		isActive: (p) => /^\/tenants\/[^/]+\/host(\/|$)/.test(p)
-	},
-	{
-		id: 'client',
-		label: 'Client',
-		shortLabel: 'Client',
-		segment: 'client/offers',
-		accountBound: true,
-		isActive: (p) => /^\/tenants\/[^/]+\/client(\/|$)/.test(p)
-	},
-	{
-		id: 'account',
-		label: 'Account',
-		shortLabel: 'Account',
-		segment: 'account',
-		accountBound: true,
-		isActive: (p) => /^\/tenants\/[^/]+\/account\/?$/.test(p)
-	}
+	{ id: 'overview', label: 'Overview', shortLabel: 'Overview', segment: '', accountBound: true, isActive: under('', false) },
+	{ id: 'orders', label: 'Orders', shortLabel: 'Orders', segment: 'orders', accountBound: true, isActive: under('orders', true) },
+	{ id: 'workloads', label: 'Workloads', shortLabel: 'Workloads', segment: 'workloads', accountBound: true, isActive: under('workloads', true) },
+	{ id: 'bill', label: 'Bill', shortLabel: 'Bill', segment: 'bill', accountBound: true, isActive: under('bill', true) },
+	{ id: 'nodes', label: 'Nodes', shortLabel: 'Nodes', segment: 'nodes', accountBound: true, isActive: under('nodes', true) }
 ];
 
-export interface SurfacePill {
-	label: string;
-	segment: string;
+export function accountHref(accountId: string, segment = ''): string {
+	return `/accounts/${encodeURIComponent(accountId)}${segment ? `/${segment}` : ''}`;
 }
 
-export const SURFACE_PILLS: Record<'host' | 'client', SurfacePill[]> = {
-	host: [
-		{ label: 'Overview', segment: 'host' },
-		{ label: 'Earnings', segment: 'host/earnings' },
-		{ label: 'History', segment: 'host/history' }
-	],
-	client: [
-		{ label: 'Offers', segment: 'client/offers' },
-		{ label: 'Orders', segment: 'client/orders' },
-		{ label: 'Spend', segment: 'client/spend' }
-	]
-};
-
-export function surfaceOf(path: string): 'host' | 'client' | null {
-	const m = path.match(/^\/tenants\/[^/]+\/(host|client)(\/|$)/);
-	return m ? (m[1] as 'host' | 'client') : null;
-}
-
-export function isHomeSurface(path: string): boolean {
-	return /^\/tenants\/[^/]+\/(host|client\/offers|account)\/?$/.test(path);
-}
-
-export function homeTitleOf(path: string): string {
-	return NAV_ITEMS.find((i) => i.isActive(path))?.label ?? 'Windlet';
+export function accountIdOf(path: string): string | null {
+	const m = path.match(/^\/accounts\/([^/]+)/);
+	return m?.[1] && m[1] !== 'currentUser' ? decodeURIComponent(m[1]) : null;
 }
 
 const NAME_OF: Record<string, string> = {
-	host: 'Host',
-	client: 'Client',
-	earnings: 'Earnings',
-	history: 'History',
-	offers: 'Offers',
 	orders: 'Orders',
-	spend: 'Spend',
+	workloads: 'Workloads',
+	bill: 'Bill',
+	nodes: 'Nodes',
 	account: 'Account'
 };
 
-const HREF_OF: Record<string, string> = { client: 'client/offers' };
+export function isHomePage(path: string): boolean {
+	return /^\/accounts\/[^/]+(\/(orders|workloads|bill|nodes|account))?\/?$/.test(path);
+}
+
+export function homeTitleOf(path: string): string {
+	const seg = path.match(/^\/accounts\/[^/]+\/([^/]+)/)?.[1];
+	return seg ? (NAME_OF[seg] ?? 'Windlet') : 'Overview';
+}
 
 export interface Crumb {
 	label: string;
@@ -87,15 +58,12 @@ export interface Crumb {
 
 export function breadcrumbOf(path: string): Crumb[] {
 	const segments = path.split('/').filter(Boolean).map(decodeURIComponent);
-	if (segments[0] !== 'tenants' || !segments[1]) return [];
-	const root = `/tenants/${encodeURIComponent(segments[1])}`;
+	if (segments[0] !== 'accounts' || !segments[1]) return [];
+	let href = accountHref(segments[1]);
 	const crumbs: Crumb[] = [];
-	let href = root;
 	for (const seg of segments.slice(2)) {
 		href += `/${encodeURIComponent(seg)}`;
-		if (seg === 'machines') continue;
-		if (seg === 'offers' && crumbs.length === 1) continue;
-		crumbs.push({ label: NAME_OF[seg] ?? seg, href: HREF_OF[seg] ? `${root}/${HREF_OF[seg]}` : href });
+		crumbs.push({ label: NAME_OF[seg] ?? seg, href });
 	}
 	return crumbs;
 }

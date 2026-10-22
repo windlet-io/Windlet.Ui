@@ -1,11 +1,9 @@
 import type { Device, Size } from './apiTypes';
 
-export const MOCK_TENANT_ID = '00000000-0000-4000-8000-000000000001';
+export const MOCK_ACCOUNT_ID = '00000000-0000-4000-8000-000000000001';
 export const MOCK_CLOUD = 'windlet';
-export const MOCK_PEER = 'host-a1';
+export const MOCK_NODE = 'node-a1';
 export const MOCK_CURRENCY = 'GBP';
-export const MOCK_APPROVE_CODE = 'FAKE-C0DE';
-export const MOCK_FEE_RATE = 0.1;
 export const MOCK_DRIVER = '580.95';
 
 export const GIB = 1024 ** 3;

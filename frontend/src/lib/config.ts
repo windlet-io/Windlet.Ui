@@ -1,6 +1,6 @@
 export const BRAND = 'Windlet';
 
-export const BRAND_LINE = `${BRAND}, GPU rental for agents`;
+export const BRAND_LINE = `${BRAND}, GPU workloads by the second`;
 
 export const PLACEHOLDER_SITE_URL = 'https://windlet.example';
 

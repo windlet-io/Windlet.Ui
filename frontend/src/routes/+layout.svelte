@@ -4,7 +4,6 @@
 	import '@fontsource/inter/700.css';
 	import '@fontsource/jetbrains-mono/400.css';
 	import '@fontsource/jetbrains-mono/600.css';
-	import 'layerchart/core.css';
 	import { onMount, type Snippet } from 'svelte';
 	import { Toaster } from 'svelte-5-french-toast';
 	import AuthDrawer from '#lib/components/AuthDrawer.svelte';
