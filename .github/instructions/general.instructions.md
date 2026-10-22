@@ -41,7 +41,7 @@ One Hanko user is one tenant with two surfaces, **Host** and **Client**, plus th
 ```
 Every page folder under `[tenantId]` has its colocated `+server.ts` (GET). `[id]` is a peer name, validated by `^[a-z0-9][a-z0-9-]{0,63}$` (the protocol's name shape) before any call. `[tenantId]` is a Hanko user id, validated as a UUID.
 
-Home surfaces (`host`, `client/offers`, `account`) render no ContextNav and no in-content h1: the Header shows their name with the brand as subtitle. Deep pages (`host/machines/[id]`, `host/earnings`, `host/history`, `client/orders`, `client/spend`) get the breadcrumb and ContextNav (back link plus the surface's pills).
+Home surfaces (`host`, `client/offers`, `account`) render no in-content h1 and no breadcrumb: the Header shows their name with the brand as subtitle. Deep pages (`host/machines/[id]`, `host/earnings`, `host/history`, `client/orders`, `client/spend`) get the breadcrumb (surface, then page; never the tenant id, never "machines"). Unlike Sudio, Host and Client have sibling pages, so ContextNav (the surface's pills, plus "< Back" on deep pages) shows on every Host and Client page, home surface included; the Account page has none.
 
 ## Architecture patterns (ported, keep them)
 
@@ -115,7 +115,7 @@ Handlers are registered before `start()`; pages subscribe with `windletHub.on(na
 
 - `Header.svelte`, three zones from 768px: logo + title (breadcrumb on deep pages, brand subtitle on home surfaces) | `PrimaryNav` icon rail | theme toggle + `UserMenu`.
 - `navItems.ts` is the ONE list: Host, Client, Account. `PrimaryNav` (≥768px) and `MobileBottomNav` (≤767px) render it and always carry the same destinations. Account-bound items stay visible to anonymous visitors with a lock and open the auth drawer.
-- `ContextNav` on deep pages only: "< Back" plus the surface's pills (Host: Overview, Earnings, History; Client: Offers, Orders, Spend).
+- `ContextNav` on Host and Client pages: the surface's pills (Host: Overview, Earnings, History; Client: Offers, Orders, Spend), with "< Back" on deep pages.
 - `UserMenu` (avatar dropdown): Account, Logout; anonymous: Sign up / Sign in (both open `AuthDrawer`). Rail surfaces are not duplicated there.
 - `AuthDrawer` (root layout; right panel, full screen on phones) hosts `HankoAuth`. Post-login is a full page load to `/tenants`, never `goto`: the new cookie must reach `hooks.server.ts`. `HankoAuth` surfaces flow errors from `onAfterStateChange` as toasts; keep it wired.
 - Banners: `ConnectivityBanner` (amber, `connectivity` state) and `SessionExpiredBanner` (accent, `session` state) are the only top-of-page signals; new failure detectors report into those modules.
@@ -123,7 +123,7 @@ Handlers are registered before `start()`; pages subscribe with `windletHub.on(na
 
 ## Mobile first
 
-Base CSS is the phone; desktop is the `@media (min-width: …)` override. Verify at 375px before calling UI work done. No global `box-sizing` reset: an element with `width: 100%` and its own padding sets `box-sizing: border-box`. Grid content columns are `minmax(0, 1fr)`. Inputs are 16px on phones. Dense tables become stacked rows under 640px (each cell labelled by `data-label`) and real tables above. Never a native `<select>`.
+Base CSS is the phone; desktop is the `@media (min-width: …)` override. Verify at 375px before calling UI work done. No global `box-sizing` reset: an element with `width: 100%` and its own padding sets `box-sizing: border-box`. Grid content columns are `minmax(0, 1fr)`. Inputs are 16px on phones. Dense tables (`.data-table` inside `.table-scroll`) become labelled two-column stacks under 641px (each cell labelled by `data-label`) and real tables above. Verification without a browser install: the system Chrome driven over the DevTools protocol with `Emulation.setDeviceMetricsOverride` at 375 and 1280, checking `scrollWidth === clientWidth` (plain `--window-size` headless floors the viewport at 500px). Never a native `<select>`.
 
 ## Theme
 

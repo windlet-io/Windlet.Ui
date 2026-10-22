@@ -6,6 +6,8 @@ describe('currency formatting', () => {
 		expect(formatMoney(12.5, 'GBP')).toBe('£12.50');
 		expect(formatMoney(3, 'EUR')).toBe('€3.00');
 		expect(formatMoney(1234.567, 'USD')).toBe('US$1,234.57');
+		expect(formatMoney(0.00076, 'GBP')).toBe('£0.0008');
+		expect(formatMoney(0, 'GBP')).toBe('£0.00');
 	});
 
 	it('keeps the digits a price per second needs', () => {

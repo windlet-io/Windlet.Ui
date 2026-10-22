@@ -42,7 +42,7 @@ export const MOCK_SIZES: Omit<Size, 'offered' | 'available_now'>[] = [
 	},
 	{
 		name: 'xlarge',
-		description: 'An 80 GiB data-centre card or MIG-free equivalent.',
+		description: 'A data-centre card with 80 GiB or more.',
 		memory_bytes: 80 * GIB,
 		compute: { api: 'cuda', version: '12' },
 		host_memory_bytes: 128 * GIB,

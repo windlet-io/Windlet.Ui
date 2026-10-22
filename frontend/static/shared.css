@@ -440,6 +440,7 @@ a.btn-secondary:hover {
 .data-table td {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   min-width: 0;
   overflow-wrap: anywhere;
 }

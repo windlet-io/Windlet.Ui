@@ -228,7 +228,7 @@ export function mockOrders(now = Date.now()): ClientOrders {
 	const orders: Order[] = clientRuns(now)
 		.map((r) => {
 			const { peer: _peer, device: _device, holder: _holder, ...order } = workloadOf(r);
-			return { ...order, deadline_seconds: 4 * 3600, reason: r.outcome === 'stopped' ? 'stopped at its deadline' : null };
+			return { ...order, deadline_seconds: 4 * 3600, reason: r.outcome === 'stopped' ? 'stopped by your agent' : null };
 		})
 		.reverse();
 	return { orders };

@@ -18,7 +18,8 @@ function moneyFormat(currency: string, minDigits: number, maxDigits: number): In
 }
 
 export function formatMoney(amount: number, currency: string): string {
-	return moneyFormat(currency, 2, 2).format(amount);
+	const small = amount !== 0 && Math.abs(amount) < 0.1;
+	return moneyFormat(currency, 2, small ? 4 : 2).format(amount);
 }
 
 export function formatPrice(amount: number, currency: string): string {
