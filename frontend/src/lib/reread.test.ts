@@ -80,6 +80,21 @@ describe('Reread, stopped', () => {
 		expect(applied).toEqual([]);
 		expect(reads).toBe(1);
 	});
+
+	it('reports no failure after stop', async () => {
+		const d = deferred<string>();
+		const failures: unknown[] = [];
+		const r = new Reread<string>(
+			() => d.promise,
+			() => {},
+			(e) => failures.push(e)
+		);
+		const first = r.request();
+		r.stop();
+		d.reject(new Error('down'));
+		await first;
+		expect(failures).toEqual([]);
+	});
 });
 
 describe('newRunEdges', () => {
