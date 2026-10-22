@@ -58,6 +58,30 @@ describe('Reread', () => {
 	});
 });
 
+describe('Reread, stopped', () => {
+	it('applies nothing after stop, not even an answer already in flight, and reads no more', async () => {
+		const d = deferred<string>();
+		const applied: string[] = [];
+		let reads = 0;
+		const r = new Reread<string>(
+			() => {
+				reads += 1;
+				return d.promise;
+			},
+			(v) => applied.push(v),
+			() => {}
+		);
+		const first = r.request();
+		void r.request();
+		r.stop();
+		d.resolve('late');
+		await first;
+		await r.request();
+		expect(applied).toEqual([]);
+		expect(reads).toBe(1);
+	});
+});
+
 describe('newRunEdges', () => {
 	it('says when a workload started or ended since the last read', () => {
 		expect(newRunEdges(0, 0)).toBeNull();

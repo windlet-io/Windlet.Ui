@@ -1,6 +1,7 @@
 export class Reread<T> {
 	private inFlight = false;
 	private again = false;
+	private stopped = false;
 
 	constructor(
 		private readonly read: () => Promise<T>,
@@ -8,7 +9,13 @@ export class Reread<T> {
 		private readonly failed: (err: unknown) => void
 	) {}
 
+	stop(): void {
+		this.stopped = true;
+		this.again = false;
+	}
+
 	async request(): Promise<void> {
+		if (this.stopped) return;
 		if (this.inFlight) {
 			this.again = true;
 			return;
@@ -18,11 +25,12 @@ export class Reread<T> {
 			do {
 				this.again = false;
 				try {
-					this.apply(await this.read());
+					const data = await this.read();
+					if (!this.stopped) this.apply(data);
 				} catch (err) {
-					this.failed(err);
+					if (!this.stopped) this.failed(err);
 				}
-			} while (this.again);
+			} while (this.again && !this.stopped);
 		} finally {
 			this.inFlight = false;
 		}

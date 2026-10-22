@@ -19,6 +19,7 @@
 
 	onMount(() => {
 		void res.load();
+		return () => res.dispose();
 	});
 
 	let seen = 0;
