@@ -1,0 +1,117 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { NAV_ITEMS, type NavItem } from '$lib/navItems';
+	import { openAuthDrawer } from '$lib/state/authDrawer.svelte';
+	import { ensureUserLoaded, session } from '$lib/state/session.svelte';
+	import NavIcon from './NavIcon.svelte';
+
+	const path = $derived(page.url.pathname);
+	const tenantId = $derived(path.match(/^\/tenants\/([^/]+)/)?.[1] ?? session.user?.userId ?? '');
+	const isAnonymous = $derived(session.state === 'anonymous');
+
+	async function onItemClick(e: MouseEvent, item: NavItem) {
+		if (item.accountBound && isAnonymous) {
+			e.preventDefault();
+			openAuthDrawer('login');
+			return;
+		}
+		if (!tenantId) {
+			e.preventDefault();
+			await ensureUserLoaded();
+			if (session.state !== 'authenticated' || !session.user) openAuthDrawer('login');
+			else await goto(`/tenants/${session.user.userId}/${item.segment}`);
+		}
+	}
+</script>
+
+<nav class="pnav" aria-label="Primary">
+	{#each NAV_ITEMS as item (item.id)}
+		<a
+			class="pnav-item"
+			class:active={item.isActive(path)}
+			class:locked={item.accountBound && isAnonymous}
+			href={tenantId && !isAnonymous ? `/tenants/${tenantId}/${item.segment}` : '/'}
+			title={item.label}
+			aria-label={item.label}
+			aria-current={item.isActive(path) ? 'page' : undefined}
+			onclick={(e) => onItemClick(e, item)}
+		>
+			<NavIcon id={item.id} />
+			<span class="pnav-label">{item.label}</span>
+			{#if item.accountBound && isAnonymous}
+				<span class="pnav-lock" aria-hidden="true">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+						<rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />
+					</svg>
+				</span>
+			{/if}
+		</a>
+	{/each}
+</nav>
+
+<style>
+	.pnav {
+		display: none;
+	}
+
+	@media (min-width: 768px) {
+		.pnav {
+			display: flex;
+			align-items: center;
+			gap: 4px;
+		}
+
+		.pnav-item {
+			position: relative;
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			height: 36px;
+			padding: 0 12px;
+			border-radius: var(--radius-btn);
+			color: var(--color-text-lo);
+			font-size: 0.85rem;
+			font-weight: 600;
+			transition: background 0.15s ease, color 0.15s ease;
+		}
+
+		.pnav-item > :global(svg) {
+			width: 18px;
+			height: 18px;
+		}
+
+		.pnav-item:hover,
+		.pnav-item:focus-visible {
+			background: var(--color-surface-hover);
+			color: var(--color-text-hi);
+		}
+
+		.pnav-item.active {
+			background: var(--color-row-active-bg);
+			color: var(--color-accent);
+		}
+
+		.pnav-item.locked {
+			opacity: 0.85;
+		}
+
+		.pnav-lock {
+			display: inline-flex;
+			width: 12px;
+			height: 12px;
+			color: var(--color-text-lo);
+		}
+
+		.pnav-lock svg {
+			width: 12px;
+			height: 12px;
+		}
+	}
+
+	@media (min-width: 768px) and (max-width: 1023px) {
+		.pnav-label {
+			display: none;
+		}
+	}
+</style>
