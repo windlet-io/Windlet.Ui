@@ -10,17 +10,12 @@
 	import AuthDrawer from '$lib/components/AuthDrawer.svelte';
 	import ConnectivityBanner from '$lib/components/ConnectivityBanner.svelte';
 	import SessionExpiredBanner from '$lib/components/SessionExpiredBanner.svelte';
-	import { BRAND } from '$lib/config';
 	import { initTheme } from '$lib/state/theme.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
 	onMount(() => initTheme());
 </script>
-
-<svelte:head>
-	<title>{BRAND}</title>
-</svelte:head>
 
 <ConnectivityBanner />
 <SessionExpiredBanner />
