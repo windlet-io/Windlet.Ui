@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { connectivity, startConnectivityProbe } from '$lib/state/connectivity.svelte';
+	import { connectivity, startConnectivityProbe } from '#lib/state/connectivity.svelte.js';
 
 	onMount(() => startConnectivityProbe());
 </script>

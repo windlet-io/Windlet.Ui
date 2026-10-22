@@ -7,10 +7,10 @@
 	import 'layerchart/core.css';
 	import { onMount, type Snippet } from 'svelte';
 	import { Toaster } from 'svelte-5-french-toast';
-	import AuthDrawer from '$lib/components/AuthDrawer.svelte';
-	import ConnectivityBanner from '$lib/components/ConnectivityBanner.svelte';
-	import SessionExpiredBanner from '$lib/components/SessionExpiredBanner.svelte';
-	import { initTheme } from '$lib/state/theme.svelte';
+	import AuthDrawer from '#lib/components/AuthDrawer.svelte';
+	import ConnectivityBanner from '#lib/components/ConnectivityBanner.svelte';
+	import SessionExpiredBanner from '#lib/components/SessionExpiredBanner.svelte';
+	import { initTheme } from '#lib/state/theme.svelte.js';
 
 	let { children }: { children: Snippet } = $props();
 

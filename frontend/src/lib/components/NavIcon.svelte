@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { NavId } from '$lib/navItems';
+	import type { NavId } from '#lib/navItems.js';
 
 	let { id }: { id: NavId } = $props();
 </script>

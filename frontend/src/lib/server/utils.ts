@@ -1,12 +1,12 @@
-import { env } from '$env/dynamic/private';
-import { PLACEHOLDER_SITE_URL } from '$lib/config';
+import { MOCK_MODE, WINDLET_API_URL, SITE_URL, BEST_ENDPOINT } from '$app/env/private';
+import { PLACEHOLDER_SITE_URL } from '#lib/config.js';
 
 export function isMockMode(): boolean {
-	return (env.MOCK_MODE ?? '').toLowerCase() === 'true';
+	return (MOCK_MODE ?? '').toLowerCase() === 'true';
 }
 
 export function getWindletApiBase(): string {
-	return (env.WINDLET_API_URL ?? '').replace(/\/$/, '');
+	return (WINDLET_API_URL ?? '').replace(/\/$/, '');
 }
 
 export function getApiHostRoot(): string {
@@ -14,11 +14,11 @@ export function getApiHostRoot(): string {
 }
 
 export function getSiteUrl(): string {
-	return (env.SITE_URL || PLACEHOLDER_SITE_URL).replace(/\/$/, '');
+	return (SITE_URL || PLACEHOLDER_SITE_URL).replace(/\/$/, '');
 }
 
 export function getBestEndpoint(): string {
-	return (env.BEST_ENDPOINT || `${getSiteUrl()}/api/best`).replace(/\/$/, '');
+	return (BEST_ENDPOINT || `${getSiteUrl()}/api/best`).replace(/\/$/, '');
 }
 
 export function json(body: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { BRAND } from '$lib/config';
-	import { authDrawer, closeAuthDrawer } from '$lib/state/authDrawer.svelte';
+	import { BRAND } from '#lib/config.js';
+	import { authDrawer, closeAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import HankoAuth from './HankoAuth.svelte';
 </script>
 

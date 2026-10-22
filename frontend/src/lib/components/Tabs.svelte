@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { replaceState } from '$app/navigation';
+	import { goto } from '$app/navigation';
 
 	interface Tab {
 		id: string;
@@ -26,11 +26,7 @@
 
 	function select(id: string, focus = false) {
 		active = id;
-		try {
-			replaceState(`#${id}`, {});
-		} catch {
-			return;
-		}
+		goto(`#${id}`, { shallow: true, replace: true }).catch(() => undefined);
 		const el = strip?.querySelector<HTMLElement>(`[data-tab="${id}"]`);
 		el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 		if (focus) el?.focus();

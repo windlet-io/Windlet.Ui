@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { register } from '@teamhanko/hanko-elements';
-	import { HANKO_API_URL } from '$lib/config';
-	import { setUser } from '$lib/state/session.svelte';
-	import { windletHub } from '$lib/windletHub';
+	import { HANKO_API_URL } from '#lib/config.js';
+	import { setUser } from '#lib/state/session.svelte.js';
+	import { windletHub } from '#lib/windletHub.js';
 
 	onMount(async () => {
 		try {

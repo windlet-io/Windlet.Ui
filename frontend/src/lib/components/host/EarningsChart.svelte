@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { BarChart } from 'layerchart';
-	import type { DayPoint } from '$lib/numbers';
+	import type { DayPoint } from '#lib/numbers.js';
 
 	interface Props {
 		points: DayPoint[];

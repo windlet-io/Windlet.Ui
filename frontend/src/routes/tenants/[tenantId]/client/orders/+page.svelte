@@ -1,17 +1,17 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { ClientOrders, Order } from '$lib/apiTypes';
-	import ContentCard from '$lib/components/ContentCard.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import LoadState from '$lib/components/LoadState.svelte';
-	import MockAction from '$lib/components/MockAction.svelte';
-	import PhaseChip from '$lib/components/PhaseChip.svelte';
-	import { formatDuration, formatMoney, formatPrice, formatTime } from '$lib/format';
-	import { OwnResource } from '$lib/loader.svelte';
-	import { costSoFar, liveSeconds } from '$lib/numbers';
-	import { isLive, upsertBy } from '$lib/phases';
-	import { clock } from '$lib/state/clock.svelte';
-	import { windletHub } from '$lib/windletHub';
+	import type { ClientOrders, Order } from '#lib/apiTypes.js';
+	import ContentCard from '#lib/components/ContentCard.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import LoadState from '#lib/components/LoadState.svelte';
+	import MockAction from '#lib/components/MockAction.svelte';
+	import PhaseChip from '#lib/components/PhaseChip.svelte';
+	import { formatDuration, formatMoney, formatPrice, formatTime } from '#lib/format.js';
+	import { OwnResource } from '#lib/loader.svelte.js';
+	import { costSoFar, liveSeconds } from '#lib/numbers.js';
+	import { isLive, upsertBy } from '#lib/phases.js';
+	import { clock } from '#lib/state/clock.svelte.js';
+	import { windletHub } from '#lib/windletHub.js';
 
 	const res = new OwnResource<ClientOrders>();
 

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { NAV_ITEMS, type NavItem } from '$lib/navItems';
-	import { openAuthDrawer } from '$lib/state/authDrawer.svelte';
-	import { ensureUserLoaded, session } from '$lib/state/session.svelte';
+	import { NAV_ITEMS, type NavItem } from '#lib/navItems.js';
+	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
+	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
 	import NavIcon from './NavIcon.svelte';
 
 	const path = $derived(page.url.pathname);

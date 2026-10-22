@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { backLinkOf, SURFACE_PILLS, surfaceOf } from '$lib/navItems';
+	import { backLinkOf, SURFACE_PILLS, surfaceOf } from '#lib/navItems.js';
 
 	const path = $derived(page.url.pathname.replace(/\/$/, ''));
 	const root = $derived(path.match(/^\/tenants\/[^/]+/)?.[0] ?? '');

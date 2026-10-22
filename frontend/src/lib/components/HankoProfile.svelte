@@ -2,7 +2,7 @@
 	import './hanko-style.css';
 	import { onMount } from 'svelte';
 	import { register } from '@teamhanko/hanko-elements';
-	import { HANKO_API_URL } from '$lib/config';
+	import { HANKO_API_URL } from '#lib/config.js';
 
 	let configured = $state(true);
 

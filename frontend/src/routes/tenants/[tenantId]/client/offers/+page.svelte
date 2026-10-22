@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { ClientOffers } from '$lib/apiTypes';
-	import ContentCard from '$lib/components/ContentCard.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import LoadState from '$lib/components/LoadState.svelte';
-	import MockAction from '$lib/components/MockAction.svelte';
-	import { formatBytes, formatCompute, formatPercent, formatPrice } from '$lib/format';
-	import { OwnResource } from '$lib/loader.svelte';
-	import { perHour } from '$lib/numbers';
+	import type { ClientOffers } from '#lib/apiTypes.js';
+	import ContentCard from '#lib/components/ContentCard.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import LoadState from '#lib/components/LoadState.svelte';
+	import MockAction from '#lib/components/MockAction.svelte';
+	import { formatBytes, formatCompute, formatPercent, formatPrice } from '#lib/format.js';
+	import { OwnResource } from '#lib/loader.svelte.js';
+	import { perHour } from '#lib/numbers.js';
 
 	const res = new OwnResource<ClientOffers>();
 

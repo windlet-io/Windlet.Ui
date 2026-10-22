@@ -1,4 +1,4 @@
-import type { HostUsage, Usage } from '$lib/apiTypes';
+import type { HostUsage, Usage } from '#lib/apiTypes.js';
 
 export function emptyUsage(): Usage {
 	return { from: null, to: new Date().toISOString(), jobs: [], totals: [] };

@@ -3,8 +3,8 @@
 	import { onMount } from 'svelte';
 	import { register } from '@teamhanko/hanko-elements';
 	import { toast } from 'svelte-5-french-toast';
-	import { HANKO_API_URL } from '$lib/config';
-	import type { AuthMode } from '$lib/state/authDrawer.svelte';
+	import { HANKO_API_URL } from '#lib/config.js';
+	import type { AuthMode } from '#lib/state/authDrawer.svelte.js';
 
 	let { mode = 'login' }: { mode?: AuthMode } = $props();
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { onlineSeconds, rentedSeconds, sumByCurrency } from '$lib/numbers';
+import { onlineSeconds, rentedSeconds, sumByCurrency } from '#lib/numbers.js';
 import { mockHostOverview, mockOrders, mockSpend } from './mockData';
 
 const NOW = Date.UTC(2026, 9, 22, 12);

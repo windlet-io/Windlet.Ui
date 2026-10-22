@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { BRAND } from '$lib/config';
+	import { BRAND } from '#lib/config.js';
 
 	interface Props {
 		title: string;

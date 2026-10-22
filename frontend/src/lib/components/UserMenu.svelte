@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { openAuthDrawer } from '$lib/state/authDrawer.svelte';
-	import { session } from '$lib/state/session.svelte';
+	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
+	import { session } from '#lib/state/session.svelte.js';
 
 	let open = $state(false);
 

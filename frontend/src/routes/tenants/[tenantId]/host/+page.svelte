@@ -1,20 +1,20 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import type { HostOverview } from '$lib/apiTypes';
-	import ContentCard from '$lib/components/ContentCard.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import LoadState from '$lib/components/LoadState.svelte';
-	import StatTile from '$lib/components/StatTile.svelte';
-	import MachineCard from '$lib/components/host/MachineCard.svelte';
-	import WorkloadTable from '$lib/components/host/WorkloadTable.svelte';
-	import { formatHours, formatMoney, formatPercent } from '$lib/format';
-	import { applyMachineState } from '$lib/hostLive';
-	import { OwnResource } from '$lib/loader.svelte';
-	import { liveUsage, netOf, onlineSeconds, rentedSeconds, sumByCurrency, upsertUsageJob, utilisation } from '$lib/numbers';
-	import { isLive, upsertBy } from '$lib/phases';
-	import { clock } from '$lib/state/clock.svelte';
-	import { windletHub } from '$lib/windletHub';
+	import type { HostOverview } from '#lib/apiTypes.js';
+	import ContentCard from '#lib/components/ContentCard.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import LoadState from '#lib/components/LoadState.svelte';
+	import StatTile from '#lib/components/StatTile.svelte';
+	import MachineCard from '#lib/components/host/MachineCard.svelte';
+	import WorkloadTable from '#lib/components/host/WorkloadTable.svelte';
+	import { formatHours, formatMoney, formatPercent } from '#lib/format.js';
+	import { applyMachineState } from '#lib/hostLive.js';
+	import { OwnResource } from '#lib/loader.svelte.js';
+	import { liveUsage, netOf, onlineSeconds, rentedSeconds, sumByCurrency, upsertUsageJob, utilisation } from '#lib/numbers.js';
+	import { isLive, upsertBy } from '#lib/phases.js';
+	import { clock } from '#lib/state/clock.svelte.js';
+	import { windletHub } from '#lib/windletHub.js';
 
 	const res = new OwnResource<HostOverview>();
 	const root = $derived(`/tenants/${page.params.tenantId}`);

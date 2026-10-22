@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-5-french-toast';
-	import { BRAND } from '$lib/config';
-	import { openAuthDrawer } from '$lib/state/authDrawer.svelte';
+	import { BRAND } from '#lib/config.js';
+	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import CopyLine from './CopyLine.svelte';
 
 	interface Props {

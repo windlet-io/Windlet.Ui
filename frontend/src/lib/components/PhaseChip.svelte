@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { WorkloadOutcome, WorkloadPhase } from '$lib/apiTypes';
-	import { PHASE_LABEL } from '$lib/phases';
+	import type { WorkloadOutcome, WorkloadPhase } from '#lib/apiTypes.js';
+	import { PHASE_LABEL } from '#lib/phases.js';
 
 	let { phase, outcome = null }: { phase: WorkloadPhase; outcome?: WorkloadOutcome | null } = $props();
 

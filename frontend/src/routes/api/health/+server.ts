@@ -1,5 +1,5 @@
 import type { RequestHandler } from './$types';
-import { getApiHostRoot, isMockMode, json } from '$lib/server/utils';
+import { getApiHostRoot, isMockMode, json } from '#lib/server/utils.js';
 
 export const GET: RequestHandler = async ({ fetch }) => {
 	if (isMockMode()) return json({ ok: true });

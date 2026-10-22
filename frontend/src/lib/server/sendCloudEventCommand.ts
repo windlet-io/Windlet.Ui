@@ -1,4 +1,4 @@
-import type { CloudEvent } from '$lib/cloudEvent';
+import type { CloudEvent } from '#lib/cloudEvent.js';
 import { fetchRemoteApiWithAuth, FetchError, type AuthEvent } from './fetchTyped';
 import { getWindletApiBase } from './utils';
 

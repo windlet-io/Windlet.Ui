@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import AgentLanding from '$lib/components/AgentLanding.svelte';
-	import Header from '$lib/components/Header.svelte';
-	import PublicHead from '$lib/components/PublicHead.svelte';
-	import { BRAND, BRAND_LINE } from '$lib/config';
-	import { ensureUserLoaded, session } from '$lib/state/session.svelte';
+	import AgentLanding from '#lib/components/AgentLanding.svelte';
+	import Header from '#lib/components/Header.svelte';
+	import PublicHead from '#lib/components/PublicHead.svelte';
+	import { BRAND, BRAND_LINE } from '#lib/config.js';
+	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

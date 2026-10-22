@@ -1,6 +1,7 @@
 # Windlet.Ui frontend
 
-SvelteKit 2, Svelte 5 runes, TypeScript, adapter-node.
+SvelteKit 3, Vite 8, Svelte 5 runes, TypeScript 6, adapter-node 6; Node 22.17 or later. Kit's configuration lives in
+`vite.config.ts` (the `sveltekit({ … })` options); there is no `svelte.config.js`.
 
 ```bash
 npm ci

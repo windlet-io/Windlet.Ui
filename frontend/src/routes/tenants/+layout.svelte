@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import ContextNav from '$lib/components/ContextNav.svelte';
-	import Header from '$lib/components/Header.svelte';
-	import MobileBottomNav from '$lib/components/MobileBottomNav.svelte';
-	import { BRAND } from '$lib/config';
-	import { handlePromiseError } from '$lib/handlePromiseError';
-	import { breadcrumbOf, homeTitleOf, isHomeSurface } from '$lib/navItems';
-	import { startClock } from '$lib/state/clock.svelte';
-	import { fetchCurrentUser, session, setUser } from '$lib/state/session.svelte';
-	import { windletHub } from '$lib/windletHub';
+	import ContextNav from '#lib/components/ContextNav.svelte';
+	import Header from '#lib/components/Header.svelte';
+	import MobileBottomNav from '#lib/components/MobileBottomNav.svelte';
+	import { BRAND } from '#lib/config.js';
+	import { handlePromiseError } from '#lib/handlePromiseError.js';
+	import { breadcrumbOf, homeTitleOf, isHomeSurface } from '#lib/navItems.js';
+	import { startClock } from '#lib/state/clock.svelte.js';
+	import { fetchCurrentUser, session, setUser } from '#lib/state/session.svelte.js';
+	import { windletHub } from '#lib/windletHub.js';
 
 	let { children }: { children: Snippet } = $props();
 

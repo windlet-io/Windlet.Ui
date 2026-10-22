@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { UsageJob } from '$lib/apiTypes';
-	import { formatDuration, formatMoney, formatPrice, formatTime } from '$lib/format';
+	import type { UsageJob } from '#lib/apiTypes.js';
+	import { formatDuration, formatMoney, formatPrice, formatTime } from '#lib/format.js';
 
 	interface Props {
 		jobs: (UsageJob & { holder?: string | null })[];

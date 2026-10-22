@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import type { HostHistory } from '$lib/apiTypes';
-	import ContentCard from '$lib/components/ContentCard.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import LoadState from '$lib/components/LoadState.svelte';
-	import WorkloadTable from '$lib/components/host/WorkloadTable.svelte';
-	import { OwnResource } from '$lib/loader.svelte';
-	import { isLive, upsertBy } from '$lib/phases';
-	import { windletHub } from '$lib/windletHub';
+	import type { HostHistory } from '#lib/apiTypes.js';
+	import ContentCard from '#lib/components/ContentCard.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import LoadState from '#lib/components/LoadState.svelte';
+	import WorkloadTable from '#lib/components/host/WorkloadTable.svelte';
+	import { OwnResource } from '#lib/loader.svelte.js';
+	import { isLive, upsertBy } from '#lib/phases.js';
+	import { windletHub } from '#lib/windletHub.js';
 
 	const res = new OwnResource<HostHistory>();
 	const root = $derived(`/tenants/${page.params.tenantId}`);

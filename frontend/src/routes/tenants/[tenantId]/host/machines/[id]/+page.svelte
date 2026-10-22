@@ -1,22 +1,22 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import type { MachineDetail } from '$lib/apiTypes';
-	import ContentCard from '$lib/components/ContentCard.svelte';
-	import CopyLine from '$lib/components/CopyLine.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import LoadState from '$lib/components/LoadState.svelte';
-	import StatTile from '$lib/components/StatTile.svelte';
-	import DeviceTable from '$lib/components/host/DeviceTable.svelte';
-	import UsageTable from '$lib/components/host/UsageTable.svelte';
-	import WorkloadTable from '$lib/components/host/WorkloadTable.svelte';
-	import { formatHours, formatMoney, formatPercent, formatTime } from '$lib/format';
-	import { applyMachineState, approveLine } from '$lib/hostLive';
-	import { OwnResource } from '$lib/loader.svelte';
-	import { liveUsage, onlineSeconds, rentedSeconds, sumByCurrency, upsertUsageJob, utilisation } from '$lib/numbers';
-	import { isLive, upsertBy } from '$lib/phases';
-	import { clock } from '$lib/state/clock.svelte';
-	import { windletHub } from '$lib/windletHub';
+	import type { MachineDetail } from '#lib/apiTypes.js';
+	import ContentCard from '#lib/components/ContentCard.svelte';
+	import CopyLine from '#lib/components/CopyLine.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import LoadState from '#lib/components/LoadState.svelte';
+	import StatTile from '#lib/components/StatTile.svelte';
+	import DeviceTable from '#lib/components/host/DeviceTable.svelte';
+	import UsageTable from '#lib/components/host/UsageTable.svelte';
+	import WorkloadTable from '#lib/components/host/WorkloadTable.svelte';
+	import { formatHours, formatMoney, formatPercent, formatTime } from '#lib/format.js';
+	import { applyMachineState, approveLine } from '#lib/hostLive.js';
+	import { OwnResource } from '#lib/loader.svelte.js';
+	import { liveUsage, onlineSeconds, rentedSeconds, sumByCurrency, upsertUsageJob, utilisation } from '#lib/numbers.js';
+	import { isLive, upsertBy } from '#lib/phases.js';
+	import { clock } from '#lib/state/clock.svelte.js';
+	import { windletHub } from '#lib/windletHub.js';
 
 	const res = new OwnResource<MachineDetail>();
 	const peer = $derived(page.params.id ?? '');

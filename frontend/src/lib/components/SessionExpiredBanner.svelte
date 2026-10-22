@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { authDrawer, openAuthDrawer } from '$lib/state/authDrawer.svelte';
-	import { recheckSession, session, startSessionProbe } from '$lib/state/session.svelte';
+	import { authDrawer, openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
+	import { recheckSession, session, startSessionProbe } from '#lib/state/session.svelte.js';
 
 	onMount(() => startSessionProbe());
 

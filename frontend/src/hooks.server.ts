@@ -1,7 +1,7 @@
-import type { Handle } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
-import { MOCK_USER } from '$lib/server/mockData';
-import { isMockMode } from '$lib/server/utils';
+import type { Handle } from '@sveltejs/kit/hooks';
+import { HANKO_API_URL } from '$app/env/private';
+import { MOCK_USER } from '#lib/server/mockData.js';
+import { isMockMode } from '#lib/server/utils.js';
 
 const BOT_PATH_PATTERN = /wp-(?:admin|login|includes|content)|\.php$|\/\.env|\/\.git(?:\/|$)|\/config\.json$|\/\.aws\//i;
 
@@ -30,7 +30,7 @@ async function fetchHanko(url: string, options: RequestInit = {}): Promise<Respo
 }
 
 function hankoApiUrl(): string {
-	return (env.HANKO_API_URL || import.meta.env.VITE_HANKO_API_URL || '').replace(/\/$/, '');
+	return (HANKO_API_URL || import.meta.env.VITE_HANKO_API_URL || '').replace(/\/$/, '');
 }
 
 async function resolveHanko(token: string): Promise<{ userId: string; userEmail: string } | null> {

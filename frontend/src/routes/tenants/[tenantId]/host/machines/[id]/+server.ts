@@ -1,9 +1,9 @@
 import type { RequestHandler } from './$types';
-import type { MachineDetail } from '$lib/apiTypes';
-import { isPeerName } from '$lib/ids';
-import { mockMachineDetail } from '$lib/server/mockData';
-import { ACCOUNT_BOUND, proxyRead } from '$lib/server/proxy';
-import { json } from '$lib/server/utils';
+import type { MachineDetail } from '#lib/apiTypes.js';
+import { isPeerName } from '#lib/ids.js';
+import { mockMachineDetail } from '#lib/server/mockData.js';
+import { ACCOUNT_BOUND, proxyRead } from '#lib/server/proxy.js';
+import { json } from '#lib/server/utils.js';
 
 export const GET: RequestHandler = (event) => {
 	const peer = event.params.id;

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { Device } from '$lib/apiTypes';
-	import { formatBytes, formatCompute, formatTime } from '$lib/format';
+	import type { Device } from '#lib/apiTypes.js';
+	import { formatBytes, formatCompute, formatTime } from '#lib/format.js';
 
 	let { devices }: { devices: Device[] } = $props();
 </script>

@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import SignInRequired from '$lib/components/SignInRequired.svelte';
-	import { session, whenSessionResolved } from '$lib/state/session.svelte';
+	import SignInRequired from '#lib/components/SignInRequired.svelte';
+	import { session, whenSessionResolved } from '#lib/state/session.svelte.js';
 
 	let anonymous = $state(false);
 
 	onMount(async () => {
 		const state = await whenSessionResolved();
-		if (state === 'authenticated' && session.user) await goto(`/tenants/${session.user.userId}/host`, { replaceState: true });
+		if (state === 'authenticated' && session.user) await goto(`/tenants/${session.user.userId}/host`, { replace: true });
 		else anonymous = true;
 	});
 </script>

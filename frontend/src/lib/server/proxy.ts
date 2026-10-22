@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { isUuid } from '$lib/ids';
+import { isUuid } from '#lib/ids.js';
 import { fetchRemoteApiWithAuth, FetchError } from './fetchTyped';
 import { getWindletApiBase, isMockMode, json } from './utils';
 

@@ -13,7 +13,7 @@ import type {
 	Usage,
 	UsageJob,
 	Workload
-} from '$lib/apiTypes';
+} from '#lib/apiTypes.js';
 import {
 	MOCK_APPROVE_CODE,
 	MOCK_CLOUD,
@@ -26,8 +26,8 @@ import {
 	mockHostCpu,
 	mockRtx5090,
 	mockSizePrice
-} from '$lib/mockFixtures';
-import { sumByCurrency } from '$lib/numbers';
+} from '#lib/mockFixtures.js';
+import { sumByCurrency } from '#lib/numbers.js';
 
 export { isMockMode } from './utils';
 

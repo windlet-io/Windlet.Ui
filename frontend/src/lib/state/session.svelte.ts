@@ -1,4 +1,4 @@
-import { HANKO_API_URL } from '$lib/config';
+import { HANKO_API_URL } from '#lib/config.js';
 
 export interface UserProfile {
 	userId: string;

@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { BRAND } from '$lib/config';
-	import type { Crumb } from '$lib/navItems';
-	import { session } from '$lib/state/session.svelte';
-	import { theme, toggleTheme } from '$lib/state/theme.svelte';
+	import { BRAND } from '#lib/config.js';
+	import type { Crumb } from '#lib/navItems.js';
+	import { session } from '#lib/state/session.svelte.js';
+	import { theme, toggleTheme } from '#lib/state/theme.svelte.js';
 	import PrimaryNav from './PrimaryNav.svelte';
 	import UserMenu from './UserMenu.svelte';
 

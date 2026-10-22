@@ -1,17 +1,17 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { Usage } from '$lib/apiTypes';
-	import ContentCard from '$lib/components/ContentCard.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import LoadState from '$lib/components/LoadState.svelte';
-	import MockAction from '$lib/components/MockAction.svelte';
-	import StatTile from '$lib/components/StatTile.svelte';
-	import UsageTable from '$lib/components/host/UsageTable.svelte';
-	import { formatDate, formatHours, formatMoney, formatPercent } from '$lib/format';
-	import { OwnResource } from '$lib/loader.svelte';
-	import { liveUsage, sumByCurrency, upsertUsageJob } from '$lib/numbers';
-	import { clock } from '$lib/state/clock.svelte';
-	import { windletHub } from '$lib/windletHub';
+	import type { Usage } from '#lib/apiTypes.js';
+	import ContentCard from '#lib/components/ContentCard.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import LoadState from '#lib/components/LoadState.svelte';
+	import MockAction from '#lib/components/MockAction.svelte';
+	import StatTile from '#lib/components/StatTile.svelte';
+	import UsageTable from '#lib/components/host/UsageTable.svelte';
+	import { formatDate, formatHours, formatMoney, formatPercent } from '#lib/format.js';
+	import { OwnResource } from '#lib/loader.svelte.js';
+	import { liveUsage, sumByCurrency, upsertUsageJob } from '#lib/numbers.js';
+	import { clock } from '#lib/state/clock.svelte.js';
+	import { windletHub } from '#lib/windletHub.js';
 
 	const res = new OwnResource<Usage>();
 	let loadedCost = $state<Record<string, number>>({});

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { openAuthDrawer } from '$lib/state/authDrawer.svelte';
+	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 
 	let { title = 'This needs an account', body = '' }: { title?: string; body?: string } = $props();
 </script>

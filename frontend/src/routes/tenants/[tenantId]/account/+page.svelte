@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { AccountView } from '$lib/apiTypes';
-	import ContentCard from '$lib/components/ContentCard.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
-	import HankoProfile from '$lib/components/HankoProfile.svelte';
-	import LoadState from '$lib/components/LoadState.svelte';
-	import MockAction from '$lib/components/MockAction.svelte';
-	import { formatDate, formatTime } from '$lib/format';
-	import { OwnResource } from '$lib/loader.svelte';
+	import type { AccountView } from '#lib/apiTypes.js';
+	import ContentCard from '#lib/components/ContentCard.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import HankoProfile from '#lib/components/HankoProfile.svelte';
+	import LoadState from '#lib/components/LoadState.svelte';
+	import MockAction from '#lib/components/MockAction.svelte';
+	import { formatDate, formatTime } from '#lib/format.js';
+	import { OwnResource } from '#lib/loader.svelte.js';
 
 	const res = new OwnResource<AccountView>();
 

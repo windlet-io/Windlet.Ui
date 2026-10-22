@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { Workload } from '$lib/apiTypes';
-	import { formatDuration, formatMoney, formatPrice, formatTime } from '$lib/format';
-	import { costSoFar, liveSeconds } from '$lib/numbers';
-	import { clock } from '$lib/state/clock.svelte';
+	import type { Workload } from '#lib/apiTypes.js';
+	import { formatDuration, formatMoney, formatPrice, formatTime } from '#lib/format.js';
+	import { costSoFar, liveSeconds } from '#lib/numbers.js';
+	import { clock } from '#lib/state/clock.svelte.js';
 	import PhaseChip from '../PhaseChip.svelte';
 
 	interface Props {

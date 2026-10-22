@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types';
-import type { ClientOffers } from '$lib/apiTypes';
-import { mockOffers } from '$lib/server/mockData';
-import { proxyRead } from '$lib/server/proxy';
+import type { ClientOffers } from '#lib/apiTypes.js';
+import { mockOffers } from '#lib/server/mockData.js';
+import { proxyRead } from '#lib/server/proxy.js';
 
 export const GET: RequestHandler = (event) =>
 	proxyRead<ClientOffers>(event, {

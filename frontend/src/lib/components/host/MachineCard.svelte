@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { Machine } from '$lib/apiTypes';
-	import { formatBytes } from '$lib/format';
+	import type { Machine } from '#lib/apiTypes.js';
+	import { formatBytes } from '#lib/format.js';
 	import CopyLine from '../CopyLine.svelte';
-	import { approveLine } from '$lib/hostLive';
+	import { approveLine } from '#lib/hostLive.js';
 
 	let { machine, href }: { machine: Machine; href: string } = $props();
 
