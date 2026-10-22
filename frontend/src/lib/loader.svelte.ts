@@ -1,6 +1,6 @@
 import { page } from '$app/state';
 import { fetchOwn, OwnFetchError } from './fetchOwn';
-import { whenSessionResolved } from './state/session.svelte';
+import { recheckSession, whenSessionResolved } from './state/session.svelte';
 
 export class OwnResource<T> {
 	data = $state<T | null>(null);
@@ -22,6 +22,7 @@ export class OwnResource<T> {
 			onLoaded?.(data);
 			this.data = data;
 		} catch (err) {
+			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
 			this.error =
 				err instanceof OwnFetchError && err.status === 404
 					? 'Not found.'

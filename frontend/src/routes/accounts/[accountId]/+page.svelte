@@ -11,7 +11,7 @@
 	import { formatDate, formatMoney } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
-	import { foldOrders, layNodeStates } from '#lib/liveFold.js';
+	import { foldOrders, layNodeStates, startsAndEnds } from '#lib/liveFold.js';
 	import { liveUsage, sumByCurrency } from '#lib/numbers.js';
 	import { isLive } from '#lib/phases.js';
 	import { clock } from '#lib/state/clock.svelte.js';
@@ -22,6 +22,15 @@
 
 	onMount(() => {
 		void res.load();
+	});
+
+	let seen = 0;
+	$effect(() => {
+		const n = startsAndEnds(live.facts);
+		if (n > seen) {
+			seen = n;
+			void res.refresh();
+		}
 	});
 
 	const view = $derived.by(() => {

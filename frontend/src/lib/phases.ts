@@ -100,7 +100,10 @@ export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Work
 			if (!order) continue;
 			const prior = rows.get(order);
 			const attempt = int(d.attempt) ?? 1;
-			const base = prior && attempt > prior.attempt ? { ...prior, phase: 'queued' as const, ended_at: null, outcome: null, reason: null } : prior;
+			const base =
+				prior && attempt > prior.attempt
+					? { ...prior, phase: 'queued' as const, job: null, started_at: null, ended_at: null, outcome: null, reason: null, node: null, device: null, receipt: null }
+					: prior;
 			const row: Workload = {
 				...(base ?? blank(order, fact)),
 				cloud: str(d.cloud) ?? base?.cloud ?? '',

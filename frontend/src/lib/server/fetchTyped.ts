@@ -3,7 +3,8 @@ const DEFAULT_TIMEOUT_MS = 10_000;
 export class FetchError extends Error {
 	constructor(
 		public readonly status: number,
-		message: string
+		message: string,
+		public readonly body = ''
 	) {
 		super(message);
 		this.name = 'FetchError';
@@ -17,7 +18,7 @@ export async function fetchTyped<T>(fetchFn: typeof fetch, url: string, options?
 		const res = await fetchFn(url, { ...options, signal: controller.signal });
 		if (!res.ok) {
 			const body = await res.text().catch(() => '');
-			throw new FetchError(res.status, `HTTP ${res.status}${body ? `: ${body.slice(0, 500)}` : ` ${res.statusText}`}`);
+			throw new FetchError(res.status, `HTTP ${res.status}${body ? `: ${body.slice(0, 500)}` : ` ${res.statusText}`}`, body);
 		}
 		return (await res.json()) as T;
 	} catch (err) {

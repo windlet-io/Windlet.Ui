@@ -19,6 +19,11 @@ describe('applyNodeState', () => {
 		expect(lost?.state).toBe('lost');
 	});
 
+	it('keeps a queried state newer than the change', () => {
+		const lost: Node = { ...node, state: 'lost', observed_at: '2026-10-20T10:05:00.000Z' };
+		expect(applyNodeState([lost], { name: 'node-a1', state: 'up', at: '2026-10-20T10:00:00.000Z' })).toEqual([lost]);
+	});
+
 	it('leaves other nodes alone', () => {
 		expect(applyNodeState([node], { name: 'other', state: 'up', at: 'x' })).toEqual([node]);
 	});

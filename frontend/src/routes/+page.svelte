@@ -23,7 +23,7 @@
 
 <div class="public">
 	<Header title={BRAND} subtitle="GPU workloads by the second" titleAs="p" />
-	<PublicHome bestEndpoint={data.bestEndpoint} {dashboardHref} menu={data.menu} />
+	<PublicHome bestEndpoint={data.bestEndpoint} {dashboardHref} menu={data.menu} menuUnavailable={data.menuUnavailable} />
 </div>
 
 <style>

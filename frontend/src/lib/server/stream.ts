@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { withSession } from './fetchTyped';
+import { FetchError, withSession } from './fetchTyped';
 import { mockEventStream } from './mockStream';
-import { refuseAccount } from './proxy';
+import { refusalOf, refuseAccount } from './proxy';
 import { getWindletApiBase, isMockMode, json } from './utils';
 
 function sseResponse(body: ReadableStream<Uint8Array>): Response {
@@ -27,9 +27,8 @@ export async function proxyEventStream(event: RequestEvent): Promise<Response> {
 	try {
 		const upstream = await event.fetch(`${base}/events/stream`, { headers, signal: event.request.signal });
 		if (!upstream.ok || !upstream.body) {
-			const status = upstream.status === 401 || upstream.status === 403 ? upstream.status : 502;
 			console.error(`[stream] ${event.url.pathname}: HTTP ${upstream.status}`);
-			return json({ error: status === 502 ? 'The Windlet API did not answer. Try again in a moment.' : 'Not found.' }, status);
+			return refusalOf(new FetchError(upstream.status, `HTTP ${upstream.status}`, await upstream.text().catch(() => '')));
 		}
 		return sseResponse(upstream.body);
 	} catch (err) {

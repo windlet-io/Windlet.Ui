@@ -1,0 +1,135 @@
+import type { RequestEvent } from '@sveltejs/kit';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FetchError } from './fetchTyped';
+import { ACCOUNT_BOUND, proxyRead, readMenu, refusalOf, refuseAccount } from './proxy';
+
+const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '' }));
+
+vi.mock('$app/env/private', () => ({
+	get MOCK_MODE() {
+		return env.MOCK_MODE;
+	},
+	get WINDLET_API_URL() {
+		return env.WINDLET_API_URL;
+	},
+	SITE_URL: '',
+	BEST_ENDPOINT: '',
+	HANKO_API_URL: ''
+}));
+
+const ME = '00000000-0000-4000-8000-000000000001';
+
+function eventFor(accountId: string, locals: Partial<App.Locals>, fetchFn: typeof fetch = vi.fn()): RequestEvent {
+	return {
+		params: { accountId },
+		locals: { isAuthenticated: false, accountId: '', userEmail: '', ...locals },
+		url: new URL(`https://windlet.example/accounts/${accountId}`),
+		fetch: fetchFn,
+		cookies: { get: () => 'jwt-1' },
+		request: new Request(`https://windlet.example/accounts/${accountId}`)
+	} as unknown as RequestEvent;
+}
+
+const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+afterEach(() => {
+	env.MOCK_MODE = '';
+	env.WINDLET_API_URL = '';
+	vi.restoreAllMocks();
+});
+
+describe('refuseAccount', () => {
+	it('refuses a malformed id as not found', async () => {
+		const res = refuseAccount(eventFor('../etc', { isAuthenticated: true, accountId: ME }));
+		expect(res?.status).toBe(404);
+	});
+
+	it("refuses another account's id for a signed-in user", async () => {
+		const res = refuseAccount(eventFor('someone-else', { isAuthenticated: true, accountId: ME }));
+		expect(res?.status).toBe(403);
+		expect(await res?.json()).toEqual({ error: 'This is not your account.' });
+	});
+
+	it('lets an anonymous visitor and the owner through', () => {
+		expect(refuseAccount(eventFor(ME, {}))).toBeNull();
+		expect(refuseAccount(eventFor(ME, { isAuthenticated: true, accountId: ME }))).toBeNull();
+	});
+});
+
+describe('proxyRead', () => {
+	const read = { path: (id: string) => `/accounts/${id}/orders`, mock: () => ({ orders: ['mock'] }), anonymous: { orders: [] } };
+
+	it('answers an anonymous visitor with the empty shape, or 401 when the read is account-bound', async () => {
+		const open = await proxyRead(eventFor(ME, {}), read);
+		expect(await open.json()).toEqual({ orders: [] });
+		const bound = await proxyRead(eventFor(ME, {}), { ...read, anonymous: ACCOUNT_BOUND });
+		expect(bound.status).toBe(401);
+	});
+
+	it('serves the fixture in MOCK_MODE without touching the API', async () => {
+		env.MOCK_MODE = 'true';
+		const fetchFn = vi.fn();
+		const res = await proxyRead(eventFor(ME, { isAuthenticated: true, accountId: ME }, fetchFn), read);
+		expect(await res.json()).toEqual({ orders: ['mock'] });
+		expect(fetchFn).not.toHaveBeenCalled();
+	});
+
+	it('forwards the session to the API at the read path', async () => {
+		env.WINDLET_API_URL = 'https://api.windlet.example/';
+		const fetchFn = vi.fn(async () => answer(200, { orders: ['served'] }));
+		const res = await proxyRead(eventFor(ME, { isAuthenticated: true, accountId: ME }, fetchFn as unknown as typeof fetch), read);
+		expect(await res.json()).toEqual({ orders: ['served'] });
+		const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+		expect(url).toBe(`https://api.windlet.example/accounts/${ME}/orders`);
+		expect(new Headers(init.headers).get('Authorization')).toBe('Bearer jwt-1');
+	});
+
+	it('is 503 with no API configured', async () => {
+		const res = await proxyRead(eventFor(ME, { isAuthenticated: true, accountId: ME }), read);
+		expect(res.status).toBe(503);
+	});
+
+	it("passes the API's refusal through with its text, and 502 when it does not answer", async () => {
+		env.WINDLET_API_URL = 'https://api.windlet.example';
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const refused = vi.fn(async () => answer(422, { error: 'Order a larger size.' }));
+		const res = await proxyRead(eventFor(ME, { isAuthenticated: true, accountId: ME }, refused as unknown as typeof fetch), read);
+		expect(res.status).toBe(422);
+		expect(await res.json()).toEqual({ error: 'Order a larger size.' });
+		const down = vi.fn(async () => answer(500, { error: 'boom' }));
+		const res2 = await proxyRead(eventFor(ME, { isAuthenticated: true, accountId: ME }, down as unknown as typeof fetch), read);
+		expect(res2.status).toBe(502);
+	});
+});
+
+describe('refusalOf', () => {
+	it('maps 401 to a sign-in prompt and 403 and 404 to not found', async () => {
+		expect(refusalOf(new FetchError(401, 'HTTP 401')).status).toBe(401);
+		expect(await refusalOf(new FetchError(401, 'HTTP 401')).json()).toEqual({ error: 'Sign in to see this.' });
+		expect(refusalOf(new FetchError(403, 'HTTP 403')).status).toBe(403);
+		expect(await refusalOf(new FetchError(404, 'HTTP 404')).json()).toEqual({ error: 'Not found.' });
+	});
+
+	it('keeps a plain-text refusal and bounds it', async () => {
+		const res = refusalOf(new FetchError(400, 'HTTP 400', 'x'.repeat(400)));
+		expect(res.status).toBe(400);
+		expect(((await res.json()) as { error: string }).error).toHaveLength(300);
+	});
+
+	it('answers 502 for anything that is not a refusal', () => {
+		expect(refusalOf(new Error('socket hang up')).status).toBe(502);
+		expect(refusalOf(new FetchError(504, 'timed out')).status).toBe(502);
+	});
+});
+
+describe('readMenu', () => {
+	it('tells an unpublished menu from one it could not read', async () => {
+		expect(await readMenu(vi.fn())).toEqual({ menu: null, unavailable: false });
+		env.WINDLET_API_URL = 'https://api.windlet.example';
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const down = vi.fn(async () => answer(500, {}));
+		expect(await readMenu(down as unknown as typeof fetch)).toEqual({ menu: null, unavailable: true });
+		const up = vi.fn(async () => answer(200, { currency: 'GBP', sizes: [] }));
+		expect(await readMenu(up as unknown as typeof fetch)).toEqual({ menu: { currency: 'GBP', sizes: [] }, unavailable: false });
+	});
+});

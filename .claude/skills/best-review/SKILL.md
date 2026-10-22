@@ -49,13 +49,13 @@ For every finding, in order:
    reason, not fixed.
 2. **Fix** a real defect on `main`: a vitest test that fails without the fix where one applies, then the fix,
    matching the surrounding code, with no code comments. A finding that reveals a design error, or a surface the API
-   does not serve with no fixture and no entry on the spec follow-ups issue, is not patched: say so in the chat and stop before the
+   does not serve with no fixture and nothing said on the API's issue, is not patched: say so in the chat and stop before the
    push; that goes back to the issue first.
 3. **The local gate** after the fixes, as SDLC.md section 4 gate 1 asks: `scripts/gate.sh all` must end in
    `GATE GREEN`. A red gate is reported as red, with the step that failed.
 4. **Commit** once for all the fixes (or once per finding when they are unrelated), the subject one plain sentence
    saying what changed and why, starting `Review:`, the body naming every finding and what became of it (fixed, or
-   set aside and why), ending with the attribution line this session uses. When no finding changed a file, the
+   set aside and why). When no finding changed a file, the
    commit is empty (`git commit --allow-empty`), so what was set aside is still on record and a later run does not
    report it again. Line endings as they were (`git diff --stat --ignore-cr-at-eol` shows no whole-file churn).
 5. **Review the fixes**: when step 4 changed code, run this section again on what is new, passing the findings

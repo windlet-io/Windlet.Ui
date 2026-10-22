@@ -33,11 +33,7 @@
 		const d = res.data;
 		if (!d) return null;
 		const jobs = d.jobs.map((j) => liveUsage(j, clock.now));
-		const totals = sumByCurrency(jobs);
-		const served = sumByCurrency(d.jobs);
-		const since = (currency: string) => (totals.find((t) => t.currency === currency)?.cost ?? 0) - (served.find((t) => t.currency === currency)?.cost ?? 0);
-		const cap = d.cap ? { ...d.cap, spent: d.cap.spent + Math.max(0, since(d.cap.currency)) } : null;
-		return { jobs: [...jobs].sort((a, b) => b.started.localeCompare(a.started)), totals, cap };
+		return { jobs: [...jobs].sort((a, b) => b.started.localeCompare(a.started)), totals: sumByCurrency(jobs), cap: d.cap ?? null };
 	});
 </script>
 

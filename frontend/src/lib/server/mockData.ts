@@ -151,7 +151,7 @@ export function mockNode(now = Date.now()): Node {
 		state: 'registered',
 		driver: MOCK_DRIVER,
 		registered_at: iso(windowFrom(now) - 3 * DAY),
-		observed_at: iso(now),
+		observed_at: iso(now - HOUR),
 		devices: [mockRtx5090(), mockHostCpu()]
 	};
 }

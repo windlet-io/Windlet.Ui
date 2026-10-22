@@ -10,9 +10,10 @@
 		bestEndpoint: string;
 		dashboardHref: string | null;
 		menu: Menu | null;
+		menuUnavailable?: boolean;
 	}
 
-	let { bestEndpoint, dashboardHref, menu }: Props = $props();
+	let { bestEndpoint, dashboardHref, menu, menuUnavailable = false }: Props = $props();
 
 	const snippet = $derived(
 		JSON.stringify(
@@ -66,6 +67,8 @@
 		<div class="panel">
 			{#if menu && menu.currency && menu.sizes.length > 0}
 				<MenuTable menu={{ ...menu, currency: menu.currency }} />
+			{:else if menuUnavailable}
+				<EmptyState title="The menu could not be read" description="The platform did not answer. Reload in a moment." />
 			{:else}
 				<EmptyState title="No menu yet" description="The sizes on sale show here as soon as the platform publishes them." />
 			{/if}

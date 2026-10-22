@@ -25,8 +25,10 @@
 			return;
 		}
 		const cleanups: (() => void)[] = [];
+		let destroyed = false;
 		register(HANKO_API_URL)
 			.then(({ hanko }) => {
+				if (destroyed) return;
 				cleanups.push(
 					hanko.onAfterStateChange(({ state }) => {
 						const error = (state as { error?: { message?: string; code?: string } } | undefined)?.error;
@@ -43,7 +45,10 @@
 				console.error('Failed to initialise Hanko elements:', err);
 				configured = false;
 			});
-		return () => cleanups.forEach((c) => c());
+		return () => {
+			destroyed = true;
+			cleanups.forEach((c) => c());
+		};
 	});
 </script>
 

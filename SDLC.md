@@ -47,8 +47,9 @@ API.
 - Nothing assumes best-peer's door. Nodes run best-peer's code and register outward with the platform; the page sees
   them only through the platform's API.
 - Until the API serves a surface, the page runs in `MOCK_MODE` against fixtures, and those fixtures are the page's
-  statement of what it needs served. A surface the page needs and the API lacks is an entry on the spec follow-ups
-  issue first.
+  statement of what it needs served. A surface the page needs and the API lacks is stated to the API's issue on the
+  board first (today [behavioralstate/spec#121](https://github.com/behavioralstate/spec/issues/121)); a gap in the
+  protocol itself is an entry on the spec follow-ups issue.
 - No code comments.
 - Svelte 5 runes throughout; TypeScript strict.
 - Mobile first: every page is verified at phone width.
@@ -89,8 +90,8 @@ API.
 
 - **A maintainer works as the owner does**: on `main`, with write access, the two gates before every push. One change
   per need the implementation proved, held to sections 2, 3 and 4 as any change is. Its commit names the spec text it
-  satisfies or the entry it adds to the spec follow-ups issue; a surface the API does not serve is that entry first,
-  so the spec and every implementation of it move together.
+  satisfies or the entry it adds to the spec follow-ups issue; a surface the API does not serve is stated to the
+  API's issue first, so the API and the page move together.
 - **A contributor without write access sends a pull request from a fork**, held to the same sections. A maintainer
   runs `/best-review <number>` on it, which runs the `best-reviewer` skill the same way, posts the findings on the pull
   request and leaves them for the contributor to answer; once the findings are answered and the maintainer has read

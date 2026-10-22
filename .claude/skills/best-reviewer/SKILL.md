@@ -42,8 +42,9 @@ Then, for every file the diff touches, read the surrounding code (the whole comp
 hunk) and the tests that cover it. Read `SDLC.md` section 2, the design rules every change is held to, and
 `.github/instructions/general.instructions.md`, the repository's instructions. If a commit message or the pull request
 body links an issue, read it with `gh issue view <n> --repo <owner/repo>`: its decisions and its "Done when" list are
-part of the review. A change that relies on a surface the API does not serve must state it in the fixtures and name its entry on
-the spec follow-ups issue (behavioralstate/spec#37); one that does neither is a finding.
+part of the review. A change that relies on a surface the API does not serve must state it in the fixtures and on the API's issue on
+the board (today behavioralstate/spec#121); a gap in the protocol itself goes on the spec follow-ups issue
+(behavioralstate/spec#37). One that does neither is a finding.
 
 If the arguments include findings already reported on this change (a previous run), do not report them again;
 report only what is new since, or what the fix for a previous finding broke.

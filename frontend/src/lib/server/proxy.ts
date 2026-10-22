@@ -38,21 +38,43 @@ export async function proxyRead<T>(event: RequestEvent, read: ProxyRead<T>): Pro
 		const data = await fetchRemoteApiWithAuth<T>(event, event.fetch, `${base}${read.path(encodeURIComponent(accountId))}`);
 		return json(data);
 	} catch (err) {
-		const status = err instanceof FetchError ? err.status : 502;
 		console.error(`[proxy] ${event.url.pathname}: ${err instanceof Error ? err.message : String(err)}`);
-		if (status === 401 || status === 403 || status === 404) return json({ error: 'Not found.' }, status);
-		return json({ error: 'The Windlet API did not answer. Try again in a moment.' }, 502);
+		return refusalOf(err);
 	}
 }
 
-export async function readMenu(fetchFn: typeof fetch): Promise<Menu | null> {
-	if (isMockMode()) return mockMenu();
-	const base = getWindletApiBase();
-	if (!base) return null;
+export function refusalOf(err: unknown): Response {
+	const status = err instanceof FetchError ? err.status : 502;
+	if (status === 401) return json({ error: 'Sign in to see this.' }, 401);
+	if (status === 403 || status === 404) return json({ error: 'Not found.' }, status);
+	if (status >= 400 && status < 500) return json({ error: apiErrorText(err as FetchError) ?? 'The Windlet API refused this request.' }, status);
+	return json({ error: 'The Windlet API did not answer. Try again in a moment.' }, 502);
+}
+
+function apiErrorText(err: FetchError): string | null {
+	const body = err.body.trim();
+	if (!body) return null;
 	try {
-		return await fetchTyped<Menu>(fetchFn, `${base}/menu`, { headers: { Accept: 'application/json' } });
+		const parsed = JSON.parse(body) as { error?: unknown };
+		return typeof parsed.error === 'string' && parsed.error ? parsed.error.slice(0, 300) : null;
+	} catch {
+		return body.slice(0, 300);
+	}
+}
+
+export interface MenuRead {
+	menu: Menu | null;
+	unavailable: boolean;
+}
+
+export async function readMenu(fetchFn: typeof fetch): Promise<MenuRead> {
+	if (isMockMode()) return { menu: mockMenu(), unavailable: false };
+	const base = getWindletApiBase();
+	if (!base) return { menu: null, unavailable: false };
+	try {
+		return { menu: await fetchTyped<Menu>(fetchFn, `${base}/menu`, { headers: { Accept: 'application/json' } }), unavailable: false };
 	} catch (err) {
 		console.error(`[proxy] /menu: ${err instanceof Error ? err.message : String(err)}`);
-		return null;
+		return { menu: null, unavailable: true };
 	}
 }

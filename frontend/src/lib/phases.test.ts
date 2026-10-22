@@ -73,7 +73,9 @@ describe('foldWorkloads', () => {
 			f(20, 'PeerLost', { cloud: 'windlet', peer: 'host-a1', reason: 'unreachable' }),
 			f(21, 'JobQueued', { job: 'o-1', cloud: 'windlet', size: 'large', attempt: 2, waiting: true })
 		];
-		expect(foldWorkloads(again)[0]).toMatchObject({ phase: 'queued', attempt: 2, outcome: null, ended_at: null });
+		expect(foldWorkloads(again)[0]).toMatchObject({ phase: 'queued', attempt: 2, outcome: null, ended_at: null, job: null, started_at: null, node: null, device: null, receipt: null });
+		const restarted = [...again, f(25, 'JobStarted', { job: 'j-1b', order: 'o-1', cloud: 'windlet', peer: 'host-b2', receipt })];
+		expect(foldWorkloads(restarted)[0]).toMatchObject({ phase: 'running', job: 'j-1b', node: 'host-b2', started_at: t(25) });
 	});
 
 	it('names the outcome of a failure and a stop', () => {
