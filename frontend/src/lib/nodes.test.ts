@@ -30,6 +30,11 @@ describe('applyNodeState', () => {
 		expect(applyNodeState([seen], { name: 'node-a1', state: 'up', at: '2026-10-20T11:00:02+01:00' })[0]?.state).toBe('up');
 	});
 
+	it('applies any change to a node not heard yet', () => {
+		const unheard: Node = { ...node, observed_at: null };
+		expect(applyNodeState([unheard], { name: 'node-a1', state: 'up', at: '2026-10-20T10:01:00.000Z' })).toEqual([{ ...node, state: 'up', observed_at: '2026-10-20T10:01:00.000Z' }]);
+	});
+
 	it('leaves other nodes alone', () => {
 		expect(applyNodeState([node], { name: 'other', state: 'up', at: 'x' })).toEqual([node]);
 	});

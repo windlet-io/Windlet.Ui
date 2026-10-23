@@ -34,7 +34,7 @@
 	{@const n = node}
 	<div class="page">
 		<div class="stat-grid">
-			<StatTile label="State" value={NODE_STATE_LABEL[n.state]} sub={`seen ${formatTime(n.observed_at)}`} live={n.state === 'up'} />
+			<StatTile label="State" value={NODE_STATE_LABEL[n.state]} sub={n.observed_at ? `seen ${formatTime(n.observed_at)}` : 'not heard yet'} live={n.state === 'up'} />
 			<StatTile label="Registered" value={formatDate(n.registered_at)} sub={n.driver ? `driver ${n.driver}` : 'no driver reported'} />
 			<StatTile label="GPUs free" value={`${free} / ${gpus.length}`} sub="not held by the owner" />
 			<StatTile label="Workloads live" value={String(live.length)} sub="on this node now" live={live.length > 0} />

@@ -52,7 +52,7 @@ export interface Node {
 	state: NodeState;
 	driver: string | null;
 	registered_at: string;
-	observed_at: string;
+	observed_at: string | null;
 	devices: Device[];
 }
 

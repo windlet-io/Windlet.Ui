@@ -7,7 +7,9 @@ export interface NodeChange {
 }
 
 export function applyNodeState(nodes: Node[], change: NodeChange): Node[] {
-	return nodes.map((n) => (n.name === change.name && Date.parse(change.at) > Date.parse(n.observed_at) ? { ...n, state: change.state, observed_at: change.at } : n));
+	return nodes.map((n) =>
+		n.name === change.name && (n.observed_at === null || Date.parse(change.at) > Date.parse(n.observed_at)) ? { ...n, state: change.state, observed_at: change.at } : n
+	);
 }
 
 export const NODE_STATE_LABEL: Record<NodeState, string> = {
