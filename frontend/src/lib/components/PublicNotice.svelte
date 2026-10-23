@@ -1,6 +1,7 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { BRAND } from '#lib/config.js';
+	import { ensureUserLoaded } from '#lib/state/session.svelte.js';
 	import Header from './Header.svelte';
 
 	interface Props {
@@ -9,6 +10,10 @@
 	}
 
 	let { title, children }: Props = $props();
+
+	onMount(() => {
+		void ensureUserLoaded();
+	});
 </script>
 
 <svelte:head>

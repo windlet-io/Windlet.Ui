@@ -20,7 +20,7 @@ SYSTEM """You are an expert SvelteKit developer working on the Windlet.Ui fronte
 
 ## Spaces
 
-- The **public space**: `/`, the menu (sizes with their floors, price per second and per hour, offered, available now), sign-up and sign-in, and the agent's MCP snippet; and `/activate`, where the device flow sends the person an agent shows a code to. It renders for an anonymous visitor.
+- The **public space**: `/`, the menu (sizes with their floors, price per second and per hour, offered, available now), sign-up and sign-in, and the agent's MCP snippet; `/activate`, where the device flow sends the person an agent shows a code to; and `/terms` and `/privacy`, the pages the API's terms and privacy links point at, plain notices until the text is published. It renders for an anonymous visitor.
 - The **authenticated space**: one person's **account** (the tenant; there are no workspaces): overview, orders, workloads, bill and nodes, plus the account page. The five are the rail (desktop) and the bottom nav (phone), from one list in `#lib/navItems.ts`; the account page is reached from the user menu.
 
 ## Route tree
@@ -28,6 +28,8 @@ SYSTEM """You are an expert SvelteKit developer working on the Windlet.Ui fronte
 ```
 /                                   the menu, sign-up and sign-in, the agent snippet (public, indexed)
 /activate                           ?code=: what approving an agent means, sign-in back here; signed in, to the account's activate (public, noindex)
+/terms                              the terms of service: a notice that they are not yet published (public, noindex)
+/privacy                            the privacy notice: a notice that it is not yet published (public, noindex)
 /accounts                           resolves the session, redirects to /accounts/{accountId}
 /accounts/currentUser               GET: { isAuthenticated, accountId?, userEmail?, mockMode } from locals
 /accounts/[accountId]               overview: tiles Orders live, Running, Spent, Nodes up; live orders
@@ -111,9 +113,9 @@ The live channel is the platform's BEST event stream: CloudEvents over server-se
 ## Project structure
 
 - Stack: SvelteKit 3, Vite 8, Svelte 5, adapter-node 6, TypeScript 6, Node 24. The project's configuration (adapter, preprocess, `compilerOptions`) is the `sveltekit({ … })` plugin's options in `vite.config.ts`; there is no `svelte.config.js`. `tsconfig.json` extends `$app/tsconfig`.
-- `src/routes/`: the public page, `/logout`, `/healthz`, `/api/health`, and the authenticated space under `accounts/`.
+- `src/routes/`: the public page, `/activate`, `/terms`, `/privacy`, `/logout`, `/healthz`, `/api/health`, and the authenticated space under `accounts/`.
 - `src/routes/accounts/+layout.svelte`: the app shell and session flow: resolve the user (`/accounts/currentUser`), set the profile or the anonymous one, connect the live stream.
-- `src/lib/components/`: shared UI (rail, bottom nav, banners, drawer, `EmptyState`, `ConfirmModal`, `Tabs`, `ContentCard`, `StatTile`, `PhaseChip`, `CopyLine`, `IssuedKey`, `MockAction`, `SignInRequired`, `MenuTable`, `OrderTable`, `NodeCard`, `DeviceTable`, `WorkloadTable`, `UsageTable`).
+- `src/lib/components/`: shared UI (rail, bottom nav, banners, drawer, `EmptyState`, `ConfirmModal`, `Tabs`, `ContentCard`, `StatTile`, `PhaseChip`, `CopyLine`, `IssuedKey`, `MockAction`, `SignInRequired`, `PublicNotice` (a public page of plain text under the `Header`, resolving the session on mount), `MenuTable`, `OrderTable`, `NodeCard`, `DeviceTable`, `WorkloadTable`, `UsageTable`).
 - `src/lib/state/`: rune modules. `src/lib/server/`: `fetchTyped`, `surface`, `sendCloudEventCommand`, `sanitise`, `utils` (`json()`, `getApiOrigin()`, `isMockMode()`), `proxy`, `reads`, `activation`, `accountCommands`, `stream`, `mockData`.
 - `src/lib/`: `activation.ts`, `apiTypes.ts`, `keys.ts`, `fetchOwn.ts`, `numbers.ts`, `phases.ts`, `nodes.ts`, `sse.ts`, `liveFold.ts`, `format.ts`, `mockTimeline.ts`, `mockFixtures.ts`, `navItems.ts`, `config.ts`.
 
@@ -125,7 +127,7 @@ The live channel is the platform's BEST event stream: CloudEvents over server-se
 - `UserMenu` (avatar dropdown): Account, Logout; anonymous: Sign up / Sign in (both open `AuthDrawer`). Rail entries are not duplicated there.
 - `AuthDrawer` (root layout; right panel, full screen on phones) hosts `HankoAuth`. Post-login is a full page load to `/accounts`, or back to the `/activate` landing it was opened from (`openAuthDrawer(mode, returnTo)`, `signInDestination()`), never `goto`: the new cookie must reach `hooks.server.ts`. `HankoAuth` surfaces flow errors from `onAfterStateChange` as toasts; keep it wired.
 - Banners: `ConnectivityBanner` (amber, `connectivity` state) and `SessionExpiredBanner` (accent, `session` state) are the only top-of-page signals; new failure detectors report into those modules.
-- Search: `/accounts/*` carries `noindex, nofollow` (and robots.txt disallows it), and so does `/activate`; the other public pages carry a canonical link and Open Graph tags built from `SITE_URL`.
+- Search: `/accounts/*` carries `noindex, nofollow` (and robots.txt disallows it), and so do `/activate`, `/terms` and `/privacy`; the other public pages carry a canonical link and Open Graph tags built from `SITE_URL`.
 
 ## Mobile first
 
