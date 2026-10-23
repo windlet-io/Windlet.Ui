@@ -15,11 +15,11 @@ export default defineConfig({
 	],
 	server: {
 		host: 'localhost',
-		port: 5199,
+		port: 5173,
 		strictPort: true
 	},
 	preview: {
-		port: 5199
+		port: 5173
 	},
 	test: {
 		include: ['src/**/*.test.ts'],
