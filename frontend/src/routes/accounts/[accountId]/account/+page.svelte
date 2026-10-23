@@ -24,7 +24,9 @@
 	<div class="page">
 		<ContentCard title="Agent key" subtitle="The one key your agent holds on Windlet's BEST surface. A new sign-in replaces it. The key itself is a secret and is never shown.">
 			{#if keys.agent.length === 0}
-				<EmptyState title="No agent yet" description="Ask your agent to sign in to Windlet with the device flow; once approved, its key shows here." />
+				<EmptyState title="No agent yet" description="Ask your agent to sign in to Windlet with the device flow; once approved, its key shows here.">
+					<a class="btn-secondary" href="/activate">Have a code from your agent? Approve it here</a>
+				</EmptyState>
 			{:else}
 				<div class="table-scroll">
 					<table class="data-table">
