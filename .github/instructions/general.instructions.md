@@ -127,7 +127,7 @@ The live channel is the platform's BEST event stream: CloudEvents over server-se
 - `UserMenu` (avatar dropdown): Account, Logout; anonymous: Sign up / Sign in (both open `AuthDrawer`). Rail entries are not duplicated there.
 - `AuthDrawer` (root layout; right panel, full screen on phones) hosts `HankoAuth`. Post-login is a full page load to `/accounts`, or back to the `/activate` landing it was opened from (`openAuthDrawer(mode, returnTo)`, `signInDestination()`), never `goto`: the new cookie must reach `hooks.server.ts`. `HankoAuth` surfaces flow errors from `onAfterStateChange` as toasts; keep it wired.
 - Banners: `ConnectivityBanner` (amber, `connectivity` state) and `SessionExpiredBanner` (accent, `session` state) are the only top-of-page signals; new failure detectors report into those modules.
-- Search: `/accounts/*` carries `noindex, nofollow` (and robots.txt disallows it), and so do `/activate`, `/terms` and `/privacy`; the other public pages carry a canonical link and Open Graph tags built from `SITE_URL`.
+- Search: `/accounts/*` carries `noindex, nofollow` (and robots.txt disallows it), and so does `/activate`; `/terms` and `/privacy` carry `noindex` until their text is published; the other public pages carry a canonical link and Open Graph tags built from `SITE_URL`.
 
 ## Mobile first
 
