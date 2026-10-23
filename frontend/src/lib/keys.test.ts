@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AccountKey } from './apiTypes';
-import { keyUse, nodeNameOf, splitKeys } from './keys';
+import { issueBlocked, keyUse, nodeNameOf, splitKeys } from './keys';
 import { KEY_MINTED, NODE_REGISTERED } from './server/testAnswers';
 
 const key = (label: string, kind: AccountKey['kind'], node?: string): AccountKey => ({ label, kind, ...(node ? { node } : {}), created_at: null, last_used_at: null });
@@ -42,5 +42,16 @@ describe('nodeNameOf', () => {
 
 	it('refuses what is not a name', () => {
 		for (const typed of ['', '   ', '-lab', 'lab a', 'lab_a', 'x'.repeat(65), 'läb']) expect(nodeNameOf(typed)).toBeNull();
+	});
+});
+
+describe('issueBlocked', () => {
+	it('refuses to mint or register while a key shown once is still on the page, since issuing another would take it off the page before it was copied', () => {
+		expect(issueBlocked('mint-key', { agent: true, node: false })).toMatch(/copy the key/i);
+		expect(issueBlocked('register-node', { agent: false, node: true })).toMatch(/copy the node key/i);
+		expect(issueBlocked('register-node', { agent: true, node: false })).toBeNull();
+		expect(issueBlocked('mint-key', { agent: false, node: true })).toBeNull();
+		expect(issueBlocked('revoke-key', { agent: true, node: true })).toBeNull();
+		expect(issueBlocked('revoke-node-key', { agent: true, node: true })).toBeNull();
 	});
 });

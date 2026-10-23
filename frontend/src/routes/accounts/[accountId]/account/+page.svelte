@@ -10,7 +10,7 @@
 	import LoadState from '#lib/components/LoadState.svelte';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatDate, formatTime } from '#lib/format.js';
-	import { nodeNameOf, splitKeys } from '#lib/keys.js';
+	import { issueBlocked, nodeNameOf, splitKeys } from '#lib/keys.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 
@@ -46,10 +46,12 @@
 	async function send(command: Command) {
 		if (sending) return;
 		pending = null;
-		sending = true;
 		const card = cardOf(command);
-		if (card === 'agent') agentError = '';
-		else nodeError = '';
+		const blocked = issueBlocked(command.action, { agent: agentIssued !== null, node: nodeIssued !== null });
+		if (card === 'agent') agentError = blocked ?? '';
+		else nodeError = blocked ?? '';
+		if (blocked) return;
+		sending = true;
 		try {
 			const done = await postOwn<Answered>(page.url.pathname, command);
 			if (command.action === 'mint-key') {
@@ -167,7 +169,7 @@
 				<label for="key-label">Label for {keys.agent.length === 0 ? 'the' : 'a new'} key (optional, shown here next to it)</label>
 				<div class="row">
 					<input id="key-label" name="label" autocomplete="off" maxlength="80" placeholder="account page" bind:value={label} />
-					<button class="btn-primary" type="submit" disabled={sending}>{keys.agent.length === 0 ? 'Mint a key' : 'Replace'}</button>
+					<button class="btn-primary" type="submit" disabled={sending || agentIssued !== null}>{keys.agent.length === 0 ? 'Mint a key' : 'Replace'}</button>
 				</div>
 				{#if agentError}<p class="error" role="alert">{agentError}</p>{/if}
 			</form>
@@ -201,7 +203,7 @@
 										{#if k.node}
 											{@const node = k.node}
 											<div class="actions">
-												<button type="button" class="btn-secondary small" disabled={sending} onclick={() => newNodeKey(node)}>New key</button>
+												<button type="button" class="btn-secondary small" disabled={sending || nodeIssued !== null} onclick={() => newNodeKey(node)}>New key</button>
 												<button type="button" class="btn-secondary small" disabled={sending} onclick={() => revokeNode(node)}>Revoke key</button>
 											</div>
 										{/if}
@@ -222,7 +224,7 @@
 				<label for="node-name">The node's name: lowercase letters, digits and hyphens</label>
 				<div class="row">
 					<input id="node-name" name="node" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" placeholder="lab-a" bind:value={nodeInput} />
-					<button class="btn-primary" type="submit" disabled={sending}>Register a node</button>
+					<button class="btn-primary" type="submit" disabled={sending || nodeIssued !== null}>Register a node</button>
 				</div>
 				{#if nodeError}<p class="error" role="alert">{nodeError}</p>{/if}
 			</form>

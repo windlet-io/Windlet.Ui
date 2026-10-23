@@ -20,6 +20,12 @@ export function keyUse(answer: IssuedKey): KeyUse[] {
 	];
 }
 
+export function issueBlocked(action: string, shown: { agent: boolean; node: boolean }): string | null {
+	if (action === 'mint-key' && shown.agent) return 'Copy the key shown above first, then confirm you have it.';
+	if (action === 'register-node' && shown.node) return 'Copy the node key shown above first, then confirm you have it.';
+	return null;
+}
+
 export function nodeNameOf(typed: string): string | null {
 	const name = typed.trim().toLowerCase();
 	return isNodeName(name) ? name : null;
