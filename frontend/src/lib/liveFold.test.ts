@@ -35,9 +35,9 @@ const order: Order = {
 
 describe('applyEnvelope', () => {
 	it('keeps the job facts for the fold, with their correlation', () => {
-		const s = play([ev(0, 'JobQueued', { job: 'o-1' }, 'c-1'), ev(1, 'JobFailed', { job: 'o-1', reason: 'the node that ran it was lost' }, 'c-1')]);
+		const s = play([ev(0, 'JobQueued', { order: 'o-1' }, 'c-1'), ev(1, 'JobFailed', { job: 'o-1', reason: 'the node that ran it was lost' }, 'c-1')]);
 		expect(s.facts).toEqual([
-			{ type: 'JobQueued', time: t(0), correlationid: 'c-1', data: { job: 'o-1' } },
+			{ type: 'JobQueued', time: t(0), correlationid: 'c-1', data: { order: 'o-1' } },
 			{ type: 'JobFailed', time: t(1), correlationid: 'c-1', data: { job: 'o-1', reason: 'the node that ran it was lost' } }
 		]);
 	});
@@ -48,7 +48,7 @@ describe('applyEnvelope', () => {
 	});
 
 	it('ignores other types, malformed node states and events it already has', () => {
-		const queued = ev(0, 'JobQueued', { job: 'o-1' });
+		const queued = ev(0, 'JobQueued', { order: 'o-1' });
 		const s = play([queued, ev(1, 'DeploymentReady', {}), ev(2, 'NodeStateChanged', { node: 'node-a1', state: 'joining' }), queued]);
 		expect(s.facts).toHaveLength(1);
 		expect(s.nodes).toEqual({});
@@ -65,10 +65,10 @@ describe('applyEnvelope', () => {
 
 describe('folding the stream onto what the query returned', () => {
 	const stream = [
-		ev(0, 'JobQueued', { job: 'o-1', size: 'medium' }, 'c-1'),
+		ev(0, 'JobQueued', { order: 'o-1', size: 'medium' }, 'c-1'),
 		ev(1, 'JobPlaced', { job: 'o-1', peer: 'node-a1', device: 'gpu-0', receipt }, 'c-1'),
 		ev(2, 'JobStarted', { job: 'j-1', order: 'o-1', peer: 'node-a1', receipt }, 'c-1'),
-		ev(3, 'JobQueued', { job: 'o-2', size: 'large', holder: 'c-52d0' }, 'c-2'),
+		ev(3, 'JobQueued', { order: 'o-2', size: 'large', holder: 'c-52d0' }, 'c-2'),
 		ev(4, 'JobPlaced', { job: 'o-2', peer: 'node-a1', device: 'gpu-0', receipt }, 'c-2')
 	];
 

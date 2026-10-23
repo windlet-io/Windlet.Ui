@@ -7,7 +7,7 @@ const f = (s: number, type: string, data: Record<string, unknown>, correlationid
 const receipt = { size: 'large', price_per_second: 0.0002, currency: 'GBP' };
 
 const run: BestFact[] = [
-	f(0, 'JobQueued', { job: 'o-1', cloud: 'windlet', size: 'large', holder: 'c-aa', attempt: 1, waiting: true }),
+	f(0, 'JobQueued', { order: 'o-1', cloud: 'windlet', size: 'large', image: 'img', deadline_seconds: 3600, holder: 'c-aa', attempt: 1, receipt }),
 	f(2, 'JobPlaced', { job: 'o-1', cloud: 'windlet', peer: 'host-a1', device: 'gpu-0', receipt }),
 	f(3, 'ImagePulling', { image: 'img', cloud: 'windlet', peer: 'host-a1', progress_pct: 10 }),
 	f(5, 'JobStarted', { job: 'j-1', order: 'o-1', cloud: 'windlet', peer: 'host-a1', holder: 'c-aa', receipt }),
@@ -73,7 +73,7 @@ describe('foldWorkloads', () => {
 		const again = [
 			...run.slice(0, 4),
 			f(20, 'JobFailed', { job: 'j-1', order: 'o-1', peer: 'host-a1', reason: 'the node that ran it was lost' }),
-			f(21, 'JobQueued', { job: 'o-1', cloud: 'windlet', size: 'large', attempt: 2, waiting: true })
+			f(21, 'JobQueued', { order: 'o-1', cloud: 'windlet', size: 'large', attempt: 2 })
 		];
 		expect(foldWorkloads(again)[0]).toMatchObject({ phase: 'queued', attempt: 2, outcome: null, ended_at: null, job: null, started_at: null, node: null, device: null, receipt: null });
 		const restarted = [...again, f(25, 'JobStarted', { job: 'j-1b', order: 'o-1', cloud: 'windlet', peer: 'host-b2', receipt })];
@@ -85,6 +85,11 @@ describe('foldWorkloads', () => {
 		expect(foldWorkloads(failed)[0]).toMatchObject({ outcome: 'failed', reason: 'out of memory' });
 		const stopped = [run[0]!, f(1, 'JobStopped', { job: 'o-1', reason: 'before it started' })];
 		expect(foldWorkloads(stopped)[0]).toMatchObject({ phase: 'ended', outcome: 'stopped' });
+	});
+
+	it('keys a queued order by the order id the platform tells, and takes its receipt and deadline', () => {
+		expect(foldWorkloads([run[0]!])[0]).toMatchObject({ order: 'o-1', phase: 'queued', receipt, deadline_seconds: 3600, queued_at: t(0) });
+		expect(foldWorkloads([f(0, 'JobQueued', { job: 'o-1', size: 'large' })])).toEqual([]);
 	});
 
 	it('ignores facts about orders it never saw queued', () => {

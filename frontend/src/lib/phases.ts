@@ -96,7 +96,7 @@ export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Work
 	for (const fact of facts) {
 		const d = fact.data;
 		if (fact.type === 'JobQueued') {
-			const order = str(d.job);
+			const order = str(d.order);
 			if (!order) continue;
 			const prior = rows.get(order);
 			const attempt = int(d.attempt) ?? 1;
@@ -110,6 +110,7 @@ export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Work
 				size: sizeName(d.size) ?? base?.size ?? null,
 				holder: str(d.holder) ?? base?.holder ?? null,
 				deadline_seconds: int(d.deadline_seconds) ?? base?.deadline_seconds ?? null,
+				receipt: receiptOf(d.receipt) ?? base?.receipt ?? null,
 				attempt,
 				queued_at: fact.time
 			};
