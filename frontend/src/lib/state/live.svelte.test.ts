@@ -27,12 +27,13 @@ afterEach(() => {
 });
 
 describe('the live stream', () => {
-	it('counts each open of the stream, not a refused or failed connection, and keeps the count when disconnected', async () => {
+	it('counts each open of the stream, not a refused, failed or non-stream connection, and keeps the count when disconnected', async () => {
 		const answers: (() => Promise<Response>)[] = [
 			() => Promise.resolve(stream('retry: 1\n\n')),
 			() => Promise.resolve(new Response(null, { status: 401 })),
 			() => Promise.reject(new TypeError('network down')),
 			() => Promise.resolve(new Response('busy', { status: 503 })),
+			() => Promise.resolve(new Response('<html>a captive portal</html>', { status: 200, headers: { 'Content-Type': 'text/html' } })),
 			() => Promise.resolve(stream('')),
 			() => new Promise<Response>(() => {})
 		];
@@ -44,7 +45,7 @@ describe('the live stream', () => {
 		connectLive('acc');
 		await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
 		await vi.waitFor(() => expect(live.opened).toBe(before + 1));
-		await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(6), { timeout: 100 });
+		await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(7), { timeout: 100 });
 		expect(live.opened).toBe(before + 2);
 		expect(calls.recheck).toBe(1);
 		disconnectLive();

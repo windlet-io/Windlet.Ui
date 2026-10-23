@@ -130,8 +130,9 @@ export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Work
 		if (!key || earlier.has(key)) continue;
 		const prior = rows.get(key);
 		if (!prior) continue;
-		let w = advance(prior, phase);
 		const job = str(d.job);
+		if (job && prior.job && job !== prior.job) continue;
+		let w = advance(prior, phase);
 		if (fact.type === 'JobPlaced') {
 			w = { ...w, node: str(d.peer) ?? w.node, device: str(d.device) ?? w.device, receipt: receiptOf(d.receipt) ?? w.receipt };
 		}

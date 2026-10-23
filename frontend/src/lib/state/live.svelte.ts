@@ -52,7 +52,7 @@ async function run(url: string, signal: AbortSignal): Promise<void> {
 			const res = await fetch(url, { headers, cache: 'no-store', credentials: 'include', signal });
 			if (res.status === 401 || res.status === 403) {
 				void recheckSession();
-			} else if (res.ok && res.body) {
+			} else if (res.ok && res.body && (res.headers.get('content-type') ?? '').includes('text/event-stream')) {
 				reportStreamRestored();
 				live.opened += 1;
 				const parser = createSseParser();

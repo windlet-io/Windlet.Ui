@@ -14,6 +14,7 @@ export class OwnResource<T> {
 	private path = '';
 	private pending = false;
 	private seenOpen: number | null = null;
+	private openedDuringLoad = false;
 	private readonly reread = new Reread<T>(
 		() => fetchOwn<T>(this.path),
 		(data) => {
@@ -36,6 +37,7 @@ export class OwnResource<T> {
 	private reopened(opened: number): void {
 		if (this.seenOpen === null || opened <= this.seenOpen) return;
 		this.seenOpen = opened;
+		if (this.loading) this.openedDuringLoad = true;
 		void this.refresh();
 	}
 
@@ -67,7 +69,13 @@ export class OwnResource<T> {
 		}
 		const again = this.pending;
 		this.pending = false;
-		if (again && !this.error) void this.refresh();
+		const reopened = this.openedDuringLoad;
+		this.openedDuringLoad = false;
+		if (this.error) {
+			if (reopened) await this.load(path, onLoaded);
+			return;
+		}
+		if (again) void this.refresh();
 	}
 
 	async refresh(): Promise<void> {
@@ -81,6 +89,7 @@ export class OwnResource<T> {
 
 	dispose(): void {
 		this.pending = false;
+		this.openedDuringLoad = false;
 		this.reread.stop();
 	}
 }

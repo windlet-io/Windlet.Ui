@@ -176,6 +176,23 @@ describe('OwnResource', () => {
 		expect(calls.fetchOwn).toEqual(['/accounts/me/bill', '/accounts/me/bill']);
 	});
 
+	it('loads again when the stream opened while a load was failing, so the page shows the reading taken after the open', async () => {
+		const res = own();
+		let fail!: (e: unknown) => void;
+		answers.next = () => new Promise((_, rej) => (fail = rej));
+		const loading = res.load();
+		await Promise.resolve();
+		await Promise.resolve();
+		open();
+		answers.next = () => Promise.resolve({ n: 2 });
+		fail(new OwnFetchError(502, 'down'));
+		await loading;
+		expect(res.data).toEqual({ n: 2 });
+		expect(res.error).toBe('');
+		expect(calls.fetchOwn).toEqual(['/accounts/me/bill', '/accounts/me/bill']);
+		expect(calls.toasted).toEqual([]);
+	});
+
 	it('does not re-read on an open once disposed', async () => {
 		const res = own();
 		answers.next = () => Promise.resolve({ n: 1 });
