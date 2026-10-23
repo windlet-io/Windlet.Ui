@@ -109,5 +109,6 @@ API.
   finding fixed or set aside with its reason.
 - No force-push to `main`; no push on top of a red `main`; no merge of a pull request with an unanswered finding,
   without the local gate green on what would land, or with a red check.
-- Nothing shown that the API does not serve; no action that is not a platform command an agent could send.
+- Nothing shown that the API does not serve; no action that is not a platform command an agent could send, sent as
+  an agent would, or one the platform reserves to the signed-in person, sent with the person's session.
 - No plan file, no `TODO`, no dated narrative: open work is an issue.
