@@ -194,6 +194,26 @@ describe('OwnResource', () => {
 		expect(calls.toasted).toEqual([]);
 	});
 
+	it('drops a re-read that lands while a later load is in flight, since the load brings the newer reading', async () => {
+		const res = own();
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load();
+		let release!: (v: { n: number }) => void;
+		answers.next = () => new Promise((r) => (release = r));
+		const rereading = res.refresh();
+		await Promise.resolve();
+		answers.next = () => Promise.resolve({ n: 3 });
+		live.seq = 7;
+		await res.load();
+		expect(res.data).toEqual({ n: 3 });
+		expect(res.readAt).toBe(7);
+		live.seq = 9;
+		release({ n: 2 });
+		await rereading;
+		expect(res.data).toEqual({ n: 3 });
+		expect(res.readAt).toBe(7);
+	});
+
 	it('does not re-read on an open once disposed', async () => {
 		const res = own();
 		answers.next = () => Promise.resolve({ n: 1 });

@@ -81,7 +81,14 @@ export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Work
 	const byCorrelation = new Map<string, string>();
 	const byJob = new Map<string, string>();
 	const earlier = new Set<string>();
+	const attemptStarts = new Map<string, number>();
 	for (const w of initial) if (w.job) byJob.set(w.job, w.order);
+	facts.forEach((fact, i) => {
+		if (fact.type !== 'JobQueued') return;
+		const order = str(fact.data.order);
+		const row = order ? rows.get(order) : undefined;
+		if (order && row && !attemptStarts.has(order) && (int(fact.data.attempt) ?? 1) >= row.attempt) attemptStarts.set(order, i);
+	});
 
 	const find = (fact: BestFact): string | null => {
 		const d = fact.data;
@@ -94,7 +101,7 @@ export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Work
 		return null;
 	};
 
-	for (const fact of facts) {
+	for (const [i, fact] of facts.entries()) {
 		const d = fact.data;
 		if (fact.type === 'JobQueued') {
 			const order = str(d.order);
@@ -127,7 +134,7 @@ export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Work
 		const phase = phaseOf(fact.type);
 		if (!phase) continue;
 		const key = find(fact);
-		if (!key || earlier.has(key)) continue;
+		if (!key || earlier.has(key) || (attemptStarts.get(key) ?? -1) > i) continue;
 		const prior = rows.get(key);
 		if (!prior) continue;
 		const job = str(d.job);

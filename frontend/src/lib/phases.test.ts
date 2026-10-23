@@ -110,6 +110,10 @@ describe('foldWorkloads', () => {
 		const onlyTheEnd = [f(20, 'JobFailed', { job: 'j-1', order: 'o-1', peer: 'host-a1', reason: 'the node that ran it was lost' })];
 		expect(foldWorkloads(onlyTheEnd, [read])).toEqual([read]);
 		expect(foldWorkloads([...onlyTheEnd, f(40, 'JobFinished', { job: 'j-1b', order: 'o-1', exit_code: 0 })], [read])[0]).toMatchObject({ phase: 'ended', outcome: 'finished', ended_at: t(40) });
+		const queuedAgain: Workload = { ...read, job: null, phase: 'queued', started_at: null, node: null, device: null };
+		const replayed = [...onlyTheEnd, f(21, 'JobQueued', { order: 'o-1', cloud: 'windlet', size: 'large', attempt: 2 })];
+		expect(foldWorkloads(replayed, [queuedAgain])).toEqual([queuedAgain]);
+		expect(foldWorkloads([...replayed, f(25, 'JobPlaced', { job: 'o-1', cloud: 'windlet', peer: 'host-b2', device: 'gpu-1', receipt })], [queuedAgain])[0]).toMatchObject({ phase: 'pulling', node: 'host-b2', outcome: null });
 	});
 
 	it('names the outcome of a failure and a stop', () => {

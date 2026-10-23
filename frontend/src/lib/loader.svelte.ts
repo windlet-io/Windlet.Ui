@@ -16,9 +16,11 @@ export class OwnResource<T> {
 	private pending = false;
 	private seenOpen: number | null = null;
 	private openedDuringLoad = false;
-	private readonly reread = new Reread<T>(
-		() => fetchOwn<T>(this.path),
-		(data) => {
+	private generation = 0;
+	private readonly reread = new Reread<{ of: number; data: T }>(
+		async () => ({ of: this.generation, data: await fetchOwn<T>(this.path) }),
+		({ of, data }) => {
+			if (of !== this.generation) return;
 			this.data = data;
 			this.readAt = live.seq;
 			this.error = '';
@@ -45,6 +47,7 @@ export class OwnResource<T> {
 
 	async load(path: string = page.url.pathname, onLoaded?: (data: T) => void): Promise<void> {
 		this.path = path;
+		this.generation += 1;
 		this.seenOpen = live.opened;
 		this.loading = true;
 		this.error = '';
