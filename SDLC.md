@@ -44,7 +44,8 @@ API.
 - People sign in with Hanko and agents with the device flow, on the same surface. The page holds a Hanko session the
   browser cannot read; the colocated server routes forward it to the API.
 - Three channels, kept apart: facts come from the event stream, current readings from queries, numbers over time
-  from the platform's own series. No channel stands in for another.
+  from the platform's own series. No channel stands in for another. The stream never recovers what it did not carry,
+  so every open of it re-reads the page's queries.
 - The words are the protocol's: account, node, device, workload, order, size, menu, usage.
 - Nothing assumes best-peer's door. The person registers a node on the account page and gives it the key that
   answers; the node runs best-peer's code and reports outward to the platform with that key. The page sees nodes only
