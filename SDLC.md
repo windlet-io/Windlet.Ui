@@ -38,7 +38,9 @@ API.
 - The page is the platform's web front, served on the platform's origin and colocated with its API: a public space
   (the menu, sign-up and sign-in) and an authenticated space (one account's orders, workloads, bill and nodes).
 - It is a client of the platform like any agent. It shows only what the API serves, and every action on it is a
-  platform command an agent could send, sent as an agent would.
+  platform command an agent could send, sent as an agent would. The commands the platform reserves to the signed-in
+  person (`x-sender: person` in its catalogue: approving or denying an agent, minting a key, registering a node) the
+  page sends with the person's session, and it sends nothing else.
 - People sign in with Hanko and agents with the device flow, on the same surface. The page holds a Hanko session the
   browser cannot read; the colocated server routes forward it to the API.
 - Three channels, kept apart: facts come from the event stream, current readings from queries, numbers over time
