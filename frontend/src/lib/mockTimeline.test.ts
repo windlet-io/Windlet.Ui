@@ -40,20 +40,30 @@ describe('the mock timeline', () => {
 		expect(up).toBeLessThan(placed);
 	});
 
-	it('walks the own order and the workload on the node through the phases in order', () => {
+	it("walks the account's own order through the phases in order, on its node as on its orders", () => {
 		const states = statesAlong();
 		const own = (s: LiveState) => foldOrders([] as Order[], s.facts).find((o) => o.order === 'o-8001')?.phase;
-		const onNode = (s: LiveState) => foldNodeWorkloads([], s.facts, MOCK_NODE).find((w) => w.order === 'o-7001')?.phase;
+		const onNode = (s: LiveState) => foldNodeWorkloads([], s.facts, MOCK_NODE).find((w) => w.order === 'o-8001');
 		const dedupe = <T>(xs: T[]) => xs.filter((x, i) => x !== undefined && x !== xs[i - 1]);
 		expect(dedupe(states.map(own))).toEqual(['queued', 'pulling', 'running', 'ended']);
-		expect(dedupe(states.map(onNode))).toEqual(['pulling', 'running', 'ended']);
+		expect(dedupe(states.map((s) => onNode(s)?.phase))).toEqual(['pulling', 'running', 'ended']);
+		expect(onNode(states.at(-1)!)).toMatchObject({ holder: 'self', device: 'gpu-0', outcome: 'finished' });
 	});
 
-	it('never names the node or device of the account own order', () => {
-		const last = statesAlong().at(-1)!;
-		for (const fact of last.facts.filter((f) => f.correlationid === 'c-8001')) {
-			expect(fact.data).not.toHaveProperty('peer');
-			expect(fact.data).not.toHaveProperty('device');
+	it("carries only the account's own orders' facts, as the person's stream does", () => {
+		const facts = statesAlong().at(-1)!.facts;
+		expect(facts.length).toBeGreaterThan(0);
+		for (const fact of facts) {
+			expect(fact.data).not.toHaveProperty('holder');
+			expect(fact.correlationid).toMatch(/^o-8\d{3}$/);
 		}
+	});
+
+	it("names the node and device of the account's own order where the platform's facts do", () => {
+		const facts = statesAlong()
+			.at(-1)!
+			.facts.filter((f) => f.correlationid === 'o-8001');
+		for (const type of ['JobPlaced', 'JobStarted']) expect(facts.find((f) => f.type === type)?.data).toMatchObject({ peer: MOCK_NODE, device: 'gpu-0' });
+		for (const type of ['ImagePulling', 'ImagePulled', 'JobFinished']) expect(facts.find((f) => f.type === type)?.data).toMatchObject({ peer: MOCK_NODE });
 	});
 });

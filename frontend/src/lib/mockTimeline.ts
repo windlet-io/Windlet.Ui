@@ -1,5 +1,5 @@
 import type { CloudEventEnvelope, Receipt } from './apiTypes';
-import { MOCK_CLOUD, MOCK_CURRENCY, MOCK_NODE, mockSizePrice } from './mockFixtures';
+import { MOCK_CLOUD, MOCK_CURRENCY, MOCK_NODE, MOCK_SIZES, mockSizePrice } from './mockFixtures';
 
 export interface TimedEvent {
 	at: number;
@@ -8,11 +8,10 @@ export interface TimedEvent {
 
 const S = 1000;
 
-const ON_NODE = { order: 'o-7001', job: 'j-7001', holder: '52d04e1b', size: 'large', image: 'ghcr.io/example/train:latest' };
-const OWN = { order: 'o-8001', job: 'j-8001', size: 'medium', image: 'ghcr.io/example/infer:latest' };
+const DEVICE = 'gpu-0';
 
-const ON_NODE_RUN = { queued: 5, placed: 8, pulling: 10, pulled: 13, started: 15, finished: 45 };
-const OWN_RUN = { queued: 6, placed: 11, pulling: 14, started: 18, finished: 40 };
+const OWN = { order: 'o-8001', size: 'medium', image: 'ghcr.io/example/infer:latest', deadline_seconds: 3600 };
+const OWN_RUN = { queued: 6, placed: 8, pulling: 9, pulled: 13, started: 14, finished: 40 };
 const NODE_UP = 3;
 
 function receipt(size: string): Receipt {
@@ -21,21 +20,36 @@ function receipt(size: string): Receipt {
 
 type Step = { at: number; type: string; data: Record<string, unknown>; correlationid?: string };
 
+type OwnOrder = typeof OWN;
+
+function placedAndStarted(o: OwnOrder, at: { queued: number; placed: number; pulling: number; pulled: number; started: number }): Step[] {
+	const job = o.order;
+	const fact = (s: number, type: string, data: Record<string, unknown>): Step => ({ at: s * S, type, data, correlationid: o.order });
+	return [
+		fact(at.queued, 'JobQueued', { order: o.order, cloud: MOCK_CLOUD, size: o.size, image: o.image, deadline_seconds: o.deadline_seconds, attempt: 1, receipt: receipt(o.size) }),
+		fact(at.placed, 'JobPlaced', {
+			job,
+			order: o.order,
+			peer: MOCK_NODE,
+			device: DEVICE,
+			image: o.image,
+			args: [],
+			memory_bytes: MOCK_SIZES.find((size) => size.name === o.size)?.memory_bytes ?? 0,
+			size: o.size,
+			deadline_seconds: o.deadline_seconds,
+			receipt: receipt(o.size)
+		}),
+		fact(at.pulling, 'ImagePulling', { job, peer: MOCK_NODE, image: o.image, progress_pct: 0 }),
+		fact(at.pulled, 'ImagePulled', { job, peer: MOCK_NODE, image: o.image }),
+		fact(at.started, 'JobStarted', { job, order: o.order, peer: MOCK_NODE, device: DEVICE, image: o.image })
+	];
+}
+
 export function buildTimeline(t0: number): TimedEvent[] {
-	const fact = (s: number, type: string, data: Record<string, unknown>, correlationid?: string): Step => ({ at: s * S, type, data, correlationid });
 	const steps: Step[] = [
-		fact(NODE_UP, 'NodeStateChanged', { node: MOCK_NODE, state: 'up' }),
-		fact(ON_NODE_RUN.queued, 'JobQueued', { order: ON_NODE.order, cloud: MOCK_CLOUD, size: ON_NODE.size, image: ON_NODE.image, deadline_seconds: 7200, attempt: 1, receipt: receipt(ON_NODE.size), holder: ON_NODE.holder }, 'c-7001'),
-		fact(ON_NODE_RUN.placed, 'JobPlaced', { job: ON_NODE.order, cloud: MOCK_CLOUD, peer: MOCK_NODE, device: 'gpu-0', receipt: receipt(ON_NODE.size) }, 'c-7001'),
-		fact(ON_NODE_RUN.pulling, 'ImagePulling', { image: ON_NODE.image, cloud: MOCK_CLOUD, peer: MOCK_NODE, progress_pct: 40 }, 'c-7001'),
-		fact(ON_NODE_RUN.pulled, 'ImagePulled', { image: ON_NODE.image, cloud: MOCK_CLOUD, peer: MOCK_NODE }, 'c-7001'),
-		fact(ON_NODE_RUN.started, 'JobStarted', { job: ON_NODE.job, order: ON_NODE.order, cloud: MOCK_CLOUD, peer: MOCK_NODE, device: 'gpu-0', holder: ON_NODE.holder, image: ON_NODE.image, receipt: receipt(ON_NODE.size) }, 'c-7001'),
-		fact(ON_NODE_RUN.finished, 'JobFinished', { job: ON_NODE.job, cloud: MOCK_CLOUD, peer: MOCK_NODE, exit_code: 0 }, 'c-7001'),
-		fact(OWN_RUN.queued, 'JobQueued', { order: OWN.order, cloud: MOCK_CLOUD, size: OWN.size, image: OWN.image, deadline_seconds: 3600, attempt: 1, receipt: receipt(OWN.size) }, 'c-8001'),
-		fact(OWN_RUN.placed, 'JobPlaced', { job: OWN.order, cloud: MOCK_CLOUD, receipt: receipt(OWN.size) }, 'c-8001'),
-		fact(OWN_RUN.pulling, 'ImagePulling', { image: OWN.image, cloud: MOCK_CLOUD, progress_pct: 70 }, 'c-8001'),
-		fact(OWN_RUN.started, 'JobStarted', { job: OWN.job, order: OWN.order, cloud: MOCK_CLOUD, image: OWN.image, receipt: receipt(OWN.size) }, 'c-8001'),
-		fact(OWN_RUN.finished, 'JobFinished', { job: OWN.job, cloud: MOCK_CLOUD, exit_code: 0 }, 'c-8001')
+		{ at: NODE_UP * S, type: 'NodeStateChanged', data: { node: MOCK_NODE, state: 'up' } },
+		...placedAndStarted(OWN, OWN_RUN),
+		{ at: OWN_RUN.finished * S, type: 'JobFinished', data: { job: OWN.order, order: OWN.order, peer: MOCK_NODE, exit_code: 0 }, correlationid: OWN.order }
 	];
 	return steps
 		.map((step, i) => ({ step, i }))
