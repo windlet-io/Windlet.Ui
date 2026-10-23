@@ -117,15 +117,6 @@ export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Work
 			if (fact.correlationid) byCorrelation.set(fact.correlationid, order);
 			continue;
 		}
-		if (fact.type === 'PeerLost') {
-			const peer = str(d.peer);
-			const cloud = str(d.cloud);
-			for (const [key, w] of rows) {
-				if (w.phase === 'ended' || w.phase === 'queued' || !peer || w.node !== peer || (cloud && w.cloud !== cloud)) continue;
-				rows.set(key, { ...w, phase: 'ended', outcome: 'lost', ended_at: str(d.last_heard) ?? fact.time, reason: str(d.reason) });
-			}
-			continue;
-		}
 		const phase = phaseOf(fact.type);
 		if (!phase) continue;
 		const key = find(fact);

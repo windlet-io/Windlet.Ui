@@ -62,15 +62,17 @@ describe('foldWorkloads', () => {
 		expect(foldWorkloads(late)[0]?.phase).toBe('running');
 	});
 
-	it('ends running work on a lost peer at the last moment it was heard', () => {
+	it('ends the work of a lost node by the JobFailed the platform tells, not by any fact of its own', () => {
 		const lost = [...run.slice(0, 4), f(20, 'PeerLost', { cloud: 'windlet', peer: 'host-a1', reason: 'unreachable', last_heard: t(15) })];
-		expect(foldWorkloads(lost)[0]).toMatchObject({ phase: 'ended', outcome: 'lost', ended_at: t(15), reason: 'unreachable' });
+		expect(foldWorkloads(lost)[0]).toMatchObject({ phase: 'running', outcome: null, ended_at: null });
+		const failed = [...run.slice(0, 4), f(20, 'JobFailed', { job: 'j-1', order: 'o-1', peer: 'host-a1', reason: 'the node that ran it was lost' })];
+		expect(foldWorkloads(failed)[0]).toMatchObject({ phase: 'ended', outcome: 'failed', ended_at: t(20), reason: 'the node that ran it was lost' });
 	});
 
 	it('queues an order again on its second attempt', () => {
 		const again = [
 			...run.slice(0, 4),
-			f(20, 'PeerLost', { cloud: 'windlet', peer: 'host-a1', reason: 'unreachable' }),
+			f(20, 'JobFailed', { job: 'j-1', order: 'o-1', peer: 'host-a1', reason: 'the node that ran it was lost' }),
 			f(21, 'JobQueued', { job: 'o-1', cloud: 'windlet', size: 'large', attempt: 2, waiting: true })
 		];
 		expect(foldWorkloads(again)[0]).toMatchObject({ phase: 'queued', attempt: 2, outcome: null, ended_at: null, job: null, started_at: null, node: null, device: null, receipt: null });

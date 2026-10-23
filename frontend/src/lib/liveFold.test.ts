@@ -35,10 +35,10 @@ const order: Order = {
 
 describe('applyEnvelope', () => {
 	it('keeps the job facts for the fold, with their correlation', () => {
-		const s = play([ev(0, 'JobQueued', { job: 'o-1' }, 'c-1'), ev(1, 'PeerLost', { peer: 'node-a1' })]);
+		const s = play([ev(0, 'JobQueued', { job: 'o-1' }, 'c-1'), ev(1, 'JobFailed', { job: 'o-1', reason: 'the node that ran it was lost' }, 'c-1')]);
 		expect(s.facts).toEqual([
 			{ type: 'JobQueued', time: t(0), correlationid: 'c-1', data: { job: 'o-1' } },
-			{ type: 'PeerLost', time: t(1), data: { peer: 'node-a1' } }
+			{ type: 'JobFailed', time: t(1), correlationid: 'c-1', data: { job: 'o-1', reason: 'the node that ran it was lost' } }
 		]);
 	});
 
@@ -57,7 +57,8 @@ describe('applyEnvelope', () => {
 
 	it('knows the job facts', () => {
 		expect(isJobFact('JobStarted')).toBe(true);
-		expect(isJobFact('PeerLost')).toBe(true);
+		expect(isJobFact('PeerLost')).toBe(false);
+		expect(isJobFact('JobStopping')).toBe(false);
 		expect(isJobFact('NodeStateChanged')).toBe(false);
 	});
 });
@@ -107,5 +108,6 @@ describe('folding the stream onto what the query returned', () => {
 
 	it('counts the facts that start or end a workload', () => {
 		expect(startsAndEnds(play([...stream, ev(6, 'JobFinished', { job: 'j-1' })]).facts)).toBe(2);
+		expect(startsAndEnds([{ type: 'PeerLost', time: t(7), data: { peer: 'node-a1' } }])).toBe(0);
 	});
 });
