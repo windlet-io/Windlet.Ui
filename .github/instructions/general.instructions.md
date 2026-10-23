@@ -11,22 +11,23 @@ SYSTEM """You are an expert SvelteKit developer working on the Windlet.Ui fronte
 
 ## THE RULE: a client of the platform like any agent
 
-**The page is a client of the platform like any agent: facts from the event stream, current readings from queries, numbers over time from the platform's own series. It never shows what the API does not serve, and every action on it is a platform command an agent could send, sent as an agent would.**
+**The page is a client of the platform like any agent: facts from the event stream, current readings from queries, numbers over time from the platform's own series. It never shows what the API does not serve, and every action on it is a platform command an agent could send, sent as an agent would. The commands the platform reserves to the signed-in person (`x-sender: person` in its catalogue: approving or denying an agent, minting a key, registering a node) it sends with the person's session, and it sends nothing else.**
 - Three channels, kept apart. No channel stands in for another: a fact never carries a reading, and a page never invents a fact from a reading. There is no Prometheus in the UI.
-- The words are the protocol's: account, node, device, workload, order, size, menu, usage.
-- A command the page does not send yet is drawn as a preview (`MockAction`: `.mock-action`, a dashed outline and a "Preview" chip); its click toasts the command an agent sends, and nothing is sent. No forms yet.
+- The words are the protocol's: account, node, device, workload, order, size, menu, usage; for an agent's sign-in also agent, key, registration, code.
+- A command the page does not send yet is drawn as a preview (`MockAction`: `.mock-action`, a dashed outline and a "Preview" chip); its click toasts the command an agent sends, and nothing is sent. The one form is the activation page's code, reason and decision.
 - The fee is a price on the menu: there is no gross or net, and no fee rate, anywhere in the UI.
 - A node registers from the edge. The page shows what the API says of it (registered, up, lost) and never drives its admission: there is no approve code and no pending step.
 
 ## Spaces
 
-- The **public space**: `/`, the menu (sizes with their floors, price per second and per hour, offered, available now), sign-up and sign-in, and the agent's MCP snippet. It renders for an anonymous visitor.
+- The **public space**: `/`, the menu (sizes with their floors, price per second and per hour, offered, available now), sign-up and sign-in, and the agent's MCP snippet; and `/activate`, where the device flow sends the person an agent shows a code to. It renders for an anonymous visitor.
 - The **authenticated space**: one person's **account** (the tenant; there are no workspaces): overview, orders, workloads, bill and nodes, plus the account page. The five are the rail (desktop) and the bottom nav (phone), from one list in `#lib/navItems.ts`; the account page is reached from the user menu.
 
 ## Route tree
 
 ```
 /                                   the menu, sign-up and sign-in, the agent snippet (public, indexed)
+/activate                           ?code=: what approving an agent means, sign-in back here; signed in, to the account's activate (public, noindex)
 /accounts                           resolves the session, redirects to /accounts/{accountId}
 /accounts/currentUser               GET: { isAuthenticated, accountId?, userEmail?, mockMode } from locals
 /accounts/[accountId]               overview: tiles Orders live, Running, Spent, Nodes up; live orders
@@ -36,14 +37,15 @@ SYSTEM """You are an expert SvelteKit developer working on the Windlet.Ui fronte
   nodes                             the account's nodes: registered, up, lost
   nodes/[id]                        one node: devices with specs and availability, workloads on it
   account                           the agent key, the node keys, sign-in methods
+  activate                          ?code=: the registration the code names, approve (confirmed) or deny; POST sends the decision
   events                            GET: the platform's event stream for this session (SSE), proxied
 /logout                             Hanko logout, full reload to /
 /healthz                            liveness, never touches Hanko or the API
 /api/health                         { ok } for the connectivity probe: pings the API origin's /healthz (always ok in MOCK_MODE)
 ```
-Every page folder under `[accountId]` has its colocated `+server.ts` (GET). `[accountId]` is an opaque id from the backend, validated by `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$` before any call; the UI never derives meaning from it. `[id]` is a node name, validated by `^[a-z0-9][a-z0-9-]{0,63}$` (the protocol's name shape) before any call.
+Every page folder under `[accountId]` has its colocated `+server.ts` (GET; `activate` also POST). `[accountId]` is an opaque id from the backend, validated by `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$` before any call; the UI never derives meaning from it. `[id]` is a node name, validated by `^[a-z0-9][a-z0-9-]{0,63}$` (the protocol's name shape) before any call.
 
-The five nav entries and the account page are home pages: no in-content h1 and no breadcrumb; the Header shows their name with the brand as subtitle. A deep page (`nodes/[id]`) gets the breadcrumb (Nodes, then the node's name; never the account id) and ContextNav's "< Back".
+The five nav entries, the account page and the activation page are home pages: no in-content h1 and no breadcrumb; the Header shows their name with the brand as subtitle. A deep page (`nodes/[id]`) gets the breadcrumb (Nodes, then the node's name; never the account id) and ContextNav's "< Back".
 
 ## Architecture patterns (ported, keep them)
 
@@ -55,7 +57,7 @@ The five nav entries and the account page are home pages: no in-content h1 and n
 - **Anonymous short-circuit**: list endpoints return empty collections to anonymous visitors, never errors; account-bound endpoints (`account`, `nodes/[id]`, `events`) return 401. Pages resolve the session first (`whenSessionResolved()`) and render `SignInRequired` instead of fetching account data.
 - **User input is hostile**: `sanitiseText()` (NFC, strip controls, trim, bound) on every free-text field server-side; user text renders escaped, never `{@html}`.
 - **Ids are patterns**; **backend-driven ids** (the API mints them; the page navigates to them and polls until the read model agrees).
-- **Commands**: CloudEvents (`#lib/cloudEvent.ts`, PascalCase payloads) through `sendCloudEventCommand`, posted as `application/cloudevents+json` to the commands endpoint of the account's manifest, authenticated only, the same commands an agent sends. None is sent yet (the rule above).
+- **Commands**: CloudEvents (`#lib/cloudEvent.ts`, PascalCase payloads) through `sendCloudEventCommand`, posted as `application/cloudevents+json` to the commands endpoint of the account's manifest, authenticated only. The ones sent are the person's: `approve-registration` and `deny-registration` from `#lib/server/activation.ts`, every field validated before anything is sent (registration id a uuid, code eight symbols of the alphabet, reason sanitised and capped at 500).
 - **Environment**: client `import.meta.env.VITE_*` (build time, Docker `--build-arg`); server `$app/env/private`, each variable declared (dynamic, read at runtime) in `src/env.ts` with `defineEnvVars`, never `process.env` and never the deprecated `$env/*`.
 - **BEST proxy rule** (DotQuant): BEST routes the app serves are thin proxies to the API's BEST surface, with no query or command logic in SvelteKit. The landing only points at the endpoint.
 
@@ -79,9 +81,9 @@ The fixtures and these types are what the UI needs the API to serve. Words are t
 - Phases: `queued` (JobQueued), `pulling` (JobPlaced, ImagePulling, ImagePulled, InputsFetched), `running` (JobStarted), `ended` (JobFinished, JobFailed, JobStopped) with `outcome` `finished | failed | stopped`, and `lost` where the query says so. A lost node is `NodeStateChanged { node, state: "lost" }`, and the platform ends its orders with `JobFailed` and a reason; there is no `PeerLost`. The fold is `foldWorkloads()` in `#lib/phases.ts`; it reads the job facts as the platform tells them: `JobQueued` names its order as `order` and carries its size, deadline and receipt; the later facts name it by `order` or `job`, or by their correlation.
 
 The queries the server routes run, by name, at the endpoints the manifests name:
-public `get-menu` → `Menu` (no credential); on the account's surface `get-orders` → `{ orders }` (every order, newest first), `get-workloads` → `{ workloads: Order[] }` (live only), `get-usage` (`from`, `to` passed through from the bill's query string) → `Usage`, `get-nodes` → `{ nodes }`, `get-node` (`node`) → `NodeDetail` (`{ node, workloads }`), `get-account` → `AccountView`. The overview runs `get-orders`, `get-nodes` and `get-usage` together and composes `AccountOverview` (`{ orders, nodes, usage }`). The stream is the events capability's `GET /events/stream` → `text/event-stream`.
+public `get-menu` → `Menu` (no credential); on the account's surface `get-registration` (`userCode`) → `Registration` (`registrationId`, `agentLabel`, `connection`, `userCode`, `expiresAt`, `credentialLifetime`, `keyModel`), read by the activation page; `get-orders` → `{ orders }` (every order, newest first), `get-workloads` → `{ workloads: Order[] }` (live only), `get-usage` (`from`, `to` passed through from the bill's query string) → `Usage`, `get-nodes` → `{ nodes }`, `get-node` (`node`) → `NodeDetail` (`{ node, workloads }`), `get-account` → `AccountView`. The overview runs `get-orders`, `get-nodes` and `get-usage` together and composes `AccountOverview` (`{ orders, nodes, usage }`). The stream is the events capability's `GET /events/stream` → `text/event-stream`.
 
-A refusal is BEST's envelope, `{ error: { code, message, details? } }`; the page shows `message` (bounded) for a 4xx other than 401, 403 and 404, and its own words otherwise. The colocated routes answer the browser with `{ error: string }`.
+A refusal is BEST's envelope, `{ error: { code, message, details? } }`; the page shows `message` (bounded) for a 4xx other than 401, 403 and 404, and its own words otherwise. The activation route also shows `message` for 404 and 429: there, "no pending registration for that code" is what the person needs to read. The colocated routes answer the browser with `{ error: string }`.
 
 ## Numbers (`src/lib/numbers.ts`, pure, tested)
 
@@ -103,7 +105,7 @@ The live channel is the platform's BEST event stream: CloudEvents over server-se
 
 ## Mock mode
 
-`MOCK_MODE=true` (server env) bypasses Hanko in `hooks.server.ts` with a fixed account (`MOCK_USER`, a fake id), serves `#lib/server/mockData.ts` from every server route, and replays the timeline on the events route; the root layout's `mockMode` shows a "Mock" chip. Fixtures are one account with one node (`node-a1`, an RTX 5090 by its public specs: 32 GiB, CUDA; no UUID, no address), its orders and its bill, and the public menu. Fixture ids are obviously fake; nothing real (IPs, GPU UUIDs, emails) ever enters the repo. A change the page shows is checked by hand in `MOCK_MODE` at phone width.
+`MOCK_MODE=true` (server env) bypasses Hanko in `hooks.server.ts` with a fixed account (`MOCK_USER`, a fake id), serves `#lib/server/mockData.ts` from every server route, and replays the timeline on the events route; the root layout's `mockMode` shows a "Mock" chip. The activation fixture is one pending registration behind the code `XKCD-7946` (any other is the API's 404); approving it spends the code and gives the account an agent key labelled with its connection's name (`windlet-dev`), denying it only spends the code, both in the mock module's memory. Fixtures are one account with one node (`node-a1`, an RTX 5090 by its public specs: 32 GiB, CUDA; no UUID, no address), its orders and its bill, and the public menu. Fixture ids are obviously fake; nothing real (IPs, GPU UUIDs, emails) ever enters the repo. A change the page shows is checked by hand in `MOCK_MODE` at phone width.
 
 ## Project structure
 
@@ -111,8 +113,8 @@ The live channel is the platform's BEST event stream: CloudEvents over server-se
 - `src/routes/`: the public page, `/logout`, `/healthz`, `/api/health`, and the authenticated space under `accounts/`.
 - `src/routes/accounts/+layout.svelte`: the app shell and session flow: resolve the user (`/accounts/currentUser`), set the profile or the anonymous one, connect the live stream.
 - `src/lib/components/`: shared UI (rail, bottom nav, banners, drawer, `EmptyState`, `ConfirmModal`, `Tabs`, `ContentCard`, `StatTile`, `PhaseChip`, `CopyLine`, `MockAction`, `SignInRequired`, `MenuTable`, `OrderTable`, `NodeCard`, `DeviceTable`, `WorkloadTable`, `UsageTable`).
-- `src/lib/state/`: rune modules. `src/lib/server/`: `fetchTyped`, `surface`, `sendCloudEventCommand`, `sanitise`, `utils` (`json()`, `getApiOrigin()`, `isMockMode()`), `proxy`, `reads`, `stream`, `mockData`.
-- `src/lib/`: `apiTypes.ts`, `numbers.ts`, `phases.ts`, `nodes.ts`, `sse.ts`, `liveFold.ts`, `format.ts`, `mockTimeline.ts`, `mockFixtures.ts`, `navItems.ts`, `config.ts`.
+- `src/lib/state/`: rune modules. `src/lib/server/`: `fetchTyped`, `surface`, `sendCloudEventCommand`, `sanitise`, `utils` (`json()`, `getApiOrigin()`, `isMockMode()`), `proxy`, `reads`, `activation`, `stream`, `mockData`.
+- `src/lib/`: `activation.ts`, `apiTypes.ts`, `numbers.ts`, `phases.ts`, `nodes.ts`, `sse.ts`, `liveFold.ts`, `format.ts`, `mockTimeline.ts`, `mockFixtures.ts`, `navItems.ts`, `config.ts`.
 
 ## Layout: topbar, rail, bottom nav
 
@@ -120,9 +122,9 @@ The live channel is the platform's BEST event stream: CloudEvents over server-se
 - `navItems.ts` is the ONE list: Overview, Orders, Workloads, Bill, Nodes. `PrimaryNav` (≥768px) and `MobileBottomNav` (≤767px) render it and always carry the same destinations. Account-bound items stay visible to anonymous visitors with a lock and open the auth drawer.
 - `ContextNav` shows "< Back" on deep pages only.
 - `UserMenu` (avatar dropdown): Account, Logout; anonymous: Sign up / Sign in (both open `AuthDrawer`). Rail entries are not duplicated there.
-- `AuthDrawer` (root layout; right panel, full screen on phones) hosts `HankoAuth`. Post-login is a full page load to `/accounts`, never `goto`: the new cookie must reach `hooks.server.ts`. `HankoAuth` surfaces flow errors from `onAfterStateChange` as toasts; keep it wired.
+- `AuthDrawer` (root layout; right panel, full screen on phones) hosts `HankoAuth`. Post-login is a full page load to `/accounts`, or back to the `/activate` landing it was opened from (`openAuthDrawer(mode, returnTo)`, `signInDestination()`), never `goto`: the new cookie must reach `hooks.server.ts`. `HankoAuth` surfaces flow errors from `onAfterStateChange` as toasts; keep it wired.
 - Banners: `ConnectivityBanner` (amber, `connectivity` state) and `SessionExpiredBanner` (accent, `session` state) are the only top-of-page signals; new failure detectors report into those modules.
-- Search: `/accounts/*` carries `noindex, nofollow` (and robots.txt disallows it); public pages carry a canonical link and Open Graph tags built from `SITE_URL`.
+- Search: `/accounts/*` carries `noindex, nofollow` (and robots.txt disallows it), and so does `/activate`; the other public pages carry a canonical link and Open Graph tags built from `SITE_URL`.
 
 ## Mobile first
 
