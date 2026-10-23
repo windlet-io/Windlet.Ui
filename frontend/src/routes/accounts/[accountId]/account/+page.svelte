@@ -7,9 +7,11 @@
 	import LoadState from '#lib/components/LoadState.svelte';
 	import MockAction from '#lib/components/MockAction.svelte';
 	import { formatDate, formatTime } from '#lib/format.js';
+	import { splitKeys } from '#lib/keys.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 
 	const res = new OwnResource<AccountView>();
+	const keys = $derived(splitKeys(res.data?.keys ?? []));
 
 	onMount(() => {
 		void res.load();
@@ -20,8 +22,8 @@
 
 {#if res.data}
 	<div class="page">
-		<ContentCard title="Agent keys" subtitle="The keys your agents hold on Windlet's BEST surface. The key itself is a secret and is never shown.">
-			{#if res.data.keys.length === 0}
+		<ContentCard title="Agent key" subtitle="The one key your agent holds on Windlet's BEST surface. A new sign-in replaces it. The key itself is a secret and is never shown.">
+			{#if keys.agent.length === 0}
 				<EmptyState title="No agent yet" description="Ask your agent to sign in to Windlet with the device flow; once approved, its key shows here." />
 			{:else}
 				<div class="table-scroll">
@@ -30,12 +32,36 @@
 							<tr><th>Label</th><th>Created</th><th>Last used</th><th></th></tr>
 						</thead>
 						<tbody>
-							{#each res.data.keys as k (k.label)}
+							{#each keys.agent as k (k.label)}
 								<tr>
 									<td data-label="Label" class="mono">{k.label}</td>
 									<td data-label="Created" class="num">{formatDate(k.created_at)}</td>
 									<td data-label="Last used" class="num">{formatTime(k.last_used_at)}</td>
 									<td data-label="" class="action"><MockAction label="Revoke" command="revoke-agent" /></td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			{/if}
+		</ContentCard>
+
+		<ContentCard title="Node keys" subtitle="One key per node you registered, held by the node. Never shown.">
+			{#if keys.nodes.length === 0}
+				<EmptyState title="No node yet" description="A node you register holds a key of its own; it shows here." />
+			{:else}
+				<div class="table-scroll">
+					<table class="data-table">
+						<thead>
+							<tr><th>Node</th><th>Label</th><th>Created</th><th>Last used</th></tr>
+						</thead>
+						<tbody>
+							{#each keys.nodes as k (k.node ?? k.label)}
+								<tr>
+									<td data-label="Node" class="mono">{k.node ?? '—'}</td>
+									<td data-label="Label" class="mono">{k.label}</td>
+									<td data-label="Created" class="num">{formatDate(k.created_at)}</td>
+									<td data-label="Last used" class="num">{formatTime(k.last_used_at)}</td>
 								</tr>
 							{/each}
 						</tbody>
@@ -52,6 +78,10 @@
 			<dl class="facts">
 				<dt>Account</dt>
 				<dd class="mono">{res.data.account_id}</dd>
+				{#if res.data.email}
+					<dt>Email</dt>
+					<dd>{res.data.email}</dd>
+				{/if}
 				<dt>Since</dt>
 				<dd>{formatDate(res.data.created_at)}</dd>
 			</dl>

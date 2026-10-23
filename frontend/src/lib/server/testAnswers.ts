@@ -1,3 +1,5 @@
+import type { AccountNodes, AccountOrders, AccountView, AccountWorkloads, NodeDetail, Usage } from '#lib/apiTypes.js';
+
 export const GET_ORDERS = {
 	orders: [
 		{
@@ -20,11 +22,11 @@ export const GET_ORDERS = {
 			}
 		}
 	]
-};
+} satisfies AccountOrders;
 
 export const GET_WORKLOADS = {
 	workloads: []
-};
+} satisfies AccountWorkloads;
 
 export const GET_USAGE = {
 	from: null,
@@ -69,7 +71,7 @@ export const GET_USAGE = {
 		spent: 0.00008,
 		held: 0
 	}
-};
+} satisfies Usage;
 
 export const GET_NODES = {
 	nodes: [
@@ -114,7 +116,7 @@ export const GET_NODES = {
 			devices: []
 		}
 	]
-};
+} satisfies AccountNodes;
 
 export const GET_NODE = {
 	node: {
@@ -173,7 +175,7 @@ export const GET_NODE = {
 			holder: 'self'
 		}
 	]
-};
+} satisfies NodeDetail;
 
 export const GET_ACCOUNT = {
 	account_id: '00000000-0000-4000-8000-000000000001',
@@ -201,4 +203,4 @@ export const GET_ACCOUNT = {
 			last_used_at: null
 		}
 	]
-};
+} satisfies AccountView;

@@ -7,6 +7,8 @@ const at = (h: number, m = 0) => new Date(Date.UTC(2026, 9, 20, h, m)).toISOStri
 function job(partial: Partial<UsageJob> & Pick<UsageJob, 'job' | 'seconds' | 'cost' | 'currency'>): UsageJob {
 	return {
 		order: null,
+		cloud: 'windlet',
+		peer: null,
 		size: 'large',
 		started: at(0),
 		ended: at(1),

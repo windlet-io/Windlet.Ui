@@ -35,7 +35,7 @@ SYSTEM """You are an expert SvelteKit developer working on the Windlet.Ui fronte
   bill                              usage per order (seconds and cost), totals per currency, the spending cap (shown, inert)
   nodes                             the account's nodes: registered, up, lost
   nodes/[id]                        one node: devices with specs and availability, workloads on it
-  account                           agent keys, sign-in methods
+  account                           the agent key, the node keys, sign-in methods
   events                            GET: the platform's event stream for this session (SSE), proxied
 /logout                             Hanko logout, full reload to /
 /healthz                            liveness, never touches Hanko or the API
@@ -68,13 +68,14 @@ The five nav entries and the account page are home pages: no in-content h1 and n
 ## Read-model contract (`src/lib/apiTypes.ts`)
 
 The fixtures and these types are what the UI needs the API to serve. Words are the protocol's; where a BEST query or fact exists, field names mirror its JSON:
-- `Size` = the menu's size (`name`, `description?`, `memory_bytes`, `compute { api, version? }`, `host_memory_bytes?`, `share`, `price_per_second`, `disk_bytes?`, `offered`, `available_now`); `Menu` = `{ currency, sizes }`. The price is what the buyer pays: the platform's fee is inside it.
+- `Size` = the menu's size (`name`, `description?`, `memory_bytes`, `compute { api, version? }`, `host_memory_bytes?`, `share`, `price_per_second`, `disk_bytes?`, `offered`, `available_now`); `Menu` = `{ cloud, currency, sizes }` (`currency` null when the menu has no sizes). The price is what the buyer pays: the platform's fee is inside it.
 - `Device` = a node's device (`id`, `vendor`, `name`, `memory { total_bytes, free_bytes }`, `compute[]`, `temperature_c`, `power_w`, `utilisation_pct`, `slicing`, `isolation`) plus `availability { state: free | busy, until?, reason? }` (the owner using or holding the card).
 - `Node` = one of the account's nodes: `name`, `state` (`registered | up | lost`), `driver`, `registered_at`, `observed_at` (`null` until the node is first heard; a state change always applies to such a node), `devices`. No endpoint or address is ever sent to the UI.
 - `Receipt` = `{ size, price_per_second, currency }`, the receipt `JobPlaced` / `JobStarted` carry.
 - `Order` = one of the account's orders and its workload: `job`, `order`, `cloud`, `size`, `phase`, `attempt`, `queued_at`, `started_at`, `ended_at`, `outcome`, `reason`, `deadline_seconds`, `receipt`. An order never names the node or device it ran on.
 - `Workload` = a workload on one of the account's nodes: an `Order` plus `node`, `device` and `holder` (`self` for the account's own order, another account's as an opaque 8-hex handle, never null and never an email; the page shows `self` as yours).
-- `Usage` = the account's usage (`from`, `to`, `jobs[]` with `job`, `order`, `size`, `currency`, `started`, `ended`, `running`, `end_inferred`, `seconds`, `factor`, `cost`, `intervals[]`; `totals[]` per currency; `cap?` with `amount`, `currency`, `spent`, `held`).
+- `Usage` = the account's usage (`from`, `to`, `jobs[]` with `job`, `order`, `cloud`, `peer` (always null), `size`, `currency`, `started`, `ended`, `running`, `end_inferred`, `seconds`, `factor`, `cost`, `intervals[]`; `totals[]` per currency; `cap?` with `amount`, `currency`, `spent`, `held`).
+- `AccountView` = the account (`account_id`, `created_at`, `email` or null, `keys[]`): each key `label`, `kind` (`agent | node`), `node` for a node key, `created_at` (or null), `last_used_at`; never the key itself. The account page shows the one agent key and the node keys apart, by `kind`.
 - Phases: `queued` (JobQueued), `pulling` (JobPlaced, ImagePulling, ImagePulled, InputsFetched), `running` (JobStarted), `ended` (JobFinished, JobFailed, JobStopped) with `outcome` `finished | failed | stopped`, and `lost` where the query says so. A lost node is `NodeStateChanged { node, state: "lost" }`, and the platform ends its orders with `JobFailed` and a reason; there is no `PeerLost`. The fold is `foldWorkloads()` in `#lib/phases.ts`; it reads the job facts as the platform tells them: `JobQueued` names its order as `order` and carries its size, deadline and receipt; the later facts name it by `order` or `job`, or by their correlation.
 
 The queries the server routes run, by name, at the endpoints the manifests name:

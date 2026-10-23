@@ -19,6 +19,7 @@ export interface Size {
 }
 
 export interface Menu {
+	cloud: string;
 	currency: string | null;
 	sizes: Size[];
 }
@@ -100,6 +101,8 @@ export interface UsageInterval {
 export interface UsageJob {
 	job: string;
 	order: string | null;
+	cloud: string;
+	peer: string | null;
 	size: string;
 	currency: string;
 	started: string;
@@ -156,16 +159,21 @@ export interface NodeDetail {
 	workloads: Workload[];
 }
 
-export interface AgentKey {
+export type KeyKind = 'agent' | 'node';
+
+export interface AccountKey {
 	label: string;
-	created_at: string;
+	kind: KeyKind;
+	node?: string;
+	created_at: string | null;
 	last_used_at: string | null;
 }
 
 export interface AccountView {
 	account_id: string;
 	created_at: string;
-	keys: AgentKey[];
+	email: string | null;
+	keys: AccountKey[];
 }
 
 export interface BestFact {

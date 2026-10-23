@@ -122,6 +122,8 @@ function usageJobOf(run: Run, now: number): UsageJob {
 	return {
 		job: run.job,
 		order: run.order,
+		cloud: MOCK_CLOUD,
+		peer: null,
 		size: run.size,
 		currency: MOCK_CURRENCY,
 		started: iso(run.from),
@@ -140,6 +142,7 @@ function usageJobOf(run: Run, now: number): UsageJob {
 
 export function mockMenu(): Menu {
 	return {
+		cloud: MOCK_CLOUD,
 		currency: MOCK_CURRENCY,
 		sizes: MOCK_SIZES.map((s) => ({ ...s, offered: s.name !== 'xlarge', available_now: s.name === 'small' || s.name === 'medium' }))
 	};
@@ -197,9 +200,10 @@ export function mockAccount(accountId: string, now = Date.now()): AccountView {
 	return {
 		account_id: accountId,
 		created_at: iso(windowFrom(now) - 20 * DAY),
+		email: null,
 		keys: [
-			{ label: 'node-agent', created_at: iso(windowFrom(now) - 20 * DAY + 3 * HOUR), last_used_at: iso(now - 2 * HOUR) },
-			{ label: 'order-agent', created_at: iso(windowFrom(now) - 6 * DAY), last_used_at: iso(now - 26 * HOUR) }
+			{ label: 'order-agent', kind: 'agent', created_at: iso(windowFrom(now) - 6 * DAY), last_used_at: iso(now - 26 * HOUR) },
+			{ label: MOCK_NODE, kind: 'node', node: MOCK_NODE, created_at: iso(windowFrom(now) - 3 * DAY), last_used_at: iso(now - HOUR) }
 		]
 	};
 }

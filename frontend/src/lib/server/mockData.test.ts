@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sumByCurrency } from '#lib/numbers.js';
-import { mockBill, mockMenu, mockNodeDetail, mockOrders, mockOverview, mockWorkloads } from './mockData';
+import { mockAccount, mockBill, mockMenu, mockNodeDetail, mockOrders, mockOverview, mockWorkloads } from './mockData';
+import { MOCK_ACCOUNT_ID, MOCK_NODE } from '#lib/mockFixtures.js';
 
 const NOW = Date.UTC(2026, 9, 22, 12);
 
@@ -41,6 +42,20 @@ describe('the mock fixtures', () => {
 		for (const w of others) expect(w.holder).toMatch(/^[0-9a-f]{8}$/);
 		expect(detail!.workloads.map((w) => w.queued_at)).toEqual(detail!.workloads.map((w) => w.queued_at).sort().reverse());
 		expect(mockNodeDetail('other', NOW)).toBeNull();
+	});
+
+	it('name the cloud on the menu and on each usage job, as the API serves them', () => {
+		expect(mockMenu().cloud).toBe('windlet');
+		for (const job of mockBill(NOW).jobs) expect(job).toMatchObject({ cloud: 'windlet', peer: null });
+	});
+
+	it("hold the account's one agent key and a key per node, told apart by kind", () => {
+		const account = mockAccount(MOCK_ACCOUNT_ID, NOW);
+		expect(account.keys.map((k) => [k.kind, k.node])).toEqual([
+			['agent', undefined],
+			['node', MOCK_NODE]
+		]);
+		expect(account).toHaveProperty('email');
 	});
 
 	it('carry no fee, gross or net anywhere', () => {
