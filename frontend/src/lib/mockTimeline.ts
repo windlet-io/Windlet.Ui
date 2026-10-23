@@ -12,7 +12,10 @@ const DEVICE = 'gpu-0';
 
 const OWN = { order: 'o-8001', size: 'medium', image: 'ghcr.io/example/infer:latest', deadline_seconds: 3600 };
 const OWN_RUN = { queued: 6, placed: 8, pulling: 9, pulled: 13, started: 14, finished: 40 };
+const ON_LOST = { order: 'o-8002', size: 'small', image: 'ghcr.io/example/notebook:latest', deadline_seconds: 7200 };
+const ON_LOST_RUN = { queued: 44, placed: 46, pulling: 47, pulled: 50, started: 51 };
 const NODE_UP = 3;
+const NODE_LOST = 70;
 
 function receipt(size: string): Receipt {
 	return { size, price_per_second: mockSizePrice(size), currency: MOCK_CURRENCY };
@@ -20,7 +23,7 @@ function receipt(size: string): Receipt {
 
 type Step = { at: number; type: string; data: Record<string, unknown>; correlationid?: string };
 
-type OwnOrder = typeof OWN;
+type OwnOrder = { order: string; size: string; image: string; deadline_seconds: number };
 
 function placedAndStarted(o: OwnOrder, at: { queued: number; placed: number; pulling: number; pulled: number; started: number }): Step[] {
 	const job = o.order;
@@ -49,7 +52,15 @@ export function buildTimeline(t0: number): TimedEvent[] {
 	const steps: Step[] = [
 		{ at: NODE_UP * S, type: 'NodeStateChanged', data: { node: MOCK_NODE, state: 'up' } },
 		...placedAndStarted(OWN, OWN_RUN),
-		{ at: OWN_RUN.finished * S, type: 'JobFinished', data: { job: OWN.order, order: OWN.order, peer: MOCK_NODE, exit_code: 0 }, correlationid: OWN.order }
+		{ at: OWN_RUN.finished * S, type: 'JobFinished', data: { job: OWN.order, order: OWN.order, peer: MOCK_NODE, exit_code: 0 }, correlationid: OWN.order },
+		...placedAndStarted(ON_LOST, ON_LOST_RUN),
+		{ at: NODE_LOST * S, type: 'NodeStateChanged', data: { node: MOCK_NODE, state: 'lost' } },
+		{
+			at: NODE_LOST * S,
+			type: 'JobFailed',
+			data: { job: ON_LOST.order, order: ON_LOST.order, peer: MOCK_NODE, reason: 'the node that ran it was lost' },
+			correlationid: ON_LOST.order
+		}
 	];
 	return steps
 		.map((step, i) => ({ step, i }))

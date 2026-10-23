@@ -29,7 +29,7 @@ describe('mockEventStream', () => {
 
 	it('replays the whole timeline as CloudEvent frames, with a retry', async () => {
 		const abort = new AbortController();
-		const { frames, parser, pump } = await readFor(mockEventStream(null, abort.signal), 60_000);
+		const { frames, parser, pump } = await readFor(mockEventStream(null, abort.signal), 90_000);
 		abort.abort();
 		await pump;
 		expect(parser.retry).toBe(3000);
@@ -39,7 +39,7 @@ describe('mockEventStream', () => {
 
 	it('resumes after the Last-Event-ID it is given', async () => {
 		const abort = new AbortController();
-		const { frames, pump } = await readFor(mockEventStream('5', abort.signal), 60_000);
+		const { frames, pump } = await readFor(mockEventStream('5', abort.signal), 90_000);
 		abort.abort();
 		await pump;
 		expect(frames[0]?.id).toBe('6');

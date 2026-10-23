@@ -50,6 +50,21 @@ describe('the mock timeline', () => {
 		expect(onNode(states.at(-1)!)).toMatchObject({ holder: 'self', device: 'gpu-0', outcome: 'finished' });
 	});
 
+	it('loses the node with NodeStateChanged, then fails the order on it with a reason, as the platform tells a node loss', () => {
+		const events = buildTimeline(T0).map((s) => s.event);
+		const lost = events.findIndex((e) => e.type === 'NodeStateChanged' && e.data.state === 'lost');
+		const failed = events.findIndex((e) => e.type === 'JobFailed');
+		expect(lost).toBeGreaterThan(0);
+		expect(failed).toBe(lost + 1);
+		expect(events[lost]?.data).toEqual({ node: MOCK_NODE, state: 'lost' });
+		const states = statesAlong();
+		const second = (s: LiveState) => foldOrders([] as Order[], s.facts).find((o) => o.order === 'o-8002');
+		expect(second(states[lost]!)?.phase).toBe('running');
+		expect(second(states[failed]!)).toMatchObject({ phase: 'ended', outcome: 'failed', reason: 'the node that ran it was lost' });
+		expect(states.at(-1)!.nodes[MOCK_NODE]?.state).toBe('lost');
+		expect(events.some((e) => e.type === 'PeerLost')).toBe(false);
+	});
+
 	it("carries only the account's own orders' facts, as the person's stream does", () => {
 		const facts = statesAlong().at(-1)!.facts;
 		expect(facts.length).toBeGreaterThan(0);

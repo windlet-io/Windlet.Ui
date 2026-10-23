@@ -14,7 +14,8 @@ npm run build        # adapter-node output in build/
 
 With `MOCK_MODE=true` the server skips Hanko, signs you in as the fixed mock account and serves the fixtures, which
 are the UI's statement of what the Windlet API must serve; the account's event stream replays a scripted run (the
-account's node coming up, and the account's own order placed on it, queued, pulling, running and finished) as
+account's node coming up, and the account's own order placed on it, queued, pulling, running and finished, then a second order running on it when the
+node is lost and the platform fails that order) as
 CloudEvents over SSE, the way the API will send them. Open http://localhost:5199/ for the public menu and
 http://localhost:5199/accounts for the account.
 
