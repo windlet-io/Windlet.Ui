@@ -19,7 +19,7 @@ export function getSiteUrl(): string {
 }
 
 export function getBestEndpoint(): string {
-	return (BEST_ENDPOINT || `${getSiteUrl()}/.well-known/best`).replace(/\/$/, '');
+	return (BEST_ENDPOINT || getSiteUrl()).replace(/\/$/, '');
 }
 
 export function json(body: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {

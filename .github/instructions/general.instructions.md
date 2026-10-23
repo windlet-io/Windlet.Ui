@@ -139,7 +139,7 @@ Base CSS is the phone; desktop is the `@media (min-width: …)` override. Verify
 ## Environment
 
 Client (build args): `VITE_HANKO_API_URL` (the Windlet Hanko project), `VITE_APP_VERSION`.
-Server (runtime): `WINDLET_API_URL` (the API's origin, no path: `http://localhost:5180` locally), `HANKO_API_URL` (optional override for cookie validation), `MOCK_MODE`, `SITE_URL` (default `https://windlet.example`), `BEST_ENDPOINT` (the BEST endpoint the public page's MCP snippet names; default `${SITE_URL}/.well-known/best`, the root manifest the colocated API serves on the platform's origin).
+Server (runtime): `WINDLET_API_URL` (the API's origin, no path: `http://localhost:5180` locally), `HANKO_API_URL` (optional override for cookie validation), `MOCK_MODE`, `SITE_URL` (default `https://windlet.example`), `BEST_ENDPOINT` (the root URL of the BEST surface the public page's MCP snippet gives as `BEST_WINDLET_BASE_URL`; default `${SITE_URL}`, the platform's origin, where the colocated API serves `/.well-known/best`, which best-mcp appends itself).
 
 ## Deployment
 

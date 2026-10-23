@@ -41,11 +41,11 @@ describe('getApiOrigin', () => {
 });
 
 describe('getBestEndpoint', () => {
-	it("names the platform's root manifest on the site's origin, where the colocated API serves it", () => {
-		expect(getBestEndpoint()).toBe('https://windlet.example/.well-known/best');
+	it("names the platform's origin, the root of its BEST surface, to which best-mcp adds /.well-known/best", () => {
+		expect(getBestEndpoint()).toBe('https://windlet.example');
 		env.SITE_URL = 'https://windlet.dev/';
-		expect(getBestEndpoint()).toBe('https://windlet.dev/.well-known/best');
-		env.BEST_ENDPOINT = 'https://best.windlet.dev/.well-known/best/';
-		expect(getBestEndpoint()).toBe('https://best.windlet.dev/.well-known/best');
+		expect(getBestEndpoint()).toBe('https://windlet.dev');
+		env.BEST_ENDPOINT = 'https://best.windlet.dev/';
+		expect(getBestEndpoint()).toBe('https://best.windlet.dev');
 	});
 });
