@@ -3,10 +3,11 @@
 	import { onMount } from 'svelte';
 	import { register } from '@teamhanko/hanko-elements';
 	import { toast } from 'svelte-5-french-toast';
+	import { signInDestination } from '#lib/activation.js';
 	import { HANKO_API_URL } from '#lib/config.js';
 	import type { AuthMode } from '#lib/state/authDrawer.svelte.js';
 
-	let { mode = 'login' }: { mode?: AuthMode } = $props();
+	let { mode = 'login', returnTo = '' }: { mode?: AuthMode; returnTo?: string } = $props();
 
 	let configured = $state(true);
 	let lastError = { message: '', at: 0 };
@@ -37,7 +38,7 @@
 				);
 				cleanups.push(
 					hanko.onSessionCreated(() => {
-						window.location.href = '/accounts';
+						window.location.href = signInDestination(returnTo);
 					})
 				);
 			})

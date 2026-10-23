@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 
-	let { title = 'This needs an account', body = '' }: { title?: string; body?: string } = $props();
+	let { title = 'This needs an account', body = '', returnTo = '' }: { title?: string; body?: string; returnTo?: string } = $props();
 </script>
 
 <div class="signin-required" role="note">
@@ -11,8 +11,8 @@
 	<h2 class="title">{title}</h2>
 	{#if body}<p class="body">{body}</p>{/if}
 	<div class="actions">
-		<button class="btn-primary" type="button" onclick={() => openAuthDrawer('registration')}>Create an account</button>
-		<button class="btn-secondary" type="button" onclick={() => openAuthDrawer('login')}>Sign in</button>
+		<button class="btn-primary" type="button" onclick={() => openAuthDrawer('registration', returnTo)}>Create an account</button>
+		<button class="btn-secondary" type="button" onclick={() => openAuthDrawer('login', returnTo)}>Sign in</button>
 	</div>
 </div>
 

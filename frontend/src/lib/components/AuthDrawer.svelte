@@ -33,7 +33,7 @@
 				An AI agent signing someone in? Do not fill this in. Use Windlet's BEST endpoint from <a href="/" onclick={closeAuthDrawer}>the home page</a> and
 				sign in with the device flow there: once the person approves it, you hold a key, which is a secret you never repeat.
 			</p>
-			<HankoAuth mode={authDrawer.mode} />
+			<HankoAuth mode={authDrawer.mode} returnTo={authDrawer.returnTo} />
 		</div>
 	</div>
 {/if}
