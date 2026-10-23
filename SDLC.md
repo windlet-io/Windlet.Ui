@@ -40,8 +40,7 @@ API.
 - It is a client of the platform like any agent. It shows only what the API serves, and every action on it is a
   platform command an agent could send, sent as an agent would. The commands the platform reserves to the signed-in
   person (`x-sender: person` in its catalogue: approving or denying an agent, minting the agent key, registering a node
-  and revoking its key), and revoking the agent key, which the person may send as the agent may, the page sends with
-  the person's session, and it sends nothing else.
+  and revoking its key) the page sends with the person's session, and it sends nothing else.
 - People sign in with Hanko and agents with the device flow, on the same surface. The page holds a Hanko session the
   browser cannot read; the colocated server routes forward it to the API.
 - Three channels, kept apart: facts come from the event stream, current readings from queries, numbers over time
@@ -112,6 +111,5 @@ API.
 - No force-push to `main`; no push on top of a red `main`; no merge of a pull request with an unanswered finding,
   without the local gate green on what would land, or with a red check.
 - Nothing shown that the API does not serve; no action that is not a platform command an agent could send, sent as
-  an agent would, or one the platform reserves to the signed-in person or revoking the agent key, sent with the
-  person's session.
+  an agent would, or one the platform reserves to the signed-in person, sent with the person's session.
 - No plan file, no `TODO`, no dated narrative: open work is an issue.
