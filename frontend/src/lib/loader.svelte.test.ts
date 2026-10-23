@@ -233,9 +233,12 @@ describe('OwnResource', () => {
 	});
 
 	it('re-reads when a job starts or ends once asked to follow runs, so an end told while a reading was in flight reaches the page', async () => {
+		told('JobStarted');
 		const res = ownFollowingRuns();
 		answers.next = () => Promise.resolve({ n: 1 });
 		await res.load();
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(1);
 		told('ImagePulling');
 		await Promise.resolve();
 		expect(calls.fetchOwn).toHaveLength(1);

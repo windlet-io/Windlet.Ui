@@ -40,7 +40,7 @@ export class OwnResource<T> {
 	}
 
 	rereadOnRunEdges(): void {
-		let seen = 0;
+		let seen = untrack(() => startsAndEnds(live.facts));
 		$effect(() => {
 			const n = newRunEdges(seen, startsAndEnds(live.facts));
 			if (n !== null) {
