@@ -92,6 +92,12 @@ describe('foldWorkloads', () => {
 		expect(foldWorkloads([f(0, 'JobQueued', { job: 'o-1', size: 'large' })])).toEqual([]);
 	});
 
+	it("holds an order it learns of from the stream as the account's own unless a fact names another holder", () => {
+		const own = f(0, 'JobQueued', { order: 'o-2', size: 'small' }, 'c-2');
+		expect(foldWorkloads([own])[0]?.holder).toBe('self');
+		expect(foldWorkloads([run[0]!])[0]?.holder).toBe('c-aa');
+	});
+
 	it('ignores facts about orders it never saw queued', () => {
 		expect(foldWorkloads([f(1, 'JobStarted', { job: 'j-9', order: 'o-9' }, 'c-9')])).toEqual([]);
 	});

@@ -24,7 +24,7 @@ type Outcome = 'finished' | 'failed' | 'stopped' | 'lost';
 interface Run {
 	job: string;
 	order: string;
-	holder: string | null;
+	holder: string;
 	size: string;
 	from: number;
 	to: number | null;
@@ -42,13 +42,13 @@ const REASON: Record<Outcome, string | null> = {
 function runsOnNode(now: number): Run[] {
 	const start = windowFrom(now);
 	const plan: [number, number, number, string, string][] = [
-		[0, 9, 4.5, 'large', 'c-4e1b'],
-		[1, 8, 11, 'large', 'c-4e1b'],
-		[2, 10, 2, 'small', 'c-17f3'],
-		[3, 9, 12.5, 'large', 'c-4e1b'],
-		[4, 12, 5, 'medium', 'c-52d0'],
-		[5, 8, 9, 'large', 'c-9a20'],
-		[6, 17, 4, 'medium', 'c-17f3']
+		[0, 9, 4.5, 'large', '4e1b7c02'],
+		[1, 8, 11, 'large', '4e1b7c02'],
+		[2, 10, 2, 'small', '17f3a9c0'],
+		[3, 9, 12.5, 'large', '4e1b7c02'],
+		[4, 16, 5, 'medium', '52d04e1b'],
+		[5, 14, 9, 'large', '9a20d5f6'],
+		[6, 17, 4, 'medium', '17f3a9c0']
 	];
 	return plan.map(([day, hour, hours, size, holder], i) => {
 		const from = start + day * DAY + hour * HOUR;
@@ -68,19 +68,19 @@ function runsOnNode(now: number): Run[] {
 function ownRuns(now: number): Run[] {
 	const start = windowFrom(now);
 	return [
-		{ job: 'j-0901', order: 'o-0901', holder: null, size: 'medium', from: start + 2 * DAY + 20 * HOUR, to: start + 2 * DAY + 22.5 * HOUR, outcome: 'finished' },
+		{ job: 'j-0901', order: 'o-0901', holder: 'self', size: 'medium', from: start + 2 * DAY + 20 * HOUR, to: start + 2 * DAY + 22.5 * HOUR, outcome: 'finished' },
 		{
 			job: 'j-0902',
 			order: 'o-0902',
-			holder: null,
+			holder: 'self',
 			size: 'large',
 			from: start + 4 * DAY + 9 * HOUR,
 			to: start + 4 * DAY + 15 * HOUR,
 			outcome: 'finished',
 			priceCut: { at: start + 4 * DAY + 12 * HOUR, price: 0.00017 }
 		},
-		{ job: 'j-0903', order: 'o-0903', holder: null, size: 'small', from: start + 5 * DAY + 13 * HOUR, to: start + 5 * DAY + 13.75 * HOUR, outcome: 'stopped' },
-		{ job: 'j-0904', order: 'o-0904', holder: null, size: 'medium', from: now - 20 * MINUTE, to: null, outcome: null }
+		{ job: 'j-0903', order: 'o-0903', holder: 'self', size: 'small', from: start + 5 * DAY + 13 * HOUR, to: start + 5 * DAY + 13.75 * HOUR, outcome: 'stopped' },
+		{ job: 'j-0904', order: 'o-0904', holder: 'self', size: 'medium', from: now - 20 * MINUTE, to: null, outcome: null }
 	];
 }
 
@@ -97,7 +97,7 @@ function orderOf(run: Run): Order {
 		ended_at: run.to === null ? null : iso(run.to),
 		outcome: run.outcome,
 		reason: run.outcome ? REASON[run.outcome] : null,
-		deadline_seconds: run.holder === null ? 4 * 3600 : null,
+		deadline_seconds: run.holder === 'self' ? 4 * 3600 : null,
 		receipt: { size: run.size, price_per_second: mockSizePrice(run.size), currency: MOCK_CURRENCY }
 	};
 }
@@ -162,7 +162,8 @@ export function mockNodes(now = Date.now()): AccountNodes {
 
 export function mockNodeDetail(name: string, now = Date.now()): NodeDetail | null {
 	if (name !== MOCK_NODE) return null;
-	return { node: mockNode(now), workloads: runsOnNode(now).map(workloadOf).reverse() };
+	const workloads = [...runsOnNode(now), ...ownRuns(now)].map(workloadOf).sort((a, b) => b.queued_at.localeCompare(a.queued_at));
+	return { node: mockNode(now), workloads };
 }
 
 export function mockOrders(now = Date.now()): AccountOrders {

@@ -32,10 +32,14 @@ describe('the mock fixtures', () => {
 		}
 	});
 
-	it('show other accounts on the node only by an opaque holder id', () => {
+	it("show the account's own orders on its node as self and other accounts' only by an opaque 8-hex handle", () => {
 		const detail = mockNodeDetail('node-a1', NOW);
-		expect(detail?.workloads.length).toBeGreaterThan(0);
-		for (const w of detail!.workloads) expect(w.holder).toMatch(/^c-[0-9a-f]{4}$/);
+		const own = detail!.workloads.filter((w) => w.holder === 'self');
+		const others = detail!.workloads.filter((w) => w.holder !== 'self');
+		expect(own.map((w) => w.order).sort()).toEqual(mockOrders(NOW).orders.map((o) => o.order).sort());
+		expect(others.length).toBeGreaterThan(0);
+		for (const w of others) expect(w.holder).toMatch(/^[0-9a-f]{8}$/);
+		expect(detail!.workloads.map((w) => w.queued_at)).toEqual(detail!.workloads.map((w) => w.queued_at).sort().reverse());
 		expect(mockNodeDetail('other', NOW)).toBeNull();
 	});
 

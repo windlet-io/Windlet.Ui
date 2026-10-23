@@ -40,9 +40,9 @@ export function applyEnvelope(state: LiveState, envelope: CloudEventEnvelope): L
 
 export function foldOrders(rows: Order[], facts: BestFact[]): Order[] {
 	if (facts.length === 0) return rows;
-	const initial: Workload[] = rows.map((o) => ({ ...o, node: null, device: null, holder: null }));
+	const initial: Workload[] = rows.map((o) => ({ ...o, node: null, device: null, holder: 'self' }));
 	return foldWorkloads(facts, initial)
-		.filter((w) => w.holder === null)
+		.filter((w) => w.holder === 'self')
 		.map(({ node: _n, device: _d, holder: _h, ...order }) => order);
 }
 

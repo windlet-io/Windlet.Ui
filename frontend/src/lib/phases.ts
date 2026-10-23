@@ -61,7 +61,7 @@ function blank(order: string, fact: BestFact): Workload {
 		receipt: null,
 		node: null,
 		device: null,
-		holder: null
+		holder: 'self'
 	};
 }
 
@@ -108,7 +108,7 @@ export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Work
 				...(base ?? blank(order, fact)),
 				cloud: str(d.cloud) ?? base?.cloud ?? '',
 				size: sizeName(d.size) ?? base?.size ?? null,
-				holder: str(d.holder) ?? base?.holder ?? null,
+				holder: str(d.holder) ?? base?.holder ?? 'self',
 				deadline_seconds: int(d.deadline_seconds) ?? base?.deadline_seconds ?? null,
 				receipt: receiptOf(d.receipt) ?? base?.receipt ?? null,
 				attempt,

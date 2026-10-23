@@ -25,7 +25,7 @@
 		<tbody>
 			{#each workloads as w (w.order)}
 				<tr>
-					<td data-label="Account">{#if w.holder}<span class="mono">{w.holder}</span>{:else}<span class="chip neutral">yours</span>{/if}</td>
+					<td data-label="Account">{#if w.holder === 'self'}<span class="chip neutral">yours</span>{:else}<span class="mono">{w.holder}</span>{/if}</td>
 					<td data-label="Size" class="mono">{w.size ?? '—'}</td>
 					<td data-label="Device" class="mono">{w.device ?? '—'}</td>
 					<td data-label="Phase"><PhaseChip phase={w.phase} outcome={w.outcome} /></td>

@@ -8,7 +8,7 @@ export interface TimedEvent {
 
 const S = 1000;
 
-const ON_NODE = { order: 'o-7001', job: 'j-7001', holder: 'c-52d0', size: 'large', image: 'ghcr.io/example/train:latest' };
+const ON_NODE = { order: 'o-7001', job: 'j-7001', holder: '52d04e1b', size: 'large', image: 'ghcr.io/example/train:latest' };
 const OWN = { order: 'o-8001', job: 'j-8001', size: 'medium', image: 'ghcr.io/example/infer:latest' };
 
 const ON_NODE_RUN = { queued: 5, placed: 8, pulling: 10, pulled: 13, started: 15, finished: 45 };

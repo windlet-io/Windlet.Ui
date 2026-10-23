@@ -85,7 +85,7 @@ export interface Order {
 export interface Workload extends Order {
 	node: string | null;
 	device: string | null;
-	holder: string | null;
+	holder: string;
 }
 
 export interface UsageInterval {

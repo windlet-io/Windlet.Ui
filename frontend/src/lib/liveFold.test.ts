@@ -68,7 +68,7 @@ describe('folding the stream onto what the query returned', () => {
 		ev(0, 'JobQueued', { order: 'o-1', size: 'medium' }, 'c-1'),
 		ev(1, 'JobPlaced', { job: 'o-1', peer: 'node-a1', device: 'gpu-0', receipt }, 'c-1'),
 		ev(2, 'JobStarted', { job: 'j-1', order: 'o-1', peer: 'node-a1', receipt }, 'c-1'),
-		ev(3, 'JobQueued', { order: 'o-2', size: 'large', holder: 'c-52d0' }, 'c-2'),
+		ev(3, 'JobQueued', { order: 'o-2', size: 'large', holder: '52d04e1b' }, 'c-2'),
 		ev(4, 'JobPlaced', { job: 'o-2', peer: 'node-a1', device: 'gpu-0', receipt }, 'c-2')
 	];
 
@@ -88,14 +88,14 @@ describe('folding the stream onto what the query returned', () => {
 	it('shows a node the workloads placed on it, with their holder', () => {
 		const rows = foldNodeWorkloads([], play(stream).facts, 'node-a1');
 		expect(rows.map((w) => [w.order, w.holder, w.phase])).toEqual([
-			['o-2', 'c-52d0', 'pulling'],
-			['o-1', null, 'running']
+			['o-2', '52d04e1b', 'pulling'],
+			['o-1', 'self', 'running']
 		]);
 		expect(foldNodeWorkloads([], play(stream).facts, 'node-b2')).toEqual([]);
 	});
 
 	it('keeps a queried workload and moves it on', () => {
-		const queried: Workload = { ...order, order: 'o-3', job: 'j-3', phase: 'running', started_at: t(0), node: 'node-a1', device: 'gpu-0', holder: 'c-17f3' };
+		const queried: Workload = { ...order, order: 'o-3', job: 'j-3', phase: 'running', started_at: t(0), node: 'node-a1', device: 'gpu-0', holder: '17f3a9c0' };
 		const [w] = foldNodeWorkloads([queried], play([ev(5, 'JobFinished', { job: 'j-3' })]).facts, 'node-a1');
 		expect(w).toMatchObject({ order: 'o-3', phase: 'ended', outcome: 'finished', ended_at: t(5) });
 	});
