@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { BestFact } from './apiTypes';
+import type { BestFact, Workload } from './apiTypes';
 import { foldWorkloads, phaseOf } from './phases';
 
 const t = (s: number) => new Date(Date.UTC(2026, 9, 20, 10, 0, s)).toISOString();
@@ -78,6 +78,35 @@ describe('foldWorkloads', () => {
 		expect(foldWorkloads(again)[0]).toMatchObject({ phase: 'queued', attempt: 2, outcome: null, ended_at: null, job: null, started_at: null, node: null, device: null, receipt: null });
 		const restarted = [...again, f(25, 'JobStarted', { job: 'j-1b', order: 'o-1', cloud: 'windlet', peer: 'host-b2', receipt })];
 		expect(foldWorkloads(restarted)[0]).toMatchObject({ phase: 'running', job: 'j-1b', node: 'host-b2', started_at: t(25) });
+	});
+
+	it('leaves a row read on a later attempt where the reading put it, whatever an earlier attempt told', () => {
+		const told = [
+			...run.slice(0, 4),
+			f(20, 'JobFailed', { job: 'j-1', order: 'o-1', peer: 'host-a1', reason: 'the node that ran it was lost' }),
+			f(21, 'JobQueued', { order: 'o-1', cloud: 'windlet', size: 'large', attempt: 2 })
+		];
+		const read: Workload = {
+			job: 'j-1b',
+			order: 'o-1',
+			cloud: 'windlet',
+			size: 'large',
+			phase: 'running',
+			attempt: 2,
+			queued_at: t(21),
+			started_at: t(25),
+			ended_at: null,
+			outcome: null,
+			reason: null,
+			deadline_seconds: 3600,
+			receipt,
+			node: 'host-b2',
+			device: 'gpu-1',
+			holder: 'c-aa'
+		};
+		expect(foldWorkloads(told, [read])).toEqual([read]);
+		const ended = [...told, f(40, 'JobFinished', { job: 'j-1b', order: 'o-1', exit_code: 0 })];
+		expect(foldWorkloads(ended, [read])[0]).toMatchObject({ phase: 'ended', outcome: 'finished', ended_at: t(40), attempt: 2, node: 'host-b2' });
 	});
 
 	it('names the outcome of a failure and a stop', () => {
