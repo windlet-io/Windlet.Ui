@@ -41,6 +41,9 @@
 	let agentIssued = $state.raw<AgentKeyIssued | null>(null);
 	let nodeIssued = $state.raw<NodeKeyIssued | null>(null);
 
+	const mintBlocked = $derived(issueBlocked('mint-key', { agent: agentIssued !== null, node: nodeIssued !== null }));
+	const registerBlocked = $derived(issueBlocked('register-node', { agent: agentIssued !== null, node: nodeIssued !== null }));
+
 	const cardOf = (command: Command): Card => (command.action === 'mint-key' || command.action === 'revoke-key' ? 'agent' : 'node');
 
 	async function send(command: Command) {
@@ -169,8 +172,9 @@
 				<label for="key-label">Label for {keys.agent.length === 0 ? 'the' : 'a new'} key (optional, shown here next to it)</label>
 				<div class="row">
 					<input id="key-label" name="label" autocomplete="off" maxlength="80" placeholder="account page" bind:value={label} />
-					<button class="btn-primary" type="submit" disabled={sending || agentIssued !== null}>{keys.agent.length === 0 ? 'Mint a key' : 'Replace'}</button>
+					<button class="btn-primary" type="submit" disabled={sending || mintBlocked !== null}>{keys.agent.length === 0 ? 'Mint a key' : 'Replace'}</button>
 				</div>
+				{#if mintBlocked}<p class="hint">{mintBlocked}</p>{/if}
 				{#if agentError}<p class="error" role="alert">{agentError}</p>{/if}
 			</form>
 		</ContentCard>
@@ -203,7 +207,7 @@
 										{#if k.node}
 											{@const node = k.node}
 											<div class="actions">
-												<button type="button" class="btn-secondary small" disabled={sending || nodeIssued !== null} onclick={() => newNodeKey(node)}>New key</button>
+												<button type="button" class="btn-secondary small" disabled={sending || registerBlocked !== null} onclick={() => newNodeKey(node)}>New key</button>
 												<button type="button" class="btn-secondary small" disabled={sending} onclick={() => revokeNode(node)}>Revoke key</button>
 											</div>
 										{/if}
@@ -224,8 +228,9 @@
 				<label for="node-name">The node's name: lowercase letters, digits and hyphens</label>
 				<div class="row">
 					<input id="node-name" name="node" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64" placeholder="lab-a" bind:value={nodeInput} />
-					<button class="btn-primary" type="submit" disabled={sending || nodeIssued !== null}>Register a node</button>
+					<button class="btn-primary" type="submit" disabled={sending || registerBlocked !== null}>Register a node</button>
 				</div>
+				{#if registerBlocked}<p class="hint">{registerBlocked}</p>{/if}
 				{#if nodeError}<p class="error" role="alert">{nodeError}</p>{/if}
 			</form>
 		</ContentCard>
@@ -328,6 +333,12 @@
 		margin: 8px 0 0;
 		font-size: 0.85rem;
 		color: var(--color-danger);
+	}
+
+	.hint {
+		margin: 8px 0 0;
+		font-size: 0.85rem;
+		color: var(--color-text-lo);
 	}
 
 	@media (min-width: 641px) {
