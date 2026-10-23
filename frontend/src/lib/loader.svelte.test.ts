@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { flushSync } from 'svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OwnFetchError } from './fetchOwn';
 
 const calls = vi.hoisted(() => ({ fetchOwn: [] as string[], recheck: 0, toasted: [] as string[] }));
@@ -26,10 +27,40 @@ vi.mock('./state/session.svelte', () => ({
 }));
 
 const { OwnResource } = await import('./loader.svelte');
+const { live } = await import('./state/live.svelte');
+
+const roots: (() => void)[] = [];
+
+function own(): InstanceType<typeof OwnResource<{ n: number }>> {
+	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
+	roots.push(
+		$effect.root(() => {
+			res = new OwnResource<{ n: number }>();
+		})
+	);
+	flushSync();
+	return res;
+}
+
+function open(): void {
+	live.opened += 1;
+	flushSync();
+}
+
+beforeEach(() => {
+	calls.fetchOwn.length = 0;
+	calls.recheck = 0;
+	calls.toasted.length = 0;
+});
+
+afterEach(() => {
+	for (const stop of roots.splice(0)) stop();
+	live.opened = 0;
+});
 
 describe('OwnResource', () => {
 	it('loads the page path and rechecks the session when a refresh is refused with 401', async () => {
-		const res = new OwnResource<{ n: number }>();
+		const res = own();
 		answers.next = () => Promise.resolve({ n: 1 });
 		await res.load();
 		expect(res.data).toEqual({ n: 1 });
@@ -42,7 +73,7 @@ describe('OwnResource', () => {
 	});
 
 	it('reports any other failed refresh and keeps the data it had', async () => {
-		const res = new OwnResource<{ n: number }>();
+		const res = own();
 		answers.next = () => Promise.resolve({ n: 1 });
 		await res.load();
 		answers.next = () => Promise.reject(new OwnFetchError(502, 'The Windlet API did not answer. Try again in a moment.'));
@@ -53,7 +84,7 @@ describe('OwnResource', () => {
 	});
 
 	it('reads the path it was loaded for, not the page the browser moved to', async () => {
-		const res = new OwnResource<{ n: number }>();
+		const res = own();
 		answers.next = () => Promise.resolve({ n: 1 });
 		await res.load('/accounts/me');
 		calls.fetchOwn.length = 0;
@@ -62,7 +93,7 @@ describe('OwnResource', () => {
 	});
 
 	it('drops a refresh asked for during a load that failed, and clears the error when a later refresh succeeds', async () => {
-		const res = new OwnResource<{ n: number }>();
+		const res = own();
 		let fail!: (e: unknown) => void;
 		answers.next = () => new Promise((_, rej) => (fail = rej));
 		const loading = res.load();
@@ -82,7 +113,7 @@ describe('OwnResource', () => {
 	});
 
 	it('reads no more once disposed', async () => {
-		const res = new OwnResource<{ n: number }>();
+		const res = own();
 		answers.next = () => Promise.resolve({ n: 1 });
 		await res.load();
 		res.dispose();
@@ -92,7 +123,7 @@ describe('OwnResource', () => {
 	});
 
 	it('runs a refresh asked for during a load once the load is done', async () => {
-		const res = new OwnResource<{ n: number }>();
+		const res = own();
 		let release!: (v: { n: number }) => void;
 		answers.next = () => new Promise((r) => (release = r));
 		const loading = res.load();
@@ -105,5 +136,53 @@ describe('OwnResource', () => {
 		await Promise.resolve();
 		await Promise.resolve();
 		expect(res.data).toEqual({ n: 2 });
+	});
+
+	it('re-reads once each time the event stream opens after its load', async () => {
+		const res = own();
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load();
+		answers.next = () => Promise.resolve({ n: 2 });
+		open();
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
+		answers.next = () => Promise.resolve({ n: 3 });
+		open();
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 3 }));
+		expect(calls.fetchOwn).toEqual(['/accounts/me/bill', '/accounts/me/bill', '/accounts/me/bill']);
+	});
+
+	it('does not re-read for an open that came before its load', async () => {
+		const res = own();
+		open();
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load();
+		flushSync();
+		await Promise.resolve();
+		expect(calls.fetchOwn).toEqual(['/accounts/me/bill']);
+	});
+
+	it('re-reads once more when the stream opened while the load was in flight', async () => {
+		const res = own();
+		let release!: (v: { n: number }) => void;
+		answers.next = () => new Promise((r) => (release = r));
+		const loading = res.load();
+		await Promise.resolve();
+		await Promise.resolve();
+		open();
+		answers.next = () => Promise.resolve({ n: 2 });
+		release({ n: 1 });
+		await loading;
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
+		expect(calls.fetchOwn).toEqual(['/accounts/me/bill', '/accounts/me/bill']);
+	});
+
+	it('does not re-read on an open once disposed', async () => {
+		const res = own();
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load();
+		res.dispose();
+		open();
+		await Promise.resolve();
+		expect(calls.fetchOwn).toEqual(['/accounts/me/bill']);
 	});
 });

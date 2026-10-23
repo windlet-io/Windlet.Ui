@@ -1,7 +1,9 @@
+import { untrack } from 'svelte';
 import { page } from '$app/state';
 import { fetchOwn, OwnFetchError } from './fetchOwn';
 import { handlePromiseError } from './handlePromiseError';
 import { Reread } from './reread';
+import { live } from './state/live.svelte';
 import { recheckSession, whenSessionResolved } from './state/session.svelte';
 
 export class OwnResource<T> {
@@ -11,6 +13,7 @@ export class OwnResource<T> {
 	error = $state('');
 	private path = '';
 	private pending = false;
+	private seenOpen: number | null = null;
 	private readonly reread = new Reread<T>(
 		() => fetchOwn<T>(this.path),
 		(data) => {
@@ -23,8 +26,22 @@ export class OwnResource<T> {
 		}
 	);
 
+	constructor() {
+		$effect(() => {
+			const opened = live.opened;
+			untrack(() => this.reopened(opened));
+		});
+	}
+
+	private reopened(opened: number): void {
+		if (this.seenOpen === null || opened <= this.seenOpen) return;
+		this.seenOpen = opened;
+		void this.refresh();
+	}
+
 	async load(path: string = page.url.pathname, onLoaded?: (data: T) => void): Promise<void> {
 		this.path = path;
+		this.seenOpen = live.opened;
 		this.loading = true;
 		this.error = '';
 		const state = await whenSessionResolved();

@@ -11,6 +11,7 @@ const DEFAULT_RETRY_MS = 3000;
 class Live {
 	facts = $state.raw<BestFact[]>([]);
 	nodes = $state.raw<Record<string, NodeChange>>({});
+	opened = $state(0);
 }
 
 export const live = new Live();
@@ -53,6 +54,7 @@ async function run(url: string, signal: AbortSignal): Promise<void> {
 				void recheckSession();
 			} else if (res.ok && res.body) {
 				reportStreamRestored();
+				live.opened += 1;
 				const parser = createSseParser();
 				const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
 				for (;;) {

@@ -22,7 +22,25 @@ export default defineConfig({
 		port: 5173
 	},
 	test: {
-		include: ['src/**/*.test.ts'],
-		environment: 'node'
+		projects: [
+			{
+				extends: true,
+				test: {
+					name: 'server',
+					include: ['src/**/*.test.ts'],
+					exclude: ['src/**/*.svelte.test.ts'],
+					environment: 'node'
+				}
+			},
+			{
+				extends: true,
+				resolve: { conditions: ['browser'] },
+				test: {
+					name: 'client',
+					include: ['src/**/*.svelte.test.ts'],
+					environment: './vitest.client.ts'
+				}
+			}
+		]
 	}
 });
