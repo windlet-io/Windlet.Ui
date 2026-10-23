@@ -1,79 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { accountSurface, forgetSurfaces, publicSurface, SurfaceError } from './surface';
+import { accountManifest, answer, asFetch, rootManifest, serving } from './testApi';
 
 const ORIGIN = 'http://localhost:5180';
 const ACCOUNT = '00000000-0000-4000-8000-0000000000aa';
 
-const queries = (service: string) => ({
-	name: 'io.best.agents.queries',
-	version: '0.9.19',
-	service,
-	endpoints: [
-		{ method: 'GET', path: '/queries' },
-		{ method: 'GET', path: '/queries/{schema}/{version}' },
-		{ method: 'GET', path: '/queries/{schema}' }
-	]
-});
-
-const ROOT = {
-	best: {
-		version: '0.9.19',
-		authentication: { type: 'apiKey', in: 'header', scheme: 'X-Api-Key', tokenUrl: `${ORIGIN}/api/best/auth/token`, deviceAuthorizationUrl: `${ORIGIN}/api/best/auth/device` },
-		services: {
-			'io.windlet.platform': { version: '0.9.19', http: { endpoint: `${ORIGIN}/api/best/tenants` } },
-			'io.windlet.public': { version: '0.9.19', authentication: { type: 'none' }, http: { endpoint: `${ORIGIN}/api/best/public` } }
-		},
-		capabilities: [queries('io.windlet.public')],
-		tenants: { manifest: `${ORIGIN}/.well-known/best/{tenantId}` }
-	}
-};
-
-const ACCOUNT_MANIFEST = {
-	best: {
-		version: '0.9.19',
-		services: { 'io.windlet.platform': { version: '0.9.19', http: { endpoint: `${ORIGIN}/api/best/tenants/${ACCOUNT}` } } },
-		capabilities: [
-			{
-				name: 'io.best.agents.commands',
-				version: '0.9.19',
-				service: 'io.windlet.platform',
-				endpoints: [
-					{ method: 'GET', path: '/commands' },
-					{ method: 'POST', path: '/commands' },
-					{ method: 'GET', path: '/commands/{schema}/{version}' }
-				]
-			},
-			queries('io.windlet.platform'),
-			{
-				name: 'io.best.agents.workflows',
-				version: '0.9.19',
-				service: 'io.windlet.platform',
-				endpoints: [
-					{ method: 'GET', path: '/workflows' },
-					{ method: 'GET', path: '/workflows/{id}' }
-				]
-			},
-			{
-				name: 'io.best.agents.events',
-				version: '0.9.19',
-				service: 'io.windlet.platform',
-				endpoints: [
-					{ method: 'GET', path: '/events' },
-					{ method: 'GET', path: '/events/stream' }
-				],
-				push: { sse: true }
-			}
-		]
-	}
-};
-
-const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-
-function serving(manifests: Record<string, () => Response>) {
-	return vi.fn(async (url: string) => manifests[url]?.() ?? answer(404, { error: { code: 'NOT_FOUND', message: 'No such page.' } }));
-}
-
-const asFetch = (f: ReturnType<typeof serving>) => f as unknown as typeof fetch;
+const ROOT = rootManifest(ORIGIN);
+const ACCOUNT_MANIFEST = accountManifest(ORIGIN, ACCOUNT);
 
 afterEach(() => {
 	forgetSurfaces();

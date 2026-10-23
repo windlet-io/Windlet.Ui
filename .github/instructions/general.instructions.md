@@ -39,7 +39,7 @@ SYSTEM """You are an expert SvelteKit developer working on the Windlet.Ui fronte
   events                            GET: the platform's event stream for this session (SSE), proxied
 /logout                             Hanko logout, full reload to /
 /healthz                            liveness, never touches Hanko or the API
-/api/health                         { ok } for the connectivity probe: pings the API's /healthz (always ok in MOCK_MODE)
+/api/health                         { ok } for the connectivity probe: pings the API origin's /healthz (always ok in MOCK_MODE)
 ```
 Every page folder under `[accountId]` has its colocated `+server.ts` (GET). `[accountId]` is an opaque id from the backend, validated by `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$` before any call; the UI never derives meaning from it. `[id]` is a node name, validated by `^[a-z0-9][a-z0-9-]{0,63}$` (the protocol's name shape) before any call.
 
@@ -48,13 +48,14 @@ The five nav entries and the account page are home pages: no in-content h1 and n
 ## Architecture patterns (ported, keep them)
 
 - **Colocated API**: `+page.svelte` and `+server.ts` live together; the page fetches its own path (`fetch(page.url.pathname, { cache: 'no-store' })`; a fetch's `Accept: */*` reaches the `+server.ts`, a browser's navigation the page). The public menu is read server-side in `/+page.server.ts` so it is in the HTML an anonymous visitor and a crawler get.
-- **Thin proxies**: `+server.ts` forwards to `WINDLET_API_URL` with the Hanko session token as a bearer and implements no business logic. The one helper for reads is `proxyRead()` in `#lib/server/proxy.ts`: account check, anonymous short-circuit, mock fixture, forward. A number the page shows is computed in a pure function of `#lib/numbers.ts` from what the API returned, never invented in a proxy.
+- **The catalogue**: the page reaches the API as an agent does, through its BEST manifests. `#lib/server/surface.ts` reads `{WINDLET_API_URL}/.well-known/best` once per process and each account's manifest (the root's `tenants.manifest`) once per account, keeping neither when the read fails, and builds every URL from a service's `http.endpoint` plus its capability's endpoint path: the public `get-menu`, the account's queries by name, its commands and its event stream. `/.well-known/best` is the only path written in the code. A manifest lacking the service, the capability or the endpoint, or naming one off the API's origin, is the API not answering (502, with a server log line).
+- **Thin proxies**: `+server.ts` runs the account's queries on the API with the Hanko session token as a bearer and implements no business logic. The reads are in `#lib/server/reads.ts`, all through `proxyQueries()` / `proxyRead()` in `#lib/server/proxy.ts`: account check, anonymous short-circuit, mock fixture (no discovery in `MOCK_MODE`), query by name with its params. A number the page shows is computed in a pure function of `#lib/numbers.ts` from what the API returned, never invented in a proxy.
 - **Session**: the Hanko session is a cookie the page's script never reads. The server resolves it in `hooks.server.ts`, and only the colocated server routes forward it to the API. The session probe asks `/accounts/currentUser`, never Hanko from the browser.
 - **Account check**: every handler checks `accountId === locals.accountId` for an authenticated user (403 otherwise).
 - **Anonymous short-circuit**: list endpoints return empty collections to anonymous visitors, never errors; account-bound endpoints (`account`, `nodes/[id]`, `events`) return 401. Pages resolve the session first (`whenSessionResolved()`) and render `SignInRequired` instead of fetching account data.
 - **User input is hostile**: `sanitiseText()` (NFC, strip controls, trim, bound) on every free-text field server-side; user text renders escaped, never `{@html}`.
 - **Ids are patterns**; **backend-driven ids** (the API mints them; the page navigates to them and polls until the read model agrees).
-- **Commands**: CloudEvents (`#lib/cloudEvent.ts`, PascalCase payloads) through `sendCloudEventCommand` to `WINDLET_API_URL`, authenticated only, the same commands an agent sends. None is sent yet (the rule above).
+- **Commands**: CloudEvents (`#lib/cloudEvent.ts`, PascalCase payloads) through `sendCloudEventCommand`, posted as `application/cloudevents+json` to the commands endpoint of the account's manifest, authenticated only, the same commands an agent sends. None is sent yet (the rule above).
 - **Environment**: client `import.meta.env.VITE_*` (build time, Docker `--build-arg`); server `$app/env/private`, each variable declared (dynamic, read at runtime) in `src/env.ts` with `defineEnvVars`, never `process.env` and never the deprecated `$env/*`.
 - **BEST proxy rule** (DotQuant): BEST routes the app serves are thin proxies to the API's BEST surface, with no query or command logic in SvelteKit. The landing only points at the endpoint.
 
@@ -76,8 +77,10 @@ The fixtures and these types are what the UI needs the API to serve. Words are t
 - `Usage` = the account's usage (`from`, `to`, `jobs[]` with `job`, `order`, `size`, `currency`, `started`, `ended`, `running`, `end_inferred`, `seconds`, `factor`, `cost`, `intervals[]`; `totals[]` per currency; `cap?` with `amount`, `currency`, `spent`, `held`).
 - Phases: `queued` (JobQueued), `pulling` (JobPlaced, ImagePulling, ImagePulled, InputsFetched), `running` (JobStarted), `ended` (JobFinished, JobFailed, JobStopped, PeerLost) with `outcome` `finished | failed | stopped | lost`. The fold is `foldWorkloads()` in `#lib/phases.ts`; it reads the job facts as BEST names them.
 
-The API endpoints the server routes forward to, all GET, all under `WINDLET_API_URL`:
-`/menu` → `Menu` (public), `/accounts/{id}` → `AccountOverview` (`{ orders, nodes, usage }`), `/accounts/{id}/orders` → `{ orders }`, `/accounts/{id}/workloads` → `{ workloads: Order[] }` (live only), `/accounts/{id}/bill` → `Usage`, `/accounts/{id}/nodes` → `{ nodes }`, `/accounts/{id}/nodes/{name}` → `NodeDetail` (`{ node, workloads }`), `/accounts/{id}/account` → `AccountView`, `/events/stream` → `text/event-stream`.
+The queries the server routes run, by name, at the endpoints the manifests name:
+public `get-menu` → `Menu` (no credential); on the account's surface `get-orders` → `{ orders }` (every order, newest first), `get-workloads` → `{ workloads: Order[] }` (live only), `get-usage` (`from`, `to` passed through from the bill's query string) → `Usage`, `get-nodes` → `{ nodes }`, `get-node` (`node`) → `NodeDetail` (`{ node, workloads }`), `get-account` → `AccountView`. The overview runs `get-orders`, `get-nodes` and `get-usage` together and composes `AccountOverview` (`{ orders, nodes, usage }`). The stream is the events capability's `GET /events/stream` → `text/event-stream`.
+
+A refusal is BEST's envelope, `{ error: { code, message, details? } }`; the page shows `message` (bounded) for a 4xx other than 401, 403 and 404, and its own words otherwise. The colocated routes answer the browser with `{ error: string }`.
 
 ## Numbers (`src/lib/numbers.ts`, pure, tested)
 
@@ -89,7 +92,7 @@ The API endpoints the server routes forward to, all GET, all under `WINDLET_API_
 ## Live updates (`src/lib/state/live.svelte.ts`)
 
 The live channel is the platform's BEST event stream: CloudEvents over server-sent events.
-- `accounts/[accountId]/events/+server.ts` proxies `GET /events/stream` from the API, forwarding the session's token server-side and the client's `Last-Event-ID`, and returns the body as `text/event-stream` untouched.
+- `accounts/[accountId]/events/+server.ts` proxies the account's event stream from the API, forwarding the session's token server-side and the client's `Last-Event-ID`, and returns the body as `text/event-stream` untouched.
 - `#lib/sse.ts` (pure, tested) parses SSE frames incrementally (`data`, `event`, `id`, `retry`, comments, any line ending) and turns each frame's data into a CloudEvent envelope (`id`, `type`, `time`, `source?`, `subject?`, `correlationid?`, `data`), dropping anything that is not one.
 - `#lib/liveFold.ts` (pure, tested) dispatches an envelope by `type`: the job facts (the phase table above) are appended to the facts the fold reads; `NodeStateChanged` (`{ node, state }`) sets the node's state; any other type is ignored.
 - `#lib/state/live.svelte.ts` reads the stream with `fetch` and a body reader, keeps the last event id, reconnects with `Last-Event-ID` after the server's `retry` (or 3 s), and reports a lost or restored stream into `#lib/state/connectivity.svelte.ts`. Its `live` object holds `facts` and `nodes` as `$state`.
@@ -107,7 +110,7 @@ The live channel is the platform's BEST event stream: CloudEvents over server-se
 - `src/routes/`: the public page, `/logout`, `/healthz`, `/api/health`, and the authenticated space under `accounts/`.
 - `src/routes/accounts/+layout.svelte`: the app shell and session flow: resolve the user (`/accounts/currentUser`), set the profile or the anonymous one, connect the live stream.
 - `src/lib/components/`: shared UI (rail, bottom nav, banners, drawer, `EmptyState`, `ConfirmModal`, `Tabs`, `ContentCard`, `StatTile`, `PhaseChip`, `CopyLine`, `MockAction`, `SignInRequired`, `MenuTable`, `OrderTable`, `NodeCard`, `DeviceTable`, `WorkloadTable`, `UsageTable`).
-- `src/lib/state/`: rune modules. `src/lib/server/`: `fetchTyped`, `sendCloudEventCommand`, `sanitise`, `utils` (`json()`, `getWindletApiBase()`, `isMockMode()`), `proxy`, `mockData`.
+- `src/lib/state/`: rune modules. `src/lib/server/`: `fetchTyped`, `surface`, `sendCloudEventCommand`, `sanitise`, `utils` (`json()`, `getApiOrigin()`, `isMockMode()`), `proxy`, `reads`, `stream`, `mockData`.
 - `src/lib/`: `apiTypes.ts`, `numbers.ts`, `phases.ts`, `nodes.ts`, `sse.ts`, `liveFold.ts`, `format.ts`, `mockTimeline.ts`, `mockFixtures.ts`, `navItems.ts`, `config.ts`.
 
 ## Layout: topbar, rail, bottom nav
@@ -135,7 +138,7 @@ Base CSS is the phone; desktop is the `@media (min-width: …)` override. Verify
 ## Environment
 
 Client (build args): `VITE_HANKO_API_URL` (the Windlet Hanko project), `VITE_APP_VERSION`.
-Server (runtime): `WINDLET_API_URL`, `HANKO_API_URL` (optional override for cookie validation), `MOCK_MODE`, `SITE_URL` (default `https://windlet.example`), `BEST_ENDPOINT` (the BEST endpoint the public page's MCP snippet names; default `${SITE_URL}/api/best`).
+Server (runtime): `WINDLET_API_URL` (the API's origin, no path: `http://localhost:5180` locally), `HANKO_API_URL` (optional override for cookie validation), `MOCK_MODE`, `SITE_URL` (default `https://windlet.example`), `BEST_ENDPOINT` (the BEST endpoint the public page's MCP snippet names; default `${SITE_URL}/.well-known/best`, the root manifest the colocated API serves on the platform's origin).
 
 ## Deployment
 

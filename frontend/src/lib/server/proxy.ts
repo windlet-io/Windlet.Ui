@@ -3,14 +3,25 @@ import type { Menu } from '#lib/apiTypes.js';
 import { isAccountId } from '#lib/ids.js';
 import { fetchRemoteApiWithAuth, fetchTyped, FetchError } from './fetchTyped';
 import { mockMenu } from './mockData';
-import { getWindletApiBase, isMockMode, json } from './utils';
+import { accountSurface, publicSurface, type QueryParams } from './surface';
+import { getApiOrigin, isMockMode, json } from './utils';
 
 export const ACCOUNT_BOUND = Symbol('account-bound');
 
-export interface ProxyRead<T> {
-	path: (accountId: string) => string;
+export type RunQuery = <R>(name: string, params?: QueryParams) => Promise<R>;
+
+interface Fallbacks<T> {
 	mock: (accountId: string) => T | null;
 	anonymous: T | typeof ACCOUNT_BOUND;
+}
+
+export interface ProxyQueries<T> extends Fallbacks<T> {
+	read: (run: RunQuery) => Promise<T>;
+}
+
+export interface ProxyRead<T> extends Fallbacks<T> {
+	query: string;
+	params?: QueryParams;
 }
 
 export function refuseAccount(event: RequestEvent): Response | null {
@@ -21,7 +32,7 @@ export function refuseAccount(event: RequestEvent): Response | null {
 	return null;
 }
 
-export async function proxyRead<T>(event: RequestEvent, read: ProxyRead<T>): Promise<Response> {
+export async function proxyQueries<T>(event: RequestEvent, read: ProxyQueries<T>): Promise<Response> {
 	const refused = refuseAccount(event);
 	if (refused) return refused;
 	const accountId = event.locals.accountId;
@@ -32,15 +43,20 @@ export async function proxyRead<T>(event: RequestEvent, read: ProxyRead<T>): Pro
 		const fixture = read.mock(accountId);
 		return fixture === null ? json({ error: 'Not found.' }, 404) : json(fixture);
 	}
-	const base = getWindletApiBase();
-	if (!base) return json({ error: 'The Windlet API is not configured.' }, 503);
+	const origin = getApiOrigin();
+	if (!origin) return json({ error: 'The Windlet API is not configured.' }, 503);
 	try {
-		const data = await fetchRemoteApiWithAuth<T>(event, event.fetch, `${base}${read.path(encodeURIComponent(accountId))}`);
+		const surface = await accountSurface(event.fetch, origin, accountId);
+		const data = await read.read(<R>(name: string, params?: QueryParams) => fetchRemoteApiWithAuth<R>(event, event.fetch, surface.query(name, params)));
 		return json(data);
 	} catch (err) {
 		console.error(`[proxy] ${event.url.pathname}: ${err instanceof Error ? err.message : String(err)}`);
 		return refusalOf(err);
 	}
+}
+
+export function proxyRead<T>(event: RequestEvent, read: ProxyRead<T>): Promise<Response> {
+	return proxyQueries<T>(event, { read: (run) => run<T>(read.query, read.params), mock: read.mock, anonymous: read.anonymous });
 }
 
 export function refusalOf(err: unknown): Response {
@@ -70,12 +86,13 @@ export interface MenuRead {
 
 export async function readMenu(fetchFn: typeof fetch): Promise<MenuRead> {
 	if (isMockMode()) return { menu: mockMenu(), unavailable: false };
-	const base = getWindletApiBase();
-	if (!base) return { menu: null, unavailable: false };
+	const origin = getApiOrigin();
+	if (!origin) return { menu: null, unavailable: false };
 	try {
-		return { menu: await fetchTyped<Menu>(fetchFn, `${base}/menu`, { headers: { Accept: 'application/json' } }), unavailable: false };
+		const surface = await publicSurface(fetchFn, origin);
+		return { menu: await fetchTyped<Menu>(fetchFn, surface.query('get-menu'), { headers: { Accept: 'application/json' } }), unavailable: false };
 	} catch (err) {
-		console.error(`[proxy] /menu: ${err instanceof Error ? err.message : String(err)}`);
+		console.error(`[proxy] get-menu: ${err instanceof Error ? err.message : String(err)}`);
 		return { menu: null, unavailable: true };
 	}
 }

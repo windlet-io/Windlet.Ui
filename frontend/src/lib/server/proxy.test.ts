@@ -2,6 +2,8 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FetchError } from './fetchTyped';
 import { ACCOUNT_BOUND, apiErrorText, proxyRead, readMenu, refusalOf, refuseAccount } from './proxy';
+import { forgetSurfaces } from './surface';
+import { accountManifest, answer, asFetch, servingApi } from './testApi';
 
 const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '' }));
 
@@ -30,9 +32,8 @@ function eventFor(accountId: string, locals: Partial<App.Locals>, fetchFn: typeo
 	} as unknown as RequestEvent;
 }
 
-const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-
 afterEach(() => {
+	forgetSurfaces();
 	env.MOCK_MODE = '';
 	env.WINDLET_API_URL = '';
 	vi.restoreAllMocks();
@@ -57,7 +58,10 @@ describe('refuseAccount', () => {
 });
 
 describe('proxyRead', () => {
-	const read = { path: (id: string) => `/accounts/${id}/orders`, mock: () => ({ orders: ['mock'] }), anonymous: { orders: [] } };
+	const API = 'https://api.windlet.example';
+	const QUERIES = `${API}/api/best/tenants/${ME}/queries`;
+	const read = { query: 'get-orders', mock: () => ({ orders: ['mock'] }), anonymous: { orders: [] } };
+	const owner = { isAuthenticated: true, accountId: ME };
 
 	it('answers an anonymous visitor with the empty shape, or 401 when the read is account-bound', async () => {
 		const open = await proxyRead(eventFor(ME, {}), read);
@@ -69,35 +73,48 @@ describe('proxyRead', () => {
 	it('serves the fixture in MOCK_MODE without touching the API', async () => {
 		env.MOCK_MODE = 'true';
 		const fetchFn = vi.fn();
-		const res = await proxyRead(eventFor(ME, { isAuthenticated: true, accountId: ME }, fetchFn), read);
+		const res = await proxyRead(eventFor(ME, owner, fetchFn), read);
 		expect(await res.json()).toEqual({ orders: ['mock'] });
 		expect(fetchFn).not.toHaveBeenCalled();
 	});
 
-	it('forwards the session to the API at the read path', async () => {
-		env.WINDLET_API_URL = 'https://api.windlet.example/';
-		const fetchFn = vi.fn(async () => answer(200, { orders: ['served'] }));
-		const res = await proxyRead(eventFor(ME, { isAuthenticated: true, accountId: ME }, fetchFn as unknown as typeof fetch), read);
+	it("runs the query by name on the account's surface, with the session and the params", async () => {
+		env.WINDLET_API_URL = `${API}/`;
+		const fetchFn = servingApi(API, ME, { [`${QUERIES}/get-orders?phase=running`]: () => answer(200, { orders: ['served'] }) });
+		const res = await proxyRead(eventFor(ME, owner, asFetch(fetchFn)), { ...read, params: { phase: 'running', limit: undefined } });
 		expect(await res.json()).toEqual({ orders: ['served'] });
-		const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
-		expect(url).toBe(`https://api.windlet.example/accounts/${ME}/orders`);
+		const [url, init] = fetchFn.mock.calls.at(-1) as unknown as [string, RequestInit];
+		expect(url).toBe(`${QUERIES}/get-orders?phase=running`);
 		expect(new Headers(init.headers).get('Authorization')).toBe('Bearer jwt-1');
+		expect(new Headers(init.headers).get('Accept')).toBe('application/json');
 	});
 
 	it('is 503 with no API configured', async () => {
-		const res = await proxyRead(eventFor(ME, { isAuthenticated: true, accountId: ME }), read);
+		const res = await proxyRead(eventFor(ME, owner), read);
 		expect(res.status).toBe(503);
 	});
 
+	it('is 502, with a log line, when the manifest lacks the queries', async () => {
+		env.WINDLET_API_URL = API;
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const bare = accountManifest(API, ME);
+		bare.best.capabilities = bare.best.capabilities.filter((c) => c.name !== 'io.best.agents.queries');
+		const fetchFn = servingApi(API, ME, { [`${API}/.well-known/best/${ME}`]: () => answer(200, bare) });
+		const res = await proxyRead(eventFor(ME, owner, asFetch(fetchFn)), read);
+		expect(res.status).toBe(502);
+		expect(await res.json()).toEqual({ error: 'The Windlet API did not answer. Try again in a moment.' });
+		expect(logged).toHaveBeenCalledWith(expect.stringContaining('io.best.agents.queries'));
+	});
+
 	it("passes the API's refusal through with its text, and 502 when it does not answer", async () => {
-		env.WINDLET_API_URL = 'https://api.windlet.example';
+		env.WINDLET_API_URL = API;
 		vi.spyOn(console, 'error').mockImplementation(() => {});
-		const refused = vi.fn(async () => answer(422, { error: { code: 'INVALID_PARAMETER', message: 'Order a larger size.' } }));
-		const res = await proxyRead(eventFor(ME, { isAuthenticated: true, accountId: ME }, refused as unknown as typeof fetch), read);
-		expect(res.status).toBe(422);
-		expect(await res.json()).toEqual({ error: 'Order a larger size.' });
-		const down = vi.fn(async () => answer(500, { error: { code: 'INTERNAL', message: 'boom' } }));
-		const res2 = await proxyRead(eventFor(ME, { isAuthenticated: true, accountId: ME }, down as unknown as typeof fetch), read);
+		const refused = servingApi(API, ME, { [`${QUERIES}/get-orders`]: () => answer(400, { error: { code: 'INVALID_PARAMETER', message: 'limit is at most 500.' } }) });
+		const res = await proxyRead(eventFor(ME, owner, asFetch(refused)), read);
+		expect(res.status).toBe(400);
+		expect(await res.json()).toEqual({ error: 'limit is at most 500.' });
+		const down = servingApi(API, ME, { [`${QUERIES}/get-orders`]: () => answer(503, { error: { code: 'UNAVAILABLE', message: 'boom' } }) });
+		const res2 = await proxyRead(eventFor(ME, owner, asFetch(down)), read);
 		expect(res2.status).toBe(502);
 	});
 });
@@ -131,13 +148,25 @@ describe('refusalOf', () => {
 });
 
 describe('readMenu', () => {
-	it('tells an unpublished menu from one it could not read', async () => {
+	const API = 'https://api.windlet.example';
+	const MENU = { cloud: 'windlet', currency: 'EUR', sizes: [] };
+
+	it("runs the public get-menu without a credential, and tells an unpublished menu from one it could not read", async () => {
 		expect(await readMenu(vi.fn())).toEqual({ menu: null, unavailable: false });
-		env.WINDLET_API_URL = 'https://api.windlet.example';
+		env.WINDLET_API_URL = API;
 		vi.spyOn(console, 'error').mockImplementation(() => {});
-		const down = vi.fn(async () => answer(500, {}));
-		expect(await readMenu(down as unknown as typeof fetch)).toEqual({ menu: null, unavailable: true });
-		const up = vi.fn(async () => answer(200, { currency: 'GBP', sizes: [] }));
-		expect(await readMenu(up as unknown as typeof fetch)).toEqual({ menu: { currency: 'GBP', sizes: [] }, unavailable: false });
+		const down = servingApi(API, ME, { [`${API}/api/best/public/queries/get-menu`]: () => answer(503, {}) });
+		expect(await readMenu(asFetch(down))).toEqual({ menu: null, unavailable: true });
+		const up = servingApi(API, ME, { [`${API}/api/best/public/queries/get-menu`]: () => answer(200, MENU) });
+		expect(await readMenu(asFetch(up))).toEqual({ menu: MENU, unavailable: false });
+		const [, init] = up.mock.calls.at(-1) as unknown as [string, RequestInit];
+		expect(new Headers(init.headers).get('Authorization')).toBeNull();
+	});
+
+	it('serves the fixture in MOCK_MODE without discovery', async () => {
+		env.MOCK_MODE = 'true';
+		const fetchFn = vi.fn();
+		expect((await readMenu(fetchFn)).menu?.sizes.length).toBeGreaterThan(0);
+		expect(fetchFn).not.toHaveBeenCalled();
 	});
 });

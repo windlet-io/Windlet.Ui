@@ -189,7 +189,7 @@ export function mockBill(now = Date.now()): Usage {
 }
 
 export function mockOverview(now = Date.now()): AccountOverview {
-	return { orders: mockWorkloads(now).workloads, nodes: [mockNode(now)], usage: mockBill(now) };
+	return { orders: mockOrders(now).orders, nodes: [mockNode(now)], usage: mockBill(now) };
 }
 
 export function mockAccount(accountId: string, now = Date.now()): AccountView {

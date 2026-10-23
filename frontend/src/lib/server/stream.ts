@@ -2,7 +2,8 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { FetchError, withSession } from './fetchTyped';
 import { mockEventStream } from './mockStream';
 import { refusalOf, refuseAccount } from './proxy';
-import { getWindletApiBase, isMockMode, json } from './utils';
+import { accountSurface } from './surface';
+import { getApiOrigin, isMockMode, json } from './utils';
 
 function sseResponse(body: ReadableStream<Uint8Array>): Response {
 	return new Response(body, {
@@ -20,12 +21,13 @@ export async function proxyEventStream(event: RequestEvent): Promise<Response> {
 	if (!event.locals.isAuthenticated) return json({ error: 'Sign in to see this.' }, 401);
 	const lastEventId = event.request.headers.get('last-event-id');
 	if (isMockMode()) return sseResponse(mockEventStream(lastEventId, event.request.signal));
-	const base = getWindletApiBase();
-	if (!base) return json({ error: 'The Windlet API is not configured.' }, 503);
+	const origin = getApiOrigin();
+	if (!origin) return json({ error: 'The Windlet API is not configured.' }, 503);
 	const headers = withSession(event, { Accept: 'text/event-stream' });
 	if (lastEventId) headers.set('Last-Event-ID', lastEventId);
 	try {
-		const upstream = await event.fetch(`${base}/events/stream`, { headers, signal: event.request.signal });
+		const surface = await accountSurface(event.fetch, origin, event.locals.accountId);
+		const upstream = await event.fetch(surface.events, { headers, signal: event.request.signal });
 		if (!upstream.ok || !upstream.body) {
 			console.error(`[stream] ${event.url.pathname}: HTTP ${upstream.status}`);
 			return refusalOf(new FetchError(upstream.status, `HTTP ${upstream.status}`, await upstream.text().catch(() => '')));

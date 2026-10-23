@@ -18,4 +18,8 @@ account's node coming up, a workload placed on it, the account's own order queue
 CloudEvents over SSE, the way the API will send them. Open http://localhost:5199/ for the public menu and
 http://localhost:5199/accounts for the account.
 
+Against the Windlet API, set `MOCK_MODE=false` and `WINDLET_API_URL` to the API's origin, with no path
+(`http://localhost:5180` for a local `dotnet run`). The server reads the API's `/.well-known/best` and each account's
+manifest once, and runs the queries, the commands and the event stream at the endpoints they name, as an agent does.
+
 The repo's contract is [`../.github/instructions/general.instructions.md`](../.github/instructions/general.instructions.md).

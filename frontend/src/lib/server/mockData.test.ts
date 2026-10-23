@@ -18,10 +18,10 @@ describe('the mock fixtures', () => {
 		expect(mockBill(NOW).jobs.map((j) => j.order).sort()).toEqual(orders);
 	});
 
-	it('list as workloads exactly the orders still live, on the overview too', () => {
+	it('list as workloads exactly the orders still live, and every order on the overview as get-orders does', () => {
 		const live = mockOrders(NOW).orders.filter((o) => o.phase !== 'ended');
 		expect(mockWorkloads(NOW).workloads).toEqual(live);
-		expect(mockOverview(NOW).orders).toEqual(live);
+		expect(mockOverview(NOW).orders).toEqual(mockOrders(NOW).orders);
 		expect(live.length).toBeGreaterThan(0);
 	});
 

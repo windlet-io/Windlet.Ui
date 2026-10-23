@@ -5,12 +5,13 @@ export function isMockMode(): boolean {
 	return (MOCK_MODE ?? '').toLowerCase() === 'true';
 }
 
-export function getWindletApiBase(): string {
-	return (WINDLET_API_URL ?? '').replace(/\/$/, '');
-}
-
-export function getApiHostRoot(): string {
-	return getWindletApiBase().replace(/\/api\/[^/]+$/i, '');
+export function getApiOrigin(): string {
+	try {
+		const url = new URL(WINDLET_API_URL ?? '');
+		return url.protocol === 'http:' || url.protocol === 'https:' ? url.origin : '';
+	} catch {
+		return '';
+	}
 }
 
 export function getSiteUrl(): string {
@@ -18,7 +19,7 @@ export function getSiteUrl(): string {
 }
 
 export function getBestEndpoint(): string {
-	return (BEST_ENDPOINT || `${getSiteUrl()}/api/best`).replace(/\/$/, '');
+	return (BEST_ENDPOINT || `${getSiteUrl()}/.well-known/best`).replace(/\/$/, '');
 }
 
 export function json(body: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {
