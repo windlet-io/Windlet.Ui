@@ -25,7 +25,12 @@
 {#if res.data}
 	{#if nodes.length === 0}
 		<div class="panel">
-			<EmptyState title="No node yet" description="A node registers with Windlet from the machine it runs on. It shows here once it has, then up or lost as Windlet sees it." />
+			<EmptyState
+				title="No node yet"
+				description="Register a node by its name on your account page and give the machine the key it is shown. It shows here once registered, then up or lost as Windlet hears from it."
+			>
+				<a class="btn-secondary" href={accountHref(accountId, 'account')}>Register a node on your account page</a>
+			</EmptyState>
 		</div>
 	{:else}
 		<div class="nodes">
