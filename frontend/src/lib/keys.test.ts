@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AccountKey } from './apiTypes';
-import { splitKeys } from './keys';
+import { keyUse, nodeNameOf, splitKeys } from './keys';
+import { KEY_MINTED, NODE_REGISTERED } from './server/testAnswers';
 
 const key = (label: string, kind: AccountKey['kind'], node?: string): AccountKey => ({ label, kind, ...(node ? { node } : {}), created_at: null, last_used_at: null });
 
@@ -11,5 +12,35 @@ describe('splitKeys', () => {
 		const b2 = key('node-b2', 'node', 'node-b2');
 		expect(splitKeys([a1, agent, b2])).toEqual({ agent: [agent], nodes: [a1, b2] });
 		expect(splitKeys([])).toEqual({ agent: [], nodes: [] });
+	});
+});
+
+describe('keyUse', () => {
+	it('lists what the holder of a minted key needs beside it: the header and the endpoints the answer names', () => {
+		const { http, manifest } = KEY_MINTED.answer;
+		expect(keyUse(KEY_MINTED.answer)).toEqual([
+			{ label: 'Header', text: 'X-Api-Key' },
+			{ label: 'Manifest', text: manifest },
+			{ label: 'Commands', text: http.commands },
+			{ label: 'Queries', text: http.queries },
+			{ label: 'Events', text: http.events }
+		]);
+		expect(keyUse(NODE_REGISTERED.answer)).toEqual(keyUse(KEY_MINTED.answer));
+	});
+
+	it('never lists the key itself', () => {
+		const lines = JSON.stringify(keyUse(KEY_MINTED.answer));
+		expect(lines).not.toContain(KEY_MINTED.answer.access_token);
+	});
+});
+
+describe('nodeNameOf', () => {
+	it("takes a node's name as typed, trimmed and in lower case, when it has the protocol's shape", () => {
+		expect(nodeNameOf('  Lab-A ')).toBe('lab-a');
+		expect(nodeNameOf('node-b2')).toBe('node-b2');
+	});
+
+	it('refuses what is not a name', () => {
+		for (const typed of ['', '   ', '-lab', 'lab a', 'lab_a', 'x'.repeat(65), 'läb']) expect(nodeNameOf(typed)).toBeNull();
 	});
 });
