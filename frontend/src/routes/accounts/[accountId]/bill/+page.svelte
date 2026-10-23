@@ -9,9 +9,7 @@
 	import UsageTable from '#lib/components/UsageTable.svelte';
 	import { formatDate, formatHours, formatMoney, formatPercent } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { startsAndEnds } from '#lib/liveFold.js';
 	import { liveUsage, sumByCurrency } from '#lib/numbers.js';
-	import { newRunEdges } from '#lib/reread.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import { live } from '#lib/state/live.svelte.js';
 
@@ -22,14 +20,7 @@
 		return () => res.dispose();
 	});
 
-	let seen = 0;
-	$effect(() => {
-		const n = newRunEdges(seen, startsAndEnds(live.facts));
-		if (n !== null) {
-			seen = n;
-			void res.refresh();
-		}
-	});
+	res.rereadOnRunEdges();
 
 	const view = $derived.by(() => {
 		const d = res.data;

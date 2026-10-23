@@ -42,6 +42,23 @@ function own(): InstanceType<typeof OwnResource<{ n: number }>> {
 	return res;
 }
 
+function ownFollowingRuns(): InstanceType<typeof OwnResource<{ n: number }>> {
+	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
+	roots.push(
+		$effect.root(() => {
+			res = new OwnResource<{ n: number }>();
+			res.rereadOnRunEdges();
+		})
+	);
+	flushSync();
+	return res;
+}
+
+function told(type: string): void {
+	live.facts = [...live.facts, { type, time: '2026-10-23T10:00:00Z', data: {} }];
+	flushSync();
+}
+
 function open(): void {
 	live.opened += 1;
 	flushSync();
@@ -57,6 +74,7 @@ afterEach(() => {
 	for (const stop of roots.splice(0)) stop();
 	live.opened = 0;
 	live.seq = 0;
+	live.facts = [];
 });
 
 describe('OwnResource', () => {
@@ -212,6 +230,28 @@ describe('OwnResource', () => {
 		await rereading;
 		expect(res.data).toEqual({ n: 3 });
 		expect(res.readAt).toBe(7);
+	});
+
+	it('re-reads when a job starts or ends once asked to follow runs, so an end told while a reading was in flight reaches the page', async () => {
+		const res = ownFollowingRuns();
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load();
+		told('ImagePulling');
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(1);
+		answers.next = () => Promise.resolve({ n: 2 });
+		told('JobStarted');
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
+		let release!: (v: { n: number }) => void;
+		answers.next = () => new Promise((r) => (release = r));
+		const rereading = res.refresh();
+		await Promise.resolve();
+		told('JobFinished');
+		answers.next = () => Promise.resolve({ n: 4 });
+		release({ n: 3 });
+		await rereading;
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 4 }));
+		expect(calls.fetchOwn).toHaveLength(4);
 	});
 
 	it('does not re-read on an open once disposed', async () => {

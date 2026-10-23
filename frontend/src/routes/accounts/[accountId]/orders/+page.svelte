@@ -11,6 +11,7 @@
 	import { live as liveFacts } from '#lib/state/live.svelte.js';
 
 	const res = new OwnResource<AccountOrders>();
+	res.rereadOnRunEdges();
 
 	onMount(() => {
 		void res.load();

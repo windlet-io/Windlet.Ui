@@ -11,6 +11,7 @@
 	import { live as liveFacts } from '#lib/state/live.svelte.js';
 
 	const res = new OwnResource<AccountWorkloads>();
+	res.rereadOnRunEdges();
 
 	const PHASES: { phase: Exclude<WorkloadPhase, 'ended'>; subtitle: string }[] = [
 		{ phase: 'running', subtitle: 'Billing by the second from JobStarted' },

@@ -2,7 +2,8 @@ import { untrack } from 'svelte';
 import { page } from '$app/state';
 import { fetchOwn, OwnFetchError } from './fetchOwn';
 import { handlePromiseError } from './handlePromiseError';
-import { Reread } from './reread';
+import { startsAndEnds } from './liveFold';
+import { newRunEdges, Reread } from './reread';
 import { live } from './state/live.svelte';
 import { recheckSession, whenSessionResolved } from './state/session.svelte';
 
@@ -35,6 +36,17 @@ export class OwnResource<T> {
 		$effect(() => {
 			const opened = live.opened;
 			untrack(() => this.reopened(opened));
+		});
+	}
+
+	rereadOnRunEdges(): void {
+		let seen = 0;
+		$effect(() => {
+			const n = newRunEdges(seen, startsAndEnds(live.facts));
+			if (n !== null) {
+				seen = n;
+				untrack(() => void this.refresh());
+			}
 		});
 	}
 

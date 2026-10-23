@@ -15,6 +15,7 @@
 	import { live as liveFacts } from '#lib/state/live.svelte.js';
 
 	const res = new OwnResource<NodeDetail>();
+	res.rereadOnRunEdges();
 
 	onMount(() => {
 		void res.load();
