@@ -1,5 +1,20 @@
-import type { AccountOverview, AccountOrders, AccountView, AccountWorkloads, AccountNodes, Menu, Node, NodeDetail, Order, Usage, UsageJob, Workload } from '#lib/apiTypes.js';
-import { MOCK_ACCOUNT_ID, MOCK_CLOUD, MOCK_CURRENCY, MOCK_DRIVER, MOCK_NODE, MOCK_SIZES, mockHostCpu, mockRtx5090, mockSizePrice } from '#lib/mockFixtures.js';
+import type { AccountKey, AccountOverview, AccountOrders, AccountView, AccountWorkloads, AccountNodes, CommandAccepted, Menu, Node, NodeDetail, Order, Registration, Usage, UsageJob, Workload } from '#lib/apiTypes.js';
+import { formatUserCode } from '#lib/activation.js';
+import {
+	MOCK_ACCOUNT_ID,
+	MOCK_AGENT_LABEL,
+	MOCK_CLOUD,
+	MOCK_CONNECTION,
+	MOCK_CURRENCY,
+	MOCK_DRIVER,
+	MOCK_NODE,
+	MOCK_REGISTRATION_ID,
+	MOCK_SIZES,
+	MOCK_USER_CODE,
+	mockHostCpu,
+	mockRtx5090,
+	mockSizePrice
+} from '#lib/mockFixtures.js';
 import { isLive } from '#lib/phases.js';
 import { sumByCurrency } from '#lib/numbers.js';
 
@@ -196,14 +211,45 @@ export function mockOverview(now = Date.now()): AccountOverview {
 	return { orders: mockOrders(now).orders, nodes: [mockNode(now)], usage: mockBill(now) };
 }
 
+export const NO_PENDING_REGISTRATION = 'No pending registration for that code. It may have expired - ask the agent to start again - or the code is not the one it showed you.';
+
+const REGISTRATION_TTL = 15 * MINUTE;
+
+let decided: { action: 'approve' | 'deny'; at: number } | null = null;
+
+export function forgetMockDecisions(): void {
+	decided = null;
+}
+
+export function mockRegistration(code: string, now = Date.now()): Registration | null {
+	if (decided || code !== MOCK_USER_CODE) return null;
+	return {
+		registrationId: MOCK_REGISTRATION_ID,
+		agentLabel: MOCK_AGENT_LABEL,
+		connection: MOCK_CONNECTION,
+		userCode: formatUserCode(MOCK_USER_CODE),
+		expiresAt: iso(now + REGISTRATION_TTL - MINUTE),
+		credentialLifetime: 'durable',
+		keyModel: "single-key: approving replaces the account's existing agent key."
+	};
+}
+
+export function mockDecide(action: 'approve' | 'deny', registrationId: string, code: string, now = Date.now()): CommandAccepted | null {
+	if (decided || registrationId.toLowerCase() !== MOCK_REGISTRATION_ID || code !== MOCK_USER_CODE) return null;
+	decided = { action, at: now };
+	return { id: crypto.randomUUID(), correlationId: registrationId };
+}
+
+function mockAgentKey(now: number): AccountKey {
+	if (decided?.action === 'approve') return { label: MOCK_CONNECTION, kind: 'agent', created_at: iso(decided.at), last_used_at: null };
+	return { label: 'order-agent', kind: 'agent', created_at: iso(windowFrom(now) - 6 * DAY), last_used_at: iso(now - 26 * HOUR) };
+}
+
 export function mockAccount(accountId: string, now = Date.now()): AccountView {
 	return {
 		account_id: accountId,
 		created_at: iso(windowFrom(now) - 20 * DAY),
 		email: null,
-		keys: [
-			{ label: 'order-agent', kind: 'agent', created_at: iso(windowFrom(now) - 6 * DAY), last_used_at: iso(now - 26 * HOUR) },
-			{ label: MOCK_NODE, kind: 'node', node: MOCK_NODE, created_at: iso(windowFrom(now) - 3 * DAY), last_used_at: iso(now - HOUR) }
-		]
+		keys: [mockAgentKey(now), { label: MOCK_NODE, kind: 'node', node: MOCK_NODE, created_at: iso(windowFrom(now) - 3 * DAY), last_used_at: iso(now - HOUR) }]
 	};
 }

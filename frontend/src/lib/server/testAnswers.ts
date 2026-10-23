@@ -1,4 +1,4 @@
-import type { AccountNodes, AccountOrders, AccountView, AccountWorkloads, NodeDetail, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, AccountView, AccountWorkloads, CommandAccepted, NodeDetail, Registration, Usage } from '#lib/apiTypes.js';
 
 export const GET_ORDERS = {
 	orders: [
@@ -204,3 +204,39 @@ export const GET_ACCOUNT = {
 		}
 	]
 } satisfies AccountView;
+
+export const GET_REGISTRATION = {
+	registrationId: '7d0c2a9e-3b1f-4c55-9e0a-6f2d8b4c1a30',
+	agentLabel: "Claude on Ada's laptop",
+	connection: 'windlet-dev',
+	userCode: 'XKCD-7946',
+	expiresAt: '2026-10-23T09:28:16.4210317Z',
+	credentialLifetime: 'durable',
+	keyModel: "single-key: approving replaces the account's existing agent key."
+} satisfies Registration;
+
+export const REGISTRATION_NOT_FOUND = {
+	error: {
+		code: 'REGISTRATION_NOT_FOUND',
+		message: 'No pending registration for that code. It may have expired - ask the agent to start again - or the code is not the one it showed you.'
+	}
+};
+
+export const WRONG_CODE = {
+	error: {
+		code: 'NOT_FOUND',
+		message: 'No pending registration for that code. It may have expired - ask the agent to start again - or the code is not the one it showed you.'
+	}
+};
+
+export const RATE_LIMITED = {
+	error: {
+		code: 'RATE_LIMITED',
+		message: 'Too many wrong codes: 5 in 15 minutes. Wait up to 15 minutes, then try again.'
+	}
+};
+
+export const COMMAND_ACCEPTED = {
+	id: 'b3e9f1c4-58a2-4d7e-9c06-1a2b3c4d5e6f',
+	correlationId: '7d0c2a9e-3b1f-4c55-9e0a-6f2d8b4c1a30'
+} satisfies CommandAccepted;

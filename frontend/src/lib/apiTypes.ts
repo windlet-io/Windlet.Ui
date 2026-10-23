@@ -176,6 +176,23 @@ export interface AccountView {
 	keys: AccountKey[];
 }
 
+export type CredentialLifetime = 'durable' | 'session';
+
+export interface Registration {
+	registrationId: string;
+	agentLabel: string;
+	connection: string | null;
+	userCode: string;
+	expiresAt: string;
+	credentialLifetime: CredentialLifetime;
+	keyModel: string;
+}
+
+export interface CommandAccepted {
+	id: string;
+	correlationId: string;
+}
+
 export interface BestFact {
 	type: string;
 	time: string;
