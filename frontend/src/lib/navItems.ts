@@ -39,11 +39,12 @@ const NAME_OF: Record<string, string> = {
 	workloads: 'Workloads',
 	bill: 'Bill',
 	nodes: 'Nodes',
-	account: 'Account'
+	account: 'Account',
+	activate: 'Approve an agent'
 };
 
 export function isHomePage(path: string): boolean {
-	return /^\/accounts\/[^/]+(\/(orders|workloads|bill|nodes|account))?\/?$/.test(path);
+	return /^\/accounts\/[^/]+(\/(orders|workloads|bill|nodes|account|activate))?\/?$/.test(path);
 }
 
 export function homeTitleOf(path: string): string {

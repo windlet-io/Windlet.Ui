@@ -1,0 +1,290 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import type { Registration } from '#lib/apiTypes.js';
+	import { activationHref, formatUserCode, landingHref, minutesLeft, normaliseUserCode } from '#lib/activation.js';
+	import AgentAccess from '#lib/components/AgentAccess.svelte';
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
+	import ContentCard from '#lib/components/ContentCard.svelte';
+	import SignInRequired from '#lib/components/SignInRequired.svelte';
+	import { fetchOwn } from '#lib/fetchOwn.js';
+	import { formatTime } from '#lib/format.js';
+	import { accountHref } from '#lib/navItems.js';
+	import { clock } from '#lib/state/clock.svelte.js';
+	import { whenSessionResolved } from '#lib/state/session.svelte.js';
+
+	type Action = 'approve' | 'deny';
+
+	const accountId = $derived(page.params.accountId ?? '');
+
+	let anonymous = $state(false);
+	let ready = $state(false);
+	let codeInput = $state('');
+	let looking = $state(false);
+	let lookupError = $state('');
+	let registration = $state<Registration | null>(null);
+	let reason = $state('');
+	let confirming = $state(false);
+	let sending = $state(false);
+	let decided = $state<Action | null>(null);
+	let decisionError = $state('');
+
+	const left = $derived(registration ? minutesLeft(registration.expiresAt, clock.now) : 0);
+	const expired = $derived(registration !== null && left === 0);
+
+	async function lookup() {
+		lookupError = '';
+		decisionError = '';
+		registration = null;
+		const code = normaliseUserCode(codeInput);
+		if (!code) {
+			lookupError = 'A code is eight letters and digits, like XXXX-XXXX, as your agent showed it.';
+			return;
+		}
+		codeInput = formatUserCode(code);
+		void goto(activationHref(accountId, code), { shallow: true, replace: true });
+		looking = true;
+		try {
+			registration = await fetchOwn<Registration>(activationHref(accountId, code));
+		} catch (err) {
+			lookupError = err instanceof Error ? err.message : 'The code could not be looked up. Try again.';
+		} finally {
+			looking = false;
+		}
+	}
+
+	async function decide(action: Action) {
+		if (!registration || sending) return;
+		confirming = false;
+		sending = true;
+		decisionError = '';
+		try {
+			const res = await fetch(page.url.pathname, {
+				method: 'POST',
+				credentials: 'include',
+				headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+				body: JSON.stringify({ action, registrationId: registration.registrationId, userCode: registration.userCode, reason: action === 'deny' ? reason : undefined })
+			});
+			if (res.ok) {
+				decided = action;
+				return;
+			}
+			const body = (await res.json().catch(() => null)) as { error?: string } | null;
+			decisionError = body?.error ?? `The decision was not taken (HTTP ${res.status}).`;
+		} catch {
+			decisionError = 'The decision could not be sent. Check your connection and try again.';
+		} finally {
+			sending = false;
+		}
+	}
+
+	onMount(async () => {
+		codeInput = formatUserCode(normaliseUserCode(page.url.searchParams.get('code')));
+		anonymous = (await whenSessionResolved()) === 'anonymous';
+		ready = true;
+		if (!anonymous && codeInput) await lookup();
+	});
+</script>
+
+{#if anonymous}
+	<SignInRequired title="Approving an agent needs your account" body="Sign in to see which agent is asking and decide." returnTo={landingHref(normaliseUserCode(codeInput))} />
+{:else if ready}
+	<div class="page activate">
+		{#if decided === 'approve'}
+			<ContentCard title="Approved" badge="Agent access">
+				<div class="done" aria-live="polite">
+					<p>The agent receives its key on its next poll. The key it held before, if any, no longer works.</p>
+					<p>The new key now shows on your account page, by its label.</p>
+					<a class="btn-secondary" href={accountHref(accountId, 'account')}>Go to your account</a>
+				</div>
+			</ContentCard>
+		{:else if decided === 'deny'}
+			<ContentCard title="Denied" badge="Agent access">
+				<div class="done" aria-live="polite">
+					<p>The agent is told access was denied on its next poll. Nothing changed on your account.</p>
+				</div>
+			</ContentCard>
+		{:else}
+			<ContentCard title="An agent is asking to work on your account" subtitle="Enter the code it showed you, then approve or deny.">
+				<form
+					class="lookup"
+					onsubmit={(e) => {
+						e.preventDefault();
+						void lookup();
+					}}
+				>
+					<label for="code">The code your agent showed you</label>
+					<div class="row">
+						<input
+							id="code"
+							name="code"
+							autocomplete="off"
+							autocapitalize="characters"
+							spellcheck="false"
+							placeholder="XXXX-XXXX"
+							maxlength="12"
+							bind:value={codeInput}
+						/>
+						<button class="btn-secondary" type="submit" disabled={looking}>{looking ? 'Looking…' : 'Look up'}</button>
+					</div>
+					{#if lookupError}<p class="error" role="alert">{lookupError}</p>{/if}
+				</form>
+			</ContentCard>
+
+			{#if registration}
+				<ContentCard title="Who is asking" badge="Agent access">
+					<div class="decision">
+						<dl class="facts">
+							<dt>Agent</dt>
+							<dd class="label">{registration.agentLabel}</dd>
+							{#if registration.connection}
+								<dt>Connection</dt>
+								<dd class="mono">{registration.connection}</dd>
+							{/if}
+							<dt>Code</dt>
+							<dd class="mono">{registration.userCode}</dd>
+							<dt>Expires</dt>
+							<dd>{expired ? 'Expired' : `${formatTime(registration.expiresAt)}, in ${left === 1 ? 'less than a minute' : `${left} minutes`}`}</dd>
+							<dt>Key</dt>
+							<dd>{registration.keyModel}</dd>
+						</dl>
+
+						{#if expired}
+							<p class="error" role="alert">This code has expired. Ask the agent to sign in again for a new one.</p>
+						{:else}
+							<AgentAccess />
+							<label class="reason-label" for="reason">Reason for denying (optional, kept on your account, never shown to the agent)</label>
+							<textarea id="reason" rows="2" maxlength="500" bind:value={reason}></textarea>
+							{#if decisionError}<p class="error" role="alert">{decisionError}</p>{/if}
+							<div class="actions">
+								<button class="btn-primary" type="button" disabled={sending} onclick={() => (confirming = true)}>{sending ? 'Sending…' : 'Approve'}</button>
+								<button class="btn-secondary" type="button" disabled={sending} onclick={() => decide('deny')}>Deny</button>
+							</div>
+						{/if}
+					</div>
+				</ContentCard>
+			{/if}
+		{/if}
+	</div>
+{/if}
+
+<ConfirmModal show={confirming} title="Approve this agent?" confirmLabel="Approve" onconfirm={() => decide('approve')} oncancel={() => (confirming = false)}>
+	The key your account holds now stops working, and the agent holding it is signed out. {registration?.agentLabel ?? 'This agent'} receives the account's key on its
+	next poll.
+</ConfirmModal>
+
+<style>
+	.activate {
+		max-width: 720px;
+		width: 100%;
+		margin: 0 auto;
+	}
+
+	.lookup label,
+	.reason-label {
+		display: block;
+		font-size: 0.82rem;
+		color: var(--color-text-med);
+		margin-bottom: 6px;
+	}
+
+	.row {
+		display: flex;
+		gap: 8px;
+	}
+
+	.row input {
+		flex: 1;
+		min-width: 0;
+		box-sizing: border-box;
+		font-family: var(--font-mono);
+		font-size: 16px;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		padding: 9px 12px;
+		border: 1px solid var(--color-input-border);
+		border-radius: var(--radius-btn);
+		background: var(--color-input-bg);
+		color: var(--color-input-text);
+	}
+
+	.decision,
+	.done {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	.done p {
+		margin: 0;
+		font-size: 0.9rem;
+		line-height: 1.5;
+		color: var(--color-text-med);
+	}
+
+	.done a {
+		align-self: flex-start;
+	}
+
+	.facts {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: 6px 16px;
+		margin: 0;
+		font-size: 0.85rem;
+	}
+
+	.facts dt {
+		color: var(--color-text-lo);
+	}
+
+	.facts dd {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.facts .label {
+		font-weight: 600;
+		color: var(--color-text-hi);
+	}
+
+	textarea {
+		width: 100%;
+		box-sizing: border-box;
+		padding: 8px 10px;
+		border: 1px solid var(--color-input-border);
+		border-radius: var(--radius-btn);
+		background: var(--color-input-bg);
+		color: var(--color-input-text);
+		font: inherit;
+		font-size: 16px;
+		resize: vertical;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.actions button {
+		flex: 1 1 140px;
+	}
+
+	.error {
+		margin: 8px 0 0;
+		font-size: 0.85rem;
+		color: var(--color-danger);
+	}
+
+	@media (min-width: 641px) {
+		.actions button {
+			flex: 0 0 auto;
+		}
+
+		textarea {
+			font-size: 0.9rem;
+		}
+	}
+</style>

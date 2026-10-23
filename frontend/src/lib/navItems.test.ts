@@ -25,6 +25,12 @@ describe('navigation', () => {
 		expect(homeTitleOf(`${A}/workloads`)).toBe('Workloads');
 	});
 
+	it("titles the account's activation page as a home page, under no entry", () => {
+		expect(isHomePage(`${A}/activate`)).toBe(true);
+		expect(homeTitleOf(`${A}/activate`)).toBe('Approve an agent');
+		expect(NAV_ITEMS.filter((i) => i.isActive(`${A}/activate`))).toEqual([]);
+	});
+
 	it('builds crumbs without the account id', () => {
 		expect(breadcrumbOf(`${A}/nodes/node-a1`)).toEqual([
 			{ label: 'Nodes', href: `${A}/nodes` },
