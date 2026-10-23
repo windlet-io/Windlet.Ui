@@ -56,6 +56,7 @@ beforeEach(() => {
 afterEach(() => {
 	for (const stop of roots.splice(0)) stop();
 	live.opened = 0;
+	live.seq = 0;
 });
 
 describe('OwnResource', () => {
@@ -201,5 +202,29 @@ describe('OwnResource', () => {
 		open();
 		await Promise.resolve();
 		expect(calls.fetchOwn).toEqual(['/accounts/me/bill']);
+	});
+
+	it('notes the sequence of the facts received when each reading lands, and keeps it when a re-read fails', async () => {
+		const res = own();
+		expect(res.readAt).toBe(0);
+		let release!: (v: { n: number }) => void;
+		answers.next = () => new Promise((r) => (release = r));
+		live.seq = 5;
+		const loading = res.load();
+		await Promise.resolve();
+		await Promise.resolve();
+		live.seq = 7;
+		release({ n: 1 });
+		await loading;
+		expect(res.readAt).toBe(7);
+		live.seq = 9;
+		answers.next = () => Promise.resolve({ n: 2 });
+		await res.refresh();
+		expect(res.readAt).toBe(9);
+		live.seq = 12;
+		answers.next = () => Promise.reject(new OwnFetchError(502, 'down'));
+		await res.refresh();
+		expect(res.data).toEqual({ n: 2 });
+		expect(res.readAt).toBe(9);
 	});
 });

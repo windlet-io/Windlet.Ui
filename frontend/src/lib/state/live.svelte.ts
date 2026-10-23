@@ -12,6 +12,7 @@ class Live {
 	facts = $state.raw<BestFact[]>([]);
 	nodes = $state.raw<Record<string, NodeChange>>({});
 	opened = $state(0);
+	seq = $state(0);
 }
 
 export const live = new Live();
@@ -27,6 +28,7 @@ export function receive(envelope: CloudEventEnvelope): void {
 	state = next;
 	live.facts = next.facts;
 	live.nodes = next.nodes;
+	live.seq = next.seq;
 }
 
 function wait(ms: number, signal: AbortSignal): Promise<void> {
@@ -91,7 +93,7 @@ export function disconnectLive(): void {
 	controller = null;
 	accountId = null;
 	lastEventId = null;
-	state = EMPTY_LIVE;
+	state = { ...EMPTY_LIVE, seq: state.seq };
 	live.facts = [];
 	live.nodes = {};
 }

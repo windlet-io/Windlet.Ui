@@ -229,6 +229,7 @@ export interface BestFact {
 	time: string;
 	correlationid?: string;
 	data: Record<string, unknown>;
+	seq?: number;
 }
 
 export interface CloudEventEnvelope {

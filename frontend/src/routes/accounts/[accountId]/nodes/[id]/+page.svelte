@@ -9,7 +9,7 @@
 	import WorkloadTable from '#lib/components/WorkloadTable.svelte';
 	import { formatDate, formatTime } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { foldNodeWorkloads, layNodeStates } from '#lib/liveFold.js';
+	import { factsSince, foldNodeWorkloads, layNodeStates } from '#lib/liveFold.js';
 	import { NODE_STATE_LABEL } from '#lib/nodes.js';
 	import { isLive } from '#lib/phases.js';
 	import { live as liveFacts } from '#lib/state/live.svelte.js';
@@ -21,7 +21,7 @@
 	});
 
 	const node = $derived(res.data ? (layNodeStates([res.data.node], liveFacts.nodes)[0] ?? res.data.node) : null);
-	const workloads = $derived(res.data ? foldNodeWorkloads(res.data.workloads, liveFacts.facts, res.data.node.name) : []);
+	const workloads = $derived(res.data ? foldNodeWorkloads(res.data.workloads, factsSince(liveFacts.facts, res.readAt), res.data.node.name) : []);
 	const live = $derived(workloads.filter(isLive));
 	const ended = $derived(workloads.filter((w) => !isLive(w)).sort((a, b) => (b.ended_at ?? '').localeCompare(a.ended_at ?? '')));
 	const gpus = $derived((node?.devices ?? []).filter((d) => d.compute.some((c) => c.api !== 'cpu')));

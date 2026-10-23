@@ -11,7 +11,7 @@
 	import { formatDate, formatMoney } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
-	import { foldOrders, layNodeStates, startsAndEnds } from '#lib/liveFold.js';
+	import { factsSince, foldOrders, layNodeStates, startsAndEnds } from '#lib/liveFold.js';
 	import { liveUsage, sumByCurrency } from '#lib/numbers.js';
 	import { isLive } from '#lib/phases.js';
 	import { newRunEdges } from '#lib/reread.js';
@@ -38,7 +38,7 @@
 	const view = $derived.by(() => {
 		const d = res.data;
 		if (!d) return null;
-		const orders = foldOrders(d.orders, live.facts).filter(isLive);
+		const orders = foldOrders(d.orders, factsSince(live.facts, res.readAt)).filter(isLive);
 		const nodes = layNodeStates(d.nodes, live.nodes);
 		return {
 			live: orders,

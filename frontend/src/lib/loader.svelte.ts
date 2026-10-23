@@ -11,6 +11,7 @@ export class OwnResource<T> {
 	loading = $state(true);
 	anonymous = $state(false);
 	error = $state('');
+	readAt = $state(0);
 	private path = '';
 	private pending = false;
 	private seenOpen: number | null = null;
@@ -19,6 +20,7 @@ export class OwnResource<T> {
 		() => fetchOwn<T>(this.path),
 		(data) => {
 			this.data = data;
+			this.readAt = live.seq;
 			this.error = '';
 		},
 		(err) => {
@@ -56,6 +58,7 @@ export class OwnResource<T> {
 			const data = await fetchOwn<T>(path);
 			onLoaded?.(data);
 			this.data = data;
+			this.readAt = live.seq;
 		} catch (err) {
 			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
 			this.error =

@@ -5,7 +5,7 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import OrderTable from '#lib/components/OrderTable.svelte';
-	import { foldOrders } from '#lib/liveFold.js';
+	import { factsSince, foldOrders } from '#lib/liveFold.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { isLive, PHASE_LABEL } from '#lib/phases.js';
 	import { live as liveFacts } from '#lib/state/live.svelte.js';
@@ -22,7 +22,7 @@
 		void res.load();
 	});
 
-	const live = $derived(foldOrders(res.data?.workloads ?? [], liveFacts.facts).filter(isLive));
+	const live = $derived(foldOrders(res.data?.workloads ?? [], factsSince(liveFacts.facts, res.readAt)).filter(isLive));
 </script>
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see what your orders are running." />

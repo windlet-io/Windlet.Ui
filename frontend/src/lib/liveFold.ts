@@ -6,9 +6,10 @@ export interface LiveState {
 	ids: ReadonlySet<string>;
 	facts: BestFact[];
 	nodes: Record<string, NodeChange>;
+	seq: number;
 }
 
-export const EMPTY_LIVE: LiveState = { ids: new Set(), facts: [], nodes: {} };
+export const EMPTY_LIVE: LiveState = { ids: new Set(), facts: [], nodes: {}, seq: 0 };
 
 const NODE_STATES: NodeState[] = ['registered', 'up', 'lost'];
 
@@ -21,9 +22,10 @@ export function isJobFact(type: string): boolean {
 export function applyEnvelope(state: LiveState, envelope: CloudEventEnvelope): LiveState {
 	if (state.ids.has(envelope.id)) return state;
 	if (isJobFact(envelope.type)) {
-		const fact: BestFact = { type: envelope.type, time: envelope.time, data: envelope.data };
+		const seq = state.seq + 1;
+		const fact: BestFact = { type: envelope.type, time: envelope.time, data: envelope.data, seq };
 		if (envelope.correlationid) fact.correlationid = envelope.correlationid;
-		return { ...state, ids: new Set(state.ids).add(envelope.id), facts: [...state.facts, fact] };
+		return { ...state, ids: new Set(state.ids).add(envelope.id), facts: [...state.facts, fact], seq };
 	}
 	if (envelope.type === 'NodeStateChanged') {
 		const name = envelope.data.node;
@@ -36,6 +38,10 @@ export function applyEnvelope(state: LiveState, envelope: CloudEventEnvelope): L
 		};
 	}
 	return state;
+}
+
+export function factsSince(facts: BestFact[], seq: number): BestFact[] {
+	return facts.filter((f) => (f.seq ?? 0) > seq);
 }
 
 export function foldOrders(rows: Order[], facts: BestFact[]): Order[] {

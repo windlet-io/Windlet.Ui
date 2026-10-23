@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CloudEventEnvelope, Node, Order, Workload } from './apiTypes';
-import { applyEnvelope, EMPTY_LIVE, foldNodeWorkloads, foldOrders, isJobFact, layNodeStates, startsAndEnds, type LiveState } from './liveFold';
+import { applyEnvelope, EMPTY_LIVE, factsSince, foldNodeWorkloads, foldOrders, isJobFact, layNodeStates, startsAndEnds, type LiveState } from './liveFold';
 
 const t = (s: number) => new Date(Date.UTC(2026, 9, 22, 10, 0, s)).toISOString();
 let n = 0;
@@ -34,12 +34,20 @@ const order: Order = {
 };
 
 describe('applyEnvelope', () => {
-	it('keeps the job facts for the fold, with their correlation', () => {
+	it('keeps the job facts for the fold, with their correlation and their place in arrival order', () => {
 		const s = play([ev(0, 'JobQueued', { order: 'o-1' }, 'c-1'), ev(1, 'JobFailed', { job: 'o-1', reason: 'the node that ran it was lost' }, 'c-1')]);
 		expect(s.facts).toEqual([
-			{ type: 'JobQueued', time: t(0), correlationid: 'c-1', data: { order: 'o-1' } },
-			{ type: 'JobFailed', time: t(1), correlationid: 'c-1', data: { job: 'o-1', reason: 'the node that ran it was lost' } }
+			{ type: 'JobQueued', time: t(0), correlationid: 'c-1', data: { order: 'o-1' }, seq: 1 },
+			{ type: 'JobFailed', time: t(1), correlationid: 'c-1', data: { job: 'o-1', reason: 'the node that ran it was lost' }, seq: 2 }
 		]);
+		expect(s.seq).toBe(2);
+	});
+
+	it('numbers each new job fact on from the sequence it is given, and gives nothing to a fact it already has or a node state', () => {
+		const queued = ev(0, 'JobQueued', { order: 'o-1' });
+		const s = play([queued, queued, ev(1, 'NodeStateChanged', { node: 'node-a1', state: 'up' }), ev(2, 'JobPlaced', { job: 'o-1' })], { ...EMPTY_LIVE, seq: 40 });
+		expect(s.facts.map((f) => f.seq)).toEqual([41, 42]);
+		expect(s.seq).toBe(42);
 	});
 
 	it('sets a node state from NodeStateChanged, the latest winning', () => {
@@ -104,6 +112,23 @@ describe('folding the stream onto what the query returned', () => {
 		const node: Node = { name: 'node-a1', state: 'registered', driver: null, registered_at: t(0), observed_at: t(0), devices: [] };
 		const s = play([ev(3, 'NodeStateChanged', { node: 'node-a1', state: 'up' })]);
 		expect(layNodeStates([node], s.nodes)).toEqual([{ ...node, state: 'up', observed_at: t(3) }]);
+	});
+
+	it('keeps the facts received after a given place in arrival order', () => {
+		const s = play([ev(0, 'JobQueued', { order: 'o-1' }), ev(1, 'JobPlaced', { job: 'o-1' }), ev(2, 'JobStarted', { job: 'o-1' })]);
+		expect(factsSince(s.facts, 0).map((f) => f.type)).toEqual(['JobQueued', 'JobPlaced', 'JobStarted']);
+		expect(factsSince(s.facts, 2).map((f) => f.type)).toEqual(['JobStarted']);
+		expect(factsSince(s.facts, 3)).toEqual([]);
+	});
+
+	it("folds onto a reading only the facts received after it landed, so an earlier attempt's end does not end a later attempt the reading shows queued", () => {
+		const before = play([ev(10, 'JobFailed', { job: 'o-1', order: 'o-1', reason: 'the node that ran it was lost' }, 'o-1')]);
+		const reread: Order = { ...order, attempt: 2, queued_at: t(11) };
+		const readAt = before.seq;
+		expect(foldOrders([reread], factsSince(before.facts, readAt))).toEqual([reread]);
+		const after = play([ev(12, 'JobPlaced', { job: 'o-1', peer: 'node-a1', device: 'gpu-0', receipt }, 'o-1')], before);
+		expect(foldOrders([reread], factsSince(after.facts, readAt))[0]).toMatchObject({ phase: 'pulling', attempt: 2, outcome: null, ended_at: null, receipt });
+		expect(foldOrders([reread], after.facts)[0]).toMatchObject({ phase: 'ended', outcome: 'failed' });
 	});
 
 	it('counts the facts that start or end a workload', () => {

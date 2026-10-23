@@ -5,7 +5,7 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import OrderTable from '#lib/components/OrderTable.svelte';
-	import { foldOrders } from '#lib/liveFold.js';
+	import { factsSince, foldOrders } from '#lib/liveFold.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { isLive } from '#lib/phases.js';
 	import { live as liveFacts } from '#lib/state/live.svelte.js';
@@ -16,7 +16,7 @@
 		void res.load();
 	});
 
-	const orders = $derived(foldOrders(res.data?.orders ?? [], liveFacts.facts));
+	const orders = $derived(foldOrders(res.data?.orders ?? [], factsSince(liveFacts.facts, res.readAt)));
 	const live = $derived(orders.filter(isLive));
 	const ended = $derived(orders.filter((o) => !isLive(o)).sort((a, b) => (b.ended_at ?? '').localeCompare(a.ended_at ?? '')));
 </script>
