@@ -1,4 +1,24 @@
-import type { AccountKey, AccountOverview, AccountOrders, AccountView, AccountWorkloads, AccountNodes, CommandAccepted, Menu, Node, NodeDetail, Order, Registration, Usage, UsageJob, Workload } from '#lib/apiTypes.js';
+import type {
+	AccountKey,
+	AccountOverview,
+	AccountOrders,
+	AccountView,
+	AccountWorkloads,
+	AccountNodes,
+	AgentKeyIssued,
+	CommandAccepted,
+	CommandAnswered,
+	IssuedKey,
+	Menu,
+	Node,
+	NodeDetail,
+	NodeKeyIssued,
+	Order,
+	Registration,
+	Usage,
+	UsageJob,
+	Workload
+} from '#lib/apiTypes.js';
 import { formatUserCode } from '#lib/activation.js';
 import {
 	MOCK_ACCOUNT_ID,
@@ -174,11 +194,24 @@ export function mockNode(now = Date.now()): Node {
 	};
 }
 
+const addedNodes = new Map<string, number>();
+const nodeKeys = new Map<string, number | null>();
+
+function addedNode(name: string, at: number): Node {
+	return { name, state: 'registered', driver: null, registered_at: iso(at), observed_at: null, devices: [] };
+}
+
+function allNodes(now: number): Node[] {
+	return [mockNode(now), ...[...addedNodes].map(([name, at]) => addedNode(name, at))];
+}
+
 export function mockNodes(now = Date.now()): AccountNodes {
-	return { nodes: [mockNode(now)] };
+	return { nodes: allNodes(now) };
 }
 
 export function mockNodeDetail(name: string, now = Date.now()): NodeDetail | null {
+	const added = addedNodes.get(name);
+	if (added !== undefined) return { node: addedNode(name, added), workloads: [] };
 	if (name !== MOCK_NODE) return null;
 	const workloads = [...runsOnNode(now), ...ownRuns(now)].map(workloadOf).sort((a, b) => b.queued_at.localeCompare(a.queued_at));
 	return { node: mockNode(now), workloads };
@@ -208,17 +241,25 @@ export function mockBill(now = Date.now()): Usage {
 }
 
 export function mockOverview(now = Date.now()): AccountOverview {
-	return { orders: mockOrders(now).orders, nodes: [mockNode(now)], usage: mockBill(now) };
+	return { orders: mockOrders(now).orders, nodes: allNodes(now), usage: mockBill(now) };
 }
 
 export const NO_PENDING_REGISTRATION = 'No pending registration for that code. It may have expired - ask the agent to start again - or the code is not the one it showed you.';
 
 const REGISTRATION_TTL = 15 * MINUTE;
 
-let decided: { action: 'approve' | 'deny'; at: number } | null = null;
+export const SIMULATED_NODE = 'windlet-sim';
+export const SIMULATED_NODE_REFUSED = `Name: '${SIMULATED_NODE}' is the platform's own capacity; give the node another name.`;
+export const NO_SUCH_NODE = 'Node: no node of this account with this name. get-nodes lists them.';
 
-export function forgetMockDecisions(): void {
+let decided: { action: 'approve' | 'deny'; at: number } | null = null;
+let agent: { label: string; at: number } | null | undefined;
+
+export function forgetMockState(): void {
 	decided = null;
+	agent = undefined;
+	addedNodes.clear();
+	nodeKeys.clear();
 }
 
 export function mockRegistration(code: string, now = Date.now()): Registration | null {
@@ -237,12 +278,26 @@ export function mockRegistration(code: string, now = Date.now()): Registration |
 export function mockDecide(action: 'approve' | 'deny', registrationId: string, code: string, now = Date.now()): CommandAccepted | null {
 	if (decided || registrationId.toLowerCase() !== MOCK_REGISTRATION_ID || code !== MOCK_USER_CODE) return null;
 	decided = { action, at: now };
+	if (action === 'approve') agent = { label: MOCK_CONNECTION, at: now };
 	return { id: crypto.randomUUID(), correlationId: registrationId };
 }
 
-function mockAgentKey(now: number): AccountKey {
-	if (decided?.action === 'approve') return { label: MOCK_CONNECTION, kind: 'agent', created_at: iso(decided.at), last_used_at: null };
-	return { label: 'order-agent', kind: 'agent', created_at: iso(windowFrom(now) - 6 * DAY), last_used_at: iso(now - 26 * HOUR) };
+function mockAgentKey(now: number): AccountKey[] {
+	if (agent === null) return [];
+	if (agent) return [{ label: agent.label, kind: 'agent', created_at: iso(agent.at), last_used_at: null }];
+	return [{ label: 'order-agent', kind: 'agent', created_at: iso(windowFrom(now) - 6 * DAY), last_used_at: iso(now - 26 * HOUR) }];
+}
+
+function mockNodeKeys(now: number): AccountKey[] {
+	const keys: AccountKey[] = [];
+	const fixture = nodeKeys.get(MOCK_NODE);
+	if (fixture === undefined) keys.push({ label: MOCK_NODE, kind: 'node', node: MOCK_NODE, created_at: iso(windowFrom(now) - 3 * DAY), last_used_at: iso(now - HOUR) });
+	else if (fixture !== null) keys.push({ label: MOCK_NODE, kind: 'node', node: MOCK_NODE, created_at: iso(fixture), last_used_at: null });
+	for (const name of addedNodes.keys()) {
+		const at = nodeKeys.get(name);
+		if (typeof at === 'number') keys.push({ label: name, kind: 'node', node: name, created_at: iso(at), last_used_at: null });
+	}
+	return keys;
 }
 
 export function mockAccount(accountId: string, now = Date.now()): AccountView {
@@ -250,6 +305,53 @@ export function mockAccount(accountId: string, now = Date.now()): AccountView {
 		account_id: accountId,
 		created_at: iso(windowFrom(now) - 20 * DAY),
 		email: null,
-		keys: [mockAgentKey(now), { label: MOCK_NODE, kind: 'node', node: MOCK_NODE, created_at: iso(windowFrom(now) - 3 * DAY), last_used_at: iso(now - HOUR) }]
+		keys: [...mockAgentKey(now), ...mockNodeKeys(now)]
 	};
+}
+
+function fakeKey(kind: 'agent' | 'node'): string {
+	return `mock-${kind}-key-${crypto.randomUUID().replaceAll('-', '')}`;
+}
+
+function issued(accountId: string, origin: string, kind: 'agent' | 'node'): IssuedKey {
+	const endpoint = `${origin}/api/best/tenants/${encodeURIComponent(accountId)}`;
+	return {
+		access_token: fakeKey(kind),
+		token_type: 'apikey',
+		tenant_id: accountId,
+		note: `A fake ${kind} key from the mock: it opens nothing.`,
+		auth_header: 'X-Api-Key',
+		endpoint,
+		manifest: `${origin}/.well-known/best/${encodeURIComponent(accountId)}`,
+		events: `${endpoint}/events/stream`,
+		http: { header: 'X-Api-Key: <access_token>', commands: `${endpoint}/commands`, queries: `${endpoint}/queries`, events: `${endpoint}/events` }
+	};
+}
+
+function accepted(): CommandAccepted {
+	const id = crypto.randomUUID();
+	return { id, correlationId: id };
+}
+
+export function mockMintKey(accountId: string, label: string, origin: string, now = Date.now()): CommandAnswered<AgentKeyIssued> {
+	agent = { label: label || 'account page', at: now };
+	return { ...accepted(), answer: { ...issued(accountId, origin, 'agent'), label: agent.label } };
+}
+
+export function mockRevokeKey(): CommandAccepted {
+	agent = null;
+	return accepted();
+}
+
+export function mockRegisterNode(accountId: string, name: string, correlationId: string, origin: string, now = Date.now()): CommandAnswered<NodeKeyIssued> | string {
+	if (name === SIMULATED_NODE) return SIMULATED_NODE_REFUSED;
+	if (name !== MOCK_NODE && !addedNodes.has(name)) addedNodes.set(name, now);
+	nodeKeys.set(name, now);
+	return { id: crypto.randomUUID(), correlationId, answer: { ...issued(accountId, origin, 'node'), node: name } };
+}
+
+export function mockRevokeNodeKey(name: string): CommandAccepted | string {
+	if (name !== MOCK_NODE && !addedNodes.has(name)) return NO_SUCH_NODE;
+	nodeKeys.set(name, null);
+	return accepted();
 }

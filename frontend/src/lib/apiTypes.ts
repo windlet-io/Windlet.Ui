@@ -193,6 +193,37 @@ export interface CommandAccepted {
 	correlationId: string;
 }
 
+export interface KeyHttp {
+	header: string;
+	commands: string;
+	queries: string;
+	events: string;
+}
+
+export interface IssuedKey {
+	access_token: string;
+	token_type: 'apikey';
+	tenant_id: string;
+	note: string;
+	auth_header: string;
+	endpoint: string;
+	manifest: string;
+	events: string;
+	http: KeyHttp;
+}
+
+export interface AgentKeyIssued extends IssuedKey {
+	label: string;
+}
+
+export interface NodeKeyIssued extends IssuedKey {
+	node: string;
+}
+
+export interface CommandAnswered<A extends IssuedKey> extends CommandAccepted {
+	answer: A;
+}
+
 export interface BestFact {
 	type: string;
 	time: string;

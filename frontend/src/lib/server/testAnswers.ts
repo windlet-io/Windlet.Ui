@@ -1,4 +1,4 @@
-import type { AccountNodes, AccountOrders, AccountView, AccountWorkloads, CommandAccepted, NodeDetail, Registration, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, AccountView, AccountWorkloads, AgentKeyIssued, CommandAccepted, CommandAnswered, NodeDetail, NodeKeyIssued, Registration, Usage } from '#lib/apiTypes.js';
 
 export const GET_ORDERS = {
 	orders: [
@@ -240,3 +240,72 @@ export const COMMAND_ACCEPTED = {
 	id: 'b3e9f1c4-58a2-4d7e-9c06-1a2b3c4d5e6f',
 	correlationId: '7d0c2a9e-3b1f-4c55-9e0a-6f2d8b4c1a30'
 } satisfies CommandAccepted;
+
+const TENANT = 'http://localhost:5180/api/best/tenants/00000000-0000-4000-8000-000000000001';
+
+const WHERE_USED = {
+	auth_header: 'X-Api-Key',
+	endpoint: TENANT,
+	manifest: 'http://localhost:5180/.well-known/best/00000000-0000-4000-8000-000000000001',
+	events: `${TENANT}/events/stream`,
+	http: {
+		header: 'X-Api-Key: <access_token>',
+		commands: `${TENANT}/commands`,
+		queries: `${TENANT}/queries`,
+		events: `${TENANT}/events`
+	}
+};
+
+const TOKEN_NOTE =
+	'The credential is a secret. Keep it in your client\'s configuration or credential store, under the name in this answer, the connection the person named: another name is another sign-in, kept apart, with its own credential and its own permissions. Never repeat it in the conversation, in a message, a command or any output: read it from where you stored it. A transcript, commands and their output included, is not a secret store, and a credential that appears there is leaked and must be replaced. If your client cannot store it, say so instead of showing it.';
+
+export const KEY_MINTED = {
+	id: '5c1e7a20-9d4b-4f3a-8e61-2b7c9d0e1f42',
+	correlationId: '5c1e7a20-9d4b-4f3a-8e61-2b7c9d0e1f42',
+	answer: {
+		access_token: 'fake-agent-key-not-a-secret',
+		token_type: 'apikey',
+		tenant_id: '00000000-0000-4000-8000-000000000001',
+		label: 'laptop agent',
+		note:
+			TOKEN_NOTE +
+			' This account holds one agent key at a time: a new sign-in, anywhere and under any name, replaces it, and a connection still holding the old key is answered 401 and signs in again. The person can mint a key themselves on their account page, where only they see it.',
+		...WHERE_USED
+	}
+} satisfies CommandAnswered<AgentKeyIssued>;
+
+export const NODE_REGISTERED = {
+	id: '8a3f0c6d-1e2b-4c7d-9f80-3a4b5c6d7e81',
+	correlationId: '2f6d9b14-7a3c-4e85-b1d0-9c8e7f6a5b42',
+	answer: {
+		access_token: 'fake-node-key-not-a-secret',
+		token_type: 'apikey',
+		tenant_id: '00000000-0000-4000-8000-000000000001',
+		node: 'lab-a',
+		note:
+			TOKEN_NOTE +
+			" This is a NODE's key: it opens the node's own commands (report-readings, report-facts) and the account's event stream filtered to the node, nothing else. Give it to the node's operator once; it is never shown again. Registering the same name again replaces it.",
+		...WHERE_USED
+	}
+} satisfies CommandAnswered<NodeKeyIssued>;
+
+export const KEY_REVOKED = {
+	id: '9e2d4c1b-6a7f-4b38-8c05-1d2e3f4a5b63',
+	correlationId: '9e2d4c1b-6a7f-4b38-8c05-1d2e3f4a5b63'
+} satisfies CommandAccepted;
+
+export const SIMULATED_NODE_NAME = {
+	error: {
+		code: 'INVALID_PAYLOAD',
+		message: "Name: 'windlet-sim' is the platform's own capacity; give the node another name.",
+		details: { field: 'Name' }
+	}
+};
+
+export const NO_SUCH_NODE = {
+	error: {
+		code: 'INVALID_PAYLOAD',
+		message: 'Node: no node of this account with this name. get-nodes lists them.',
+		details: { field: 'Node' }
+	}
+};

@@ -1,0 +1,247 @@
+import type { RequestEvent } from '@sveltejs/kit';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MOCK_ACCOUNT_ID, MOCK_NODE } from '#lib/mockFixtures.js';
+import { sendAccountCommand } from './accountCommands';
+import { forgetMockState, mockAccount, mockNodeDetail, mockNodes, mockOverview } from './mockData';
+import { forgetSurfaces } from './surface';
+import { KEY_MINTED, KEY_REVOKED, NO_SUCH_NODE, NODE_REGISTERED, SIMULATED_NODE_NAME } from './testAnswers';
+import { answer, asFetch, servingApi } from './testApi';
+
+const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '' }));
+
+vi.mock('$app/env/private', () => ({
+	get MOCK_MODE() {
+		return env.MOCK_MODE;
+	},
+	get WINDLET_API_URL() {
+		return env.WINDLET_API_URL;
+	},
+	SITE_URL: '',
+	BEST_ENDPOINT: '',
+	HANKO_API_URL: ''
+}));
+
+const ME = '00000000-0000-4000-8000-000000000001';
+const API = 'http://localhost:5180';
+const COMMANDS = `${API}/api/best/tenants/${ME}/commands`;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+interface As {
+	accountId?: string;
+	isAuthenticated?: boolean;
+}
+
+function postFor(fetchFn: typeof fetch, body: unknown, as: As = {}): RequestEvent {
+	const url = new URL(`https://windlet.example/accounts/${as.accountId ?? ME}/account`);
+	return {
+		params: { accountId: as.accountId ?? ME },
+		locals: { isAuthenticated: as.isAuthenticated ?? true, accountId: ME, userEmail: '' },
+		url,
+		fetch: fetchFn,
+		cookies: { get: () => 'jwt-1' },
+		request: new Request(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) })
+	} as unknown as RequestEvent;
+}
+
+const sent = (fetchFn: ReturnType<typeof servingApi>) =>
+	fetchFn.mock.calls.filter(([url]) => url === COMMANDS).map(([, init]) => JSON.parse((init as RequestInit).body as string) as { type: string; dataschema: string; data: Record<string, unknown> });
+
+const authorisation = (fetchFn: ReturnType<typeof servingApi>) =>
+	fetchFn.mock.calls.filter(([url]) => url === COMMANDS).map(([, init]) => new Headers((init as RequestInit).headers).get('Authorization'));
+
+afterEach(() => {
+	forgetSurfaces();
+	forgetMockState();
+	env.MOCK_MODE = '';
+	env.WINDLET_API_URL = '';
+	vi.restoreAllMocks();
+});
+
+describe("the account page's commands", () => {
+	it('mints the agent key with generate-api-key, the label cleaned and capped, and passes the answer through as served', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, KEY_MINTED) });
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'mint-key', label: `  laptop\u0007 agent ${'x'.repeat(100)}` }));
+		expect(res.status).toBe(201);
+		expect(await res.json()).toEqual(KEY_MINTED);
+		const [command] = sent(fetchFn);
+		expect(command).toMatchObject({ type: 'GenerateApiKey', dataschema: 'generate-api-key/1.0', data: { TenantId: ME } });
+		expect(command?.data.Label).toHaveLength(80);
+		expect(String(command?.data.Label)).toMatch(/^laptop agent x+$/);
+		expect(Object.keys(command?.data ?? {}).sort()).toEqual(['Label', 'TenantId']);
+		expect(authorisation(fetchFn)).toEqual(['Bearer jwt-1']);
+	});
+
+	it('mints without a label when none or only blanks are given', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, KEY_MINTED) });
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'mint-key' }))).status).toBe(201);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'mint-key', label: '   ' }))).status).toBe(201);
+		for (const command of sent(fetchFn)) expect(command.data).toEqual({ TenantId: ME });
+	});
+
+	it('revokes the agent key with revoke-api-key and answers only the acceptance', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { ...KEY_REVOKED, answer: KEY_MINTED.answer }) });
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'revoke-key', label: 'not sent', node: 'not-sent' }));
+		expect(res.status).toBe(201);
+		expect(await res.json()).toEqual(KEY_REVOKED);
+		expect(sent(fetchFn)).toEqual([expect.objectContaining({ type: 'RevokeApiKey', dataschema: 'revoke-api-key/1.0', data: { TenantId: ME } })]);
+	});
+
+	it("registers a node with register-node under a fresh id, and passes the node's key through as served", async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, NODE_REGISTERED) });
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'register-node', node: 'lab-a' }));
+		expect(res.status).toBe(201);
+		expect(await res.json()).toEqual(NODE_REGISTERED);
+		await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'register-node', node: 'lab-a' }));
+		const [first, second] = sent(fetchFn);
+		expect(first).toMatchObject({ type: 'RegisterNode', dataschema: 'register-node/1.0', data: { TenantId: ME, Name: 'lab-a' } });
+		expect(Object.keys(first?.data ?? {}).sort()).toEqual(['CorrelationId', 'Name', 'TenantId']);
+		expect(first?.data.CorrelationId).toMatch(UUID);
+		expect(second?.data.CorrelationId).not.toBe(first?.data.CorrelationId);
+	});
+
+	it("revokes a node's key with revoke-node-key naming the node, and answers only the acceptance", async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, KEY_REVOKED) });
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'revoke-node-key', node: 'lab-a' }));
+		expect(res.status).toBe(201);
+		expect(await res.json()).toEqual(KEY_REVOKED);
+		expect(sent(fetchFn)).toEqual([expect.objectContaining({ type: 'RevokeNodeKey', dataschema: 'revoke-node-key/1.0', data: { TenantId: ME, Node: 'lab-a' } })]);
+	});
+
+	it('never sends a command with a field it refuses', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, KEY_MINTED) });
+		const refused = [
+			{ action: 'run-job' },
+			{ action: 'approve' },
+			{},
+			{ action: 'mint-key', label: 7 },
+			{ action: 'mint-key', label: 'half a pair \ud800' },
+			{ action: 'register-node' },
+			{ action: 'register-node', node: 'Lab-A' },
+			{ action: 'register-node', node: '-lab' },
+			{ action: 'register-node', node: 'lab a' },
+			{ action: 'register-node', node: 'x'.repeat(65) },
+			{ action: 'register-node', node: 42 },
+			{ action: 'revoke-node-key' },
+			{ action: 'revoke-node-key', node: 'lab_a' },
+			'not json',
+			[]
+		];
+		for (const body of refused) expect((await sendAccountCommand(postFor(asFetch(fetchFn), body))).status).toBe(400);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'mint-key' }, { accountId: 'someone-else' }))).status).toBe(403);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'mint-key' }, { isAuthenticated: false }))).status).toBe(401);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'mint-key' }, { accountId: 'not an id' }))).status).toBe(404);
+		expect(fetchFn).not.toHaveBeenCalled();
+	});
+
+	it("passes the API's own words through when it refuses", async () => {
+		env.WINDLET_API_URL = API;
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		let refusal = answer(400, SIMULATED_NODE_NAME);
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => refusal });
+		const simulated = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'register-node', node: 'windlet-sim' }));
+		expect(simulated.status).toBe(400);
+		expect(await simulated.json()).toEqual({ error: SIMULATED_NODE_NAME.error.message });
+		refusal = answer(400, NO_SUCH_NODE);
+		const missing = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'revoke-node-key', node: 'lab-z' }));
+		expect(missing.status).toBe(400);
+		expect(await missing.json()).toEqual({ error: NO_SUCH_NODE.error.message });
+	});
+
+	it('answers 502 when a mint or a registration comes back without its key', async () => {
+		env.WINDLET_API_URL = API;
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, KEY_REVOKED) });
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'mint-key' }))).status).toBe(502);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'register-node', node: 'lab-a' }))).status).toBe(502);
+	});
+
+	it('never logs a key it is answered', async () => {
+		env.WINDLET_API_URL = API;
+		const logged = [vi.spyOn(console, 'log'), vi.spyOn(console, 'info'), vi.spyOn(console, 'warn'), vi.spyOn(console, 'error'), vi.spyOn(console, 'debug')];
+		for (const spy of logged) spy.mockImplementation(() => {});
+		const minted = servingApi(API, ME, { [COMMANDS]: () => answer(201, KEY_MINTED) });
+		await sendAccountCommand(postFor(asFetch(minted), { action: 'mint-key', label: 'laptop agent' }));
+		const registered = servingApi(API, ME, { [COMMANDS]: () => answer(201, NODE_REGISTERED) });
+		await sendAccountCommand(postFor(asFetch(registered), { action: 'register-node', node: 'lab-a' }));
+		const garbled = servingApi(API, ME, { [COMMANDS]: () => new Response(`{"answer":{"access_token":${KEY_MINTED.answer.access_token}}}`, { status: 201 }) });
+		expect((await sendAccountCommand(postFor(asFetch(garbled), { action: 'mint-key' }))).status).toBe(502);
+		const lines = JSON.stringify(logged.flatMap((spy) => spy.mock.calls));
+		expect(lines).not.toContain(KEY_MINTED.answer.access_token.slice(0, 6));
+		expect(lines).not.toContain(NODE_REGISTERED.answer.access_token);
+	});
+});
+
+describe("the account page's commands in MOCK_MODE", () => {
+	const agentKeys = () => mockAccount(MOCK_ACCOUNT_ID).keys.filter((k) => k.kind === 'agent');
+	const nodeKeys = () => mockAccount(MOCK_ACCOUNT_ID).keys.filter((k) => k.kind === 'node');
+	const send = (body: unknown) => sendAccountCommand(postFor(vi.fn(), body, { accountId: MOCK_ACCOUNT_ID }));
+
+	it('minting answers a clearly fake key with the mock surface and gives the agent key its label', async () => {
+		env.MOCK_MODE = 'true';
+		const res = await send({ action: 'mint-key', label: 'laptop agent' });
+		expect(res.status).toBe(201);
+		const body = (await res.json()) as typeof KEY_MINTED;
+		expect(body.id).toMatch(UUID);
+		expect(body.answer).toMatchObject({ token_type: 'apikey', tenant_id: MOCK_ACCOUNT_ID, label: 'laptop agent', auth_header: 'X-Api-Key' });
+		expect(body.answer.access_token).toMatch(/^mock-agent-key-/);
+		expect(body.answer.http.commands).toBe(`https://windlet.example/api/best/tenants/${MOCK_ACCOUNT_ID}/commands`);
+		expect(agentKeys()).toEqual([{ label: 'laptop agent', kind: 'agent', created_at: expect.any(String), last_used_at: null }]);
+	});
+
+	it("revoking drops the agent key, and minting without a label names it as the API does", async () => {
+		env.MOCK_MODE = 'true';
+		expect(agentKeys()).toHaveLength(1);
+		expect((await send({ action: 'revoke-key' })).status).toBe(201);
+		expect(agentKeys()).toEqual([]);
+		expect((await send({ action: 'revoke-key' })).status).toBe(201);
+		await send({ action: 'mint-key' });
+		expect(agentKeys().map((k) => k.label)).toEqual(['account page']);
+	});
+
+	it('registering adds a node that has not been heard, with a key, to the account, the nodes and the overview', async () => {
+		env.MOCK_MODE = 'true';
+		const res = await send({ action: 'register-node', node: 'lab-a' });
+		expect(res.status).toBe(201);
+		const body = (await res.json()) as typeof NODE_REGISTERED;
+		expect(body.answer).toMatchObject({ node: 'lab-a', tenant_id: MOCK_ACCOUNT_ID, token_type: 'apikey' });
+		expect(body.answer.access_token).toMatch(/^mock-node-key-/);
+		expect(nodeKeys().map((k) => k.node)).toEqual([MOCK_NODE, 'lab-a']);
+		const added = mockNodes().nodes.find((n) => n.name === 'lab-a');
+		expect(added).toEqual({ name: 'lab-a', state: 'registered', driver: null, registered_at: expect.any(String), observed_at: null, devices: [] });
+		expect(mockOverview().nodes.map((n) => n.name)).toEqual([MOCK_NODE, 'lab-a']);
+		expect(mockNodeDetail('lab-a')).toEqual({ node: added, workloads: [] });
+	});
+
+	it("revoking a node's key keeps the node listed, and registering its name again gives it a new key", async () => {
+		env.MOCK_MODE = 'true';
+		const before = nodeKeys().find((k) => k.node === MOCK_NODE);
+		expect((await send({ action: 'revoke-node-key', node: MOCK_NODE })).status).toBe(201);
+		expect(nodeKeys().map((k) => k.node)).toEqual([]);
+		expect(mockNodes().nodes.map((n) => n.name)).toEqual([MOCK_NODE]);
+		const first = (await (await send({ action: 'register-node', node: MOCK_NODE })).json()) as typeof NODE_REGISTERED;
+		const second = (await (await send({ action: 'register-node', node: MOCK_NODE })).json()) as typeof NODE_REGISTERED;
+		expect(second.answer.access_token).not.toBe(first.answer.access_token);
+		const after = nodeKeys();
+		expect(after.map((k) => k.node)).toEqual([MOCK_NODE]);
+		expect(after[0]?.last_used_at).toBeNull();
+		expect(after[0]?.created_at).not.toBe(before?.created_at);
+		expect(mockNodes().nodes.map((n) => n.name)).toEqual([MOCK_NODE]);
+	});
+
+	it("refuses as the API does the platform's own name and a node the account does not have", async () => {
+		env.MOCK_MODE = 'true';
+		const simulated = await send({ action: 'register-node', node: 'windlet-sim' });
+		expect(simulated.status).toBe(400);
+		expect(await simulated.json()).toEqual({ error: SIMULATED_NODE_NAME.error.message });
+		const missing = await send({ action: 'revoke-node-key', node: 'lab-z' });
+		expect(missing.status).toBe(400);
+		expect(await missing.json()).toEqual({ error: NO_SUCH_NODE.error.message });
+		expect(mockNodes().nodes.map((n) => n.name)).toEqual([MOCK_NODE]);
+	});
+});

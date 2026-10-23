@@ -2,7 +2,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MOCK_ACCOUNT_ID, MOCK_CONNECTION, MOCK_REGISTRATION_ID } from '#lib/mockFixtures.js';
 import { decideRegistration, readRegistration } from './activation';
-import { forgetMockDecisions, mockAccount } from './mockData';
+import { forgetMockState, mockAccount } from './mockData';
 import { forgetSurfaces } from './surface';
 import { COMMAND_ACCEPTED, GET_REGISTRATION, RATE_LIMITED, REGISTRATION_NOT_FOUND, WRONG_CODE } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
@@ -64,7 +64,7 @@ const approve = { action: 'approve', registrationId: GET_REGISTRATION.registrati
 
 afterEach(() => {
 	forgetSurfaces();
-	forgetMockDecisions();
+	forgetMockState();
 	env.MOCK_MODE = '';
 	env.WINDLET_API_URL = '';
 	vi.restoreAllMocks();
