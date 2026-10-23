@@ -94,8 +94,8 @@
 		{#if decided === 'approve'}
 			<ContentCard title="Approved" badge="Agent access">
 				<div class="done" aria-live="polite">
-					<p>The agent receives its key on its next poll. The key it held before, if any, no longer works.</p>
-					<p>The new key now shows on your account page, by its label.</p>
+					<p>The agent receives the account's key the next time it polls; until then nothing on your account has changed.</p>
+					<p>Once it has collected the key, any key your account held before stops working, and the new one shows on your account page by its label.</p>
 					<a class="btn-secondary" href={accountHref(accountId, 'account')}>Go to your account</a>
 				</div>
 			</ContentCard>
@@ -148,6 +148,8 @@
 							<dd>{expired ? 'Expired' : `${formatTime(registration.expiresAt)}, in ${left === 1 ? 'less than a minute' : `${left} minutes`}`}</dd>
 							<dt>Key</dt>
 							<dd>{registration.keyModel}</dd>
+							<dt>Lasts</dt>
+							<dd>{registration.credentialLifetime === 'session' ? 'One session, then the agent signs in again' : 'Until it is replaced or revoked'}</dd>
 						</dl>
 
 						{#if expired}
@@ -170,8 +172,8 @@
 {/if}
 
 <ConfirmModal show={confirming} title="Approve this agent?" confirmLabel="Approve" onconfirm={() => decide('approve')} oncancel={() => (confirming = false)}>
-	The key your account holds now stops working, and the agent holding it is signed out. {registration?.agentLabel ?? 'This agent'} receives the account's key on its
-	next poll.
+	{registration?.agentLabel ?? 'This agent'} receives the account's key on its next poll. Once it has collected it, any key your account holds now stops working, and
+	the agent holding that key is signed out.
 </ConfirmModal>
 
 <style>

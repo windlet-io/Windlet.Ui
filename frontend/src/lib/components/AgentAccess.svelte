@@ -3,7 +3,8 @@
 	workloads, usage and nodes. It cannot approve another agent, mint a key or register a node; only you do that, signed in.
 </p>
 <p class="access">
-	Your account holds one agent key. Approving replaces the key it holds now, and an agent still holding that key is signed out and signs in again.
+	Your account holds one agent key. Once an approved agent collects its key, any key the account held before stops working, and an agent still holding it is signed
+	out and signs in again.
 </p>
 
 <style>
