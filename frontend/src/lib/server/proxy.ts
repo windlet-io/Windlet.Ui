@@ -55,8 +55,9 @@ export function apiErrorText(err: FetchError): string | null {
 	const body = err.body.trim();
 	if (!body) return null;
 	try {
-		const parsed = JSON.parse(body) as { error?: unknown };
-		return typeof parsed.error === 'string' && parsed.error ? parsed.error.slice(0, 300) : null;
+		const parsed = JSON.parse(body) as { error?: { message?: unknown } | null };
+		const message = parsed.error && typeof parsed.error === 'object' ? parsed.error.message : null;
+		return typeof message === 'string' && message ? message.slice(0, 300) : null;
 	} catch {
 		return null;
 	}

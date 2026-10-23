@@ -92,11 +92,11 @@ describe('proxyRead', () => {
 	it("passes the API's refusal through with its text, and 502 when it does not answer", async () => {
 		env.WINDLET_API_URL = 'https://api.windlet.example';
 		vi.spyOn(console, 'error').mockImplementation(() => {});
-		const refused = vi.fn(async () => answer(422, { error: 'Order a larger size.' }));
+		const refused = vi.fn(async () => answer(422, { error: { code: 'INVALID_PARAMETER', message: 'Order a larger size.' } }));
 		const res = await proxyRead(eventFor(ME, { isAuthenticated: true, accountId: ME }, refused as unknown as typeof fetch), read);
 		expect(res.status).toBe(422);
 		expect(await res.json()).toEqual({ error: 'Order a larger size.' });
-		const down = vi.fn(async () => answer(500, { error: 'boom' }));
+		const down = vi.fn(async () => answer(500, { error: { code: 'INTERNAL', message: 'boom' } }));
 		const res2 = await proxyRead(eventFor(ME, { isAuthenticated: true, accountId: ME }, down as unknown as typeof fetch), read);
 		expect(res2.status).toBe(502);
 	});
@@ -110,13 +110,16 @@ describe('refusalOf', () => {
 		expect(await refusalOf(new FetchError(404, 'HTTP 404')).json()).toEqual({ error: 'Not found.' });
 	});
 
-	it('passes through only the error text of a refusal shaped as the API states it, bounded', async () => {
-		const res = refusalOf(new FetchError(400, 'HTTP 400', JSON.stringify({ error: 'x'.repeat(400) })));
+	it("passes through only the message of BEST's error envelope, bounded", async () => {
+		const res = refusalOf(new FetchError(400, 'HTTP 400', JSON.stringify({ error: { code: 'INVALID_PARAMETER', message: 'x'.repeat(400) } })));
 		expect(res.status).toBe(400);
 		expect(((await res.json()) as { error: string }).error).toHaveLength(300);
+		expect(apiErrorText(new FetchError(429, 'HTTP 429', JSON.stringify({ error: { code: 'RATE_LIMITED', message: 'Slow down.', details: { retry_after: 3 } } })))).toBe('Slow down.');
 		expect(apiErrorText(new FetchError(413, 'HTTP 413', '<html><body>Request Entity Too Large</body></html>'))).toBeNull();
 		expect(apiErrorText(new FetchError(400, 'HTTP 400', JSON.stringify({ message: 'no' })))).toBeNull();
-		expect(apiErrorText(new FetchError(400, 'HTTP 400', JSON.stringify({ error: { code: 1 } })))).toBeNull();
+		expect(apiErrorText(new FetchError(400, 'HTTP 400', JSON.stringify({ error: 'a bare string' })))).toBeNull();
+		expect(apiErrorText(new FetchError(400, 'HTTP 400', JSON.stringify({ error: { code: 'X', message: 1 } })))).toBeNull();
+		expect(apiErrorText(new FetchError(400, 'HTTP 400', JSON.stringify({ error: null })))).toBeNull();
 		expect(apiErrorText(new FetchError(400, 'HTTP 400', ''))).toBeNull();
 		expect(await refusalOf(new FetchError(429, 'HTTP 429', 'slow down')).json()).toEqual({ error: 'The Windlet API refused this request.' });
 	});

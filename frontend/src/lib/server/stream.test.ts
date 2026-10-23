@@ -75,4 +75,14 @@ describe('proxyEventStream', () => {
 		}) as unknown as typeof fetch;
 		expect((await proxyEventStream(eventFor(ME, owner, down))).status).toBe(502);
 	});
+
+	it("passes the message of the API's error envelope through", async () => {
+		env.WINDLET_API_URL = 'https://api.windlet.example';
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const envelope = { error: { code: 'INVALID_PARAMETER', message: 'Last-Event-ID must be a number.' } };
+		const refused = vi.fn(async () => new Response(JSON.stringify(envelope), { status: 400, headers: { 'Content-Type': 'application/json' } })) as unknown as typeof fetch;
+		const res = await proxyEventStream(eventFor(ME, { isAuthenticated: true, accountId: ME }, refused, 'x'));
+		expect(res.status).toBe(400);
+		expect(await res.json()).toEqual({ error: 'Last-Event-ID must be a number.' });
+	});
 });
