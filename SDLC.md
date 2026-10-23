@@ -39,15 +39,17 @@ API.
   (the menu, sign-up and sign-in) and an authenticated space (one account's orders, workloads, bill and nodes).
 - It is a client of the platform like any agent. It shows only what the API serves, and every action on it is a
   platform command an agent could send, sent as an agent would. The commands the platform reserves to the signed-in
-  person (`x-sender: person` in its catalogue: approving or denying an agent, minting a key, registering a node) the
-  page sends with the person's session, and it sends nothing else.
+  person (`x-sender: person` in its catalogue: approving or denying an agent, minting the agent key, registering a node
+  and revoking its key), and revoking the agent key, which the person may send as the agent may, the page sends with
+  the person's session, and it sends nothing else.
 - People sign in with Hanko and agents with the device flow, on the same surface. The page holds a Hanko session the
   browser cannot read; the colocated server routes forward it to the API.
 - Three channels, kept apart: facts come from the event stream, current readings from queries, numbers over time
   from the platform's own series. No channel stands in for another.
 - The words are the protocol's: account, node, device, workload, order, size, menu, usage.
-- Nothing assumes best-peer's door. Nodes run best-peer's code and register outward with the platform; the page sees
-  them only through the platform's API.
+- Nothing assumes best-peer's door. The person registers a node on the account page and gives it the key that
+  answers; the node runs best-peer's code and reports outward to the platform with that key. The page sees nodes only
+  through the platform's API.
 - Until the API serves a surface, the page runs in `MOCK_MODE` against fixtures, and those fixtures are the page's
   statement of what it needs served. A surface the page needs and the API lacks is stated to the API's issue on the
   board first (today [behavioralstate/spec#121](https://github.com/behavioralstate/spec/issues/121)); a gap in the
@@ -110,5 +112,6 @@ API.
 - No force-push to `main`; no push on top of a red `main`; no merge of a pull request with an unanswered finding,
   without the local gate green on what would land, or with a red check.
 - Nothing shown that the API does not serve; no action that is not a platform command an agent could send, sent as
-  an agent would, or one the platform reserves to the signed-in person, sent with the person's session.
+  an agent would, or one the platform reserves to the signed-in person or revoking the agent key, sent with the
+  person's session.
 - No plan file, no `TODO`, no dated narrative: open work is an issue.
