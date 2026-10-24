@@ -15,11 +15,11 @@ export default defineConfig({
 	],
 	server: {
 		host: 'localhost',
-		port: 5173,
+		port: 5182,
 		strictPort: true
 	},
 	preview: {
-		port: 5173
+		port: 5182
 	},
 	test: {
 		projects: [
