@@ -10,7 +10,7 @@ effort: high
 The review gate of Windlet.Ui, mandatory before every push to `main` (Windlet.Api/SDLC.md section 4). The findings always come
 from the `best-reviewer` skill: a reviewer that has not seen this conversation, on the model it pins. This session
 verifies, fixes and answers them. Nothing here pushes, approves or merges: the push follows once the gate is passed,
-and a contributor's pull request is merged by a maintainer once its findings are answered, the local gate is green
+and a contributor's pull request is merged by a maintainer once its findings are answered, the gates are green
 on what would land and CI is green.
 
 `$ARGUMENTS` empty: review `main` (section A). A number: review that pull request (section B).
@@ -138,7 +138,7 @@ and no comments. The event is always `COMMENT`; never `APPROVE` or `REQUEST_CHAN
 The fixes are the contributor's, on their branch. A later push of theirs is reviewed again by the same command, and
 that run reviews only what is new, because step 1 passes the reported findings along.
 
-### 4. The local gate on what would land, before a merge
+### 4. The gates on what would land, before a merge
 
 Only once every finding is answered and the maintainer has read the diff, since the gate builds and runs the
 contributor's code on this machine. The gate runs on what would land, the pull request squashed onto the current
@@ -153,7 +153,11 @@ gated. Then `git fetch origin`,
 conflict is the contributor's to resolve, so it is reported and the gate does not run), then `scripts/gate.sh all`
 (on Windows, `git -C <scratch>/pr-<n> commit -q -m gate` first, so the squash is what `frontend/README.md`'s
 container procedure archives as `HEAD`, then that procedure run in the worktree; the commit lives only there),
-and the worktree removed (`git worktree remove --force <scratch>/pr-<n>`, since the squash leaves it staged). Until then the report says the gate has not run.
+then, before the worktree is removed, the testbed's lanes and the browser check (Windlet.Api/SDLC.md section 4, gate 2)
+on it: stop the testbed's `ui` and serve the worktree's `frontend` on 5182 with the `ui` command of
+`Windlet.Api/testbed/components.ps1`, run the site lane and walk a page change at desktop width and at 375 px, then
+`Windlet.Api/testbed/restart-component.ps1 ui` to serve this checkout again; and the worktree removed
+(`git worktree remove --force <scratch>/pr-<n>`, since the squash leaves it staged). Until then the report says the gates have not run.
 
 ### 5. Report
 
@@ -165,11 +169,11 @@ In chat, one block and nothing longer:
 - question: <the question>
 - owner's call: <what needs a decision>
 posted: <review url>
-gate on what would land: GREEN | RED (<the step>) on <head sha> squashed onto <origin/main sha> | not run yet (findings open)
+gates on what would land: GREEN (local gate, lanes, browser) | RED (<the step>) on <head sha> squashed onto <origin/main sha> | not run yet (findings open)
 ```
 
 `no findings` when the reviewer reported none. Approve nothing; merge nothing: a maintainer merges once every finding
-is answered, the local gate is green on what would land, and CI is green, pinned to the head that was gated so a push
+is answered, the gates are green on what would land, and CI is green, pinned to the head that was gated so a push
 after the gate cannot land unseen: `gh pr merge <n> --squash --match-head-commit <the full sha of refs/review/pr-<n>>`.
 Just before it, `git fetch origin` and compare `origin/main` with the sha the gate's squash was made on: when `main`
 moved since, what would land is not what was gated, so step 4 runs again first.
