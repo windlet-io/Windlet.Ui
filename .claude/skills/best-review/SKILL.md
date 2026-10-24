@@ -52,7 +52,8 @@ For every finding, in order:
    does not serve with no fixture and nothing said on the API's issue, is not patched: say so in the chat and stop before the
    push; that goes back to the issue first.
 3. **The local gate** after the fixes, as Windlet.Api/SDLC.md section 4 gate 1 asks: `scripts/gate.sh all` must end in
-   `GATE GREEN`. A red gate is reported as red, with the step that failed.
+   `GATE GREEN` (on Windows, the container procedure in `frontend/README.md`, green when check, test, build and image
+   each end in `GATE GREEN`). A red gate is reported as red, with the step that failed.
 4. **Commit** once for all the fixes (or once per finding when they are unrelated), the subject one plain sentence
    saying what changed and why, starting `Review:`, the body naming every finding and what became of it (fixed, or
    set aside and why). When no finding changed a file, the
@@ -61,7 +62,7 @@ For every finding, in order:
 5. **Review the fixes**: when step 4 changed code, run this section again on what is new, passing the findings
    already answered, until a run reports nothing new.
 6. **The local gate on the head that is pushed**, always, last, whether or not a finding changed anything:
-   `scripts/gate.sh all`. The report says GREEN only from that run's own
+   `scripts/gate.sh all` (on Windows, `frontend/README.md`'s container procedure). The report says GREEN only from that run's own
    `GATE GREEN` line, on `git rev-parse --short HEAD`.
 
 ### 4. Report

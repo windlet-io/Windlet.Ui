@@ -33,7 +33,7 @@ On Windows, `scripts/gate.sh all` cannot load the two `.svelte.test.ts` files (v
 check, test and build run in a `node:24` container from what is committed, and the image step on the host:
 
 ```bash
-mkdir -p /tmp/ui-gate && git archive HEAD | tar -x -C /tmp/ui-gate
+rm -rf /tmp/ui-gate && mkdir -p /tmp/ui-gate && git archive HEAD | tar -x -C /tmp/ui-gate
 MSYS_NO_PATHCONV=1 docker run --rm -v "$(cygpath -w /tmp/ui-gate):/w" -w /w node:24 bash -c 'for s in check test build; do bash scripts/gate.sh $s || exit 1; done'
 (cd /tmp/ui-gate && bash scripts/gate.sh image)
 ```
