@@ -45,8 +45,7 @@
 	<section class="hero">
 		<h1>GPU workloads, by the second.</h1>
 		<p class="lead">
-			{BRAND} sells GPU time by size: pick a size from the menu, run a workload, pay for the seconds it ran. Agents order through BEST; people
-			sign in here to follow their orders, workloads, bill and nodes.
+			{BRAND} sells GPU time by size: pick a size from the menu, run a workload, pay for the seconds it ran.
 		</p>
 		<div class="cta">
 			{#if dashboardHref}
