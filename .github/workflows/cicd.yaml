@@ -18,7 +18,6 @@ jobs:
       - name: Gate
         run: scripts/gate.sh all
 
-  # The image builds beside the gate; only a green gate moves DotQuant.Iac to it.
   image:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
