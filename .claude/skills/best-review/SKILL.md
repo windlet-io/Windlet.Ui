@@ -150,7 +150,9 @@ gated. Then `git fetch origin`,
 `git worktree remove --force <scratch>/pr-<n>` for a leftover one, then
 `git worktree add --detach <scratch>/pr-<n> origin/main`, noting `git -C <scratch>/pr-<n> rev-parse HEAD`, the
 `main` the squash is made on, which the report shows and the merge checks; and, in it, `git merge --squash refs/review/pr-<n>` (a
-conflict is the contributor's to resolve, so it is reported and the gate does not run), then `scripts/gate.sh all`,
+conflict is the contributor's to resolve, so it is reported and the gate does not run), then `scripts/gate.sh all`
+(on Windows, `git -C <scratch>/pr-<n> commit -q -m gate` first, so the squash is what `frontend/README.md`'s
+container procedure archives as `HEAD`, then that procedure run in the worktree; the commit lives only there),
 and the worktree removed (`git worktree remove --force <scratch>/pr-<n>`, since the squash leaves it staged). Until then the report says the gate has not run.
 
 ### 5. Report
