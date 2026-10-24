@@ -87,7 +87,9 @@ API.
   the push if `origin/main` moved meanwhile. After a rebase that brought commits in, the local gate runs again on the
   new head, whatever they touched; the review runs again when the rebase changed one's own commits (a conflict
   resolved), and stands otherwise.
-- **CI runs on the push**: the same script. A red `main` is fixed before anything else is pushed.
+- **CI runs on the push**: the same script, then it pushes the image `ghcr.io/amarcode-studios/windlet-ui:<sha>` and
+  opens the pull request on DotQuant.Iac that moves `upcloud/windlet/ui/base/deployment.yaml` to it; the owner merges
+  it and Argo CD deploys it. A red `main` is fixed before anything else is pushed.
 - **What GitHub holds `main` to**: no force-push and no deletion. It requires no pull request and no check, since the
   gates run before the push and CI checks the push; that they ran is each maintainer's word.
 
