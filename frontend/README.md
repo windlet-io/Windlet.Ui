@@ -30,7 +30,8 @@ in the API's `JwtSettings`. The workspace testbed (`Windlet.Api/TESTBED.md`) sta
 5180, with every one of those set.
 
 On Windows, `scripts/gate.sh all` cannot load the two `.svelte.test.ts` files (vite's module runner), so the gate's
-check, test and build run in a `node:24` container from what is committed, and the image step on the host:
+check, test and build run in a `node:24` container from what is committed, and the image step on the host, all from
+the repository's root (in a scratch worktree, its root):
 
 ```bash
 rm -rf /tmp/ui-gate && mkdir -p /tmp/ui-gate && git archive HEAD | tar -x -C /tmp/ui-gate

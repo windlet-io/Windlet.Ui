@@ -154,9 +154,9 @@ conflict is the contributor's to resolve, so it is reported and the gate does no
 (on Windows, `git -C <scratch>/pr-<n> commit -q -m gate` first, so the squash is what `frontend/README.md`'s
 container procedure archives as `HEAD`, then that procedure run in the worktree; the commit lives only there),
 then, before the worktree is removed, the testbed's lanes and the browser check (Windlet.Api/SDLC.md section 4, gate 2)
-on it: stop the testbed's `ui` (nothing left on 5182), `npm ci` in `<scratch>/pr-<n>/frontend`, and run the `ui`
-command of `Windlet.Api/testbed/components.ps1` through `cmd /c` with that directory as its working directory; run the site lane and walk a page change at desktop width and at 375 px, then
-`Windlet.Api/testbed/restart-component.ps1 ui` to serve this checkout again; and the worktree removed
+on it: `$env:WINDLET_UI_DIR = '<scratch>\pr-<n>\frontend'; pwsh ../Windlet.Api/testbed/restart-component.ps1 ui`
+serves the worktree on 5182 (its dependencies installed, detached, its port waited on); run the site lane and walk a page change at desktop width and at 375 px, then
+`Remove-Item Env:WINDLET_UI_DIR; pwsh ../Windlet.Api/testbed/restart-component.ps1 ui` to serve this checkout again; and the worktree removed
 (`git worktree remove --force <scratch>/pr-<n>`, since the squash leaves it staged). Until then the report says the gates have not run.
 
 ### 5. Report
