@@ -65,7 +65,7 @@ site's own rules, and what its reviewer (`.claude/skills/best-reviewer`) reads w
 ## Route tree
 
 ```
-/                                   the menu, sign-up and sign-in, the agent snippet (public, indexed)
+/                                   the menu, sign-up and sign-in, the two lines that connect an agent (public, indexed)
 /activate                           ?code=: what approving an agent means, sign-in back here; signed in, to the account's activate (public, noindex)
 /terms                              the terms of service: a notice that they are not yet published (public, noindex)
 /privacy                            the privacy notice: a notice that it is not yet published (public, noindex)
