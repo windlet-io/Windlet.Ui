@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { toast } from 'svelte-5-french-toast';
+	import { INSTALL_BEST, INSTALL_BEST_WINDOWS, signUpCommand } from '#lib/agentCommands.js';
 	import type { Menu } from '#lib/apiTypes.js';
 	import { BRAND } from '#lib/config.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
@@ -15,28 +16,14 @@
 
 	let { bestEndpoint, dashboardHref, menu, menuUnavailable = false }: Props = $props();
 
-	const snippet = $derived(
-		JSON.stringify(
-			{
-				mcpServers: {
-					windlet: {
-						command: 'npx',
-						args: ['-y', '@behavioralstate/best-mcp'],
-						env: { BEST_WINDLET_BASE_URL: bestEndpoint }
-					}
-				}
-			},
-			null,
-			2
-		)
-	);
+	const signUp = $derived(signUpCommand(bestEndpoint));
 
-	async function copySnippet() {
+	async function copy(line: string) {
 		try {
-			await navigator.clipboard.writeText(snippet);
-			toast.success('Copied: paste it into your agent’s MCP settings.');
+			await navigator.clipboard.writeText(line);
+			toast.success('Copied: paste it into a terminal.');
 		} catch {
-			toast.error('Could not copy: select the snippet and copy it by hand.');
+			toast.error('Could not copy: select the line and copy it by hand.');
 		}
 	}
 </script>
@@ -76,15 +63,22 @@
 
 	<section class="connect" aria-labelledby="connect-title">
 		<h2 id="connect-title">Connect your agent</h2>
-		<p>Any agent with MCP reaches {BRAND} through the BEST protocol and signs in with the device flow. Add this to its MCP settings, then talk to it.</p>
+		<p>Two lines in a terminal, yours or your agent’s. The second prints a link: open it, sign up or sign in, and approve.</p>
 		<div class="code-block">
 			<div class="code-block-header">
-				<span>MCP server</span>
-				<button type="button" class="btn-secondary copy" onclick={copySnippet}>Copy</button>
+				<span>1. Install best</span>
+				<button type="button" class="btn-secondary copy" onclick={() => copy(INSTALL_BEST)}>Copy</button>
 			</div>
-			<pre><code>{snippet}</code></pre>
+			<pre><code>{INSTALL_BEST}</code></pre>
 		</div>
-		<p class="muted small">Endpoint: <code>{bestEndpoint}</code></p>
+		<p class="muted small">On Windows, in PowerShell: <code>{INSTALL_BEST_WINDOWS}</code></p>
+		<div class="code-block">
+			<div class="code-block-header">
+				<span>2. Sign up</span>
+				<button type="button" class="btn-secondary copy" onclick={() => copy(signUp)}>Copy</button>
+			</div>
+			<pre><code>{signUp}</code></pre>
+		</div>
 	</section>
 
 	<footer class="credits">
@@ -135,6 +129,10 @@
 		margin: 0 0 12px;
 		color: var(--color-text-med);
 		line-height: 1.55;
+	}
+
+	.connect .code-block + p {
+		margin-top: 8px;
 	}
 
 	.copy {

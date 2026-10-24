@@ -59,7 +59,7 @@ site's own rules, and what its reviewer (`.claude/skills/best-reviewer`) reads w
 
 ## Spaces
 
-- The **public space**: `/`, the menu (sizes with their floors, price per second and per hour, offered, available now), sign-up and sign-in, and the agent's MCP snippet; `/activate`, where the device flow sends the person an agent shows a code to; and `/terms` and `/privacy`, the pages the API's terms and privacy links point at, plain notices until the text is published. It renders for an anonymous visitor.
+- The **public space**: `/`, the menu (sizes with their floors, price per second and per hour, offered, available now), sign-up and sign-in, and the two lines that connect an agent (best-cli's one-line installer, and `best login` naming the platform's manifest, which signs the person up or in through the device flow); `/activate`, where the device flow sends the person an agent shows a code to; and `/terms` and `/privacy`, the pages the API's terms and privacy links point at, plain notices until the text is published. It renders for an anonymous visitor.
 - The **authenticated space**: one person's **account** (the tenant; there are no workspaces): overview, orders, workloads, bill and nodes, plus the account page. The five are the rail (desktop) and the bottom nav (phone), from one list in `#lib/navItems.ts`; the account page is reached from the user menu.
 
 ## Route tree
@@ -183,7 +183,7 @@ Base CSS is the phone; desktop is the `@media (min-width: …)` override. Verify
 ## Environment
 
 Client (build args): `VITE_HANKO_API_URL` (the Windlet Hanko project), `VITE_APP_VERSION`.
-Server (runtime): `WINDLET_API_URL` (the API's origin, no path: `http://localhost:5180` locally), `HANKO_API_URL` (optional override for cookie validation), `MOCK_MODE`, `SITE_URL` (default `https://windlet.example`), `BEST_ENDPOINT` (the root URL of the BEST surface the public page's MCP snippet gives as `BEST_WINDLET_BASE_URL`; default `${SITE_URL}`, the platform's origin, where the colocated API serves `/.well-known/best`, which best-mcp appends itself).
+Server (runtime): `WINDLET_API_URL` (the API's origin, no path: `http://localhost:5180` locally), `HANKO_API_URL` (optional override for cookie validation), `MOCK_MODE`, `SITE_URL` (default `https://windlet.example`), `BEST_ENDPOINT` (the root URL of the BEST surface the public page's `best login` line names: its host alone over https, which best resolves to `/.well-known/best`, else the whole manifest address; default `${SITE_URL}`, the platform's origin, where the colocated API serves `/.well-known/best`).
 
 ## Deployment
 

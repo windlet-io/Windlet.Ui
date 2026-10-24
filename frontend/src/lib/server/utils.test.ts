@@ -41,7 +41,7 @@ describe('getApiOrigin', () => {
 });
 
 describe('getBestEndpoint', () => {
-	it("names the platform's origin, the root of its BEST surface, to which best-mcp adds /.well-known/best", () => {
+	it("names the platform's origin, the root of its BEST surface, to which best adds /.well-known/best", () => {
 		expect(getBestEndpoint()).toBe('https://windlet.example');
 		env.SITE_URL = 'https://windlet.dev/';
 		expect(getBestEndpoint()).toBe('https://windlet.dev');
