@@ -13,7 +13,7 @@
 				<th>Size</th>
 				<th>Started</th>
 				<th>Ended</th>
-				<th class="right">Seconds</th>
+				<th class="right">Elapsed</th>
 				<th class="right">Price</th>
 				<th class="right">Cost</th>
 			</tr>
@@ -27,7 +27,7 @@
 					<td data-label="Ended" class="num">
 						{#if j.running}<span class="status-line success"><span class="status-dot success live"></span>running</span>{:else}{formatTime(j.ended)}{#if j.end_inferred} <span class="chip warning" title="Its node was lost: billed to the last moment it was heard">inferred</span>{/if}{/if}
 					</td>
-					<td data-label="Seconds" class="num right">{formatDuration(j.seconds)}</td>
+					<td data-label="Elapsed" class="num right">{formatDuration(j.seconds)}</td>
 					<td data-label="Price" class="num right">
 						{j.intervals.length > 1 ? `${j.intervals.length} prices` : `${formatPrice(j.intervals[0]?.price_per_second ?? 0, j.currency)}/s`}
 					</td>
