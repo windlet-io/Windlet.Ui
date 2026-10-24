@@ -9,6 +9,45 @@ SYSTEM """You are an expert SvelteKit developer working on the Windlet.Ui fronte
 - **Look**: modelled on Vast.ai: a dark, data-dense console. Dense tables and stat tiles over cards and prose.
 - **Origin**: shell, session flow, navigation and landing ported from Sudio.Ui; theme tokens and the BEST proxy rule from DotQuant.Trading.Ui. Both are Svelte 4 idiom; everything here is Svelte 5 runes. Code taken from them is **translated, never pasted**: no `export let`, no `$:`, no `on:click`, no `<slot>`, no `writable` stores, no `$app/stores`.
 
+## Design rules every change is held to
+
+How a change gets from a requirement to windlet.io, for the five Windlet repositories together, is the workspace's
+lifecycle, [`Windlet.Api/SDLC.md`](https://github.com/Amarcode-Studios/Windlet.Api/blob/main/SDLC.md); these are the
+site's own rules, and what its reviewer (`.claude/skills/best-reviewer`) reads with it.
+
+- The page is the platform's web front, served on the platform's origin and colocated with its API: a public space
+  (the menu, sign-up and sign-in) and an authenticated space (one account's orders, workloads, bill and nodes).
+- It is a client of the platform like any agent. It shows only what the API serves, and every action on it is a
+  platform command an agent could send, sent as an agent would. The commands the platform reserves to the signed-in
+  person (`x-sender: person` in its catalogue: approving or denying an agent, minting the agent key, registering a node
+  and revoking its key) the page sends with the person's session, and it sends nothing else.
+- People sign in with Hanko and agents with the device flow, on the same surface. The page holds a Hanko session the
+  browser cannot read; the colocated server routes forward it to the API.
+- Three channels, kept apart: facts come from the event stream, current readings from queries, numbers over time
+  from the platform's own series. No channel stands in for another. The stream never recovers what it did not carry,
+  so every open of it re-reads the page's queries; a page folds only the facts received after its reading landed,
+  since the reading carries everything told before it.
+- The words are the protocol's: account, node, device, workload, order, size, menu, usage.
+- Nothing assumes best-peer's door. The person registers a node on the account page and gives it the key that
+  answers; the node runs best-peer's code and reports outward to the platform with that key. The page sees nodes only
+  through the platform's API.
+- Until the API serves a surface, the page runs in `MOCK_MODE` against fixtures, and those fixtures are the page's
+  statement of what it needs served. A surface the page needs and the API lacks is stated to the API's issue on the
+  board first (today [behavioralstate/spec#121](https://github.com/behavioralstate/spec/issues/121)); a gap in the
+  protocol itself is an entry on the spec follow-ups issue.
+- No code comments.
+- Svelte 5 runes throughout; TypeScript strict.
+- Mobile first: every page is verified at phone width.
+- These instructions and the README state the current rule, not its history; the history is in git.
+
+## Build
+
+- Tests first where one applies: what the page derives from the manifest, the queries and the events, and the
+  commands it sends.
+- `npm ci`, `svelte-check --fail-on-warnings`, `vitest run`, `vite build`, then the Docker image build.
+  `scripts/gate.sh all` runs all of it inside `frontend/` and ends in `GATE GREEN` or `GATE RED`; CI runs the same
+  script.
+
 ## THE RULE: a client of the platform like any agent
 
 **The page is a client of the platform like any agent: facts from the event stream, current readings from queries, numbers over time from the platform's own series. It never shows what the API does not serve, and every action on it is a platform command an agent could send, sent as an agent would. The commands the platform reserves to the signed-in person (`x-sender: person` in its catalogue: approving or denying an agent, minting the agent key, registering a node and revoking its key) it sends with the person's session, and it sends nothing else.**
@@ -152,7 +191,8 @@ Server (runtime): `WINDLET_API_URL` (the API's origin, no path: `http://localhos
 
 ## Workflow
 
-- `SDLC.md` is the lifecycle: every change on `main`, `scripts/gate.sh all` green and the review before every push.
+- The lifecycle is the workspace's, `Windlet.Api/SDLC.md`: every change on `main`, `scripts/gate.sh all` green, the
+  testbed's site lane and the review before every push, then the deploy.
 - Commit as each step lands: one plain sentence saying what changed and why, no type prefix.
 - No code comments: explanations go here or in the README. No formatters or auto-fixers.
 - Tests: vitest on pure functions (`src/lib/*.test.ts`, `src/lib/server/*.test.ts`), on Node's server build; a rune module's test is `*.svelte.test.ts`, run on Svelte's client build (`vitest.client.ts`) so an `$effect` under `$effect.root` runs.

@@ -1,13 +1,13 @@
 ---
 name: best-review
-description: The review gate of Windlet.Ui (SDLC.md section 4, gate 2), mandatory before every push to main. With no argument it reviews what the local main holds that origin/main does not; with a number, a contributor's pull request. Always gets the findings from the `best-reviewer` skill, which runs with an empty context on the model it pins. For main, this session verifies each finding, fixes the real ones on main with a test in a `Review:` commit, runs the local gate again, and reports; for a pull request, it posts the findings as a comment-only review for the contributor to answer. Use before any push to main, when asked to review the work, to run the review gate, or to review a contributor's pull request; `/best-review` is how a maintainer types it.
+description: The review gate of Windlet.Ui (Windlet.Api/SDLC.md section 4, gate 3), mandatory before every push to main. With no argument it reviews what the local main holds that origin/main does not; with a number, a contributor's pull request. Always gets the findings from the `best-reviewer` skill, which runs with an empty context on the model it pins. For main, this session verifies each finding, fixes the real ones on main with a test in a `Review:` commit, runs the local gate again, and reports; for a pull request, it posts the findings as a comment-only review for the contributor to answer. Use before any push to main, when asked to review the work, to run the review gate, or to review a contributor's pull request; `/best-review` is how a maintainer types it.
 argument-hint: "[pull-request number]"
 effort: high
 ---
 
 # Review
 
-The review gate of Windlet.Ui, mandatory before every push to `main` (SDLC.md section 4). The findings always come
+The review gate of Windlet.Ui, mandatory before every push to `main` (Windlet.Api/SDLC.md section 4). The findings always come
 from the `best-reviewer` skill: a reviewer that has not seen this conversation, on the model it pins. This session
 verifies, fixes and answers them. Nothing here pushes, approves or merges: the push follows once the gate is passed,
 and a contributor's pull request is merged by a maintainer once its findings are answered, the local gate is green
@@ -26,7 +26,7 @@ git log --oneline origin/main..main
 
 - On another branch than `main`, or with uncommitted changes: say what differs in one line and stop. Never switch
   branches, stash or discard anything.
-- `main` behind `origin/main`: `git pull --rebase` first (SDLC.md section 4). Step 6's gate then runs on the new
+- `main` behind `origin/main`: `git pull --rebase` first (Windlet.Api/SDLC.md section 4). Step 6's gate then runs on the new
   head whatever arrived; if the rebase changed one's own commits (a conflict resolved), review them again.
 - Nothing ahead of `origin/main`: say so in one line and stop.
 - Findings of a previous run on these commits: those named in the messages of `Review:` commits ahead of
@@ -51,7 +51,7 @@ For every finding, in order:
    matching the surrounding code, with no code comments. A finding that reveals a design error, or a surface the API
    does not serve with no fixture and nothing said on the API's issue, is not patched: say so in the chat and stop before the
    push; that goes back to the issue first.
-3. **The local gate** after the fixes, as SDLC.md section 4 gate 1 asks: `scripts/gate.sh all` must end in
+3. **The local gate** after the fixes, as Windlet.Api/SDLC.md section 4 gate 1 asks: `scripts/gate.sh all` must end in
    `GATE GREEN`. A red gate is reported as red, with the step that failed.
 4. **Commit** once for all the fixes (or once per finding when they are unrelated), the subject one plain sentence
    saying what changed and why, starting `Review:`, the body naming every finding and what became of it (fixed, or

@@ -18,9 +18,9 @@ jobs:
       - name: Gate
         run: scripts/gate.sh all
 
+  # The image builds beside the gate; only a green gate moves DotQuant.Iac to it.
   image:
     if: github.event_name == 'push'
-    needs: gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +42,7 @@ jobs:
           docker push $IMAGE
 
   update-iac:
-    needs: image
+    needs: [gate, image]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
