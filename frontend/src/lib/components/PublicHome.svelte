@@ -49,7 +49,7 @@
 			<h2 id="menu-title">The menu</h2>
 			{#if menu?.currency}<span class="chip neutral">{menu.currency}</span>{/if}
 		</div>
-		<p class="muted small">Each size is a floor a device meets; the hardware behind it is never named. The price is all you pay.</p>
+		<p class="muted small">Each size is a floor a device meets.</p>
 		<div class="panel">
 			{#if menu && menu.currency && menu.sizes.length > 0}
 				<MenuTable menu={{ ...menu, currency: menu.currency }} />
