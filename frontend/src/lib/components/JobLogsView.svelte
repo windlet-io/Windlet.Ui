@@ -113,7 +113,7 @@
 		{:else if logs.stopped}
 			<EmptyState title="Not followed" description="The logs could not be read; try again." />
 		{:else}
-			<EmptyState title="No lines yet" description="What the workload writes shows up here as its node sends it, every couple of seconds." />
+			<EmptyState title="No lines yet" description="What the workload writes shows up here as its node sends it." />
 		{/if}
 	{:else if lines.length > 0}
 		<pre class="log" bind:this={box} onscroll={onScroll} role="log" aria-live="off" aria-label="The workload's output">{#each lines as l (l.seq)}<span class:err={l.stream === 'err'}>{l.text}</span>{/each}</pre>
