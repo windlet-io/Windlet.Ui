@@ -78,7 +78,7 @@
 	.app {
 		display: flex;
 		flex-direction: column;
-		height: 100dvh;
+		height: calc(100dvh - var(--beta-bar-height, 0px));
 		width: 100%;
 		background: var(--color-canvas);
 		overflow: hidden;

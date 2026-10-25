@@ -30,7 +30,7 @@
 
 <style>
 	.public {
-		min-height: 100dvh;
+		min-height: calc(100dvh - var(--beta-bar-height, 0px));
 		background: var(--color-canvas);
 	}
 

@@ -5,13 +5,22 @@
 <div class="beta-bar">{BETA_LABEL}</div>
 
 <style>
+	:global(:root:has(.beta-bar)) {
+		--beta-bar-height: calc(22px + env(safe-area-inset-bottom));
+	}
+
+	:global(body) {
+		box-sizing: border-box;
+		padding-bottom: var(--beta-bar-height, 0px);
+	}
+
 	.beta-bar {
 		position: fixed;
 		bottom: 0;
 		left: 0;
 		right: 0;
-		z-index: 9999;
-		height: calc(22px + env(safe-area-inset-bottom));
+		z-index: 900;
+		height: var(--beta-bar-height);
 		padding-bottom: env(safe-area-inset-bottom);
 		line-height: 22px;
 		background: var(--color-accent);
