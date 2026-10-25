@@ -44,8 +44,9 @@ or https://github.com/Amarcode-Studios/Windlet.Api/blob/main/SDLC.md), and `.git
 repository's own. If a commit message or the pull request
 body links an issue, read it with `gh issue view <n> --repo <owner/repo>`: its decisions and its "Done when" list are
 part of the review. A change that relies on a surface the API does not serve must state it in the fixtures and on the API's issue on
-the board (today behavioralstate/spec#121); a gap in the protocol itself goes on the spec follow-ups issue
-(behavioralstate/spec#37). One that does neither is a finding.
+the board (today behavioralstate/spec#121); one that does not is a finding. What the protocol does not mention is the
+platform's own: a change with no entry on behavioralstate/spec#37 or no spec change is never a finding (#37 holds the
+rule).
 
 If the arguments include findings already reported on this change (a previous run), do not report them again;
 report only what is new since, or what the fix for a previous finding broke.
