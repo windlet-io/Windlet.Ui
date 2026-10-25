@@ -87,4 +87,25 @@ describe("an order's logs followed", () => {
 		expect(calls.fetchOwn).toEqual([TAIL, TAIL]);
 		expect([logs.stopped, logs.complete, logs.error]).toEqual([false, true, '']);
 	});
+
+	it('tell the page of new lines after the tail and after each page that brings some, never after an empty one', async () => {
+		const told: boolean[] = [];
+		const logs = new LogsFollower(() => PATH, (tail) => told.push(tail), () => Promise.resolve());
+		answers.queue.push(answer(page([0], false)), answer(page([], false)), answer(page([1], true)));
+		await logs.start();
+		expect(calls.fetchOwn).toEqual([TAIL, FOLLOW(0), FOLLOW(0)]);
+		expect(told).toEqual([true, false]);
+	});
+
+	it('take nothing and read no more once let go during a read', async () => {
+		const told: boolean[] = [];
+		const logs = new LogsFollower(() => PATH, (tail) => told.push(tail), () => Promise.resolve());
+		let release: (p: JobLogs) => void = () => {};
+		answers.queue.push(() => new Promise((resolve) => (release = resolve)));
+		const started = logs.start();
+		logs.dispose();
+		release(page([0], false));
+		await started;
+		expect([logs.lines.length, told.length, calls.fetchOwn.length]).toEqual([0, 0, 1]);
+	});
 });

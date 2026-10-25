@@ -159,7 +159,7 @@ The live channel is the platform's BEST event stream: CloudEvents over server-se
 - `src/routes/accounts/+layout.svelte`: the app shell and session flow: resolve the user (`/accounts/currentUser`), set the profile or the anonymous one, connect the live stream.
 - `src/lib/components/`: shared UI (rail, bottom nav, banners, `BetaBar`, drawer, `EmptyState`, `ConfirmModal`, `Tabs`, `ContentCard`, `StatTile`, `PhaseChip`, `CopyLine`, `IssuedKey`, `MockAction`, `SignInRequired`, `JobLogsView` (an order's logs: tail, follow, earlier lines, download), `SeriesChart`, `PublicNotice` (a public page of plain text under the `Header`, resolving the session on mount), `MenuTable`, `OrderTable`, `NodeCard`, `DeviceTable`, `WorkloadTable`, `UsageTable`).
 - `src/lib/state/`: rune modules. `src/lib/server/`: `fetchTyped`, `surface`, `sendCloudEventCommand`, `sanitise`, `utils` (`json()`, `getApiOrigin()`, `isMockMode()`), `proxy`, `reads`, `activation`, `accountCommands`, `stream`, `mockData`.
-- `src/lib/`: `activation.ts`, `apiTypes.ts`, `jobLogs.ts`, `charts.ts`, `keys.ts`, `fetchOwn.ts`, `numbers.ts`, `phases.ts`, `nodes.ts`, `sse.ts`, `liveFold.ts`, `format.ts`, `mockTimeline.ts`, `mockFixtures.ts`, `navItems.ts`, `config.ts`.
+- `src/lib/`: `activation.ts`, `apiTypes.ts`, `jobLogs.ts`, `jobLogs.svelte.ts` (`LogsFollower`: an order's logs read from their tail, followed, stopped on a refusal and resumed), `charts.ts`, `keys.ts`, `fetchOwn.ts`, `numbers.ts`, `phases.ts`, `nodes.ts`, `sse.ts`, `liveFold.ts`, `format.ts`, `mockTimeline.ts`, `mockFixtures.ts`, `navItems.ts`, `config.ts`.
 
 ## Layout: topbar, rail, bottom nav
 
