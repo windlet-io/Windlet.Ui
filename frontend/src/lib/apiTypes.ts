@@ -146,10 +146,6 @@ export interface AccountOrders {
 	orders: Order[];
 }
 
-export interface AccountWorkloads {
-	workloads: Order[];
-}
-
 export interface AccountNodes {
 	nodes: Node[];
 }

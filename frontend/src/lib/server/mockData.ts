@@ -3,7 +3,6 @@ import type {
 	AccountOverview,
 	AccountOrders,
 	AccountView,
-	AccountWorkloads,
 	AccountNodes,
 	AgentKeyIssued,
 	CommandAccepted,
@@ -35,7 +34,6 @@ import {
 	mockRtx5090,
 	mockSizePrice
 } from '#lib/mockFixtures.js';
-import { isLive } from '#lib/phases.js';
 import { sumByCurrency } from '#lib/numbers.js';
 
 export { isMockMode } from './utils';
@@ -219,10 +217,6 @@ export function mockNodeDetail(name: string, now = Date.now()): NodeDetail | nul
 
 export function mockOrders(now = Date.now()): AccountOrders {
 	return { orders: ownRuns(now).map(orderOf).reverse() };
-}
-
-export function mockWorkloads(now = Date.now()): AccountWorkloads {
-	return { workloads: mockOrders(now).orders.filter(isLive) };
 }
 
 export function mockBill(now = Date.now()): Usage {

@@ -1,8 +1,8 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readAccount, readBill, readNode, readNodes, readOrders, readOverview, readWorkloads } from './reads';
+import { readAccount, readBill, readNode, readNodes, readOverview } from './reads';
 import { forgetSurfaces } from './surface';
-import { GET_ACCOUNT, GET_NODE, GET_NODES, GET_ORDERS, GET_USAGE, GET_WORKLOADS } from './testAnswers';
+import { GET_ACCOUNT, GET_NODE, GET_NODES, GET_ORDERS, GET_USAGE } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
 
 const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '' }));
@@ -77,14 +77,10 @@ describe('the account reads', () => {
 	it('run each page its query by name', async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, {
-			[`${QUERIES}/get-orders`]: () => answer(200, GET_ORDERS),
-			[`${QUERIES}/get-workloads`]: () => answer(200, GET_WORKLOADS),
 			[`${QUERIES}/get-nodes`]: () => answer(200, GET_NODES),
 			[`${QUERIES}/get-account`]: () => answer(200, GET_ACCOUNT),
 			[`${QUERIES}/get-usage`]: () => answer(200, GET_USAGE)
 		});
-		expect(await (await readOrders(eventFor(asFetch(fetchFn)))).json()).toEqual(GET_ORDERS);
-		expect(await (await readWorkloads(eventFor(asFetch(fetchFn)))).json()).toEqual(GET_WORKLOADS);
 		expect(await (await readNodes(eventFor(asFetch(fetchFn)))).json()).toEqual(GET_NODES);
 		expect(await (await readAccount(eventFor(asFetch(fetchFn)))).json()).toEqual(GET_ACCOUNT);
 		expect(await (await readBill(eventFor(asFetch(fetchFn), '/bill'))).json()).toEqual(GET_USAGE);
@@ -115,7 +111,7 @@ describe('the account reads', () => {
 	it('answer from the fixtures in MOCK_MODE without discovery', async () => {
 		env.MOCK_MODE = 'true';
 		const fetchFn = vi.fn();
-		for (const read of [readOverview, readOrders, readWorkloads, readNodes, readAccount, readBill]) expect((await read(eventFor(fetchFn))).status).toBe(200);
+		for (const read of [readOverview, readNodes, readAccount, readBill]) expect((await read(eventFor(fetchFn))).status).toBe(200);
 		expect((await readNode(eventFor(fetchFn, '/nodes/node-a1', { id: 'node-a1' }))).status).toBe(200);
 		expect(fetchFn).not.toHaveBeenCalled();
 	});

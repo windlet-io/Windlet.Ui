@@ -1,4 +1,4 @@
-import type { AccountNodes, AccountOrders, AccountView, AccountWorkloads, AgentKeyIssued, CommandAccepted, CommandAnswered, NodeDetail, NodeKeyIssued, Registration, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, AccountView, AgentKeyIssued, CommandAccepted, CommandAnswered, NodeDetail, NodeKeyIssued, Registration, Usage } from '#lib/apiTypes.js';
 
 export const GET_ORDERS = {
 	orders: [
@@ -23,10 +23,6 @@ export const GET_ORDERS = {
 		}
 	]
 } satisfies AccountOrders;
-
-export const GET_WORKLOADS = {
-	workloads: []
-} satisfies AccountWorkloads;
 
 export const GET_USAGE = {
 	from: null,

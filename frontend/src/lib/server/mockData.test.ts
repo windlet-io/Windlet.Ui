@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sumByCurrency } from '#lib/numbers.js';
-import { mockAccount, mockBill, mockMenu, mockNodeDetail, mockOrders, mockOverview, mockWorkloads } from './mockData';
+import { mockAccount, mockBill, mockMenu, mockNodeDetail, mockOrders, mockOverview } from './mockData';
 import { MOCK_ACCOUNT_ID, MOCK_NODE } from '#lib/mockFixtures.js';
 
 const NOW = Date.UTC(2026, 9, 22, 12);
@@ -19,11 +19,11 @@ describe('the mock fixtures', () => {
 		expect(mockBill(NOW).jobs.map((j) => j.order).sort()).toEqual(orders);
 	});
 
-	it('list as workloads exactly the orders still live, and every order on the overview as get-orders does', () => {
-		const live = mockOrders(NOW).orders.filter((o) => o.phase !== 'ended');
-		expect(mockWorkloads(NOW).workloads).toEqual(live);
-		expect(mockOverview(NOW).orders).toEqual(mockOrders(NOW).orders);
-		expect(live.length).toBeGreaterThan(0);
+	it('put every order on the overview as get-orders does, live and ended', () => {
+		const orders = mockOverview(NOW).orders;
+		expect(orders).toEqual(mockOrders(NOW).orders);
+		expect(orders.some((o) => o.phase !== 'ended')).toBe(true);
+		expect(orders.some((o) => o.phase === 'ended')).toBe(true);
 	});
 
 	it('never name the node or device an order ran on', () => {

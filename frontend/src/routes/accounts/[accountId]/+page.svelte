@@ -30,10 +30,12 @@
 	const view = $derived.by(() => {
 		const d = res.data;
 		if (!d) return null;
-		const orders = foldOrders(d.orders, factsSince(live.facts, res.readAt)).filter(isLive);
+		const all = foldOrders(d.orders, factsSince(live.facts, res.readAt));
+		const orders = all.filter(isLive);
 		const nodes = layNodeStates(d.nodes, live.nodes);
 		return {
 			live: orders,
+			ended: all.filter((o) => !isLive(o)).sort((a, b) => (b.ended_at ?? '').localeCompare(a.ended_at ?? '')),
 			nodes,
 			running: orders.filter((o) => o.phase === 'running').length,
 			spent: sumByCurrency(d.usage.jobs.map((j) => liveUsage(j, clock.now))),
@@ -47,8 +49,8 @@
 {#if res.data && view}
 	<div class="page">
 		<div class="stat-grid">
-			<StatTile label="Orders live" value={String(view.live.length)} sub="queued, pulling or running" live={view.live.length > 0} href={accountHref(accountId, 'orders')} />
-			<StatTile label="Running" value={String(view.running)} sub="workloads billing now" href={accountHref(accountId, 'workloads')} />
+			<StatTile label="Orders live" value={String(view.live.length)} sub="queued, pulling or running" live={view.live.length > 0} />
+			<StatTile label="Running" value={String(view.running)} sub="workloads billing now" />
 			<StatTile
 				label="Spent"
 				value={view.spent.length ? view.spent.map((t) => formatMoney(t.cost, t.currency)).join(' · ') : '—'}
@@ -76,6 +78,14 @@
 				</div>
 			</section>
 		{/if}
+
+		<ContentCard title="Ended" subtitle="Finished, failed, stopped or lost, newest first" badge={String(view.ended.length)}>
+			{#if view.ended.length === 0}
+				<EmptyState title="Nothing has ended yet" />
+			{:else}
+				<OrderTable orders={view.ended} />
+			{/if}
+		</ContentCard>
 	</div>
 {/if}
 

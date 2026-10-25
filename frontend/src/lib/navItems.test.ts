@@ -4,8 +4,8 @@ import { accountIdOf, backLinkOf, breadcrumbOf, homeTitleOf, isHomePage, NAV_ITE
 const A = '/accounts/00000000-0000-4000-8000-000000000001';
 
 describe('navigation', () => {
-	it('lists the authenticated space in five entries', () => {
-		expect(NAV_ITEMS.map((i) => i.label)).toEqual(['Overview', 'Orders', 'Workloads', 'Bill', 'Nodes']);
+	it('lists the authenticated space in three entries, the orders on the overview', () => {
+		expect(NAV_ITEMS.map((i) => i.label)).toEqual(['Overview', 'Bill', 'Nodes']);
 	});
 
 	it('marks one entry active, the overview only on its own path', () => {
@@ -22,7 +22,9 @@ describe('navigation', () => {
 		expect(isHomePage(`${A}/account`)).toBe(true);
 		expect(isHomePage(`${A}/nodes/node-a1`)).toBe(false);
 		expect(homeTitleOf(A)).toBe('Overview');
-		expect(homeTitleOf(`${A}/workloads`)).toBe('Workloads');
+		expect(homeTitleOf(`${A}/bill`)).toBe('Bill');
+		expect(isHomePage(`${A}/orders`)).toBe(false);
+		expect(isHomePage(`${A}/workloads`)).toBe(false);
 	});
 
 	it("titles the account's activation page as a home page, under no entry", () => {
@@ -41,7 +43,7 @@ describe('navigation', () => {
 	});
 
 	it('reads the account id from a path, never from the session route', () => {
-		expect(accountIdOf(`${A}/orders`)).toBe('00000000-0000-4000-8000-000000000001');
+		expect(accountIdOf(`${A}/bill`)).toBe('00000000-0000-4000-8000-000000000001');
 		expect(accountIdOf('/accounts/currentUser')).toBeNull();
 		expect(accountIdOf('/')).toBeNull();
 	});

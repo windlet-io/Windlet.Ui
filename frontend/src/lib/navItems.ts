@@ -1,4 +1,4 @@
-export type NavId = 'overview' | 'orders' | 'workloads' | 'bill' | 'nodes';
+export type NavId = 'overview' | 'bill' | 'nodes';
 
 export interface NavItem {
 	id: NavId;
@@ -19,8 +19,6 @@ function under(segment: string, deep: boolean): (path: string) => boolean {
 
 export const NAV_ITEMS: NavItem[] = [
 	{ id: 'overview', label: 'Overview', shortLabel: 'Overview', segment: '', accountBound: true, isActive: under('', false) },
-	{ id: 'orders', label: 'Orders', shortLabel: 'Orders', segment: 'orders', accountBound: true, isActive: under('orders', true) },
-	{ id: 'workloads', label: 'Workloads', shortLabel: 'Workloads', segment: 'workloads', accountBound: true, isActive: under('workloads', true) },
 	{ id: 'bill', label: 'Bill', shortLabel: 'Bill', segment: 'bill', accountBound: true, isActive: under('bill', true) },
 	{ id: 'nodes', label: 'Nodes', shortLabel: 'Nodes', segment: 'nodes', accountBound: true, isActive: under('nodes', true) }
 ];
@@ -35,8 +33,6 @@ export function accountIdOf(path: string): string | null {
 }
 
 const NAME_OF: Record<string, string> = {
-	orders: 'Orders',
-	workloads: 'Workloads',
 	bill: 'Bill',
 	nodes: 'Nodes',
 	account: 'Account',
@@ -44,7 +40,7 @@ const NAME_OF: Record<string, string> = {
 };
 
 export function isHomePage(path: string): boolean {
-	return /^\/accounts\/[^/]+(\/(orders|workloads|bill|nodes|account|activate))?\/?$/.test(path);
+	return /^\/accounts\/[^/]+(\/(bill|nodes|account|activate))?\/?$/.test(path);
 }
 
 export function homeTitleOf(path: string): string {

@@ -1,8 +1,8 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, AccountOverview, AccountView, AccountWorkloads, NodeDetail, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, AccountOverview, AccountView, NodeDetail, Usage } from '#lib/apiTypes.js';
 import { isNodeName } from '#lib/ids.js';
 import { emptyUsage } from './empty';
-import { mockAccount, mockBill, mockNodeDetail, mockNodes, mockOrders, mockOverview, mockWorkloads } from './mockData';
+import { mockAccount, mockBill, mockNodeDetail, mockNodes, mockOverview } from './mockData';
 import { ACCOUNT_BOUND, proxyQueries, proxyRead } from './proxy';
 import { json } from './utils';
 
@@ -15,14 +15,6 @@ export function readOverview(event: RequestEvent): Promise<Response> {
 		mock: () => mockOverview(),
 		anonymous: { orders: [], nodes: [], usage: emptyUsage() }
 	});
-}
-
-export function readOrders(event: RequestEvent): Promise<Response> {
-	return proxyRead<AccountOrders>(event, { query: 'get-orders', mock: () => mockOrders(), anonymous: { orders: [] } });
-}
-
-export function readWorkloads(event: RequestEvent): Promise<Response> {
-	return proxyRead<AccountWorkloads>(event, { query: 'get-workloads', mock: () => mockWorkloads(), anonymous: { workloads: [] } });
 }
 
 export function readBill(event: RequestEvent): Promise<Response> {

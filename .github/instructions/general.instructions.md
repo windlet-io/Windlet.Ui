@@ -16,7 +16,7 @@ lifecycle, [`Windlet.Api/SDLC.md`](https://github.com/Amarcode-Studios/Windlet.A
 site's own rules, and what its reviewer (`.claude/skills/best-reviewer`) reads with it.
 
 - The page is the platform's web front, served on the platform's origin and colocated with its API: a public space
-  (the menu, sign-up and sign-in) and an authenticated space (one account's orders, workloads, bill and nodes).
+  (the menu, sign-up and sign-in) and an authenticated space (one account's orders, bill and nodes).
 - It is a client of the platform like any agent. It shows only what the API serves, and every action on it is a
   platform command an agent could send, sent as an agent would. The commands the platform reserves to the signed-in
   person (`x-sender: person` in its catalogue: approving or denying an agent, minting the agent key, registering a node
@@ -60,7 +60,7 @@ site's own rules, and what its reviewer (`.claude/skills/best-reviewer`) reads w
 ## Spaces
 
 - The **public space**: `/`, the menu (sizes with their floors, price per second and per hour, offered, available now), sign-up and sign-in, and the two lines that connect an agent (best-cli's one-line installer, and `best login` naming the platform's manifest, which signs the person up or in through the device flow); `/activate`, where the device flow sends the person an agent shows a code to; and `/terms` and `/privacy`, the pages the API's terms and privacy links point at, plain notices until the text is published. It renders for an anonymous visitor.
-- The **authenticated space**: one person's **account** (the tenant; there are no workspaces): overview, orders, workloads, bill and nodes, plus the account page. The five are the rail (desktop) and the bottom nav (phone), from one list in `#lib/navItems.ts`; the account page is reached from the user menu.
+- The **authenticated space**: one person's **account** (the tenant; there are no workspaces): overview (its orders, live and ended, and its nodes), bill and nodes, plus the account page. The three are the rail (desktop) and the bottom nav (phone), from one list in `#lib/navItems.ts`; the account page is reached from the user menu.
 
 ## Route tree
 
@@ -71,9 +71,7 @@ site's own rules, and what its reviewer (`.claude/skills/best-reviewer`) reads w
 /privacy                            the privacy notice: a notice that it is not yet published (public, noindex)
 /accounts                           resolves the session, redirects to /accounts/{accountId}
 /accounts/currentUser               GET: { isAuthenticated, accountId?, userEmail?, mockMode } from locals
-/accounts/[accountId]               overview: tiles Orders live, Running, Spent, Nodes up; live orders
-  orders                            live and ended orders, phases, receipts
-  workloads                         the account's live workloads by phase: queued, pulling, running
+/accounts/[accountId]               overview: tiles Orders live, Running, Spent, Nodes up; live orders, the nodes, ended orders newest first
   bill                              usage per order (seconds and cost), totals per currency, the spending cap (shown, inert)
   nodes                             the account's nodes: registered, up, lost
   nodes/[id]                        one node: devices with specs and availability, workloads on it
@@ -86,7 +84,7 @@ site's own rules, and what its reviewer (`.claude/skills/best-reviewer`) reads w
 ```
 Every page folder under `[accountId]` has its colocated `+server.ts` (GET; `activate` and `account` also POST). `[accountId]` is an opaque id from the backend, validated by `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$` before any call; the UI never derives meaning from it. `[id]` is a node name, validated by `^[a-z0-9][a-z0-9-]{0,63}$` (the protocol's name shape) before any call.
 
-The five nav entries, the account page and the activation page are home pages: no in-content h1 and no breadcrumb; the Header shows their name with the brand as subtitle. A deep page (`nodes/[id]`) gets the breadcrumb (Nodes, then the node's name; never the account id) and ContextNav's "< Back".
+The three nav entries, the account page and the activation page are home pages: no in-content h1 and no breadcrumb; the Header shows their name with the brand as subtitle. A deep page (`nodes/[id]`) gets the breadcrumb (Nodes, then the node's name; never the account id) and ContextNav's "< Back".
 
 ## Architecture patterns (ported, keep them)
 
@@ -123,7 +121,7 @@ The fixtures and these types are what the UI needs the API to serve. Words are t
 - Phases: `queued` (JobQueued), `pulling` (JobPlaced, ImagePulling, ImagePulled, InputsFetched), `running` (JobStarted), `ended` (JobFinished, JobFailed, JobStopped) with `outcome` `finished | failed | stopped`, and `lost` where the query says so. A lost node is `NodeStateChanged { node, state: "lost" }`, and the platform ends its orders with `JobFailed` and a reason; there is no `PeerLost`. The fold is `foldWorkloads()` in `#lib/phases.ts`; it reads the job facts as the platform tells them: `JobQueued` names its order as `order` and carries its size, deadline and receipt; the later facts name it by `order` or `job`, or by their correlation.
 
 The queries the server routes run, by name, at the endpoints the manifests name:
-public `get-menu` → `Menu` (no credential); on the account's surface `get-registration` (`userCode`) → `Registration` (`registrationId`, `agentLabel`, `connection`, `userCode`, `expiresAt`, `credentialLifetime`, `keyModel`), read by the activation page; `get-orders` → `{ orders }` (every order, newest first), `get-workloads` → `{ workloads: Order[] }` (live only), `get-usage` (`from`, `to` passed through from the bill's query string) → `Usage`, `get-nodes` → `{ nodes }`, `get-node` (`node`) → `NodeDetail` (`{ node, workloads }`), `get-account` → `AccountView`. The overview runs `get-orders`, `get-nodes` and `get-usage` together and composes `AccountOverview` (`{ orders, nodes, usage }`). The stream is the events capability's `GET /events/stream` → `text/event-stream`.
+public `get-menu` → `Menu` (no credential); on the account's surface `get-registration` (`userCode`) → `Registration` (`registrationId`, `agentLabel`, `connection`, `userCode`, `expiresAt`, `credentialLifetime`, `keyModel`), read by the activation page; `get-orders` → `{ orders }` (every order, newest first), `get-usage` (`from`, `to` passed through from the bill's query string) → `Usage`, `get-nodes` → `{ nodes }`, `get-node` (`node`) → `NodeDetail` (`{ node, workloads }`), `get-account` → `AccountView`. The overview runs `get-orders`, `get-nodes` and `get-usage` together and composes `AccountOverview` (`{ orders, nodes, usage }`). The stream is the events capability's `GET /events/stream` → `text/event-stream`.
 
 A refusal is BEST's envelope, `{ error: { code, message, details? } }`; the page shows `message` (bounded) for a 4xx other than 401, 403 and 404, and its own words otherwise. The activation route also shows `message` for 404 and 429: there, "no pending registration for that code" is what the person needs to read. The colocated routes answer the browser with `{ error: string }`.
 
@@ -143,7 +141,7 @@ The live channel is the platform's BEST event stream: CloudEvents over server-se
 - `#lib/state/live.svelte.ts` reads the stream with `fetch` and a body reader, keeps the last event id, reconnects with `Last-Event-ID` after the server's `retry` (or 3 s), and reports a lost or restored stream into `#lib/state/connectivity.svelte.ts`. Its `live` object holds `facts` (each numbered `seq` in arrival order by `applyEnvelope`, a sequence a disconnect never resets), `nodes`, `seq` (the last number given) and `opened` (a count of the stream's successful opens) as `$state`. The stream never recovers what it did not carry, so every open of it re-reads the page's queries: `OwnResource` (`#lib/loader.svelte.ts`) re-reads once loaded whenever `live.opened` passes the count it noted when its load began.
 - Pages fold onto what their query returned only the facts received after that reading landed, `factsSince(live.facts, res.readAt)` (`readAt` is `live.seq` when the reading landed), since the reading carries everything told before it; the account's own orders are the rows whose `holder` is `self` (an order the fold learns of from the stream is `self` unless a fact names another holder), a node's workloads the rows naming it. A `JobQueued` of an earlier attempt than the row's, that attempt's later facts, and a fact naming a job other than the row's leave the row as read; no fact's `time` is compared with the row's. Node states from the stream are laid over the queried nodes with `applyNodeState()` (`#lib/nodes.ts`), only when later than the node's `observed_at`. The bill and every page that folds facts re-read their query when a job starts or ends (`res.rereadOnRunEdges()`), which also brings in an end told after the query ran but received before its answer landed; readings never come from the stream.
 
-**Mock mode**: the events route replays `#lib/mockTimeline.ts` as the same SSE frames, honouring `Last-Event-ID`: the account's node coming up, the account's own order queued, placed on the node's RTX 5090, pulling, started and finished, then a second order started on it when the node is lost: `NodeStateChanged { node, state: "lost" }` followed by `JobFailed` with its reason, as the platform tells a node loss. It carries only the account's own orders' facts, as the person's stream does (another account's workloads on the node appear only in the `get-node` answer), and those facts name the node (`peer`) and device as the platform's do; an order on the orders pages still never shows them.
+**Mock mode**: the events route replays `#lib/mockTimeline.ts` as the same SSE frames, honouring `Last-Event-ID`: the account's node coming up, the account's own order queued, placed on the node's RTX 5090, pulling, started and finished, then a second order started on it when the node is lost: `NodeStateChanged { node, state: "lost" }` followed by `JobFailed` with its reason, as the platform tells a node loss. It carries only the account's own orders' facts, as the person's stream does (another account's workloads on the node appear only in the `get-node` answer), and those facts name the node (`peer`) and device as the platform's do; an order on the overview still never shows them.
 
 ## Mock mode
 
@@ -161,7 +159,7 @@ The live channel is the platform's BEST event stream: CloudEvents over server-se
 ## Layout: topbar, rail, bottom nav
 
 - `Header.svelte`, three zones from 768px: logo + title (breadcrumb on deep pages, brand subtitle on home pages) | `PrimaryNav` icon rail | theme toggle + `UserMenu`.
-- `navItems.ts` is the ONE list: Overview, Orders, Workloads, Bill, Nodes. `PrimaryNav` (≥768px) and `MobileBottomNav` (≤767px) render it and always carry the same destinations. Account-bound items stay visible to anonymous visitors with a lock and open the auth drawer.
+- `navItems.ts` is the ONE list: Overview, Bill, Nodes. `PrimaryNav` (≥768px) and `MobileBottomNav` (≤767px) render it and always carry the same destinations. Account-bound items stay visible to anonymous visitors with a lock and open the auth drawer.
 - `ContextNav` shows "< Back" on deep pages only.
 - `UserMenu` (avatar dropdown): Account, Logout; anonymous: Sign up / Sign in (both open `AuthDrawer`). Rail entries are not duplicated there.
 - `AuthDrawer` (root layout; right panel, full screen on phones) hosts `HankoAuth`. Post-login is a full page load to `/accounts`, or back to the `/activate` landing it was opened from (`openAuthDrawer(mode, returnTo)`, `signInDestination()`), never `goto`: the new cookie must reach `hooks.server.ts`. `HankoAuth` surfaces flow errors from `onAfterStateChange` as toasts; keep it wired.
