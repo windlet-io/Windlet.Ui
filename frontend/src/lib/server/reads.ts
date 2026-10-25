@@ -1,8 +1,9 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, AccountOverview, AccountView, NodeDetail, Usage } from '#lib/apiTypes.js';
-import { isNodeName } from '#lib/ids.js';
+import type { AccountNodes, AccountOrders, AccountOverview, AccountView, JobLogs, JobStats, NodeDetail, Usage } from '#lib/apiTypes.js';
+import { isNodeName, isOrderId } from '#lib/ids.js';
+import { parseLogsQuery } from '#lib/jobLogs.js';
 import { emptyUsage } from './empty';
-import { mockAccount, mockBill, mockNodeDetail, mockNodes, mockOverview } from './mockData';
+import { mockAccount, mockBill, mockJobLogs, mockJobStats, mockNodeDetail, mockNodes, mockOverview } from './mockData';
 import { ACCOUNT_BOUND, proxyQueries, proxyRead } from './proxy';
 import { json } from './utils';
 
@@ -35,6 +36,26 @@ export async function readNode(event: RequestEvent): Promise<Response> {
 	const name = event.params.id;
 	if (!isNodeName(name)) return json({ error: 'Not found.' }, 404);
 	return proxyRead<NodeDetail>(event, { query: 'get-node', params: { node: name }, mock: () => mockNodeDetail(name), anonymous: ACCOUNT_BOUND });
+}
+
+export async function readJob(event: RequestEvent): Promise<Response> {
+	const order = event.params.order;
+	if (!isOrderId(order)) return json({ error: 'Not found.' }, 404);
+	return proxyRead<JobStats>(event, { query: 'get-job-stats', params: { order }, mock: () => mockJobStats(order), anonymous: ACCOUNT_BOUND });
+}
+
+export async function readJobLogs(event: RequestEvent): Promise<Response> {
+	const order = event.params.order;
+	if (!isOrderId(order)) return json({ error: 'Not found.' }, 404);
+	const page = parseLogsQuery(event.url.searchParams);
+	if (typeof page === 'string') return json({ error: page }, 400);
+	return proxyRead<JobLogs>(event, {
+		query: 'get-job-logs',
+		params: { order, ...page },
+		mock: () => mockJobLogs(order, { after: Number(page.after), fromEnd: page.from === 'end', limit: Number(page.limit) }),
+		anonymous: ACCOUNT_BOUND,
+		timeoutMs: (Number(page.wait_seconds) + 10) * 1000
+	});
 }
 
 export function readAccount(event: RequestEvent): Promise<Response> {

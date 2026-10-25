@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FALLBACK_LOCALE, formatBytes, formatCompute, formatDuration, formatLocale, formatMoney, formatNumber, formatPercent, formatPrice } from './format';
+import { FALLBACK_LOCALE, formatBytes, formatCompute, formatDuration, formatLocale, formatMoney, formatNumber, formatPercent, formatPrice, formatClock } from './format';
 
 const GB = 'en-GB';
 
@@ -42,8 +42,16 @@ describe('other figures', () => {
 		expect(formatDuration(2 * 86400 + 5 * 3600)).toBe('2d 5h');
 		expect(formatBytes(32 * 1024 ** 3, GB)).toBe('32 GiB');
 		expect(formatBytes(512 * 1024 ** 2, GB)).toBe('512 MiB');
+		expect(formatBytes(4096, GB)).toBe('4 KiB');
+		expect(formatBytes(300, GB)).toBe('300 B');
+		expect(formatBytes(0, GB)).toBe('0');
 		expect(formatPercent(0.4567, GB)).toBe('45.7%');
 		expect(formatCompute({ api: 'cuda', version: '12.8' }, true)).toBe('CUDA 12.8+');
 		expect(formatCompute({ api: 'cuda', version: '13.0' })).toBe('CUDA 13.0');
+	});
+
+	it('tells a reading or a log line by its second, in UTC on the server', () => {
+		expect(formatClock('2026-10-25T14:02:17.5Z', GB, 'UTC')).toBe('14:02:17');
+		expect(formatClock(null, GB)).toBe('—');
 	});
 });

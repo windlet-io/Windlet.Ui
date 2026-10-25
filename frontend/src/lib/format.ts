@@ -60,12 +60,19 @@ export function formatHours(seconds: number, locale = formatLocale()): string {
 export function formatBytes(bytes: number, locale = formatLocale()): string {
 	const gib = bytes / 1024 ** 3;
 	if (gib >= 1) return `${formatNumber(gib, gib >= 10 ? 0 : 1, locale)} GiB`;
-	return `${formatNumber(bytes / 1024 ** 2, 0, locale)} MiB`;
+	if (bytes >= 1024 ** 2) return `${formatNumber(bytes / 1024 ** 2, 0, locale)} MiB`;
+	if (bytes >= 1024) return `${formatNumber(bytes / 1024, 0, locale)} KiB`;
+	return bytes > 0 ? `${formatNumber(bytes, 0, locale)} B` : '0';
 }
 
 export function formatTime(iso: string | null, locale = formatLocale()): string {
 	if (!iso) return '—';
 	return new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+}
+
+export function formatClock(iso: string | null, locale = formatLocale(), timeZone?: string): string {
+	if (!iso) return '—';
+	return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso));
 }
 
 export function formatDate(iso: string | null, locale = formatLocale()): string {

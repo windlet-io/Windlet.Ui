@@ -1,4 +1,4 @@
-import type { AccountNodes, AccountOrders, AccountView, AgentKeyIssued, CommandAccepted, CommandAnswered, NodeDetail, NodeKeyIssued, Registration, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, AccountView, AgentKeyIssued, CommandAccepted, CommandAnswered, JobLogs, JobStats, NodeDetail, NodeKeyIssued, Registration, Usage } from '#lib/apiTypes.js';
 
 export const GET_ORDERS = {
 	orders: [
@@ -305,3 +305,49 @@ export const NO_SUCH_NODE = {
 		details: { field: 'Node' }
 	}
 };
+
+export const GET_JOB_STATS = {
+	order: {
+		job: '5d765399-d92b-4ade-8626-c27a56e7424e',
+		order: '5d765399-d92b-4ade-8626-c27a56e7424e',
+		cloud: 'windlet',
+		size: 'medium',
+		phase: 'ended',
+		attempt: 1,
+		queued_at: '2026-10-25T14:02:11.5120344Z',
+		started_at: '2026-10-25T14:02:14.0911876Z',
+		ended_at: '2026-10-25T14:02:17.217644Z',
+		outcome: 'finished',
+		reason: null,
+		deadline_seconds: 600,
+		receipt: { size: 'medium', price_per_second: 0.00012, currency: 'EUR' }
+	},
+	run_seconds: 3.1264564,
+	billed_seconds: 3.1264564,
+	cost: 0.000375,
+	currency: 'EUR',
+	readings_kept: 1,
+	interval_seconds: 5,
+	summary: {
+		utilisation_pct: { avg: 92, max: 92 },
+		memory_used_bytes: { avg: 8589934592, max: 8589934592 },
+		memory_total_bytes: 25769803776,
+		power_w: { avg: 180, max: 180 },
+		temperature_c: { max: 61 },
+		energy_j: null
+	},
+	series: [{ at: '2026-10-25T14:02:15Z', utilisation_pct: 92, memory_used_bytes: 8589934592, power_w: 180, temperature_c: 61 }]
+} satisfies JobStats;
+
+export const GET_JOB_LOGS = {
+	order: '5d765399-d92b-4ade-8626-c27a56e7424e',
+	lines: [
+		{ seq: 0, stream: 'out', at: '2026-10-25T14:02:14.2Z', text: 'fake job: starting\n' },
+		{ seq: 1, stream: 'err', at: '2026-10-25T14:02:14.3Z', text: 'fake job: a warning\n' },
+		{ seq: 2, stream: 'out', at: '2026-10-25T14:02:17.1Z', text: 'done\n' }
+	],
+	next: 2,
+	complete: true,
+	dropped_bytes: 0,
+	kept_until: '2026-11-01T14:02:17.217644Z'
+} satisfies JobLogs;

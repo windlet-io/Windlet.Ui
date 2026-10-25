@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sumByCurrency } from '#lib/numbers.js';
-import { mockAccount, mockBill, mockMenu, mockNodeDetail, mockOrders, mockOverview } from './mockData';
+import { mockAccount, mockBill, mockJobLogs, mockJobStats, mockMenu, mockNodeDetail, mockOrders, mockOverview } from './mockData';
 import { MOCK_ACCOUNT_ID, MOCK_NODE } from '#lib/mockFixtures.js';
 
 const NOW = Date.UTC(2026, 9, 22, 12);
@@ -61,5 +61,35 @@ describe('the mock fixtures', () => {
 	it('carry no fee, gross or net anywhere', () => {
 		const all = JSON.stringify([mockMenu(), mockOverview(NOW), mockBill(NOW), mockNodeDetail('node-a1', NOW)]);
 		expect(all).not.toMatch(/fee|gross|net_/);
+	});
+
+	it("serve each own order's stats with its bill's seconds and cost, and none of another account's", () => {
+		const bill = mockBill(NOW);
+		for (const o of mockOrders(NOW).orders) {
+			const stats = mockJobStats(o.order, NOW);
+			const job = bill.jobs.find((j) => j.order === o.order);
+			expect(stats?.order).toEqual(o);
+			expect(stats?.billed_seconds).toBe(job?.seconds);
+			expect(stats?.cost).toBe(job?.cost);
+			expect(stats?.series.length).toBeLessThanOrEqual(120);
+			expect(stats?.readings_kept).toBeGreaterThan(0);
+		}
+		expect(mockJobStats('o-0001', NOW)).toBeNull();
+	});
+
+	it("page an order's logs by seq as get-job-logs does, a live one growing and only an ended one complete", () => {
+		const first = mockJobLogs('o-0901', { after: -1, fromEnd: false, limit: 500 }, NOW);
+		expect(first?.lines.map((l) => l.seq).slice(0, 3)).toEqual([0, 1, 2]);
+		expect(first?.lines).toHaveLength(500);
+		expect(first?.next).toBe(499);
+		const tail = mockJobLogs('o-0901', { after: -1, fromEnd: true, limit: 10 }, NOW);
+		expect(tail?.complete).toBe(true);
+		expect(tail?.lines.at(-1)?.text).toBe('done\n');
+		const live = mockJobLogs('o-0904', { after: -1, fromEnd: true, limit: 2000 }, NOW);
+		const later = mockJobLogs('o-0904', { after: live?.next ?? -1, fromEnd: false, limit: 500 }, NOW + 10_000);
+		expect(live?.complete).toBe(false);
+		expect(later?.lines.length).toBeGreaterThan(0);
+		expect(later?.lines[0]?.seq).toBe((live?.next ?? 0) + 1);
+		expect(mockJobLogs('o-0001', { after: -1, fromEnd: false, limit: 10 }, NOW)).toBeNull();
 	});
 });

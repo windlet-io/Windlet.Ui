@@ -42,6 +42,17 @@ describe('navigation', () => {
 		expect(backLinkOf(`${A}/nodes`)).toBeNull();
 	});
 
+	it("puts an order's page under the overview, named by its short id", () => {
+		const order = `${A}/orders/5d765399-d92b-4ade-8626-c27a56e7424e`;
+		expect(isHomePage(order)).toBe(false);
+		expect(breadcrumbOf(order)).toEqual([
+			{ label: 'Overview', href: A },
+			{ label: 'Order 5d765399', href: order }
+		]);
+		expect(backLinkOf(order)).toEqual({ label: 'Overview', href: A });
+		expect(NAV_ITEMS.filter((i) => i.isActive(order)).map((i) => i.id)).toEqual(['overview']);
+	});
+
 	it('reads the account id from a path, never from the session route', () => {
 		expect(accountIdOf(`${A}/bill`)).toBe('00000000-0000-4000-8000-000000000001');
 		expect(accountIdOf('/accounts/currentUser')).toBeNull();

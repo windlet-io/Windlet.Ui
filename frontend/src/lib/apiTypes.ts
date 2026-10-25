@@ -237,3 +237,53 @@ export interface CloudEventEnvelope {
 	correlationid?: string;
 	data: Record<string, unknown>;
 }
+
+export type LogStream = 'out' | 'err';
+
+export interface JobLogLine {
+	seq: number;
+	stream: LogStream;
+	at: string;
+	text: string;
+}
+
+export interface JobLogs {
+	order: string;
+	lines: JobLogLine[];
+	next: number;
+	complete: boolean;
+	dropped_bytes: number;
+	kept_until: string | null;
+}
+
+export interface Spread {
+	avg: number | null;
+	max: number | null;
+}
+
+export interface JobStatsPoint {
+	at: string;
+	utilisation_pct: number | null;
+	memory_used_bytes: number | null;
+	power_w: number | null;
+	temperature_c: number | null;
+}
+
+export interface JobStats {
+	order: Order;
+	run_seconds: number;
+	billed_seconds: number;
+	cost: number;
+	currency: string;
+	readings_kept: number;
+	interval_seconds: number | null;
+	summary: {
+		utilisation_pct: Spread;
+		memory_used_bytes: Spread;
+		memory_total_bytes: number | null;
+		power_w: Spread;
+		temperature_c: { max: number | null };
+		energy_j: number | null;
+	};
+	series: JobStatsPoint[];
+}

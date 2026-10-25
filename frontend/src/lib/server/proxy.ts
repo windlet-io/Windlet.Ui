@@ -17,11 +17,13 @@ interface Fallbacks<T> {
 
 export interface ProxyQueries<T> extends Fallbacks<T> {
 	read: (run: RunQuery) => Promise<T>;
+	timeoutMs?: number;
 }
 
 export interface ProxyRead<T> extends Fallbacks<T> {
 	query: string;
 	params?: QueryParams;
+	timeoutMs?: number;
 }
 
 export function refuseAccount(event: RequestEvent): Response | null {
@@ -47,7 +49,7 @@ export async function proxyQueries<T>(event: RequestEvent, read: ProxyQueries<T>
 	if (!origin) return json({ error: 'The Windlet API is not configured.' }, 503);
 	try {
 		const surface = await accountSurface(event.fetch, origin, accountId);
-		const data = await read.read(<R>(name: string, params?: QueryParams) => fetchRemoteApiWithAuth<R>(event, event.fetch, surface.query(name, params)));
+		const data = await read.read(<R>(name: string, params?: QueryParams) => fetchRemoteApiWithAuth<R>(event, event.fetch, surface.query(name, params), {}, read.timeoutMs));
 		return json(data);
 	} catch (err) {
 		console.error(`[proxy] ${event.url.pathname}: ${err instanceof Error ? err.message : String(err)}`);
@@ -56,7 +58,7 @@ export async function proxyQueries<T>(event: RequestEvent, read: ProxyQueries<T>
 }
 
 export function proxyRead<T>(event: RequestEvent, read: ProxyRead<T>): Promise<Response> {
-	return proxyQueries<T>(event, { read: (run) => run<T>(read.query, read.params), mock: read.mock, anonymous: read.anonymous });
+	return proxyQueries<T>(event, { read: (run) => run<T>(read.query, read.params), mock: read.mock, anonymous: read.anonymous, timeoutMs: read.timeoutMs });
 }
 
 export function refusalOf(err: unknown): Response {

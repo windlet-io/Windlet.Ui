@@ -18,7 +18,7 @@ function under(segment: string, deep: boolean): (path: string) => boolean {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-	{ id: 'overview', label: 'Overview', shortLabel: 'Overview', segment: '', accountBound: true, isActive: under('', false) },
+	{ id: 'overview', label: 'Overview', shortLabel: 'Overview', segment: '', accountBound: true, isActive: (p) => under('', false)(p) || under('orders', true)(p) },
 	{ id: 'bill', label: 'Bill', shortLabel: 'Bill', segment: 'bill', accountBound: true, isActive: under('bill', true) },
 	{ id: 'nodes', label: 'Nodes', shortLabel: 'Nodes', segment: 'nodes', accountBound: true, isActive: under('nodes', true) }
 ];
@@ -56,11 +56,14 @@ export interface Crumb {
 export function breadcrumbOf(path: string): Crumb[] {
 	const segments = path.split('/').filter(Boolean).map(decodeURIComponent);
 	if (segments[0] !== 'accounts' || !segments[1]) return [];
-	let href = accountHref(segments[1]);
+	const home = accountHref(segments[1]);
+	let href = home;
 	const crumbs: Crumb[] = [];
-	for (const seg of segments.slice(2)) {
+	for (const [i, seg] of segments.slice(2).entries()) {
 		href += `/${encodeURIComponent(seg)}`;
-		crumbs.push({ label: NAME_OF[seg] ?? seg, href });
+		const order = segments[i + 1] === 'orders';
+		if (seg === 'orders' && i === 0) crumbs.push({ label: 'Overview', href: home });
+		else crumbs.push({ label: order ? `Order ${seg.slice(0, 8)}` : (NAME_OF[seg] ?? seg), href });
 	}
 	return crumbs;
 }

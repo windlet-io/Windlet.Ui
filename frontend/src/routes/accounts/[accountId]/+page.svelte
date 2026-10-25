@@ -64,7 +64,7 @@
 			{#if view.live.length === 0}
 				<EmptyState title="No order running" description="Your agent orders by size; the order shows here from the moment it is queued." />
 			{:else}
-				<OrderTable orders={view.live} showStop />
+				<OrderTable orders={view.live} showStop hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
 			{/if}
 		</ContentCard>
 
@@ -83,7 +83,7 @@
 			{#if view.ended.length === 0}
 				<EmptyState title="Nothing has ended yet" />
 			{:else}
-				<OrderTable orders={view.ended} />
+				<OrderTable orders={view.ended} hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
 			{/if}
 		</ContentCard>
 	</div>

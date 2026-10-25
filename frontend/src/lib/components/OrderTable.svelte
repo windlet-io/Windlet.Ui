@@ -6,7 +6,7 @@
 	import MockAction from './MockAction.svelte';
 	import PhaseChip from './PhaseChip.svelte';
 
-	let { orders, showStop = false }: { orders: Order[]; showStop?: boolean } = $props();
+	let { orders, showStop = false, hrefOf }: { orders: Order[]; showStop?: boolean; hrefOf?: (o: Order) => string } = $props();
 </script>
 
 <div class="table-scroll">
@@ -27,7 +27,7 @@
 		<tbody>
 			{#each orders as o (o.order)}
 				<tr>
-					<td data-label="Order" class="mono">{o.order}{#if o.attempt > 1} <span class="chip warning">attempt {o.attempt}</span>{/if}</td>
+					<td data-label="Order" class="mono">{#if hrefOf}<a href={hrefOf(o)}>{o.order}</a>{:else}{o.order}{/if}{#if o.attempt > 1} <span class="chip warning">attempt {o.attempt}</span>{/if}</td>
 					<td data-label="Size" class="mono">{o.size ?? '—'}</td>
 					<td data-label="Phase"><PhaseChip phase={o.phase} outcome={o.outcome} /></td>
 					<td data-label="Queued" class="num">{formatTime(o.queued_at)}</td>

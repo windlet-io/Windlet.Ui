@@ -9,6 +9,10 @@ import type {
 	CommandAnswered,
 	IssuedKey,
 	Menu,
+	JobLogLine,
+	JobLogs,
+	JobStats,
+	JobStatsPoint,
 	Node,
 	NodeDetail,
 	NodeKeyIssued,
@@ -234,6 +238,92 @@ export function mockBill(now = Date.now()): Usage {
 	};
 }
 
+const LOG_CHUNKS: Record<string, number> = { 'o-0901': 1200, 'o-0902': 3000, 'o-0903': 240 };
+const LIVE_CHUNKS = 600;
+const LOGS_AFTER_END = 5 * MINUTE;
+const LOGS_DAYS = 7;
+let liveBase: number | null = null;
+
+function ownRun(order: string, now: number): Run | null {
+	return ownRuns(now).find((r) => r.order === order) ?? null;
+}
+
+function chunksOf(run: Run, now: number): JobLogLine[] {
+	const live = run.to === null;
+	if (live) liveBase ??= now;
+	const count = live ? LIVE_CHUNKS + Math.max(0, Math.floor((now - (liveBase ?? now)) / 2000)) : (LOG_CHUNKS[run.order] ?? 100);
+	const to = run.to ?? now;
+	const step = (to - run.from) / Math.max(1, count);
+	return Array.from({ length: count }, (_, seq) => {
+		const last = run.outcome === 'finished' && seq === count - 1;
+		const err = !last && seq % 37 === 5;
+		const text = last ? 'done\n' : err ? `warning: step ${seq} took longer than its budget\n` : `step ${seq}: loss ${round(2.4 / (1 + seq / 150), 4)}\n`;
+		return { seq, stream: err ? 'err' : 'out', at: iso(run.from + seq * step), text };
+	});
+}
+
+export function mockJobLogs(order: string, page: { after: number; fromEnd: boolean; limit: number }, now = Date.now()): JobLogs | null {
+	const run = ownRun(order, now);
+	if (!run) return null;
+	const all = chunksOf(run, now);
+	const lines = page.fromEnd ? all.slice(-page.limit) : all.filter((l) => l.seq > page.after).slice(0, page.limit);
+	const landed = run.outcome === 'finished';
+	return {
+		order,
+		lines,
+		next: lines.at(-1)?.seq ?? page.after,
+		complete: landed || (run.to !== null && now - run.to > LOGS_AFTER_END),
+		dropped_bytes: order === 'o-0902' ? 4096 : 0,
+		kept_until: run.to === null ? null : iso(run.to + LOGS_DAYS * DAY)
+	};
+}
+
+function spreadOf(values: (number | null)[]): { avg: number | null; max: number | null } {
+	const read = values.filter((v): v is number => v !== null);
+	if (read.length === 0) return { avg: null, max: null };
+	return { avg: round(read.reduce((a, b) => a + b, 0) / read.length, 2), max: Math.max(...read) };
+}
+
+export function mockJobStats(order: string, now = Date.now()): JobStats | null {
+	const run = ownRun(order, now);
+	if (!run) return null;
+	const job = usageJobOf(run, now);
+	const to = run.to ?? now;
+	const windowSeconds = (to - run.from) / 1000;
+	const interval = Math.max(5, Math.ceil(windowSeconds / 120));
+	const total = mockRtx5090().memory.total_bytes;
+	const series: JobStatsPoint[] = [];
+	for (let i = 0, t = run.from; t < to; i++, t += interval * 1000) {
+		const warm = 1 - Math.exp(-i / 10);
+		series.push({
+			at: iso(t),
+			utilisation_pct: round(Math.min(100, 70 * warm + 22 * Math.abs(Math.sin(i / 7))), 1),
+			memory_used_bytes: Math.round(total * (0.2 + 0.45 * warm + 0.05 * Math.sin(i / 11))),
+			power_w: round(90 + 380 * warm * (0.8 + 0.2 * Math.sin(i / 7)), 1),
+			temperature_c: round(38 + 30 * warm, 1)
+		});
+	}
+	const power = spreadOf(series.map((p) => p.power_w));
+	return {
+		order: orderOf(run),
+		run_seconds: job.seconds,
+		billed_seconds: job.seconds,
+		cost: job.cost,
+		currency: job.currency,
+		readings_kept: Math.max(1, Math.floor(windowSeconds / 5)),
+		interval_seconds: interval,
+		summary: {
+			utilisation_pct: spreadOf(series.map((p) => p.utilisation_pct)),
+			memory_used_bytes: spreadOf(series.map((p) => p.memory_used_bytes)),
+			memory_total_bytes: total,
+			power_w: power,
+			temperature_c: { max: spreadOf(series.map((p) => p.temperature_c)).max },
+			energy_j: power.avg === null ? null : Math.round(power.avg * windowSeconds)
+		},
+		series
+	};
+}
+
 export function mockOverview(now = Date.now()): AccountOverview {
 	return { orders: mockOrders(now).orders, nodes: allNodes(now), usage: mockBill(now) };
 }
@@ -254,6 +344,7 @@ export function forgetMockState(): void {
 	agent = undefined;
 	addedNodes.clear();
 	nodeKeys.clear();
+	liveBase = null;
 }
 
 export function mockRegistration(code: string, now = Date.now()): Registration | null {

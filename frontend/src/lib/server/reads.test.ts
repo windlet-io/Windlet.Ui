@@ -1,8 +1,8 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readAccount, readBill, readNode, readNodes, readOverview } from './reads';
+import { readAccount, readBill, readJob, readJobLogs, readNode, readNodes, readOverview } from './reads';
 import { forgetSurfaces } from './surface';
-import { GET_ACCOUNT, GET_NODE, GET_NODES, GET_ORDERS, GET_USAGE } from './testAnswers';
+import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_NODE, GET_NODES, GET_ORDERS, GET_USAGE } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
 
 const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '' }));
@@ -108,11 +108,45 @@ describe('the account reads', () => {
 		expect(asked(fetchFn)).toEqual([`${QUERIES}/get-node?node=fake-node-1`, `${QUERIES}/get-node?node=node-b9`]);
 	});
 
+	it("read an order's stats and its logs by the order, the logs' page passed on as get-job-logs takes it", async () => {
+		env.WINDLET_API_URL = API;
+		const order = GET_JOB_STATS.order.order;
+		const page = `${QUERIES}/get-job-logs?order=${order}&after=1&from=start&limit=500&wait_seconds=20`;
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-job-stats?order=${order}`]: () => answer(200, GET_JOB_STATS),
+			[page]: () => answer(200, GET_JOB_LOGS)
+		});
+		expect(await (await readJob(eventFor(asFetch(fetchFn), `/orders/${order}`, { order }))).json()).toEqual(GET_JOB_STATS);
+		expect(await (await readJobLogs(eventFor(asFetch(fetchFn), `/orders/${order}/logs?after=1&wait=20`, { order }))).json()).toEqual(GET_JOB_LOGS);
+		expect(asked(fetchFn)).toEqual([`${QUERIES}/get-job-stats?order=${order}`, page]);
+	});
+
+	it('refuse an order id that is not one, or a logs page out of bounds, without asking', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME);
+		expect((await readJob(eventFor(asFetch(fetchFn), '/orders/x', { order: '../x' }))).status).toBe(404);
+		expect((await readJobLogs(eventFor(asFetch(fetchFn), '/orders/x/logs', { order: '../x' }))).status).toBe(404);
+		expect((await readJobLogs(eventFor(asFetch(fetchFn), '/orders/o-1/logs?wait=60', { order: 'o-1' }))).status).toBe(400);
+		expect(asked(fetchFn)).toEqual([]);
+	});
+
+	it("answer an order of another account as the API does, not found", async () => {
+		env.WINDLET_API_URL = API;
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-job-stats?order=o-9`]: () => answer(404, { error: { code: 'ORDER_NOT_FOUND', message: 'No order o-9 on this account.' } })
+		});
+		expect((await readJob(eventFor(asFetch(fetchFn), '/orders/o-9', { order: 'o-9' }))).status).toBe(404);
+	});
+
 	it('answer from the fixtures in MOCK_MODE without discovery', async () => {
 		env.MOCK_MODE = 'true';
 		const fetchFn = vi.fn();
 		for (const read of [readOverview, readNodes, readAccount, readBill]) expect((await read(eventFor(fetchFn))).status).toBe(200);
 		expect((await readNode(eventFor(fetchFn, '/nodes/node-a1', { id: 'node-a1' }))).status).toBe(200);
+		expect((await readJob(eventFor(fetchFn, '/orders/o-0904', { order: 'o-0904' }))).status).toBe(200);
+		expect((await readJobLogs(eventFor(fetchFn, '/orders/o-0904/logs?from=end', { order: 'o-0904' }))).status).toBe(200);
+		expect((await readJob(eventFor(fetchFn, '/orders/o-9999', { order: 'o-9999' }))).status).toBe(404);
 		expect(fetchFn).not.toHaveBeenCalled();
 	});
 });

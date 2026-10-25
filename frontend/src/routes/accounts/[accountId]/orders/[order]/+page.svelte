@@ -1,0 +1,169 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import type { JobStats, JobStatsPoint } from '#lib/apiTypes.js';
+	import { niceCeil, type SeriesPoint } from '#lib/charts.js';
+	import ContentCard from '#lib/components/ContentCard.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import JobLogsView from '#lib/components/JobLogsView.svelte';
+	import LoadState from '#lib/components/LoadState.svelte';
+	import PhaseChip from '#lib/components/PhaseChip.svelte';
+	import SeriesChart from '#lib/components/SeriesChart.svelte';
+	import StatTile from '#lib/components/StatTile.svelte';
+	import Tabs from '#lib/components/Tabs.svelte';
+	import { formatBytes, formatClock, formatDuration, formatMoney, formatNumber, formatPrice, formatTime } from '#lib/format.js';
+	import { OwnResource } from '#lib/loader.svelte.js';
+	import { costSoFar, liveSeconds } from '#lib/numbers.js';
+	import { clock } from '#lib/state/clock.svelte.js';
+
+	const res = new OwnResource<JobStats>();
+	res.rereadOnRunEdges();
+
+	let tab = $state('logs');
+
+	onMount(() => {
+		void res.load();
+	});
+
+	const stats = $derived(res.data);
+	const order = $derived(stats?.order ?? null);
+	const live = $derived(order !== null && order.ended_at === null);
+
+	$effect(() => {
+		if (!live) return;
+		const every = setInterval(() => void res.refresh(), 5000);
+		return () => clearInterval(every);
+	});
+
+	const seconds = $derived(order?.started_at ? liveSeconds(order.started_at, order.ended_at, clock.now) : 0);
+	const cost = $derived(order && live ? costSoFar(order.receipt, order.started_at, null, clock.now) : (stats?.cost ?? 0));
+	const domain = $derived({
+		from: order?.started_at ? Date.parse(order.started_at) : 0,
+		to: order?.ended_at ? Date.parse(order.ended_at) : clock.now
+	});
+
+	function seriesOf(key: keyof Omit<JobStatsPoint, 'at'>): SeriesPoint[] {
+		return (stats?.series ?? []).map((p) => ({ at: p.at, value: p[key] }));
+	}
+
+	const pct = (v: number) => `${formatNumber(v, 0)}%`;
+	const watts = (v: number) => `${formatNumber(v, 0)} W`;
+	const celsius = (v: number) => `${formatNumber(v, 0)} °C`;
+	const energy = (j: number) => (j >= 3_600_000 ? `${formatNumber(j / 3_600_000, 2)} kWh` : `${formatNumber(j / 3600, 1)} Wh`);
+	const some = (v: number | null | undefined, f: (n: number) => string) => (v === null || v === undefined ? '—' : f(v));
+</script>
+
+<LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} />
+
+{#if stats && order}
+	{@const s = stats.summary}
+	<div class="page">
+		<div class="head">
+			<PhaseChip phase={order.phase} outcome={order.outcome} />
+			<span class="mono">{order.size ?? '—'}</span>
+			<span class="muted">queued {formatTime(order.queued_at)}</span>
+			{#if order.started_at}<span class="muted">started {formatTime(order.started_at)}</span>{/if}
+			{#if order.ended_at}<span class="muted">ended {formatTime(order.ended_at)}</span>{/if}
+		</div>
+		{#if order.reason && order.outcome !== 'finished'}<p class="reason muted">{order.reason}</p>{/if}
+
+		<div class="stat-grid">
+			<StatTile label="Running time" value={order.started_at ? formatDuration(seconds) : '—'} sub={live ? 'running now' : order.started_at ? 'from start to end' : 'not started'} live={live && order.phase === 'running'} />
+			<StatTile
+				label={live ? 'Cost so far' : 'Cost'}
+				value={formatMoney(cost, stats.currency)}
+				sub={!order.receipt ? 'when placed' : live ? `at ${formatPrice(order.receipt.price_per_second, order.receipt.currency)}/s` : `${formatNumber(stats.billed_seconds, 0)} s billed`}
+			/>
+			<StatTile label="Utilisation" value={some(s.utilisation_pct.avg, pct)} sub={s.utilisation_pct.max !== null ? `average, ${pct(s.utilisation_pct.max)} at most` : 'not read'} />
+			<StatTile label="Memory" value={some(s.memory_used_bytes.max, formatBytes)} sub={s.memory_total_bytes ? `at most, of ${formatBytes(s.memory_total_bytes)}` : 'at most'} />
+		</div>
+
+		<Tabs tabs={[{ id: 'logs', label: 'Logs' }, { id: 'stats', label: 'Stats', count: stats.readings_kept }]} bind:active={tab} label="This order" />
+
+		{#if tab === 'logs'}
+			<div id="panel-logs" role="tabpanel" aria-labelledby="tab-logs">
+				<ContentCard title="Logs" subtitle="Standard output and error, as the job wrote them">
+					<JobLogsView path={`${page.url.pathname}/logs`} order={order.order} />
+				</ContentCard>
+			</div>
+		{:else}
+			<div id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" class="page">
+				<ContentCard title="Device" subtitle={stats.readings_kept > 0 ? `${stats.readings_kept} readings${stats.interval_seconds ? `, each point ${stats.interval_seconds} s` : ''}${live ? ', read again every 5 s' : ''}` : 'Read every 5 seconds while the job runs'}>
+					{#if stats.series.length === 0}
+						<EmptyState title="No readings" description="The node reads its device every 5 seconds; a job that ran for less may have none." />
+					{:else}
+						<div class="charts">
+							<SeriesChart title="Utilisation" points={seriesOf('utilisation_pct')} {domain} max={100} color={1} format={pct} />
+							<SeriesChart title="Memory used" points={seriesOf('memory_used_bytes')} {domain} max={s.memory_total_bytes ?? niceCeil(s.memory_used_bytes.max ?? 0)} color={2} format={formatBytes} />
+							<SeriesChart title="Power" points={seriesOf('power_w')} {domain} max={niceCeil(s.power_w.max ?? 0)} color={3} format={watts} />
+							<SeriesChart title="Temperature" points={seriesOf('temperature_c')} {domain} max={Math.max(100, niceCeil(s.temperature_c.max ?? 0))} color={4} format={celsius} />
+						</div>
+					{/if}
+				</ContentCard>
+
+				<div class="stat-grid">
+					<StatTile label="Power" value={some(s.power_w.avg, watts)} sub={s.power_w.max !== null ? `average, ${watts(s.power_w.max)} at most` : 'not read by this device'} />
+					<StatTile label="Temperature" value={some(s.temperature_c.max, celsius)} sub="at most" />
+					<StatTile label="Energy" value={some(s.energy_j, energy)} sub="used by the device" />
+					<StatTile label="Billed" value={`${formatNumber(stats.billed_seconds, 0)} s`} sub={formatMoney(stats.cost, stats.currency)} />
+				</div>
+
+				{#if stats.series.length > 0}
+					<details class="readings">
+						<summary>Readings as a table</summary>
+						<div class="table-scroll">
+							<table class="data-table">
+								<thead><tr><th>At</th><th class="right">Utilisation</th><th class="right">Memory</th><th class="right">Power</th><th class="right">Temperature</th></tr></thead>
+								<tbody>
+									{#each stats.series as p (p.at)}
+										<tr>
+											<td data-label="At" class="num">{formatClock(p.at)}</td>
+											<td data-label="Utilisation" class="num right">{some(p.utilisation_pct, pct)}</td>
+											<td data-label="Memory" class="num right">{some(p.memory_used_bytes, formatBytes)}</td>
+											<td data-label="Power" class="num right">{some(p.power_w, watts)}</td>
+											<td data-label="Temperature" class="num right">{some(p.temperature_c, celsius)}</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+					</details>
+				{/if}
+			</div>
+		{/if}
+	</div>
+{/if}
+
+<style>
+	.head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
+		font-size: 0.85rem;
+	}
+
+	.reason {
+		margin: 0;
+		font-size: 0.82rem;
+	}
+
+	.charts {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 18px;
+	}
+
+	.readings summary {
+		cursor: pointer;
+		font-size: 0.85rem;
+		color: var(--color-text-med);
+		padding: 4px 0;
+	}
+
+	@media (min-width: 900px) {
+		.charts {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+</style>
