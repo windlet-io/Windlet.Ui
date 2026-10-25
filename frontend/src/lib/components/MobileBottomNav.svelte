@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { SHOW_BETA_BAR } from '#lib/config.js';
 	import { accountHref, accountIdOf, NAV_ITEMS, type NavItem } from '#lib/navItems.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
@@ -22,7 +23,7 @@
 	}
 </script>
 
-<nav class="mbn" aria-label="Primary">
+<nav class="mbn" class:with-beta={SHOW_BETA_BAR} aria-label="Primary">
 	{#each NAV_ITEMS as item (item.id)}
 		<button
 			type="button"
@@ -50,6 +51,10 @@
 		position: sticky;
 		bottom: 0;
 		z-index: 20;
+	}
+
+	.mbn.with-beta {
+		padding-bottom: calc(22px + env(safe-area-inset-bottom));
 	}
 
 	.mbn-tab {
