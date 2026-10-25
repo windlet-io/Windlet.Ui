@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { JobLogLine } from './apiTypes';
-import { caughtUp, earlierAfter, logFileText, mergeLines, parseLogsQuery, SHOWN_LINES, whenUnread } from './jobLogs';
+import type { JobLogLine, JobLogs } from './apiTypes';
+import { caughtUp, earlierAfter, logFileText, mergeLines, parseLogsQuery, readAll, readEarlier, SHOWN_LINES, whenUnread } from './jobLogs';
 
 const line = (seq: number, text = `line ${seq}\n`, stream: 'out' | 'err' = 'out'): JobLogLine => ({ seq, stream, at: '2026-10-25T09:00:00Z', text });
 
@@ -51,5 +51,40 @@ describe("a job's logs", () => {
 		expect(parseLogsQuery(new URLSearchParams('after=41&from=end&limit=2000&wait=25'))).toEqual({ after: '41', from: 'end', limit: '2000', wait_seconds: '25' });
 		for (const bad of ['after=-2', 'after=1.5', 'after=x', 'from=middle', 'limit=0', 'limit=2001', 'wait=26', 'wait=-1'])
 			expect(typeof parseLogsQuery(new URLSearchParams(bad))).toBe('string');
+	});
+
+	const readerOf = (seqs: number[], stuckAt?: number) => {
+		const asked: number[] = [];
+		const read = async (after: number, limit: number): Promise<JobLogs> => {
+			asked.push(after);
+			const lines = seqs.filter((s) => s > after).slice(0, limit).map((s) => line(s));
+			const next = stuckAt ?? lines.at(-1)?.seq ?? after;
+			return { order: 'o-1', lines, next, complete: true, dropped_bytes: 0, kept_until: null };
+		};
+		return { read, asked };
+	};
+
+	it('download every line of a log of whole pages, ending on the empty page after them', async () => {
+		const { read, asked } = readerOf(Array.from({ length: 6 }, (_, i) => i));
+		expect((await readAll(read, 3)).map((l) => l.seq)).toEqual([0, 1, 2, 3, 4, 5]);
+		expect(asked).toEqual([-1, 2, 5]);
+	});
+
+	it('stop a download whose next page would not move on', async () => {
+		const { read, asked } = readerOf([0, 1, 2, 3], -1);
+		expect((await readAll(read, 2)).map((l) => l.seq)).toEqual([0, 1]);
+		expect(asked).toEqual([-1]);
+	});
+
+	it('read the lines before the first shown, from the start when it is near it', async () => {
+		const { read, asked } = readerOf([0, 1, 2, 3, 4]);
+		expect((await readEarlier(read, 3, 500)).map((l) => l.seq)).toEqual([0, 1, 2]);
+		expect(asked).toEqual([-1]);
+	});
+
+	it('step back past a gap until earlier lines are found', async () => {
+		const { read, asked } = readerOf([0, 1, 2000, 2001]);
+		expect((await readEarlier(read, 2000, 500)).map((l) => l.seq)).toEqual([0, 1]);
+		expect(asked).toEqual([1499, 999, 499, -1]);
 	});
 });

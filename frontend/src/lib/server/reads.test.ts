@@ -121,6 +121,36 @@ describe('the account reads', () => {
 		expect(asked(fetchFn)).toEqual([`${QUERIES}/get-job-stats?order=${order}`, page]);
 	});
 
+	it("hold a follow of an order's logs open for its wait and ten seconds more before it gives up", async () => {
+		env.WINDLET_API_URL = API;
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		vi.useFakeTimers();
+		try {
+			const order = GET_JOB_STATS.order.order;
+			const page = `${QUERIES}/get-job-logs?order=${order}&after=1&from=start&limit=500&wait_seconds=20`;
+			let aborted = false;
+			const fetchFn: ReturnType<typeof servingApi> = servingApi(API, ME, {
+				[page]: () => {
+					const signal = (fetchFn.mock.calls.at(-1)?.[1] as RequestInit | undefined)?.signal;
+					return new Promise<Response>((_, reject) =>
+						signal?.addEventListener('abort', () => {
+							aborted = true;
+							reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+						})
+					);
+				}
+			});
+			const read = readJobLogs(eventFor(asFetch(fetchFn), `/orders/${order}/logs?after=1&wait=20`, { order }));
+			await vi.advanceTimersByTimeAsync(29_000);
+			expect(aborted).toBe(false);
+			await vi.advanceTimersByTimeAsync(1_000);
+			expect(aborted).toBe(true);
+			expect((await read).status).toBe(502);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('refuse an order id that is not one, or a logs page out of bounds, without asking', async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME);

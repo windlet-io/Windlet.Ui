@@ -54,6 +54,29 @@ export function earlierAfter(first: number, limit: number): number {
 	return Math.max(-1, first - 1 - limit);
 }
 
+export type PageReader = (after: number, limit: number) => Promise<JobLogs>;
+
+export async function readEarlier(read: PageReader, first: number, limit = LOGS_PAGE, tries = 20): Promise<JobLogLine[]> {
+	let after = earlierAfter(first, limit);
+	for (let i = 0; i < tries; i++) {
+		const found = (await read(after, limit)).lines.filter((l) => l.seq < first);
+		if (found.length > 0 || after === -1) return found;
+		after = earlierAfter(after + 1, limit);
+	}
+	return [];
+}
+
+export async function readAll(read: PageReader, limit = DOWNLOAD_PAGE): Promise<JobLogLine[]> {
+	const all: JobLogLine[] = [];
+	let after = -1;
+	while (true) {
+		const page = await read(after, limit);
+		all.push(...page.lines);
+		if (page.lines.length < limit || page.next <= after) return all;
+		after = page.next;
+	}
+}
+
 export function logFileText(lines: JobLogLine[]): string {
 	return lines.map((l) => l.text).join('');
 }

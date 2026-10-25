@@ -4,7 +4,7 @@
 	import { fetchOwn, OwnFetchError } from '#lib/fetchOwn.js';
 	import { formatBytes, formatDate } from '#lib/format.js';
 	import { handlePromiseError } from '#lib/handlePromiseError.js';
-	import { caughtUp, DOWNLOAD_PAGE, earlierAfter, FOLLOW_WAIT_SECONDS, LOGS_PAGE, logFileText, mergeLines, SHOWN_LINES, whenUnread } from '#lib/jobLogs.js';
+	import { caughtUp, FOLLOW_WAIT_SECONDS, LOGS_PAGE, logFileText, mergeLines, readAll, readEarlier, SHOWN_LINES, whenUnread, type PageReader } from '#lib/jobLogs.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 	import EmptyState from './EmptyState.svelte';
 
@@ -22,17 +22,20 @@
 	let keptUntil = $state<string | null>(null);
 	let loading = $state(true);
 	let error = $state('');
+	let stopped = $state(false);
 	let stuck = $state(true);
 	let earlierBusy = $state(false);
 	let downloading = $state(false);
 	let box: HTMLPreElement | undefined = $state();
 	let alive = true;
+	let tailed = false;
 
 	const first = $derived(lines[0]?.seq ?? null);
 	const hasEarlier = $derived(first !== null && first > 0);
 	const roomForEarlier = $derived(lines.length <= SHOWN_LINES - LOGS_PAGE);
 
 	const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+	const pageOf: PageReader = (after, limit) => fetchOwn<JobLogs>(`${path}?after=${after}&limit=${limit}`);
 
 	function take(page: JobLogs, tail = false) {
 		lines = mergeLines(lines, page.lines);
@@ -59,10 +62,12 @@
 				if (verdict === 'session') {
 					void recheckSession();
 					error = 'Sign in again to follow the logs.';
+					stopped = true;
 					return null;
 				}
 				if (verdict === 'stop') {
 					error = err instanceof Error ? err.message : 'Could not read the logs.';
+					stopped = true;
 					return null;
 				}
 				error = 'Lost the logs for a moment; trying again.';
@@ -83,13 +88,27 @@
 		}
 	}
 
-	onMount(async () => {
-		const tail = await read(`${path}?from=end&limit=${LOGS_PAGE}`);
-		loading = false;
-		if (!tail) return;
-		take(tail, true);
-		void toEnd();
+	async function start() {
+		stopped = false;
+		if (!tailed) {
+			loading = true;
+			const tail = await read(`${path}?from=end&limit=${LOGS_PAGE}`);
+			loading = false;
+			if (!tail) return;
+			tailed = true;
+			take(tail, true);
+			void toEnd();
+		}
 		void follow();
+	}
+
+	function again() {
+		error = '';
+		void start();
+	}
+
+	onMount(() => {
+		void start();
 	});
 
 	onDestroy(() => {
@@ -104,14 +123,7 @@
 		if (first === null || earlierBusy) return;
 		earlierBusy = true;
 		try {
-			let after = earlierAfter(first, LOGS_PAGE);
-			let found: JobLogLine[] = [];
-			for (let tries = 0; tries < 20 && found.length === 0; tries++) {
-				const page = await fetchOwn<JobLogs>(`${path}?after=${after}&limit=${LOGS_PAGE}`);
-				found = page.lines.filter((l) => l.seq < first);
-				if (after === -1) break;
-				after = earlierAfter(after + 1, LOGS_PAGE);
-			}
+			const found = await readEarlier(pageOf, first);
 			const height = box?.scrollHeight ?? 0;
 			lines = mergeLines(found, lines, SHOWN_LINES + LOGS_PAGE);
 			await tick();
@@ -127,14 +139,7 @@
 		if (downloading) return;
 		downloading = true;
 		try {
-			const all: JobLogLine[] = [];
-			let after = -1;
-			while (true) {
-				const page = await fetchOwn<JobLogs>(`${path}?after=${after}&limit=${DOWNLOAD_PAGE}`);
-				all.push(...page.lines);
-				if (page.lines.length < DOWNLOAD_PAGE) break;
-				after = page.next;
-			}
+			const all = await readAll(pageOf);
 			const url = URL.createObjectURL(new Blob([logFileText(all)], { type: 'text/plain;charset=utf-8' }));
 			const a = document.createElement('a');
 			a.href = url;
@@ -156,6 +161,9 @@
 				<span class="muted">Reading the logs…</span>
 			{:else if complete}
 				<span class="chip neutral">Complete</span>
+			{:else if stopped}
+				<span class="chip neutral">Stopped</span>
+				<button class="btn-secondary small" type="button" onclick={again}>Try again</button>
 			{:else}
 				<span class="status-dot success live" aria-hidden="true"></span><span>Following</span>
 			{/if}
@@ -176,12 +184,14 @@
 
 	{#if !loading && lines.length === 0}
 		{#if complete}
-			<EmptyState title="The job wrote nothing" description="Nothing reached its standard output or error." />
+			<EmptyState title="The workload wrote nothing" description="Nothing reached its standard output or error." />
+		{:else if stopped}
+			<EmptyState title="Not followed" description="The logs could not be read; try again." />
 		{:else}
-			<EmptyState title="No lines yet" description="What the job writes shows up here as its node sends it, every couple of seconds." />
+			<EmptyState title="No lines yet" description="What the workload writes shows up here as its node sends it, every couple of seconds." />
 		{/if}
 	{:else if lines.length > 0}
-		<pre class="log" bind:this={box} onscroll={onScroll} role="log" aria-live="off" aria-label="The job's output">{#each lines as l (l.seq)}<span class:err={l.stream === 'err'}>{l.text}</span>{/each}</pre>
+		<pre class="log" bind:this={box} onscroll={onScroll} role="log" aria-live="off" aria-label="The workload's output">{#each lines as l (l.seq)}<span class:err={l.stream === 'err'}>{l.text}</span>{/each}</pre>
 		{#if !stuck && !complete}
 			<button class="btn-secondary small jump" type="button" onclick={toEnd}>Jump to the newest</button>
 		{/if}
