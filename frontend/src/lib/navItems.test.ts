@@ -53,6 +53,13 @@ describe('navigation', () => {
 		expect(NAV_ITEMS.filter((i) => i.isActive(order)).map((i) => i.id)).toEqual(['overview']);
 	});
 
+	it('reads nothing into an account id that happens to be a word of the paths', () => {
+		expect(breadcrumbOf('/accounts/orders/nodes/node-a1')).toEqual([
+			{ label: 'Nodes', href: '/accounts/orders/nodes' },
+			{ label: 'node-a1', href: '/accounts/orders/nodes/node-a1' }
+		]);
+	});
+
 	it('reads the account id from a path, never from the session route', () => {
 		expect(accountIdOf(`${A}/bill`)).toBe('00000000-0000-4000-8000-000000000001');
 		expect(accountIdOf('/accounts/currentUser')).toBeNull();

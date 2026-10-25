@@ -61,7 +61,7 @@ export function breadcrumbOf(path: string): Crumb[] {
 	const crumbs: Crumb[] = [];
 	for (const [i, seg] of segments.slice(2).entries()) {
 		href += `/${encodeURIComponent(seg)}`;
-		const order = segments[i + 1] === 'orders';
+		const order = i === 1 && segments[2] === 'orders';
 		if (seg === 'orders' && i === 0) crumbs.push({ label: 'Overview', href: home });
 		else crumbs.push({ label: order ? `Order ${seg.slice(0, 8)}` : (NAME_OF[seg] ?? seg), href });
 	}

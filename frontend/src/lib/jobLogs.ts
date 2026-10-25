@@ -1,4 +1,4 @@
-import type { JobLogLine } from './apiTypes';
+import type { JobLogLine, JobLogs } from './apiTypes';
 
 export const LOGS_PAGE = 500;
 export const DOWNLOAD_PAGE = 2000;
@@ -38,6 +38,16 @@ export function mergeLines(shown: JobLogLine[], incoming: JobLogLine[], cap = SH
 	for (const line of incoming) if (!bySeq.has(line.seq)) bySeq.set(line.seq, line);
 	const merged = [...bySeq.values()].sort((a, b) => a.seq - b.seq);
 	return merged.length > cap ? merged.slice(merged.length - cap) : merged;
+}
+
+export function caughtUp(page: JobLogs, limit: number, tail = false): boolean {
+	return page.complete && (tail || page.lines.length < limit);
+}
+
+export function whenUnread(status: number | null): 'again' | 'session' | 'stop' {
+	if (status === null || status >= 500 || status === 429 || status === 408) return 'again';
+	if (status === 401) return 'session';
+	return 'stop';
 }
 
 export function earlierAfter(first: number, limit: number): number {

@@ -39,7 +39,7 @@
 	const cost = $derived(order && live ? costSoFar(order.receipt, order.started_at, null, clock.now) : (stats?.cost ?? 0));
 	const domain = $derived({
 		from: order?.started_at ? Date.parse(order.started_at) : 0,
-		to: order?.ended_at ? Date.parse(order.ended_at) : clock.now
+		to: order?.ended_at ? Date.parse(order.ended_at) : Math.max(clock.now, Date.parse(stats?.series.at(-1)?.at ?? '') || 0)
 	});
 
 	function seriesOf(key: keyof Omit<JobStatsPoint, 'at'>): SeriesPoint[] {

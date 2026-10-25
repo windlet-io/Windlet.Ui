@@ -4,7 +4,8 @@
 	import { fetchOwn, OwnFetchError } from '#lib/fetchOwn.js';
 	import { formatBytes, formatDate } from '#lib/format.js';
 	import { handlePromiseError } from '#lib/handlePromiseError.js';
-	import { DOWNLOAD_PAGE, earlierAfter, FOLLOW_WAIT_SECONDS, LOGS_PAGE, logFileText, mergeLines, SHOWN_LINES } from '#lib/jobLogs.js';
+	import { caughtUp, DOWNLOAD_PAGE, earlierAfter, FOLLOW_WAIT_SECONDS, LOGS_PAGE, logFileText, mergeLines, SHOWN_LINES, whenUnread } from '#lib/jobLogs.js';
+	import { recheckSession } from '#lib/state/session.svelte.js';
 	import EmptyState from './EmptyState.svelte';
 
 	interface Props {
@@ -33,10 +34,10 @@
 
 	const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-	function take(page: JobLogs) {
+	function take(page: JobLogs, tail = false) {
 		lines = mergeLines(lines, page.lines);
 		if (page.lines.length > 0) next = Math.max(next, page.next);
-		complete = page.complete;
+		complete = caughtUp(page, LOGS_PAGE, tail);
 		dropped = page.dropped_bytes;
 		keptUntil = page.kept_until;
 	}
@@ -46,34 +47,49 @@
 		if (box) box.scrollTop = box.scrollHeight;
 	}
 
-	async function follow() {
-		while (alive && !complete) {
+	async function read(url: string): Promise<JobLogs | null> {
+		while (alive) {
 			try {
-				const page = await fetchOwn<JobLogs>(`${path}?after=${next}&wait=${FOLLOW_WAIT_SECONDS}`);
-				if (!alive) return;
-				const stick = stuck;
-				take(page);
+				const page = await fetchOwn<JobLogs>(url);
 				error = '';
-				if (stick && page.lines.length > 0) void toEnd();
-				if (page.lines.length === 0 && !page.complete) await pause(2000);
+				return alive ? page : null;
 			} catch (err) {
-				if (!alive) return;
-				error = err instanceof OwnFetchError && err.status === 404 ? 'No logs for this order.' : 'Lost the logs for a moment; trying again.';
+				if (!alive) return null;
+				const verdict = whenUnread(err instanceof OwnFetchError ? err.status : null);
+				if (verdict === 'session') {
+					void recheckSession();
+					error = 'Sign in again to follow the logs.';
+					return null;
+				}
+				if (verdict === 'stop') {
+					error = err instanceof Error ? err.message : 'Could not read the logs.';
+					return null;
+				}
+				error = 'Lost the logs for a moment; trying again.';
 				await pause(5000);
 			}
+		}
+		return null;
+	}
+
+	async function follow() {
+		while (alive && !complete) {
+			const page = await read(`${path}?after=${next}&limit=${LOGS_PAGE}&wait=${FOLLOW_WAIT_SECONDS}`);
+			if (!page) return;
+			const stick = stuck;
+			take(page);
+			if (stick && page.lines.length > 0) void toEnd();
+			if (page.lines.length === 0 && !page.complete) await pause(2000);
 		}
 	}
 
 	onMount(async () => {
-		try {
-			take(await fetchOwn<JobLogs>(`${path}?from=end&limit=${LOGS_PAGE}`));
-			void toEnd();
-		} catch (err) {
-			error = err instanceof Error ? err.message : 'Could not read the logs.';
-		} finally {
-			loading = false;
-		}
-		if (!error) void follow();
+		const tail = await read(`${path}?from=end&limit=${LOGS_PAGE}`);
+		loading = false;
+		if (!tail) return;
+		take(tail, true);
+		void toEnd();
+		void follow();
 	});
 
 	onDestroy(() => {

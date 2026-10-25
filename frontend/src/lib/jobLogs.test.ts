@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { JobLogLine } from './apiTypes';
-import { earlierAfter, logFileText, mergeLines, parseLogsQuery, SHOWN_LINES } from './jobLogs';
+import { caughtUp, earlierAfter, logFileText, mergeLines, parseLogsQuery, SHOWN_LINES, whenUnread } from './jobLogs';
 
 const line = (seq: number, text = `line ${seq}\n`, stream: 'out' | 'err' = 'out'): JobLogLine => ({ seq, stream, at: '2026-10-25T09:00:00Z', text });
 
@@ -25,6 +25,25 @@ describe("a job's logs", () => {
 
 	it('download as the text the job wrote, its pieces joined as they came', () => {
 		expect(logFileText([line(0, 'a'), line(1, 'b\n', 'err'), line(2, 'c\n')])).toBe('ab\nc\n');
+	});
+
+	it('are read to their end only when the run is complete and a page came back short of its limit', () => {
+		const page = (lines: number, complete: boolean) => ({ order: 'o', lines: Array.from({ length: lines }, (_, i) => line(i)), next: lines - 1, complete, dropped_bytes: 0, kept_until: null });
+		expect(caughtUp(page(500, true), 500)).toBe(false);
+		expect(caughtUp(page(499, true), 500)).toBe(true);
+		expect(caughtUp(page(0, true), 500)).toBe(true);
+		expect(caughtUp(page(3, false), 500)).toBe(false);
+		expect(caughtUp(page(500, true), 500, true)).toBe(true);
+	});
+
+	it('try again only after what may pass, ask for the session again on a 401 and stop on a refusal', () => {
+		expect(whenUnread(502)).toBe('again');
+		expect(whenUnread(504)).toBe('again');
+		expect(whenUnread(null)).toBe('again');
+		expect(whenUnread(429)).toBe('again');
+		expect(whenUnread(401)).toBe('session');
+		expect(whenUnread(400)).toBe('stop');
+		expect(whenUnread(404)).toBe('stop');
 	});
 
 	it('pass on only the parameters get-job-logs takes, within its bounds', () => {
