@@ -9,5 +9,3 @@ export const APP_VERSION: string = (import.meta.env.VITE_APP_VERSION ?? '').toSt
 export const HANKO_API_URL: string = (import.meta.env.VITE_HANKO_API_URL ?? '').toString();
 
 export const SHOW_BETA_BAR = true;
-
-export const BETA_LABEL = `${BRAND} beta`;

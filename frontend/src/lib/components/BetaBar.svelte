@@ -1,8 +1,4 @@
-<script lang="ts">
-	import { BETA_LABEL } from '#lib/config.js';
-</script>
-
-<div class="beta-bar">{BETA_LABEL}</div>
+<div class="beta-bar">BETA</div>
 
 <style>
 	:global(:root:has(.beta-bar)) {
@@ -29,7 +25,6 @@
 		font-size: 0.7rem;
 		font-weight: 700;
 		letter-spacing: 0.15em;
-		text-transform: uppercase;
 		pointer-events: none;
 		box-sizing: border-box;
 	}
