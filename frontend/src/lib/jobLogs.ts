@@ -72,7 +72,8 @@ export async function readAll(read: PageReader, limit = DOWNLOAD_PAGE): Promise<
 	while (true) {
 		const page = await read(after, limit);
 		all.push(...page.lines);
-		if (page.lines.length < limit || page.next <= after) return all;
+		if (page.lines.length < limit) return all;
+		if (page.next <= after) throw new Error(`The logs did not move on past line ${after}, so the download would be cut short.`);
 		after = page.next;
 	}
 }

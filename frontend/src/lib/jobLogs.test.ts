@@ -70,9 +70,9 @@ describe("a job's logs", () => {
 		expect(asked).toEqual([-1, 2, 5]);
 	});
 
-	it('stop a download whose next page would not move on', async () => {
+	it('refuse a download whose next page would not move on, rather than give a part as the whole', async () => {
 		const { read, asked } = readerOf([0, 1, 2, 3], -1);
-		expect((await readAll(read, 2)).map((l) => l.seq)).toEqual([0, 1]);
+		await expect(readAll(read, 2)).rejects.toThrow('did not move on past line -1');
 		expect(asked).toEqual([-1]);
 	});
 
