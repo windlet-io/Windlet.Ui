@@ -77,11 +77,15 @@ describe('the mock fixtures', () => {
 		expect(mockJobStats('o-0001', NOW)).toBeNull();
 	});
 
-	it("page an order's logs by seq as get-job-logs does, a live one growing and only an ended one complete", () => {
+	it("page an order's logs by seq as get-job-logs does, a live one growing, only an ended one complete and only on its last page, kept from its start", () => {
 		const first = mockJobLogs('o-0901', { after: -1, fromEnd: false, limit: 500 }, NOW);
 		expect(first?.lines.map((l) => l.seq).slice(0, 3)).toEqual([0, 1, 2]);
 		expect(first?.lines).toHaveLength(500);
 		expect(first?.next).toBe(499);
+		expect(first?.complete).toBe(false);
+		expect(mockJobLogs('o-0901', { after: 999, fromEnd: false, limit: 500 }, NOW)?.complete).toBe(true);
+		expect(first?.kept_until).not.toBeNull();
+		expect(mockJobLogs('o-0904', { after: -1, fromEnd: true, limit: 10 }, NOW)?.kept_until).not.toBeNull();
 		const tail = mockJobLogs('o-0901', { after: -1, fromEnd: true, limit: 10 }, NOW);
 		expect(tail?.complete).toBe(true);
 		expect(tail?.lines.at(-1)?.text).toBe('done\n');

@@ -272,9 +272,9 @@ export function mockJobLogs(order: string, page: { after: number; fromEnd: boole
 		order,
 		lines,
 		next: lines.at(-1)?.seq ?? page.after,
-		complete: landed || (run.to !== null && now - run.to > LOGS_AFTER_END),
+		complete: (landed || (run.to !== null && now - run.to > LOGS_AFTER_END)) && (page.fromEnd || lines.length < page.limit),
 		dropped_bytes: order === 'o-0902' ? 4096 : 0,
-		kept_until: run.to === null ? null : iso(run.to + LOGS_DAYS * DAY)
+		kept_until: iso(run.from + LOGS_DAYS * DAY)
 	};
 }
 
