@@ -13,7 +13,7 @@
 	import { accountHref } from '#lib/navItems.js';
 	import { factsSince, foldOrders, layNodeStates } from '#lib/liveFold.js';
 	import { liveUsage, sumByCurrency } from '#lib/numbers.js';
-	import { isLive } from '#lib/phases.js';
+	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import { live } from '#lib/state/live.svelte.js';
 
@@ -35,7 +35,7 @@
 		const nodes = layNodeStates(d.nodes, live.nodes);
 		return {
 			live: orders,
-			ended: all.filter((o) => !isLive(o)).sort((a, b) => (b.ended_at ?? '').localeCompare(a.ended_at ?? '')),
+			ended: endedNewestFirst(all),
 			nodes,
 			running: orders.filter((o) => o.phase === 'running').length,
 			spent: sumByCurrency(d.usage.jobs.map((j) => liveUsage(j, clock.now))),

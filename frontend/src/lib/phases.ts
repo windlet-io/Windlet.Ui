@@ -168,6 +168,10 @@ export function isLive(w: { phase: WorkloadPhase }): boolean {
 	return w.phase !== 'ended';
 }
 
+export function endedNewestFirst<T extends { phase: WorkloadPhase; ended_at: string | null }>(rows: T[]): T[] {
+	return rows.filter((r) => !isLive(r)).sort((a, b) => (b.ended_at ?? '').localeCompare(a.ended_at ?? ''));
+}
+
 export function upsertBy<T>(rows: T[], row: T, key: (r: T) => string): T[] {
 	const k = key(row);
 	const i = rows.findIndex((r) => key(r) === k);

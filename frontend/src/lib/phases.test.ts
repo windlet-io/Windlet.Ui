@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { BestFact, Workload } from './apiTypes';
-import { foldWorkloads, phaseOf } from './phases';
+import type { BestFact, Workload, WorkloadPhase } from './apiTypes';
+import { endedNewestFirst, foldWorkloads, phaseOf } from './phases';
 
 const t = (s: number) => new Date(Date.UTC(2026, 9, 20, 10, 0, s)).toISOString();
 const f = (s: number, type: string, data: Record<string, unknown>, correlationid = 'c-1'): BestFact => ({ type, time: t(s), correlationid, data });
@@ -136,5 +136,16 @@ describe('foldWorkloads', () => {
 
 	it('ignores facts about orders it never saw queued', () => {
 		expect(foldWorkloads([f(1, 'JobStarted', { job: 'j-9', order: 'o-9' }, 'c-9')])).toEqual([]);
+	});
+});
+
+describe('endedNewestFirst', () => {
+	it('keeps only the ended rows, the latest end first, and leaves the rows it was given as they were', () => {
+		const row = (order: string, phase: WorkloadPhase, ended_at: string | null) => ({ order, phase, ended_at });
+		const rows = [row('o-1', 'ended', t(5)), row('o-2', 'running', null), row('o-3', 'ended', t(9)), row('o-4', 'queued', null), row('o-5', 'ended', t(7))];
+		const before = rows.map((r) => r.order);
+		expect(endedNewestFirst(rows).map((r) => r.order)).toEqual(['o-3', 'o-5', 'o-1']);
+		expect(rows.map((r) => r.order)).toEqual(before);
+		expect(endedNewestFirst([row('o-2', 'pulling', null)])).toEqual([]);
 	});
 });
