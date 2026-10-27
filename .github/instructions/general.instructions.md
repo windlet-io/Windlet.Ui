@@ -72,7 +72,7 @@ site's own rules, and what its reviewer (`.claude/skills/best-reviewer`) reads w
 /privacy                            the privacy notice: a notice that it is not yet published (public, noindex)
 /accounts                           resolves the session, redirects to /accounts/{accountId}
 /accounts/currentUser               GET: { isAuthenticated, accountId?, userEmail?, mockMode } from locals
-/accounts/[accountId]               overview: tiles Orders live, Running, Spent, Nodes up; live orders, the menu (sizes, prices, now or queue; no floors), the nodes, ended orders newest first
+/accounts/[accountId]               overview: tiles Orders live, Running, Spent, Nodes up; the orders (tabs Live and Ended, newest first), the menu (sizes, prices, now or queue; no floors), the nodes
   bill                              usage per order (seconds and cost), totals per currency, the spending cap (shown, inert)
   nodes                             the account's nodes: registered, up, lost
   nodes/[id]                        one node: devices with specs and availability, workloads on it

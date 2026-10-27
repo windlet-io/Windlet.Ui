@@ -9,6 +9,7 @@
 	import NodeCard from '#lib/components/NodeCard.svelte';
 	import OrderTable from '#lib/components/OrderTable.svelte';
 	import StatTile from '#lib/components/StatTile.svelte';
+	import Tabs from '#lib/components/Tabs.svelte';
 	import { formatDate, formatMoney } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
@@ -20,6 +21,7 @@
 
 	const res = new OwnResource<AccountOverview>();
 	const accountId = $derived(page.params.accountId ?? '');
+	let tab = $state('live');
 
 	onMount(() => {
 		void res.load();
@@ -63,11 +65,31 @@
 			<StatTile label="Nodes up" value={`${view.up} / ${view.nodes.length}`} sub="registered with Windlet" live={view.up > 0} href={accountHref(accountId, 'nodes')} />
 		</div>
 
-		<ContentCard title="Live orders" subtitle="Queued, pulling and running, as the platform tells it" badge={String(view.live.length)}>
-			{#if view.live.length === 0}
-				<EmptyState title="No order running" description="Your agent orders by size; the order shows here from the moment it is queued." />
+		<ContentCard title="Orders" subtitle={tab === 'live' ? 'Queued, pulling and running, as the platform tells it' : 'Finished, failed, stopped or lost, newest first'}>
+			<Tabs
+				tabs={[
+					{ id: 'live', label: 'Live', count: view.live.length, pending: view.live.length > 0 },
+					{ id: 'ended', label: 'Ended', count: view.ended.length }
+				]}
+				bind:active={tab}
+				label="Orders"
+			/>
+			{#if tab === 'live'}
+				<div id="panel-live" role="tabpanel" aria-labelledby="tab-live" class="panel">
+					{#if view.live.length === 0}
+						<EmptyState title="No order running" description="Your agent orders by size; the order shows here from the moment it is queued." />
+					{:else}
+						<OrderTable orders={view.live} showStop hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
+					{/if}
+				</div>
 			{:else}
-				<OrderTable orders={view.live} showStop hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
+				<div id="panel-ended" role="tabpanel" aria-labelledby="tab-ended" class="panel">
+					{#if view.ended.length === 0}
+						<EmptyState title="Nothing has ended yet" />
+					{:else}
+						<OrderTable orders={view.ended} hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
+					{/if}
+				</div>
 			{/if}
 		</ContentCard>
 
@@ -91,18 +113,14 @@
 				</div>
 			</section>
 		{/if}
-
-		<ContentCard title="Ended" subtitle="Finished, failed, stopped or lost, newest first" badge={String(view.ended.length)}>
-			{#if view.ended.length === 0}
-				<EmptyState title="Nothing has ended yet" />
-			{:else}
-				<OrderTable orders={view.ended} hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
-			{/if}
-		</ContentCard>
 	</div>
 {/if}
 
 <style>
+	.panel {
+		margin-top: 12px;
+	}
+
 	.nodes {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
