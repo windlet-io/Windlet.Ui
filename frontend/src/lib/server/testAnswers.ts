@@ -1,4 +1,13 @@
-import type { AccountNodes, AccountOrders, AccountView, AgentKeyIssued, CommandAccepted, CommandAnswered, JobLogs, JobStats, NodeDetail, NodeKeyIssued, Registration, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, AccountView, AgentKeyIssued, CommandAccepted, CommandAnswered, JobLogs, JobStats, Menu, NodeDetail, NodeKeyIssued, Registration, Usage } from '#lib/apiTypes.js';
+
+export const GET_MENU = {
+	cloud: 'windlet',
+	currency: 'EUR',
+	sizes: [
+		{ name: 'small', description: 'Inference of small models.', memory_bytes: 8589934592, compute: { api: 'cuda', version: '12' }, host_memory_bytes: 17179869184, share: 1, price_per_second: 0.00004, disk_bytes: 21474836480, offered: true, available_now: true },
+		{ name: 'xlarge', description: 'A data-centre card.', memory_bytes: 85899345920, compute: { api: 'cuda', version: '12' }, host_memory_bytes: 137438953472, share: 1, price_per_second: 0.0006, disk_bytes: 214748364800, offered: false, available_now: false }
+	]
+} satisfies Menu;
 
 export const GET_ORDERS = {
 	orders: [

@@ -325,7 +325,7 @@ export function mockJobStats(order: string, now = Date.now()): JobStats | null {
 }
 
 export function mockOverview(now = Date.now()): AccountOverview {
-	return { orders: mockOrders(now).orders, nodes: allNodes(now), usage: mockBill(now) };
+	return { orders: mockOrders(now).orders, nodes: allNodes(now), usage: mockBill(now), menu: mockMenu(), menuUnavailable: false };
 }
 
 export const NO_PENDING_REGISTRATION = 'No pending registration for that code. It may have expired - ask the agent to start again - or the code is not the one it showed you.';

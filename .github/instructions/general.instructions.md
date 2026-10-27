@@ -61,7 +61,7 @@ site's own rules, and what its reviewer (`.claude/skills/best-reviewer`) reads w
 ## Spaces
 
 - The **public space**: `/`, the menu (sizes with their floors, price per second and per hour, offered, available now), sign-up and sign-in, and the two lines that connect an agent (best-cli's one-line installer, and `best login` naming the platform's manifest, which signs the person up or in through the device flow); `/activate`, where the device flow sends the person an agent shows a code to; and `/terms` and `/privacy`, the pages the API's terms and privacy links point at, plain notices until the text is published. It renders for an anonymous visitor.
-- The **authenticated space**: one person's **account** (the tenant; there are no workspaces): overview (its orders, live and ended, and its nodes), bill and nodes, plus the account page and one page per order (its logs and its device's stats), reached from the overview's order ids. The three are the rail (desktop) and the bottom nav (phone), from one list in `#lib/navItems.ts`; the account page is reached from the user menu.
+- The **authenticated space**: one person's **account** (the tenant; there are no workspaces): overview (its orders, live and ended, the menu it orders from and its nodes), bill and nodes, plus the account page and one page per order (its logs and its device's stats), reached from the overview's order ids. The three are the rail (desktop) and the bottom nav (phone), from one list in `#lib/navItems.ts`; the account page is reached from the user menu.
 
 ## Route tree
 
@@ -72,7 +72,7 @@ site's own rules, and what its reviewer (`.claude/skills/best-reviewer`) reads w
 /privacy                            the privacy notice: a notice that it is not yet published (public, noindex)
 /accounts                           resolves the session, redirects to /accounts/{accountId}
 /accounts/currentUser               GET: { isAuthenticated, accountId?, userEmail?, mockMode } from locals
-/accounts/[accountId]               overview: tiles Orders live, Running, Spent, Nodes up; live orders, the nodes, ended orders newest first
+/accounts/[accountId]               overview: tiles Orders live, Running, Spent, Nodes up; live orders, the menu (sizes, prices, now or queue; no floors), the nodes, ended orders newest first
   bill                              usage per order (seconds and cost), totals per currency, the spending cap (shown, inert)
   nodes                             the account's nodes: registered, up, lost
   nodes/[id]                        one node: devices with specs and availability, workloads on it

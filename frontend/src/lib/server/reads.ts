@@ -4,17 +4,22 @@ import { isNodeName, isOrderId } from '#lib/ids.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { emptyUsage } from './empty';
 import { mockAccount, mockBill, mockJobLogs, mockJobStats, mockNodeDetail, mockNodes, mockOverview } from './mockData';
-import { ACCOUNT_BOUND, proxyQueries, proxyRead } from './proxy';
+import { ACCOUNT_BOUND, proxyQueries, proxyRead, readMenu } from './proxy';
 import { json } from './utils';
 
 export function readOverview(event: RequestEvent): Promise<Response> {
 	return proxyQueries<AccountOverview>(event, {
 		read: async (run) => {
-			const [orders, nodes, usage] = await Promise.all([run<AccountOrders>('get-orders'), run<AccountNodes>('get-nodes'), run<Usage>('get-usage')]);
-			return { orders: orders.orders, nodes: nodes.nodes, usage };
+			const [orders, nodes, usage, menu] = await Promise.all([
+				run<AccountOrders>('get-orders'),
+				run<AccountNodes>('get-nodes'),
+				run<Usage>('get-usage'),
+				readMenu(event.fetch)
+			]);
+			return { orders: orders.orders, nodes: nodes.nodes, usage, menu: menu.menu, menuUnavailable: menu.unavailable };
 		},
 		mock: () => mockOverview(),
-		anonymous: { orders: [], nodes: [], usage: emptyUsage() }
+		anonymous: { orders: [], nodes: [], usage: emptyUsage(), menu: null, menuUnavailable: false }
 	});
 }
 

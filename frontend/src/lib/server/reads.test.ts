@@ -2,7 +2,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readAccount, readBill, readJob, readJobLogs, readNode, readNodes, readOverview } from './reads';
 import { forgetSurfaces } from './surface';
-import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_NODE, GET_NODES, GET_ORDERS, GET_USAGE } from './testAnswers';
+import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_MENU, GET_NODE, GET_NODES, GET_ORDERS, GET_USAGE } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
 
 const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '' }));
@@ -45,7 +45,7 @@ afterEach(() => {
 });
 
 describe('the account reads', () => {
-	it('compose the overview from get-orders, get-nodes and get-usage, asked together', async () => {
+	it('compose the overview from get-orders, get-nodes and get-usage, asked together, with the public menu beside them', async () => {
 		env.WINDLET_API_URL = API;
 		const release: (() => void)[] = [];
 		const held = (body: unknown) => () =>
@@ -56,11 +56,26 @@ describe('the account reads', () => {
 		const fetchFn = servingApi(API, ME, {
 			[`${QUERIES}/get-orders`]: held(GET_ORDERS),
 			[`${QUERIES}/get-nodes`]: held(GET_NODES),
-			[`${QUERIES}/get-usage`]: held(GET_USAGE)
+			[`${QUERIES}/get-usage`]: held(GET_USAGE),
+			[`${API}/api/best/public/queries/get-menu`]: () => answer(200, GET_MENU)
 		});
 		const res = await readOverview(eventFor(asFetch(fetchFn)));
-		expect(await res.json()).toEqual({ orders: GET_ORDERS.orders, nodes: GET_NODES.nodes, usage: GET_USAGE });
+		expect(await res.json()).toEqual({ orders: GET_ORDERS.orders, nodes: GET_NODES.nodes, usage: GET_USAGE, menu: GET_MENU, menuUnavailable: false });
 		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-nodes`, `${QUERIES}/get-orders`, `${QUERIES}/get-usage`]);
+	});
+
+	it('serve the overview when the menu cannot be read, saying so', async () => {
+		env.WINDLET_API_URL = API;
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-orders`]: () => answer(200, GET_ORDERS),
+			[`${QUERIES}/get-nodes`]: () => answer(200, GET_NODES),
+			[`${QUERIES}/get-usage`]: () => answer(200, GET_USAGE),
+			[`${API}/api/best/public/queries/get-menu`]: () => answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } })
+		});
+		const res = await readOverview(eventFor(asFetch(fetchFn)));
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({ orders: GET_ORDERS.orders, menu: null, menuUnavailable: true });
 	});
 
 	it('refuse the whole overview when one of its queries is refused', async () => {

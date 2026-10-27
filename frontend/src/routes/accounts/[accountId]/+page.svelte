@@ -5,6 +5,7 @@
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
+	import MenuTable from '#lib/components/MenuTable.svelte';
 	import NodeCard from '#lib/components/NodeCard.svelte';
 	import OrderTable from '#lib/components/OrderTable.svelte';
 	import StatTile from '#lib/components/StatTile.svelte';
@@ -39,7 +40,9 @@
 			nodes,
 			running: orders.filter((o) => o.phase === 'running').length,
 			spent: sumByCurrency(d.usage.jobs.map((j) => liveUsage(j, clock.now))),
-			up: nodes.filter((n) => n.state === 'up').length
+			up: nodes.filter((n) => n.state === 'up').length,
+			menu: d.menu?.currency && d.menu.sizes.length > 0 ? { ...d.menu, currency: d.menu.currency } : null,
+			orderableNow: d.menu?.sizes.filter((s) => s.available_now).length ?? 0
 		};
 	});
 </script>
@@ -65,6 +68,16 @@
 				<EmptyState title="No order running" description="Your agent orders by size; the order shows here from the moment it is queued." />
 			{:else}
 				<OrderTable orders={view.live} showStop hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
+			{/if}
+		</ContentCard>
+
+		<ContentCard title="Menu" subtitle="The sizes you can order, by the second; Now runs at once, Queue waits for a device" badge={view.menu ? `${view.orderableNow} now` : undefined}>
+			{#if view.menu}
+				<MenuTable menu={view.menu} floors={false} />
+			{:else if res.data.menuUnavailable}
+				<EmptyState title="The menu could not be read" description="Your orders and nodes are current; the menu shows again on the next reading." />
+			{:else}
+				<EmptyState title="Nothing is on the menu yet" />
 			{/if}
 		</ContentCard>
 
