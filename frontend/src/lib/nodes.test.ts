@@ -43,22 +43,23 @@ describe('applyNodeState', () => {
 
 describe('a retired node', () => {
 	it('reads Retired, never up or lost, never pulses and takes no order', () => {
-		expect(nodeBadge({ state: 'lost', status: 'retired' })).toEqual({ label: 'Retired', tone: '', live: false, closed: false, takesOrders: false });
-		expect(nodeBadge({ state: 'up', status: 'retired' })).toEqual({ label: 'Retired', tone: '', live: false, closed: false, takesOrders: false });
+		const retired = { label: 'Retired', tone: '', live: false, closed: false, takesOrders: false, noOrders: 'retired: no order is placed on it' };
+		expect(nodeBadge({ state: 'lost', status: 'retired' })).toEqual(retired);
+		expect(nodeBadge({ state: 'up', status: 'retired' })).toEqual(retired);
 	});
 
 	it('leaves an open node its state, taking orders', () => {
-		expect(nodeBadge({ state: 'up', status: 'open' })).toEqual({ label: 'Up', tone: 'success', live: true, closed: false, takesOrders: true });
+		expect(nodeBadge({ state: 'up', status: 'open' })).toEqual({ label: 'Up', tone: 'success', live: true, closed: false, takesOrders: true, noOrders: null });
 	});
 
 	it('marks a closed node closed, taking no order, whatever its state', () => {
-		expect(nodeBadge({ state: 'lost', status: 'closed' })).toEqual({ label: 'Lost', tone: 'danger', live: false, closed: true, takesOrders: false });
+		expect(nodeBadge({ state: 'lost', status: 'closed' })).toEqual({ label: 'Lost', tone: 'danger', live: false, closed: true, takesOrders: false, noOrders: 'closed: no order is placed on it' });
 		expect(nodeBadge({ state: 'up', status: 'closed' })).toMatchObject({ label: 'Up', closed: true, takesOrders: false });
 	});
 
 	it('takes orders only once open, as the market places them', () => {
-		expect(nodeBadge({ state: 'registered', status: 'onboarding' }).takesOrders).toBe(false);
-		expect(nodeBadge({ state: 'up', status: 'onboarded' }).takesOrders).toBe(false);
+		expect(nodeBadge({ state: 'registered', status: 'onboarding' })).toMatchObject({ takesOrders: false, closed: false, noOrders: 'not open yet: no order is placed on it' });
+		expect(nodeBadge({ state: 'up', status: 'onboarded' })).toMatchObject({ takesOrders: false, closed: false, noOrders: 'not open yet: no order is placed on it' });
 	});
 
 	it('is left out of the nodes up and of the nodes they are counted against', () => {

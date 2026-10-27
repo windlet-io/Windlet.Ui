@@ -1,4 +1,4 @@
-import type { Node, NodeState } from './apiTypes';
+import type { Node, NodeState, NodeStatus } from './apiTypes';
 
 export interface NodeChange {
 	name: string;
@@ -30,12 +30,21 @@ export interface NodeBadge {
 	live: boolean;
 	closed: boolean;
 	takesOrders: boolean;
+	noOrders: string | null;
 }
 
+const NO_ORDERS: Record<NodeStatus, string | null> = {
+	onboarding: 'not open yet: no order is placed on it',
+	onboarded: 'not open yet: no order is placed on it',
+	open: null,
+	closed: 'closed: no order is placed on it',
+	retired: 'retired: no order is placed on it'
+};
+
 export function nodeBadge(node: Pick<Node, 'state' | 'status'>): NodeBadge {
-	if (node.status === 'retired') return { label: 'Retired', tone: '', live: false, closed: false, takesOrders: false };
-	const closed = node.status === 'closed';
-	return { label: NODE_STATE_LABEL[node.state], tone: NODE_STATE_TONE[node.state], live: node.state === 'up', closed, takesOrders: node.status === 'open' };
+	const noOrders = NO_ORDERS[node.status];
+	if (node.status === 'retired') return { label: 'Retired', tone: '', live: false, closed: false, takesOrders: false, noOrders };
+	return { label: NODE_STATE_LABEL[node.state], tone: NODE_STATE_TONE[node.state], live: node.state === 'up', closed: node.status === 'closed', takesOrders: noOrders === null, noOrders };
 }
 
 export function nodesUp(nodes: Pick<Node, 'state' | 'status'>[]): { up: number; total: number } {

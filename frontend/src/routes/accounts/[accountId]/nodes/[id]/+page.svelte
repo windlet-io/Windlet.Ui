@@ -38,10 +38,10 @@
 		<div class="stat-grid">
 			<StatTile label="State" value={badge.label} sub={`${badge.closed ? 'closed to orders, ' : ''}${n.observed_at ? `seen ${formatTime(n.observed_at)}` : 'not heard yet'}`} live={badge.live} />
 			<StatTile label="Registered" value={formatDate(n.registered_at)} sub={n.driver ? `driver ${n.driver}` : 'no driver reported'} />
-			{#if badge.takesOrders}
-				<StatTile label="GPUs free" value={`${free} / ${gpus.length}`} sub="not held by the owner" />
+			{#if badge.noOrders}
+				<StatTile label="GPUs free" value="—" sub={badge.noOrders} />
 			{:else}
-				<StatTile label="GPUs free" value="—" sub={badge.closed ? 'closed: no order is placed on it' : 'retired: no order is placed on it'} />
+				<StatTile label="GPUs free" value={`${free} / ${gpus.length}`} sub="not held by the owner" />
 			{/if}
 			<StatTile label="Workloads live" value={String(live.length)} sub="on this node now" live={live.length > 0} />
 		</div>
