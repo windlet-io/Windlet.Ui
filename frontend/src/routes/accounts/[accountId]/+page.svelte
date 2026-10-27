@@ -14,6 +14,7 @@
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { factsSince, foldOrders, layNodeStates } from '#lib/liveFold.js';
+	import { orderableMenu } from '#lib/menu.js';
 	import { liveUsage, sumByCurrency } from '#lib/numbers.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { clock } from '#lib/state/clock.svelte.js';
@@ -43,8 +44,7 @@
 			running: orders.filter((o) => o.phase === 'running').length,
 			spent: sumByCurrency(d.usage.jobs.map((j) => liveUsage(j, clock.now))),
 			up: nodes.filter((n) => n.state === 'up').length,
-			menu: d.menu?.currency && d.menu.sizes.length > 0 ? { ...d.menu, currency: d.menu.currency } : null,
-			orderableNow: d.menu?.sizes.filter((s) => s.available_now).length ?? 0
+			menu: orderableMenu(d.menu)
 		};
 	});
 </script>
@@ -93,9 +93,9 @@
 			{/if}
 		</ContentCard>
 
-		<ContentCard title="Menu" subtitle="The sizes you can order, by the second; Now runs at once, Queue waits for a device" badge={view.menu ? `${view.orderableNow} now` : undefined}>
+		<ContentCard title="Menu" subtitle="Every size by the second: Now runs at once, Queue waits for a device, Not offered has no device that holds it" badge={view.menu ? `${view.menu.now} now` : undefined}>
 			{#if view.menu}
-				<MenuTable menu={view.menu} floors={false} />
+				<MenuTable menu={view.menu.menu} floors={false} />
 			{:else if res.data.menuUnavailable}
 				<EmptyState title="The menu could not be read" description="Your orders and nodes are current; the menu shows again on the next reading." />
 			{:else}

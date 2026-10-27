@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FetchError } from './fetchTyped';
-import { ACCOUNT_BOUND, apiErrorText, proxyRead, readMenu, refusalOf, refuseAccount } from './proxy';
+import { ACCOUNT_BOUND, apiErrorText, proxyRead, readMenu, readMenuWithin, refusalOf, refuseAccount } from './proxy';
 import { forgetSurfaces } from './surface';
 import { accountManifest, answer, asFetch, servingApi } from './testApi';
 
@@ -161,6 +161,14 @@ describe('readMenu', () => {
 		expect(await readMenu(asFetch(up))).toEqual({ menu: MENU, unavailable: false });
 		const [, init] = up.mock.calls.at(-1) as unknown as [string, RequestInit];
 		expect(new Headers(init.headers).get('Authorization')).toBeNull();
+	});
+
+	it('gives up on a menu that does not answer within its wait, saying it could not be read', async () => {
+		env.WINDLET_API_URL = API;
+		const hung = servingApi(API, ME, { [`${API}/api/best/public/queries/get-menu`]: () => new Promise<Response>(() => {}) });
+		expect(await readMenuWithin(asFetch(hung), 20)).toEqual({ menu: null, unavailable: true });
+		const up = servingApi(API, ME, { [`${API}/api/best/public/queries/get-menu`]: () => answer(200, MENU) });
+		expect(await readMenuWithin(asFetch(up), 1000)).toEqual({ menu: MENU, unavailable: false });
 	});
 
 	it('serves the fixture in MOCK_MODE without discovery', async () => {

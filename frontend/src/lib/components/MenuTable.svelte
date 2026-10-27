@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Menu } from '#lib/apiTypes.js';
 	import { formatBytes, formatCompute, formatPercent, formatPrice } from '#lib/format.js';
+	import { sizeNow } from '#lib/menu.js';
 	import { perHour } from '#lib/numbers.js';
 
 	let { menu, floors = true }: { menu: Menu & { currency: string }; floors?: boolean } = $props();
@@ -48,7 +49,7 @@
 						</td>
 					{/if}
 					<td data-label="Available now">
-						{#if s.available_now}<span class="status-line success"><span class="status-dot success live"></span>Now</span>{:else if s.offered}<span class="status-line warning"><span class="status-dot warning"></span>Queue</span>{:else if floors}<span class="muted">—</span>{:else}<span class="status-line"><span class="status-dot"></span>Not offered</span>{/if}
+						{#if sizeNow(s) === 'now'}<span class="status-line success"><span class="status-dot success live"></span>Now</span>{:else if sizeNow(s) === 'queue'}<span class="status-line warning"><span class="status-dot warning"></span>Queue</span>{:else if floors}<span class="muted">—</span>{:else}<span class="status-line"><span class="status-dot"></span>Not offered</span>{/if}
 					</td>
 				</tr>
 			{/each}

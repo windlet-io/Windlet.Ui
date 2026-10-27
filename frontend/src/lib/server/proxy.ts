@@ -86,6 +86,14 @@ export interface MenuRead {
 	unavailable: boolean;
 }
 
+export function readMenuWithin(fetchFn: typeof fetch, ms: number): Promise<MenuRead> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const late = new Promise<MenuRead>((resolve) => {
+		timer = setTimeout(() => resolve({ menu: null, unavailable: true }), ms);
+	});
+	return Promise.race([readMenu(fetchFn), late]).finally(() => clearTimeout(timer));
+}
+
 export async function readMenu(fetchFn: typeof fetch): Promise<MenuRead> {
 	if (isMockMode()) return { menu: mockMenu(), unavailable: false };
 	const origin = getApiOrigin();

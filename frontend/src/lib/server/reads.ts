@@ -4,8 +4,10 @@ import { isNodeName, isOrderId } from '#lib/ids.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { emptyUsage } from './empty';
 import { mockAccount, mockBill, mockJobLogs, mockJobStats, mockNodeDetail, mockNodes, mockOverview } from './mockData';
-import { ACCOUNT_BOUND, proxyQueries, proxyRead, readMenu } from './proxy';
+import { ACCOUNT_BOUND, proxyQueries, proxyRead, readMenuWithin } from './proxy';
 import { json } from './utils';
+
+export const OVERVIEW_MENU_WAIT_MS = 2000;
 
 export function readOverview(event: RequestEvent): Promise<Response> {
 	return proxyQueries<AccountOverview>(event, {
@@ -14,7 +16,7 @@ export function readOverview(event: RequestEvent): Promise<Response> {
 				run<AccountOrders>('get-orders'),
 				run<AccountNodes>('get-nodes'),
 				run<Usage>('get-usage'),
-				readMenu(event.fetch)
+				readMenuWithin(event.fetch, OVERVIEW_MENU_WAIT_MS)
 			]);
 			return { orders: orders.orders, nodes: nodes.nodes, usage, menu: menu.menu, menuUnavailable: menu.unavailable };
 		},
