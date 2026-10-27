@@ -83,6 +83,7 @@ export const GET_NODES = {
 		{
 			name: 'fake-node-1',
 			state: 'lost',
+			status: 'open',
 			driver: '580.95',
 			registered_at: '2026-10-23T09:13:14.6091148Z',
 			observed_at: '2026-10-23T09:13:19.1430955Z',
@@ -115,6 +116,7 @@ export const GET_NODES = {
 		{
 			name: 'node-b2',
 			state: 'registered',
+			status: 'open',
 			driver: null,
 			registered_at: '2026-10-23T09:19:33.959969Z',
 			observed_at: null,
@@ -127,6 +129,7 @@ export const GET_NODE = {
 	node: {
 		name: 'fake-node-1',
 		state: 'up',
+		status: 'open',
 		driver: '580.95',
 		registered_at: '2026-10-23T09:13:14.6091148Z',
 		observed_at: '2026-10-23T09:13:19.1430955Z',

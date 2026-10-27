@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MOCK_ACCOUNT_ID, MOCK_NODE } from '#lib/mockFixtures.js';
+import { MOCK_ACCOUNT_ID, MOCK_NODE, MOCK_RETIRED_NODE } from '#lib/mockFixtures.js';
 import { sendAccountCommand } from './accountCommands';
 import { forgetMockState, mockAccount, mockNodeDetail, mockNodes, mockOverview } from './mockData';
 import { forgetSurfaces } from './surface';
@@ -213,8 +213,8 @@ describe("the account page's commands in MOCK_MODE", () => {
 		expect(body.answer.access_token).toMatch(/^mock-node-key-/);
 		expect(nodeKeys().map((k) => k.node)).toEqual([MOCK_NODE, 'lab-a']);
 		const added = mockNodes().nodes.find((n) => n.name === 'lab-a');
-		expect(added).toEqual({ name: 'lab-a', state: 'registered', driver: null, registered_at: expect.any(String), observed_at: null, devices: [] });
-		expect(mockOverview().nodes.map((n) => n.name)).toEqual([MOCK_NODE, 'lab-a']);
+		expect(added).toEqual({ name: 'lab-a', state: 'registered', status: 'open', driver: null, registered_at: expect.any(String), observed_at: null, devices: [] });
+		expect(mockOverview().nodes.map((n) => n.name)).toEqual([MOCK_NODE, 'lab-a', MOCK_RETIRED_NODE]);
 		expect(mockNodeDetail('lab-a')).toEqual({ node: added, workloads: [] });
 	});
 
@@ -223,7 +223,7 @@ describe("the account page's commands in MOCK_MODE", () => {
 		const before = nodeKeys().find((k) => k.node === MOCK_NODE);
 		expect((await send({ action: 'revoke-node-key', node: MOCK_NODE })).status).toBe(201);
 		expect(nodeKeys().map((k) => k.node)).toEqual([]);
-		expect(mockNodes().nodes.map((n) => n.name)).toEqual([MOCK_NODE]);
+		expect(mockNodes().nodes.map((n) => n.name)).toEqual([MOCK_NODE, MOCK_RETIRED_NODE]);
 		const first = (await (await send({ action: 'register-node', node: MOCK_NODE })).json()) as typeof NODE_REGISTERED;
 		const second = (await (await send({ action: 'register-node', node: MOCK_NODE })).json()) as typeof NODE_REGISTERED;
 		expect(second.answer.access_token).not.toBe(first.answer.access_token);
@@ -231,7 +231,7 @@ describe("the account page's commands in MOCK_MODE", () => {
 		expect(after.map((k) => k.node)).toEqual([MOCK_NODE]);
 		expect(after[0]?.last_used_at).toBeNull();
 		expect(after[0]?.created_at).not.toBe(before?.created_at);
-		expect(mockNodes().nodes.map((n) => n.name)).toEqual([MOCK_NODE]);
+		expect(mockNodes().nodes.map((n) => n.name)).toEqual([MOCK_NODE, MOCK_RETIRED_NODE]);
 	});
 
 	it("refuses as the API does the platform's own name and a node the account does not have", async () => {
@@ -242,6 +242,6 @@ describe("the account page's commands in MOCK_MODE", () => {
 		const missing = await send({ action: 'revoke-node-key', node: 'lab-z' });
 		expect(missing.status).toBe(400);
 		expect(await missing.json()).toEqual({ error: NO_SUCH_NODE.error.message });
-		expect(mockNodes().nodes.map((n) => n.name)).toEqual([MOCK_NODE]);
+		expect(mockNodes().nodes.map((n) => n.name)).toEqual([MOCK_NODE, MOCK_RETIRED_NODE]);
 	});
 });

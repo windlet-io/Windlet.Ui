@@ -48,9 +48,12 @@ export interface Device {
 
 export type NodeState = 'registered' | 'up' | 'lost';
 
+export type NodeStatus = 'onboarding' | 'onboarded' | 'open' | 'closed' | 'retired';
+
 export interface Node {
 	name: string;
 	state: NodeState;
+	status: NodeStatus;
 	driver: string | null;
 	registered_at: string;
 	observed_at: string | null;

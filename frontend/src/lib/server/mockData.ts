@@ -32,6 +32,7 @@ import {
 	MOCK_DRIVER,
 	MOCK_NODE,
 	MOCK_REGISTRATION_ID,
+	MOCK_RETIRED_NODE,
 	MOCK_SIZES,
 	MOCK_USER_CODE,
 	mockHostCpu,
@@ -189,6 +190,7 @@ export function mockNode(now = Date.now()): Node {
 	return {
 		name: MOCK_NODE,
 		state: 'registered',
+		status: 'open',
 		driver: MOCK_DRIVER,
 		registered_at: iso(windowFrom(now) - 3 * DAY),
 		observed_at: iso(now - HOUR),
@@ -200,11 +202,15 @@ const addedNodes = new Map<string, number>();
 const nodeKeys = new Map<string, number | null>();
 
 function addedNode(name: string, at: number): Node {
-	return { name, state: 'registered', driver: null, registered_at: iso(at), observed_at: null, devices: [] };
+	return { name, state: 'registered', status: 'open', driver: null, registered_at: iso(at), observed_at: null, devices: [] };
+}
+
+function retiredNode(now: number): Node {
+	return { name: MOCK_RETIRED_NODE, state: 'lost', status: 'retired', driver: MOCK_DRIVER, registered_at: iso(windowFrom(now) - 9 * DAY), observed_at: iso(windowFrom(now) - 6 * DAY), devices: [] };
 }
 
 function allNodes(now: number): Node[] {
-	return [mockNode(now), ...[...addedNodes].map(([name, at]) => addedNode(name, at))];
+	return [mockNode(now), ...[...addedNodes].map(([name, at]) => addedNode(name, at)), retiredNode(now)];
 }
 
 export function mockNodes(now = Date.now()): AccountNodes {
@@ -214,6 +220,7 @@ export function mockNodes(now = Date.now()): AccountNodes {
 export function mockNodeDetail(name: string, now = Date.now()): NodeDetail | null {
 	const added = addedNodes.get(name);
 	if (added !== undefined) return { node: addedNode(name, added), workloads: [] };
+	if (name === MOCK_RETIRED_NODE) return { node: retiredNode(now), workloads: [] };
 	if (name !== MOCK_NODE) return null;
 	const workloads = [...runsOnNode(now), ...ownRuns(now)].map(workloadOf).sort((a, b) => b.queued_at.localeCompare(a.queued_at));
 	return { node: mockNode(now), workloads };

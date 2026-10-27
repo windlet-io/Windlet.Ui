@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Node } from './apiTypes';
-import { applyNodeState } from './nodes';
+import { applyNodeState, nodeBadge, nodesUp, retiredLast } from './nodes';
 
 const node: Node = {
 	name: 'node-a1',
 	state: 'registered',
+	status: 'open',
 	driver: null,
 	registered_at: '2026-10-20T09:00:00.000Z',
 	observed_at: '2026-10-20T10:00:00.000Z',
@@ -37,5 +38,33 @@ describe('applyNodeState', () => {
 
 	it('leaves other nodes alone', () => {
 		expect(applyNodeState([node], { name: 'other', state: 'up', at: 'x' })).toEqual([node]);
+	});
+});
+
+describe('a retired node', () => {
+	it('reads Retired, never up or lost, and never pulses', () => {
+		expect(nodeBadge({ state: 'lost', status: 'retired' })).toEqual({ label: 'Retired', tone: '', live: false });
+		expect(nodeBadge({ state: 'up', status: 'retired' })).toEqual({ label: 'Retired', tone: '', live: false });
+		expect(nodeBadge({ state: 'up', status: 'open' })).toEqual({ label: 'Up', tone: 'success', live: true });
+		expect(nodeBadge({ state: 'lost', status: 'closed' })).toEqual({ label: 'Lost', tone: 'danger', live: false });
+	});
+
+	it('is left out of the nodes up and of the nodes they are counted against', () => {
+		const nodes: Pick<Node, 'state' | 'status'>[] = [
+			{ state: 'up', status: 'open' },
+			{ state: 'lost', status: 'closed' },
+			{ state: 'lost', status: 'retired' },
+			{ state: 'up', status: 'retired' }
+		];
+		expect(nodesUp(nodes)).toEqual({ up: 1, total: 2 });
+		expect(nodesUp([])).toEqual({ up: 0, total: 0 });
+	});
+
+	it('comes after the nodes still serving, each side in its own order', () => {
+		const a = { ...node, name: 'a', status: 'retired' as const };
+		const b = { ...node, name: 'b' };
+		const c = { ...node, name: 'c', status: 'retired' as const };
+		const d = { ...node, name: 'd', status: 'closed' as const };
+		expect(retiredLast([a, b, c, d]).map((n) => n.name)).toEqual(['b', 'd', 'a', 'c']);
 	});
 });

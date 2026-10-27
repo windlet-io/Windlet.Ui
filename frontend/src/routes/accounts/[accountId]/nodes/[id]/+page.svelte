@@ -10,7 +10,7 @@
 	import { formatDate, formatTime } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { factsSince, foldNodeWorkloads, layNodeStates } from '#lib/liveFold.js';
-	import { NODE_STATE_LABEL } from '#lib/nodes.js';
+	import { nodeBadge } from '#lib/nodes.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { live as liveFacts } from '#lib/state/live.svelte.js';
 
@@ -35,7 +35,7 @@
 	{@const n = node}
 	<div class="page">
 		<div class="stat-grid">
-			<StatTile label="State" value={NODE_STATE_LABEL[n.state]} sub={n.observed_at ? `seen ${formatTime(n.observed_at)}` : 'not heard yet'} live={n.state === 'up'} />
+			<StatTile label="State" value={nodeBadge(n).label} sub={n.observed_at ? `seen ${formatTime(n.observed_at)}` : 'not heard yet'} live={nodeBadge(n).live} />
 			<StatTile label="Registered" value={formatDate(n.registered_at)} sub={n.driver ? `driver ${n.driver}` : 'no driver reported'} />
 			<StatTile label="GPUs free" value={`${free} / ${gpus.length}`} sub="not held by the owner" />
 			<StatTile label="Workloads live" value={String(live.length)} sub="on this node now" live={live.length > 0} />

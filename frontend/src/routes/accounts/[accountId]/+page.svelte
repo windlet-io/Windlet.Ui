@@ -14,6 +14,7 @@
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { factsSince, foldOrders, layNodeStates } from '#lib/liveFold.js';
+	import { nodesUp, retiredLast } from '#lib/nodes.js';
 	import { orderableMenu } from '#lib/menu.js';
 	import { liveUsage, sumByCurrency } from '#lib/numbers.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
@@ -36,14 +37,14 @@
 		if (!d) return null;
 		const all = foldOrders(d.orders, factsSince(live.facts, res.readAt));
 		const orders = all.filter(isLive);
-		const nodes = layNodeStates(d.nodes, live.nodes);
+		const nodes = retiredLast(layNodeStates(d.nodes, live.nodes));
 		return {
 			live: orders,
 			ended: endedNewestFirst(all),
 			nodes,
 			running: orders.filter((o) => o.phase === 'running').length,
 			spent: sumByCurrency(d.usage.jobs.map((j) => liveUsage(j, clock.now))),
-			up: nodes.filter((n) => n.state === 'up').length,
+			count: nodesUp(nodes),
 			menu: orderableMenu(d.menu)
 		};
 	});
@@ -62,7 +63,7 @@
 				sub={res.data.usage.from ? `since ${formatDate(res.data.usage.from)}` : 'this period'}
 				href={accountHref(accountId, 'bill')}
 			/>
-			<StatTile label="Nodes up" value={`${view.up} / ${view.nodes.length}`} sub="registered with Windlet" live={view.up > 0} href={accountHref(accountId, 'nodes')} />
+			<StatTile label="Nodes up" value={`${view.count.up} / ${view.count.total}`} sub="registered with Windlet, not retired" live={view.count.up > 0} href={accountHref(accountId, 'nodes')} />
 		</div>
 
 		<ContentCard title="Orders" subtitle={tab === 'live' ? 'Queued, pulling and running, as the platform tells it' : 'Finished, failed, stopped or lost, newest first'}>

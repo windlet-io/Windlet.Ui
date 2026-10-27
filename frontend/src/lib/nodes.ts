@@ -23,3 +23,23 @@ export const NODE_STATE_TONE: Record<NodeState, 'success' | 'warning' | 'danger'
 	up: 'success',
 	lost: 'danger'
 };
+
+export interface NodeBadge {
+	label: string;
+	tone: 'success' | 'warning' | 'danger' | '';
+	live: boolean;
+}
+
+export function nodeBadge(node: Pick<Node, 'state' | 'status'>): NodeBadge {
+	if (node.status === 'retired') return { label: 'Retired', tone: '', live: false };
+	return { label: NODE_STATE_LABEL[node.state], tone: NODE_STATE_TONE[node.state], live: node.state === 'up' };
+}
+
+export function nodesUp(nodes: Pick<Node, 'state' | 'status'>[]): { up: number; total: number } {
+	const serving = nodes.filter((n) => n.status !== 'retired');
+	return { up: serving.filter((n) => n.state === 'up').length, total: serving.length };
+}
+
+export function retiredLast<T extends Pick<Node, 'status'>>(nodes: T[]): T[] {
+	return [...nodes.filter((n) => n.status !== 'retired'), ...nodes.filter((n) => n.status === 'retired')];
+}

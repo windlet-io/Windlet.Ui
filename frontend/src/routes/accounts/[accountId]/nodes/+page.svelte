@@ -8,6 +8,7 @@
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { layNodeStates } from '#lib/liveFold.js';
+	import { retiredLast } from '#lib/nodes.js';
 	import { live } from '#lib/state/live.svelte.js';
 
 	const res = new OwnResource<AccountNodes>();
@@ -17,7 +18,7 @@
 		void res.load();
 	});
 
-	const nodes = $derived(layNodeStates(res.data?.nodes ?? [], live.nodes));
+	const nodes = $derived(retiredLast(layNodeStates(res.data?.nodes ?? [], live.nodes)));
 </script>
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see your nodes." />

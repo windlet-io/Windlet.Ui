@@ -109,7 +109,7 @@ describe('folding the stream onto what the query returned', () => {
 	});
 
 	it('lays live node states over the queried nodes', () => {
-		const node: Node = { name: 'node-a1', state: 'registered', driver: null, registered_at: t(0), observed_at: t(0), devices: [] };
+		const node: Node = { name: 'node-a1', state: 'registered', status: 'open', driver: null, registered_at: t(0), observed_at: t(0), devices: [] };
 		const s = play([ev(3, 'NodeStateChanged', { node: 'node-a1', state: 'up' })]);
 		expect(layNodeStates([node], s.nodes)).toEqual([{ ...node, state: 'up', observed_at: t(3) }]);
 	});
