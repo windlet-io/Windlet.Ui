@@ -42,11 +42,18 @@ describe('applyNodeState', () => {
 });
 
 describe('a retired node', () => {
-	it('reads Retired, never up or lost, and never pulses', () => {
-		expect(nodeBadge({ state: 'lost', status: 'retired' })).toEqual({ label: 'Retired', tone: '', live: false });
-		expect(nodeBadge({ state: 'up', status: 'retired' })).toEqual({ label: 'Retired', tone: '', live: false });
-		expect(nodeBadge({ state: 'up', status: 'open' })).toEqual({ label: 'Up', tone: 'success', live: true });
-		expect(nodeBadge({ state: 'lost', status: 'closed' })).toEqual({ label: 'Lost', tone: 'danger', live: false });
+	it('reads Retired, never up or lost, never pulses and takes no order', () => {
+		expect(nodeBadge({ state: 'lost', status: 'retired' })).toEqual({ label: 'Retired', tone: '', live: false, closed: false, takesOrders: false });
+		expect(nodeBadge({ state: 'up', status: 'retired' })).toEqual({ label: 'Retired', tone: '', live: false, closed: false, takesOrders: false });
+	});
+
+	it('leaves an open node its state, taking orders', () => {
+		expect(nodeBadge({ state: 'up', status: 'open' })).toEqual({ label: 'Up', tone: 'success', live: true, closed: false, takesOrders: true });
+	});
+
+	it('marks a closed node closed, taking no order, whatever its state', () => {
+		expect(nodeBadge({ state: 'lost', status: 'closed' })).toEqual({ label: 'Lost', tone: 'danger', live: false, closed: true, takesOrders: false });
+		expect(nodeBadge({ state: 'up', status: 'closed' })).toMatchObject({ label: 'Up', closed: true, takesOrders: false });
 	});
 
 	it('is left out of the nodes up and of the nodes they are counted against', () => {

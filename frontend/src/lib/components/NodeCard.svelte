@@ -18,7 +18,7 @@
 	{#if gpu}
 		<p class="spec">{gpu.name} · {formatBytes(gpu.memory.total_bytes)}</p>
 	{/if}
-	<p class="meta muted">{node.devices.length} {node.devices.length === 1 ? 'device' : 'devices'}{#if node.driver} · driver {node.driver}{/if}{#if held} · <span class="chip warning">Held by owner</span>{/if}{#if node.status === 'closed'} · <span class="chip neutral">Closed</span>{/if}</p>
+	<p class="meta muted">{node.devices.length} {node.devices.length === 1 ? 'device' : 'devices'}{#if node.driver} · driver {node.driver}{/if}{#if held} · <span class="chip warning">Held by owner</span>{/if}{#if badge.closed} · <span class="chip neutral">Closed</span>{/if}</p>
 </article>
 
 <style>

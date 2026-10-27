@@ -28,11 +28,14 @@ export interface NodeBadge {
 	label: string;
 	tone: 'success' | 'warning' | 'danger' | '';
 	live: boolean;
+	closed: boolean;
+	takesOrders: boolean;
 }
 
 export function nodeBadge(node: Pick<Node, 'state' | 'status'>): NodeBadge {
-	if (node.status === 'retired') return { label: 'Retired', tone: '', live: false };
-	return { label: NODE_STATE_LABEL[node.state], tone: NODE_STATE_TONE[node.state], live: node.state === 'up' };
+	if (node.status === 'retired') return { label: 'Retired', tone: '', live: false, closed: false, takesOrders: false };
+	const closed = node.status === 'closed';
+	return { label: NODE_STATE_LABEL[node.state], tone: NODE_STATE_TONE[node.state], live: node.state === 'up', closed, takesOrders: !closed };
 }
 
 export function nodesUp(nodes: Pick<Node, 'state' | 'status'>[]): { up: number; total: number } {
