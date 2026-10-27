@@ -35,7 +35,7 @@ export interface NodeBadge {
 export function nodeBadge(node: Pick<Node, 'state' | 'status'>): NodeBadge {
 	if (node.status === 'retired') return { label: 'Retired', tone: '', live: false, closed: false, takesOrders: false };
 	const closed = node.status === 'closed';
-	return { label: NODE_STATE_LABEL[node.state], tone: NODE_STATE_TONE[node.state], live: node.state === 'up', closed, takesOrders: !closed };
+	return { label: NODE_STATE_LABEL[node.state], tone: NODE_STATE_TONE[node.state], live: node.state === 'up', closed, takesOrders: node.status === 'open' };
 }
 
 export function nodesUp(nodes: Pick<Node, 'state' | 'status'>[]): { up: number; total: number } {

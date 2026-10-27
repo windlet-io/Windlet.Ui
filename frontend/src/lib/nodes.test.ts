@@ -56,6 +56,11 @@ describe('a retired node', () => {
 		expect(nodeBadge({ state: 'up', status: 'closed' })).toMatchObject({ label: 'Up', closed: true, takesOrders: false });
 	});
 
+	it('takes orders only once open, as the market places them', () => {
+		expect(nodeBadge({ state: 'registered', status: 'onboarding' }).takesOrders).toBe(false);
+		expect(nodeBadge({ state: 'up', status: 'onboarded' }).takesOrders).toBe(false);
+	});
+
 	it('is left out of the nodes up and of the nodes they are counted against', () => {
 		const nodes: Pick<Node, 'state' | 'status'>[] = [
 			{ state: 'up', status: 'open' },
