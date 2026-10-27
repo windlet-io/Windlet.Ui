@@ -56,7 +56,7 @@ site's own rules, and what its reviewer (`.claude/skills/best-reviewer`) reads w
 - The words are the protocol's: account, node, device, workload, order, size, menu, usage; for an agent's sign-in and the account's keys also agent, key, label, registration, code.
 - A command the page does not send yet is drawn as a preview (`MockAction`: `.mock-action`, a dashed outline and a "Preview" chip); its click toasts the command an agent sends, and nothing is sent. The forms are the activation page's code, reason and decision, and the account page's key label and node name.
 - The fee is a price on the menu: there is no gross or net, and no fee rate, anywhere in the UI.
-- A node is registered by the person on the account page (`register-node`), which answers the key the node then signs in with from the edge. The page shows what the API says of it (registered, up, lost) and drives nothing else of its admission: there is no approve code and no pending step.
+- A node is registered by the person on the account page (`register-node`), which answers the key the node then signs in with from the edge. The page shows what the API says of it (registered, up, lost; Retired, last and out of Nodes up, once its status is retired; a Closed chip while closed) and drives nothing else of its admission: there is no approve code and no pending step.
 
 ## Spaces
 
@@ -74,7 +74,7 @@ site's own rules, and what its reviewer (`.claude/skills/best-reviewer`) reads w
 /accounts/currentUser               GET: { isAuthenticated, accountId?, userEmail?, mockMode } from locals
 /accounts/[accountId]               overview: tiles Orders live, Running, Spent, Nodes up; the orders (tabs Live and Ended, newest first), the menu (sizes, prices, now or queue; no floors), the nodes
   bill                              usage per order (seconds and cost), totals per currency, the spending cap (shown, inert)
-  nodes                             the account's nodes: registered, up, lost
+  nodes                             the account's nodes: registered, up, lost, or retired (last)
   nodes/[id]                        one node: devices with specs and availability, workloads on it
   orders/[order]                    one order: its phase, running time and cost, and two tabs: Logs (followed live, earlier lines, download) and Stats (its device's readings as four charts, a summary and a table); re-read every 5 s while it runs
   orders/[order]/logs               GET: a page of the order's logs (?after=, from=end, limit=, wait= up to 25 to follow), proxied to get-job-logs
