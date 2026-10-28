@@ -75,7 +75,7 @@ describe('a retired node', () => {
 describe('deviceSizes', () => {
 	const GIB = 1024 ** 3;
 
-	it('says the size each card sells as and what the next one needs, leaving out the CPU', () => {
+	it('says the size each device sells as and what the next one needs, leaving out the CPU', () => {
 		const lines = deviceSizes({
 			devices: [mockRtx5090(), mockHostCpu()],
 			sizes: [
@@ -88,7 +88,7 @@ describe('deviceSizes', () => {
 		]);
 	});
 
-	it('names the largest size a card sells as, and no next one past the menu', () => {
+	it('names the largest size a device sells as, and no next one past the menu', () => {
 		const [line] = deviceSizes({ devices: [mockRtx5090()], sizes: [{ device: 'gpu-0', sells_as: ['medium', 'large'], next: null }] });
 		expect(line).toMatchObject({ sellsAs: 'large', next: null, stops: [] });
 	});
@@ -100,7 +100,9 @@ describe('deviceSizes', () => {
 	it('words each floor by what is missing', () => {
 		expect(stopText({ floor: 'device_memory', needs_bytes: 77.6 * GIB, has_bytes: 31.8 * GIB })).toBe('46 GiB more device memory');
 		expect(stopText({ floor: 'host_memory', needs_bytes: 32 * GIB, has_bytes: null })).toBe('32 GiB of host memory for its jobs; the node does not say what it gives');
-		expect(stopText({ floor: 'compute', needs_compute: 'cuda 12.8', has_compute: 'cuda 12.4' })).toBe('cuda 12.8, the card has cuda 12.4');
-		expect(stopText({ floor: 'compute', needs_compute: 'cuda 12', has_compute: null })).toBe('cuda 12, which the card lacks');
+		expect(stopText({ floor: 'compute', needs_compute: 'cuda 12.8', has_compute: 'cuda 12.4' })).toBe('cuda 12.8, the device has cuda 12.4');
+		expect(stopText({ floor: 'compute', needs_compute: 'cuda 12', has_compute: null })).toBe('cuda 12, which the device lacks');
+		expect(stopText({ floor: 'device_memory', needs_bytes: null, has_bytes: 31.8 * GIB })).toBe('more device memory');
+		expect(stopText({ floor: 'host_memory', needs_bytes: null, has_bytes: 16 * GIB })).toBe('more host memory for its jobs, 16 GiB given (WINDLET_JOB_MEMORY)');
 	});
 });

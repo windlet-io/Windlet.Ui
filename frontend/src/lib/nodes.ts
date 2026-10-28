@@ -63,17 +63,20 @@ export interface DeviceSizeLine {
 export function stopText(stop: SizeStop): string {
 	switch (stop.floor) {
 		case 'device_memory':
-			return `${formatBytes(Math.max(0, (stop.needs_bytes ?? 0) - (stop.has_bytes ?? 0)))} more device memory`;
-		case 'host_memory':
+			return stop.needs_bytes == null || stop.has_bytes == null
+				? 'more device memory'
+				: `${formatBytes(stop.needs_bytes - stop.has_bytes)} more device memory`;
+		case 'host_memory': {
+			const needs = stop.needs_bytes == null ? 'more host memory for its jobs' : `${formatBytes(stop.needs_bytes)} of host memory for its jobs`;
 			return stop.has_bytes == null
-				? `${formatBytes(stop.needs_bytes ?? 0)} of host memory for its jobs; the node does not say what it gives`
-				: `${formatBytes(stop.needs_bytes ?? 0)} of host memory for its jobs, ${formatBytes(stop.has_bytes)} given (WINDLET_JOB_MEMORY)`;
+				? `${needs}; the node does not say what it gives`
+				: `${needs}, ${formatBytes(stop.has_bytes)} given (WINDLET_JOB_MEMORY)`;
+		}
 		case 'compute':
-			return stop.has_compute ? `${stop.needs_compute}, the card has ${stop.has_compute}` : `${stop.needs_compute}, which the card lacks`;
+			return stop.has_compute ? `${stop.needs_compute}, the device has ${stop.has_compute}` : `${stop.needs_compute}, which the device lacks`;
 	}
 }
 
-// What the host space says of each card: the largest size it sells as, and the next size up with what stops it. The CPU is no card.
 export function deviceSizes(node: Pick<Node, 'devices' | 'sizes'>): DeviceSizeLine[] {
 	const devices = new Map(node.devices.map((d) => [d.id, d]));
 	return (node.sizes ?? []).flatMap((s) => {
