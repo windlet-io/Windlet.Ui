@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { IssuedKey } from '#lib/apiTypes.js';
 	import { keyUse } from '#lib/keys.js';
 	import CopyLine from './CopyLine.svelte';
@@ -8,9 +9,10 @@
 		title: string;
 		use: string;
 		ondone: () => void;
+		children?: Snippet;
 	}
 
-	let { answer, title, use, ondone }: Props = $props();
+	let { answer, title, use, ondone, children }: Props = $props();
 </script>
 
 <section class="issued" aria-live="polite">
@@ -18,6 +20,7 @@
 	<p class="once">Copy it now: it is shown this once. From now on the account page shows only its label.</p>
 	<CopyLine text={answer.access_token} label="Copy key" />
 	<p class="use">{use}</p>
+	{@render children?.()}
 	<dl class="use-list">
 		{#each keyUse(answer) as line (line.label)}
 			<div class="use-row">

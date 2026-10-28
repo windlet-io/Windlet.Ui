@@ -7,11 +7,14 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import HankoProfile from '#lib/components/HankoProfile.svelte';
 	import IssuedKey from '#lib/components/IssuedKey.svelte';
+	import CopyLine from '#lib/components/CopyLine.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
+	import NodeInstall from '#lib/components/NodeInstall.svelte';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatDate, formatTime } from '#lib/format.js';
 	import { issueBlocked, nodeNameOf, splitKeys } from '#lib/keys.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
+	import { NODE_INSTALL_COMMAND } from '#lib/nodeInstall.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 
 	type Card = 'agent' | 'node';
@@ -184,12 +187,14 @@
 				<IssuedKey
 					answer={nodeIssued}
 					title="{nodeIssued.node}'s key"
-					use="Give it to the node {nodeIssued.node}: it sends the key in the header below, on the account's surface."
+					use="Give it to the node {nodeIssued.node} by installing it with these steps: the node sends the key in the header below, on the account's surface."
 					ondone={() => (nodeIssued = null)}
-				/>
+				>
+					<NodeInstall issued={nodeIssued} />
+				</IssuedKey>
 			{/if}
 			{#if keys.nodes.length === 0}
-				<EmptyState title="No node key" description="Register a node by its name here, then give the node the key it is shown." />
+				<EmptyState title="No node key" description="Register a node by its name here: the page then shows its key once, with the steps that install the node on its machine." />
 			{:else}
 				<div class="table-scroll">
 					<table class="data-table">
@@ -216,6 +221,10 @@
 							{/each}
 						</tbody>
 					</table>
+				</div>
+				<div class="upgrade">
+					<p class="hint">To upgrade a node, run the install command on its machine again when it is not rented:</p>
+					<CopyLine text={NODE_INSTALL_COMMAND} />
 				</div>
 			{/if}
 			<form
@@ -298,6 +307,18 @@
 
 	.command {
 		margin-top: 14px;
+	}
+
+	.upgrade {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		margin-top: 14px;
+		min-width: 0;
+	}
+
+	.upgrade .hint {
+		margin: 0;
 	}
 
 	.command label {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-5-french-toast';
 
-	let { text, label = 'Copy' }: { text: string; label?: string } = $props();
+	let { text, label = 'Copy', block = false }: { text: string; label?: string; block?: boolean } = $props();
 
 	let copied = $state(false);
 
@@ -16,8 +16,8 @@
 	}
 </script>
 
-<div class="copy-line">
-	<code class="line">{text}</code>
+<div class="copy-line" class:block>
+	{#if block}<pre class="line">{text}</pre>{:else}<code class="line">{text}</code>{/if}
 	<button type="button" class="btn-secondary copy" onclick={copy} aria-label="{label}: {text}">{copied ? 'Copied' : label}</button>
 </div>
 
@@ -41,9 +41,31 @@
 		font-size: 0.82rem;
 	}
 
+	.block {
+		flex-direction: column;
+	}
+
+	.block .copy {
+		align-self: flex-start;
+	}
+
+	.block .line {
+		margin: 0;
+		font-family: var(--font-mono);
+		line-height: 1.5;
+		white-space: pre;
+	}
+
 	.copy {
 		flex-shrink: 0;
 		padding: 6px 12px;
 		font-size: 0.8rem;
+	}
+
+	@media (min-width: 641px) {
+		.block {
+			flex-direction: row;
+			align-items: flex-start;
+		}
 	}
 </style>
