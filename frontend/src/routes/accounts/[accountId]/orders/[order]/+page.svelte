@@ -91,7 +91,7 @@
 			<div id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" class="page">
 				<ContentCard title="Device" subtitle={stats.readings_kept > 0 ? `${stats.readings_kept} readings${stats.interval_seconds ? `, each point ${stats.interval_seconds} s` : ''}${live ? ', read again every 5 s' : ''}` : 'Read every 5 seconds while the workload runs'}>
 					{#if stats.series.length === 0}
-						<EmptyState title="No readings" description="The node reads its device every 5 seconds; a workload that ran for less may have none." />
+						<EmptyState title="No readings" description="A reading comes every 5 seconds; a workload that ran for less may have none." />
 					{:else}
 						<div class="charts">
 							<SeriesChart title="Utilisation" points={seriesOf('utilisation_pct')} {domain} max={100} color={1} format={pct} />
