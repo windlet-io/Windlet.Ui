@@ -19,6 +19,7 @@ export const MOCK_SIZES: Omit<Size, 'offered' | 'available_now'>[] = [
 		description: 'Inference of small models, notebooks, short fine-tunes.',
 		memory_bytes: 8 * GIB,
 		compute: { api: 'cuda', version: '12' },
+		host_memory_bytes: 16 * GIB,
 		share: 1,
 		price_per_second: 0.00004,
 		disk_bytes: 20 * GIB
