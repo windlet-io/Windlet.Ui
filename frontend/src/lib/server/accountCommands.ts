@@ -8,6 +8,7 @@ import { refusalOf, refuseAccount } from './proxy';
 import { sanitiseText, UnencodableInputError } from './sanitise';
 import { sendCloudEventCommand } from './sendCloudEventCommand';
 import { SurfaceError } from './surface';
+import { withPublicOrigin } from './publicOrigin';
 import { getApiOrigin, getBestEndpoint, isMockMode, json } from './utils';
 
 const LABEL_MAX = 80;
@@ -111,5 +112,5 @@ export async function sendAccountCommand(event: RequestEvent): Promise<Response>
 		console.error(`[proxy] ${event.url.pathname} ${command.action}: the 201 carried no key`);
 		return json({ error: NO_KEY }, 502);
 	}
-	return json({ ...done, answer }, 201);
+	return json({ ...done, answer: withPublicOrigin(answer, getApiOrigin(), getBestEndpoint()) }, 201);
 }

@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { NODE_INSTALL_COMMAND, NODE_INSTALL_URL, nodeEnvFile } from './nodeInstall';
+import { NODE_ENV_EDIT, NODE_INSTALL_COMMAND, NODE_INSTALL_URL, NODE_LOG, NODE_START, nodeEnvFile } from './nodeInstall';
 import { NODE_REGISTERED } from './server/testAnswers';
 
 describe('the node install steps', () => {
-	it("install the published release from its one place, as root", () => {
-		expect(NODE_INSTALL_COMMAND).toBe(`curl -fsSL ${NODE_INSTALL_URL} | sudo sh`);
-		expect(NODE_INSTALL_URL).toMatch(/^https:\/\/.+\/install\.sh$/);
+	it('install the published release with the installer Windlet.Node publishes, as root, and run it as its service', () => {
+		expect(NODE_INSTALL_URL).toBe('https://erske.upcloudobjects.com/windlet-releases/windlet-node/install.sh');
+		expect(NODE_INSTALL_COMMAND).toBe('curl -fsSL https://erske.upcloudobjects.com/windlet-releases/windlet-node/install.sh | sudo sh');
+		expect(NODE_ENV_EDIT).toBe('sudoedit /etc/windlet-node/env');
+		expect(NODE_START).toBe('sudo systemctl restart windlet-node');
+		expect(NODE_LOG).toBe('journalctl -u windlet-node -n 20');
 	});
 
-	it("fill the node's env file from the answer that registered it: the platform's origin, the account, the node, its key", () => {
+	it("fill the node's env file from the answer that registered it: the platform's origin, the account, the node, its key, and the service's data", () => {
 		expect(nodeEnvFile(NODE_REGISTERED.answer)).toBe(
 			[
 				'WINDLET_URL=http://localhost:5180',
@@ -20,8 +23,17 @@ describe('the node install steps', () => {
 		);
 	});
 
-	it('take the platform from the endpoint the answer names, not from the page', () => {
+	it('take the platform from the endpoint the answer names', () => {
 		const prod = { ...NODE_REGISTERED.answer, endpoint: 'https://windlet.io/api/best/tenants/acct-1', tenant_id: 'acct-1' };
-		expect(nodeEnvFile(prod).split('\n').slice(0, 2)).toEqual(['WINDLET_URL=https://windlet.io', 'WINDLET_ACCOUNT=acct-1']);
+		expect(nodeEnvFile(prod)?.split('\n').slice(0, 2)).toEqual(['WINDLET_URL=https://windlet.io', 'WINDLET_ACCOUNT=acct-1']);
+	});
+
+	it('give no settings, rather than wrong ones, for an answer that does not name an absolute endpoint, the account or the node', () => {
+		const a = NODE_REGISTERED.answer;
+		expect(nodeEnvFile({ ...a, endpoint: '/api/best/tenants/acct-1' })).toBeNull();
+		expect(nodeEnvFile({ ...a, endpoint: 'ftp://windlet.io/x' })).toBeNull();
+		expect(nodeEnvFile({ ...a, endpoint: undefined as unknown as string })).toBeNull();
+		expect(nodeEnvFile({ ...a, tenant_id: '' })).toBeNull();
+		expect(nodeEnvFile({ ...a, node: '' })).toBeNull();
 	});
 });

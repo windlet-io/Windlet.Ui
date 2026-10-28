@@ -4,6 +4,7 @@
 	import CopyLine from './CopyLine.svelte';
 
 	let { issued }: { issued: NodeKeyIssued } = $props();
+	const settings = $derived(nodeEnvFile(issued));
 </script>
 
 <section class="install" aria-label="Install {issued.node}">
@@ -16,8 +17,12 @@
 		<li>
 			<p>Give it its settings, this key among them: open the file with</p>
 			<CopyLine text={NODE_ENV_EDIT} />
-			<p>and put this in it:</p>
-			<CopyLine text={nodeEnvFile(issued)} label="Copy settings" block />
+			{#if settings}
+				<p>and put this in it (on a node installed before, change only <code>WINDLET_NODE_KEY</code> and keep the rest):</p>
+				<CopyLine text={settings} label="Copy settings" block />
+			{:else}
+				<p>and put in it the platform's address, the account, the node's name and the key above, as <code>WINDLET_URL</code>, <code>WINDLET_ACCOUNT</code>, <code>WINDLET_NODE</code> and <code>WINDLET_NODE_KEY</code>.</p>
+			{/if}
 		</li>
 		<li>
 			<p>Start it, and read its log:</p>

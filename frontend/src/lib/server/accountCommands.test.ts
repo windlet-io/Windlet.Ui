@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MOCK_ACCOUNT_ID, MOCK_NODE, MOCK_RETIRED_NODE } from '#lib/mockFixtures.js';
 import { sendAccountCommand } from './accountCommands';
 import { forgetMockState, mockAccount, mockNodeDetail, mockNodes, mockOverview } from './mockData';
@@ -7,7 +7,7 @@ import { forgetSurfaces } from './surface';
 import { KEY_MINTED, KEY_REVOKED, NO_SUCH_NODE, NODE_REGISTERED, SIMULATED_NODE_NAME } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
 
-const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '' }));
+const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '', BEST_ENDPOINT: 'http://localhost:5180' }));
 
 vi.mock('$app/env/private', () => ({
 	get MOCK_MODE() {
@@ -17,7 +17,9 @@ vi.mock('$app/env/private', () => ({
 		return env.WINDLET_API_URL;
 	},
 	SITE_URL: '',
-	BEST_ENDPOINT: '',
+	get BEST_ENDPOINT() {
+		return env.BEST_ENDPOINT;
+	},
 	HANKO_API_URL: ''
 }));
 
@@ -54,6 +56,7 @@ afterEach(() => {
 	forgetMockState();
 	env.MOCK_MODE = '';
 	env.WINDLET_API_URL = '';
+	env.BEST_ENDPOINT = 'http://localhost:5180';
 	vi.restoreAllMocks();
 });
 
@@ -101,6 +104,21 @@ describe("the account page's commands", () => {
 		expect(Object.keys(first?.data ?? {}).sort()).toEqual(['CorrelationId', 'Name', 'TenantId']);
 		expect(first?.data.CorrelationId).toMatch(UUID);
 		expect(second?.data.CorrelationId).not.toBe(first?.data.CorrelationId);
+	});
+
+	it("gives the key's URLs on the platform's public origin when the API is reached inside the cluster", async () => {
+		const internal = 'http://windlet-api.windlet.svc.cluster.local:8080';
+		env.WINDLET_API_URL = internal;
+		env.BEST_ENDPOINT = 'https://windlet.io';
+		const servedInside = JSON.parse(JSON.stringify(NODE_REGISTERED).replaceAll(API, internal)) as typeof NODE_REGISTERED;
+		const fetchFn = servingApi(internal, ME, { [`${internal}/api/best/tenants/${ME}/commands`]: () => answer(201, servedInside) });
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'register-node', node: 'lab-a' }));
+		expect(res.status).toBe(201);
+		const body = (await res.json()) as typeof NODE_REGISTERED;
+		expect(body.answer.endpoint).toBe(`https://windlet.io/api/best/tenants/${ME}`);
+		expect(body.answer.http.commands).toBe(`https://windlet.io/api/best/tenants/${ME}/commands`);
+		expect(JSON.stringify(body)).not.toContain(internal);
+		expect(body.answer.access_token).toBe(NODE_REGISTERED.answer.access_token);
 	});
 
 	it("revokes a node's key with revoke-node-key naming the node, and answers only the acceptance", async () => {
@@ -181,6 +199,10 @@ describe("the account page's commands in MOCK_MODE", () => {
 	const agentKeys = () => mockAccount(MOCK_ACCOUNT_ID).keys.filter((k) => k.kind === 'agent');
 	const nodeKeys = () => mockAccount(MOCK_ACCOUNT_ID).keys.filter((k) => k.kind === 'node');
 	const send = (body: unknown) => sendAccountCommand(postFor(vi.fn(), body, { accountId: MOCK_ACCOUNT_ID }));
+
+	beforeEach(() => {
+		env.BEST_ENDPOINT = '';
+	});
 
 	it('minting answers a clearly fake key with the mock surface and gives the agent key its label', async () => {
 		env.MOCK_MODE = 'true';
