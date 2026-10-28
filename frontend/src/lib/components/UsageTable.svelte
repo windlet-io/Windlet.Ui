@@ -25,7 +25,7 @@
 					<td data-label="Size" class="mono">{j.size}</td>
 					<td data-label="Started" class="num">{formatTime(j.started)}</td>
 					<td data-label="Ended" class="num">
-						{#if j.running}<span class="status-line success"><span class="status-dot success live"></span>running</span>{:else}{formatTime(j.ended)}{#if j.end_inferred} <span class="chip warning" title="Its node was lost: billed to the last moment it was heard">inferred</span>{/if}{/if}
+						{#if j.running}<span class="status-line success"><span class="status-dot success live"></span>running</span>{:else}{formatTime(j.ended)}{#if j.end_inferred} <span class="chip warning" title="The workload was lost: billed to the last moment it was heard">inferred</span>{/if}{/if}
 					</td>
 					<td data-label="Elapsed" class="num right">{formatDuration(j.seconds)}</td>
 					<td data-label="Price" class="num right">
