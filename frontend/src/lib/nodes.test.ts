@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Node } from './apiTypes';
-import { applyNodeState, nodeBadge, nodesUp, retiredLast } from './nodes';
+import { applyNodeState, nodeBadge, retiredLast } from './nodes';
 
 const node: Node = {
 	name: 'node-a1',
@@ -60,17 +60,6 @@ describe('a retired node', () => {
 	it('takes orders only once open, as the market places them', () => {
 		expect(nodeBadge({ state: 'registered', status: 'onboarding' })).toMatchObject({ takesOrders: false, closed: false, noOrders: 'not open yet: no order is placed on it' });
 		expect(nodeBadge({ state: 'up', status: 'onboarded' })).toMatchObject({ takesOrders: false, closed: false, noOrders: 'not open yet: no order is placed on it' });
-	});
-
-	it('is left out of the nodes up and of the nodes they are counted against', () => {
-		const nodes: Pick<Node, 'state' | 'status'>[] = [
-			{ state: 'up', status: 'open' },
-			{ state: 'lost', status: 'closed' },
-			{ state: 'lost', status: 'retired' },
-			{ state: 'up', status: 'retired' }
-		];
-		expect(nodesUp(nodes)).toEqual({ up: 1, total: 2 });
-		expect(nodesUp([])).toEqual({ up: 0, total: 0 });
 	});
 
 	it('comes after the nodes still serving, each side in its own order', () => {

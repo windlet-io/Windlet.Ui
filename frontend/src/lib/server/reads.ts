@@ -12,16 +12,11 @@ export const OVERVIEW_MENU_WAIT_MS = 2000;
 export function readOverview(event: RequestEvent): Promise<Response> {
 	return proxyQueries<AccountOverview>(event, {
 		read: async (run) => {
-			const [orders, nodes, usage, menu] = await Promise.all([
-				run<AccountOrders>('get-orders'),
-				run<AccountNodes>('get-nodes'),
-				run<Usage>('get-usage'),
-				readMenuWithin(event.fetch, OVERVIEW_MENU_WAIT_MS)
-			]);
-			return { orders: orders.orders, nodes: nodes.nodes, usage, menu: menu.menu, menuUnavailable: menu.unavailable };
+			const [orders, usage, menu] = await Promise.all([run<AccountOrders>('get-orders'), run<Usage>('get-usage'), readMenuWithin(event.fetch, OVERVIEW_MENU_WAIT_MS)]);
+			return { orders: orders.orders, usage, menu: menu.menu, menuUnavailable: menu.unavailable };
 		},
 		mock: () => mockOverview(),
-		anonymous: { orders: [], nodes: [], usage: emptyUsage(), menu: null, menuUnavailable: false }
+		anonymous: { orders: [], usage: emptyUsage(), menu: null, menuUnavailable: false }
 	});
 }
 

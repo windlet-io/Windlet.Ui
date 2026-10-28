@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { accountHref, accountIdOf, NAV_ITEMS, type NavItem } from '#lib/navItems.js';
+	import { accountHref, accountIdOf, navItemsOf, type NavItem } from '#lib/navItems.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
 	import NavIcon from './NavIcon.svelte';
@@ -23,7 +23,7 @@
 </script>
 
 <nav class="mbn" aria-label="Primary">
-	{#each NAV_ITEMS as item (item.id)}
+	{#each navItemsOf(path) as item (item.id)}
 		<button
 			type="button"
 			class="mbn-tab"

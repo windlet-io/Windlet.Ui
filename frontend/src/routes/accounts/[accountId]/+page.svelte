@@ -6,15 +6,13 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import MenuTable from '#lib/components/MenuTable.svelte';
-	import NodeCard from '#lib/components/NodeCard.svelte';
 	import OrderTable from '#lib/components/OrderTable.svelte';
 	import StatTile from '#lib/components/StatTile.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
 	import { formatDate, formatMoney } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
-	import { factsSince, foldOrders, layNodeStates } from '#lib/liveFold.js';
-	import { nodesUp, retiredLast } from '#lib/nodes.js';
+	import { factsSince, foldOrders } from '#lib/liveFold.js';
 	import { orderableMenu } from '#lib/menu.js';
 	import { liveUsage, sumByCurrency } from '#lib/numbers.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
@@ -37,20 +35,17 @@
 		if (!d) return null;
 		const all = foldOrders(d.orders, factsSince(live.facts, res.readAt));
 		const orders = all.filter(isLive);
-		const nodes = retiredLast(layNodeStates(d.nodes, live.nodes));
 		return {
 			live: orders,
 			ended: endedNewestFirst(all),
-			nodes,
 			running: orders.filter((o) => o.phase === 'running').length,
 			spent: sumByCurrency(d.usage.jobs.map((j) => liveUsage(j, clock.now))),
-			count: nodesUp(nodes),
 			menu: orderableMenu(d.menu)
 		};
 	});
 </script>
 
-<LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see your orders, workloads, bill and nodes." />
+<LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see your orders, workloads and bill." />
 
 {#if res.data && view}
 	<div class="page">
@@ -63,7 +58,6 @@
 				sub={res.data.usage.from ? `since ${formatDate(res.data.usage.from)}` : 'this period'}
 				href={accountHref(accountId, 'bill')}
 			/>
-			<StatTile label="Nodes up" value={`${view.count.up} / ${view.count.total}`} sub="registered with Windlet, not retired" live={view.count.up > 0} href={accountHref(accountId, 'nodes')} />
 		</div>
 
 		<ContentCard title="Orders" subtitle={tab === 'live' ? 'Queued, pulling and running, as the platform tells it' : 'Finished, failed, stopped or lost, newest first'}>
@@ -98,33 +92,16 @@
 			{#if view.menu}
 				<MenuTable menu={view.menu.menu} floors={false} />
 			{:else if res.data.menuUnavailable}
-				<EmptyState title="The menu could not be read" description="Your orders and nodes are current; the menu shows again on the next reading." />
+				<EmptyState title="The menu could not be read" description="Your orders are current; the menu shows again on the next reading." />
 			{:else}
 				<EmptyState title="Nothing is on the menu yet" />
 			{/if}
 		</ContentCard>
-
-		{#if view.nodes.length > 0}
-			<section>
-				<h2 class="section-title">Nodes</h2>
-				<div class="nodes">
-					{#each view.nodes as n (n.name)}
-						<NodeCard node={n} href={accountHref(accountId, `nodes/${n.name}`)} />
-					{/each}
-				</div>
-			</section>
-		{/if}
 	</div>
 {/if}
 
 <style>
 	.panel {
 		margin-top: 12px;
-	}
-
-	.nodes {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-		gap: 12px;
 	}
 </style>

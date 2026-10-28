@@ -141,7 +141,6 @@ export interface Usage {
 
 export interface AccountOverview {
 	orders: Order[];
-	nodes: Node[];
 	usage: Usage;
 	menu: Menu | null;
 	menuUnavailable: boolean;

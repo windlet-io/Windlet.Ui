@@ -17,7 +17,7 @@
 
 <section class="issued" aria-live="polite">
 	<p class="title">{title} <span class="chip warning">Shown once</span></p>
-	<p class="once">Copy it now: it is shown this once. From now on the account page shows only its label.</p>
+	<p class="once">Copy it now: it is shown this once. From now on this page shows only its label.</p>
 	<CopyLine text={answer.access_token} label="Copy key" />
 	<p class="use">{use}</p>
 	{@render children?.()}

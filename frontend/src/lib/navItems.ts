@@ -1,4 +1,4 @@
-export type NavId = 'overview' | 'bill' | 'nodes';
+export type NavId = 'overview' | 'bill' | 'nodes' | 'keys';
 
 export interface NavItem {
 	id: NavId;
@@ -17,11 +17,29 @@ function under(segment: string, deep: boolean): (path: string) => boolean {
 	return (p) => re.test(p);
 }
 
-export const NAV_ITEMS: NavItem[] = [
+export const RENT_NAV: NavItem[] = [
 	{ id: 'overview', label: 'Overview', shortLabel: 'Overview', segment: '', accountBound: true, isActive: (p) => under('', false)(p) || under('orders', true)(p) },
-	{ id: 'bill', label: 'Bill', shortLabel: 'Bill', segment: 'bill', accountBound: true, isActive: under('bill', true) },
-	{ id: 'nodes', label: 'Nodes', shortLabel: 'Nodes', segment: 'nodes', accountBound: true, isActive: under('nodes', true) }
+	{ id: 'bill', label: 'Bill', shortLabel: 'Bill', segment: 'bill', accountBound: true, isActive: under('bill', true) }
 ];
+
+export const HOST_NAV: NavItem[] = [
+	{ id: 'nodes', label: 'Nodes', shortLabel: 'Nodes', segment: 'host', accountBound: true, isActive: (p) => under('host', false)(p) || under('host/nodes', true)(p) },
+	{ id: 'keys', label: 'Node keys', shortLabel: 'Keys', segment: 'host/keys', accountBound: true, isActive: under('host/keys', true) }
+];
+
+export function isHostSpace(path: string): boolean {
+	return /^\/accounts\/[^/]+\/host(\/|$)/.test(path);
+}
+
+export function navItemsOf(path: string): NavItem[] {
+	return isHostSpace(path) ? HOST_NAV : RENT_NAV;
+}
+
+export function movedToHost(path: string): string | null {
+	const m = path.match(/^(\/accounts\/[^/]+)\/nodes(?:\/([^/]+))?\/?$/);
+	if (!m) return null;
+	return m[2] ? `${m[1]}/host/nodes/${m[2]}` : `${m[1]}/host`;
+}
 
 export function accountHref(accountId: string, segment = ''): string {
 	return `/accounts/${encodeURIComponent(accountId)}${segment ? `/${segment}` : ''}`;
@@ -34,18 +52,19 @@ export function accountIdOf(path: string): string | null {
 
 const NAME_OF: Record<string, string> = {
 	bill: 'Bill',
-	nodes: 'Nodes',
 	account: 'Account',
-	activate: 'Approve an agent'
+	activate: 'Approve an agent',
+	host: 'Nodes',
+	'host/keys': 'Node keys'
 };
 
 export function isHomePage(path: string): boolean {
-	return /^\/accounts\/[^/]+(\/(bill|nodes|account|activate))?\/?$/.test(path);
+	return /^\/accounts\/[^/]+(\/(bill|account|activate|host|host\/keys))?\/?$/.test(path);
 }
 
 export function homeTitleOf(path: string): string {
-	const seg = path.match(/^\/accounts\/[^/]+\/([^/]+)/)?.[1];
-	return seg ? (NAME_OF[seg] ?? 'Windlet') : 'Overview';
+	const rest = path.match(/^\/accounts\/[^/]+\/(.+?)\/?$/)?.[1];
+	return rest ? (NAME_OF[rest] ?? 'Windlet') : 'Overview';
 }
 
 export interface Crumb {
@@ -62,6 +81,7 @@ export function breadcrumbOf(path: string): Crumb[] {
 	for (const [i, seg] of segments.slice(2).entries()) {
 		href += `/${encodeURIComponent(seg)}`;
 		const order = i === 1 && segments[2] === 'orders';
+		if (i === 1 && segments[2] === 'host' && seg === 'nodes') continue;
 		if (seg === 'orders' && i === 0) crumbs.push({ label: 'Overview', href: home });
 		else crumbs.push({ label: order ? `Order ${seg.slice(0, 8)}` : (NAME_OF[seg] ?? seg), href });
 	}
@@ -69,6 +89,7 @@ export function breadcrumbOf(path: string): Crumb[] {
 }
 
 export function backLinkOf(path: string): Crumb | null {
+	if (isHomePage(path)) return null;
 	const crumbs = breadcrumbOf(path);
 	if (crumbs.length < 2) return null;
 	return crumbs[crumbs.length - 2] ?? null;

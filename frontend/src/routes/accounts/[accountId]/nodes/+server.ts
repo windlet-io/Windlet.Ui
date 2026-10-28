@@ -1,4 +1,5 @@
+import { redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { readNodes } from '#lib/server/reads.js';
+import { movedToHost } from '#lib/navItems.js';
 
-export const GET: RequestHandler = (event) => readNodes(event);
+export const GET: RequestHandler = ({ url }) => redirect(308, movedToHost(url.pathname) ?? '/');

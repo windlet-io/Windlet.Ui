@@ -47,11 +47,6 @@ export function nodeBadge(node: Pick<Node, 'state' | 'status'>): NodeBadge {
 	return { label: NODE_STATE_LABEL[node.state], tone: NODE_STATE_TONE[node.state], live: node.state === 'up', closed: node.status === 'closed', takesOrders: noOrders === null, noOrders };
 }
 
-export function nodesUp(nodes: Pick<Node, 'state' | 'status'>[]): { up: number; total: number } {
-	const serving = nodes.filter((n) => n.status !== 'retired');
-	return { up: serving.filter((n) => n.state === 'up').length, total: serving.length };
-}
-
 export function retiredLast<T extends Pick<Node, 'status'>>(nodes: T[]): T[] {
 	return [...nodes.filter((n) => n.status !== 'retired'), ...nodes.filter((n) => n.status === 'retired')];
 }

@@ -21,28 +21,37 @@
 	const nodes = $derived(retiredLast(layNodeStates(res.data?.nodes ?? [], live.nodes)));
 </script>
 
-<LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see your nodes." />
+<p class="intro">Hosting is connecting a GPU machine of yours to Windlet: Windlet places other accounts' orders on it by the second. Your machines are your nodes; renting GPUs needs none.</p>
+
+<LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see the nodes you host." />
 
 {#if res.data}
 	{#if nodes.length === 0}
 		<div class="panel">
 			<EmptyState
 				title="No node yet"
-				description="Register a node by its name on your account page and give the machine the key it is shown. It shows here once registered, then up or lost as Windlet hears from it."
+				description="Name a node under Node keys: it gives the key once, with the steps that install the node on your machine. The node shows here once registered, then up or lost as Windlet hears from it."
 			>
-				<a class="btn-secondary" href={accountHref(accountId, 'account')}>Register a node on your account page</a>
+				<a class="btn-secondary" href={accountHref(accountId, 'host/keys')}>Add a node</a>
 			</EmptyState>
 		</div>
 	{:else}
 		<div class="nodes">
 			{#each nodes as n (n.name)}
-				<NodeCard node={n} href={accountHref(accountId, `nodes/${n.name}`)} />
+				<NodeCard node={n} href={accountHref(accountId, `host/nodes/${n.name}`)} />
 			{/each}
 		</div>
 	{/if}
 {/if}
 
 <style>
+	.intro {
+		margin: 0;
+		font-size: 0.9rem;
+		color: var(--color-text-med);
+		max-width: 70ch;
+	}
+
 	.nodes {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
