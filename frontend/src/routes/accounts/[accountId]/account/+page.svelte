@@ -9,6 +9,7 @@
 	import IssuedKey from '#lib/components/IssuedKey.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
+	import { fitTable } from '#lib/fitTable.js';
 	import { formatDate, formatTime } from '#lib/format.js';
 	import { issueBlocked, splitKeys } from '#lib/keys.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
@@ -96,7 +97,7 @@
 					<a class="btn-secondary" href="/activate">Have a code from your agent? Approve it here</a>
 				</EmptyState>
 			{:else}
-				<div class="table-scroll">
+				<div class="table-scroll" {@attach fitTable}>
 					<table class="data-table">
 						<thead>
 							<tr><th>Label</th><th>Created</th><th>Last used</th><th></th></tr>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Order } from '#lib/apiTypes.js';
+	import { fitTable } from '#lib/fitTable.js';
 	import { formatDuration, formatMoney, formatPrice, formatTime } from '#lib/format.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
 	import { clock } from '#lib/state/clock.svelte.js';
@@ -9,7 +10,7 @@
 	let { orders, showStop = false, hrefOf }: { orders: Order[]; showStop?: boolean; hrefOf?: (o: Order) => string } = $props();
 </script>
 
-<div class="table-scroll">
+<div class="table-scroll" {@attach fitTable}>
 	<table class="data-table">
 		<thead>
 			<tr>

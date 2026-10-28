@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountIdOf, backLinkOf, breadcrumbOf, HOST_NAV, homeTitleOf, isHomePage, isHostSpace, movedToHost, navItemsOf, RENT_NAV } from './navItems';
+import { accountIdOf, backLinkOf, breadcrumbOf, HOST_NAV, homeTitleOf, isHomePage, isHostSpace, movedToHost, navItemsOf, RENT_NAV, spaceSwitchOf } from './navItems';
 
 const A = '/accounts/00000000-0000-4000-8000-000000000001';
 
@@ -31,6 +31,15 @@ describe('navigation', () => {
 		expect(active(`${A}/host`)).toEqual(['nodes']);
 		expect(active(`${A}/host/nodes/node-a1`)).toEqual(['nodes']);
 		expect(active(`${A}/host/keys`)).toEqual(['keys']);
+	});
+
+	it('switches to hosting from anywhere outside the host space, and back to renting from inside it', () => {
+		const id = '00000000-0000-4000-8000-000000000001';
+		expect(spaceSwitchOf(A, id)).toEqual({ label: 'Switch to hosting', href: `${A}/host` });
+		expect(spaceSwitchOf(`${A}/bill`, id)).toEqual({ label: 'Switch to hosting', href: `${A}/host` });
+		expect(spaceSwitchOf('/', id)).toEqual({ label: 'Switch to hosting', href: `${A}/host` });
+		expect(spaceSwitchOf(`${A}/host/keys`, id)).toEqual({ label: 'Switch to renting', href: A });
+		expect(spaceSwitchOf(`${A}/host/nodes/node-a1`, id)).toEqual({ label: 'Switch to renting', href: A });
 	});
 
 	it('sends the old node pages to the host space', () => {

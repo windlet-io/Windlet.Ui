@@ -415,7 +415,7 @@ a.btn-secondary:hover {
 
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   gap: 8px;
 }
 
@@ -519,10 +519,34 @@ a.btn-secondary:hover {
   }
 }
 
-@media (min-width: 900px) {
-  .stat-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
+.data-table.stacked thead {
+  display: none;
+}
+
+.data-table.stacked tr {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.data-table.stacked td {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0;
+  border-bottom: none;
+  white-space: normal;
+  text-align: left;
+}
+
+.data-table.stacked td::before {
+  content: attr(data-label);
+}
+
+.data-table.stacked tbody tr:hover {
+  background: none;
 }
 
 .table-scroll {

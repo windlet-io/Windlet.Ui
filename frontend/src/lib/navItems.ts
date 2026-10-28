@@ -35,6 +35,10 @@ export function navItemsOf(path: string): NavItem[] {
 	return isHostSpace(path) ? HOST_NAV : RENT_NAV;
 }
 
+export function spaceSwitchOf(path: string, accountId: string): Crumb {
+	return isHostSpace(path) ? { label: 'Switch to renting', href: accountHref(accountId) } : { label: 'Switch to hosting', href: accountHref(accountId, 'host') };
+}
+
 export function movedToHost(path: string): string | null {
 	const m = path.match(/^(\/accounts\/[^/]+)\/nodes(?:\/([^/]+))?\/?$/);
 	if (!m) return null;

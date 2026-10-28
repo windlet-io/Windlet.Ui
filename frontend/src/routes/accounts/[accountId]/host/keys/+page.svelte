@@ -10,6 +10,7 @@
 	import LoadState from '#lib/components/LoadState.svelte';
 	import NodeInstall from '#lib/components/NodeInstall.svelte';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
+	import { fitTable } from '#lib/fitTable.js';
 	import { formatDate, formatTime } from '#lib/format.js';
 	import { issueBlocked, nodeNameOf, splitKeys } from '#lib/keys.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
@@ -116,7 +117,7 @@
 			{#if keys.nodes.length === 0}
 				<EmptyState title="No node key" description="Register a node by its name here: the page then shows its key once, with the steps that install the node on its machine." />
 			{:else}
-				<div class="table-scroll">
+				<div class="table-scroll" {@attach fitTable}>
 					<table class="data-table">
 						<thead>
 							<tr><th>Node</th><th>Label</th><th>Created</th><th>Last used</th><th></th></tr>

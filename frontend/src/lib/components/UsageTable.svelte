@@ -1,11 +1,12 @@
 <script lang="ts">
 	import type { UsageJob } from '#lib/apiTypes.js';
+	import { fitTable } from '#lib/fitTable.js';
 	import { formatDuration, formatMoney, formatPrice, formatTime } from '#lib/format.js';
 
 	let { jobs }: { jobs: UsageJob[] } = $props();
 </script>
 
-<div class="table-scroll">
+<div class="table-scroll" {@attach fitTable}>
 	<table class="data-table">
 		<thead>
 			<tr>

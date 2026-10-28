@@ -11,6 +11,7 @@
 	import SeriesChart from '#lib/components/SeriesChart.svelte';
 	import StatTile from '#lib/components/StatTile.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
+	import { fitTable } from '#lib/fitTable.js';
 	import { formatBytes, formatClock, formatDuration, formatMoney, formatNumber, formatPrice, formatTime } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
@@ -112,7 +113,7 @@
 				{#if stats.series.length > 0}
 					<details class="readings">
 						<summary>Readings as a table</summary>
-						<div class="table-scroll">
+						<div class="table-scroll" {@attach fitTable}>
 							<table class="data-table">
 								<thead><tr><th>At</th><th class="right">Utilisation</th><th class="right">Memory</th><th class="right">Power</th><th class="right">Temperature</th></tr></thead>
 								<tbody>

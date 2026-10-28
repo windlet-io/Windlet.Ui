@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Workload } from '#lib/apiTypes.js';
+	import { fitTable } from '#lib/fitTable.js';
 	import { formatDuration, formatPrice, formatTime } from '#lib/format.js';
 	import { liveSeconds } from '#lib/numbers.js';
 	import { clock } from '#lib/state/clock.svelte.js';
@@ -8,7 +9,7 @@
 	let { workloads }: { workloads: Workload[] } = $props();
 </script>
 
-<div class="table-scroll">
+<div class="table-scroll" {@attach fitTable}>
 	<table class="data-table">
 		<thead>
 			<tr>

@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { BRAND } from '#lib/config.js';
-	import { accountHref, type Crumb } from '#lib/navItems.js';
+	import { accountHref, spaceSwitchOf, type Crumb } from '#lib/navItems.js';
 	import { session } from '#lib/state/session.svelte.js';
 	import { theme, toggleTheme } from '#lib/state/theme.svelte.js';
 	import PrimaryNav from './PrimaryNav.svelte';
@@ -16,6 +17,7 @@
 	let { title = BRAND, subtitle = '', breadcrumb = [], titleAs = 'h1' }: Props = $props();
 
 	const home = $derived(session.state === 'authenticated' && session.user ? accountHref(session.user.accountId) : '/');
+	const toSpace = $derived(session.state === 'authenticated' && session.user ? spaceSwitchOf(page.url.pathname, session.user.accountId) : null);
 </script>
 
 <header class="header">
@@ -48,6 +50,9 @@
 		<div class="zone-right">
 			{#if session.mockMode}
 				<span class="chip warning" title="MOCK_MODE: fixtures and a scripted live run, no backend">Mock</span>
+			{/if}
+			{#if toSpace}
+				<a class="space-switch" href={toSpace.href}>{toSpace.label}</a>
 			{/if}
 			<button
 				type="button"
@@ -155,6 +160,27 @@
 		align-items: center;
 		gap: 8px;
 		flex-shrink: 0;
+	}
+
+	.space-switch {
+		display: none;
+		padding: 7px 12px;
+		border-radius: 999px;
+		font-size: 0.85rem;
+		font-weight: 600;
+		color: var(--color-text-hi);
+		white-space: nowrap;
+	}
+
+	.space-switch:hover,
+	.space-switch:focus-visible {
+		background: var(--color-surface-hover);
+	}
+
+	@media (min-width: 560px) {
+		.space-switch {
+			display: inline-flex;
+		}
 	}
 
 	.icon-round {

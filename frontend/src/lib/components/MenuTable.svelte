@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Menu } from '#lib/apiTypes.js';
+	import { fitTable } from '#lib/fitTable.js';
 	import { formatBytes, formatCompute, formatPercent, formatPrice } from '#lib/format.js';
 	import { sizeNow } from '#lib/menu.js';
 	import { perHour } from '#lib/numbers.js';
@@ -7,7 +8,7 @@
 	let { menu, floors = true }: { menu: Menu & { currency: string }; floors?: boolean } = $props();
 </script>
 
-<div class="table-scroll">
+<div class="table-scroll" {@attach fitTable}>
 	<table class="data-table">
 		<thead>
 			<tr>
@@ -62,6 +63,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
+		min-width: 12rem;
 		white-space: normal;
 	}
 

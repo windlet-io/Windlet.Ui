@@ -1,11 +1,12 @@
 <script lang="ts">
 	import type { Device } from '#lib/apiTypes.js';
+	import { fitTable } from '#lib/fitTable.js';
 	import { formatBytes, formatCompute, formatTime } from '#lib/format.js';
 
 	let { devices }: { devices: Device[] } = $props();
 </script>
 
-<div class="table-scroll">
+<div class="table-scroll" {@attach fitTable}>
 	<table class="data-table">
 		<thead>
 			<tr>

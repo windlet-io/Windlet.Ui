@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { accountHref, isHostSpace } from '#lib/navItems.js';
+	import { accountHref, spaceSwitchOf } from '#lib/navItems.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import { session } from '#lib/state/session.svelte.js';
 
@@ -8,7 +8,6 @@
 
 	const isAnonymous = $derived(session.state === 'anonymous');
 	const initial = $derived((session.user?.email || (session.user?.authenticated ? 'W' : '?')).charAt(0).toUpperCase());
-	const hosting = $derived(isHostSpace(page.url.pathname));
 	const name = $derived(session.user?.email || (session.mockMode ? 'Mock account' : 'Signed in'));
 
 	function close() {
@@ -47,11 +46,8 @@
 				<button type="button" class="item" role="menuitem" onclick={() => { close(); openAuthDrawer('login'); }}>Sign in</button>
 			{:else if session.user}
 				<a class="item" role="menuitem" href={accountHref(session.user.accountId, 'account')} onclick={close}>Account</a>
-				{#if hosting}
-					<a class="item" role="menuitem" href={accountHref(session.user.accountId)} onclick={close}>Rent GPUs</a>
-				{:else}
-					<a class="item" role="menuitem" href={accountHref(session.user.accountId, 'host')} onclick={close}>Host your GPUs</a>
-				{/if}
+				{@const toSpace = spaceSwitchOf(page.url.pathname, session.user.accountId)}
+				<a class="item" role="menuitem" href={toSpace.href} onclick={close}>{toSpace.label}</a>
 				<div class="divider"></div>
 				<a class="item danger" role="menuitem" href="/logout" data-sveltekit-reload onclick={close}>Log out</a>
 			{/if}
