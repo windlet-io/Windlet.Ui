@@ -50,6 +50,22 @@ export type NodeState = 'registered' | 'up' | 'lost';
 
 export type NodeStatus = 'onboarding' | 'onboarded' | 'open' | 'closed' | 'retired';
 
+export type SizeFloor = 'device_memory' | 'compute' | 'host_memory';
+
+export interface SizeStop {
+	floor: SizeFloor;
+	needs_bytes?: number | null;
+	has_bytes?: number | null;
+	needs_compute?: string | null;
+	has_compute?: string | null;
+}
+
+export interface DeviceSizes {
+	device: string;
+	sells_as: string[];
+	next: { size: string; stopped_by: SizeStop[] } | null;
+}
+
 export interface Node {
 	name: string;
 	state: NodeState;
@@ -58,6 +74,9 @@ export interface Node {
 	registered_at: string;
 	observed_at: string | null;
 	devices: Device[];
+	host_memory_bytes?: number | null;
+	smallest_size?: string | null;
+	sizes?: DeviceSizes[];
 }
 
 export interface Receipt {

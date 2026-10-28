@@ -10,7 +10,7 @@
 	import { formatDate, formatTime } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { factsSince, foldNodeWorkloads, layNodeStates } from '#lib/liveFold.js';
-	import { nodeBadge } from '#lib/nodes.js';
+	import { deviceSizes, nodeBadge } from '#lib/nodes.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { live as liveFacts } from '#lib/state/live.svelte.js';
 
@@ -50,6 +50,20 @@
 			<DeviceTable devices={n.devices} />
 		</ContentCard>
 
+		{#if deviceSizes(n).length > 0}
+			{@const sizes = deviceSizes(n)}
+			<ContentCard title="Sizes" subtitle={n.smallest_size ? `What each card sells as, from ${n.smallest_size} up (WINDLET_SMALLEST_SIZE)` : 'What each card sells as, and what the next size needs'}>
+				<ul class="sizes">
+					{#each sizes as s (s.device)}
+						<li>
+							<span class="mono">{s.device}</span> · {s.name}:
+							{#if s.sellsAs}sells as <strong>{s.sellsAs}</strong>{:else}sells no size{/if}{#if s.next}{#if s.stops.length > 0}; not {s.next}, which needs {s.stops.join('; ')}{/if}{:else}, the largest on the menu{/if}
+						</li>
+					{/each}
+				</ul>
+			</ContentCard>
+		{/if}
+
 		<ContentCard title="Workloads on this node" subtitle="Live first, as the platform places them">
 			{#if live.length === 0 && ended.length === 0}
 				<EmptyState title="Nothing has run here" description="A workload placed on this node shows up here, from queued to ended." />
@@ -59,3 +73,15 @@
 		</ContentCard>
 	</div>
 {/if}
+
+<style>
+	.sizes {
+		margin: 0;
+		padding-left: 18px;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		font-size: 0.85rem;
+		overflow-wrap: anywhere;
+	}
+</style>

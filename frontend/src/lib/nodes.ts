@@ -1,4 +1,5 @@
-import type { Node, NodeState, NodeStatus } from './apiTypes';
+import type { Node, NodeState, NodeStatus, SizeStop } from './apiTypes';
+import { formatBytes } from './format';
 
 export interface NodeChange {
 	name: string;
@@ -49,4 +50,35 @@ export function nodeBadge(node: Pick<Node, 'state' | 'status'>): NodeBadge {
 
 export function retiredLast<T extends Pick<Node, 'status'>>(nodes: T[]): T[] {
 	return [...nodes.filter((n) => n.status !== 'retired'), ...nodes.filter((n) => n.status === 'retired')];
+}
+
+export interface DeviceSizeLine {
+	device: string;
+	name: string;
+	sellsAs: string | null;
+	next: string | null;
+	stops: string[];
+}
+
+export function stopText(stop: SizeStop): string {
+	switch (stop.floor) {
+		case 'device_memory':
+			return `${formatBytes(Math.max(0, (stop.needs_bytes ?? 0) - (stop.has_bytes ?? 0)))} more device memory`;
+		case 'host_memory':
+			return stop.has_bytes == null
+				? `${formatBytes(stop.needs_bytes ?? 0)} of host memory for its jobs; the node does not say what it gives`
+				: `${formatBytes(stop.needs_bytes ?? 0)} of host memory for its jobs, ${formatBytes(stop.has_bytes)} given (WINDLET_JOB_MEMORY)`;
+		case 'compute':
+			return stop.has_compute ? `${stop.needs_compute}, the card has ${stop.has_compute}` : `${stop.needs_compute}, which the card lacks`;
+	}
+}
+
+// What the host space says of each card: the largest size it sells as, and the next size up with what stops it. The CPU is no card.
+export function deviceSizes(node: Pick<Node, 'devices' | 'sizes'>): DeviceSizeLine[] {
+	const devices = new Map(node.devices.map((d) => [d.id, d]));
+	return (node.sizes ?? []).flatMap((s) => {
+		const device = devices.get(s.device);
+		if (device === undefined || !device.compute.some((c) => c.api !== 'cpu')) return [];
+		return [{ device: s.device, name: device.name, sellsAs: s.sells_as.at(-1) ?? null, next: s.next?.size ?? null, stops: (s.next?.stopped_by ?? []).map(stopText) }];
+	});
 }

@@ -1,13 +1,15 @@
 <script lang="ts">
 	import type { Node } from '#lib/apiTypes.js';
 	import { formatBytes } from '#lib/format.js';
-	import { nodeBadge } from '#lib/nodes.js';
+	import { deviceSizes, nodeBadge } from '#lib/nodes.js';
 
 	let { node, href }: { node: Node; href: string } = $props();
 
 	const gpu = $derived(node.devices.find((d) => d.compute.some((c) => c.api !== 'cpu')) ?? node.devices[0]);
 	const badge = $derived(nodeBadge(node));
 	const held = $derived(node.devices.some((d) => d.availability?.state === 'busy'));
+	const sizes = $derived(deviceSizes(node));
+	const first = $derived(sizes[0]);
 </script>
 
 <article class="node panel">
@@ -17,6 +19,14 @@
 	</header>
 	{#if gpu}
 		<p class="spec">{gpu.name} · {formatBytes(gpu.memory.total_bytes)}</p>
+	{/if}
+	{#if first}
+		<p class="sells">
+			{#if first.sellsAs}Sells as <strong>{first.sellsAs}</strong>{:else}Sells no size{/if}{#if sizes.length > 1}<span class="muted"> (first of {sizes.length} devices)</span>{/if}
+		</p>
+		{#if first.next && first.stops.length > 0}
+			<p class="next muted">Not {first.next}: needs {first.stops.join('; ')}</p>
+		{/if}
 	{/if}
 	<p class="meta muted">{node.devices.length} {node.devices.length === 1 ? 'device' : 'devices'}{#if node.driver} · driver {node.driver}{/if}{#if held} · <span class="chip warning">Held by owner</span>{/if}{#if badge.closed} · <span class="chip neutral">Closed</span>{/if}</p>
 </article>
@@ -50,5 +60,16 @@
 	.meta {
 		margin: 0;
 		font-size: 0.78rem;
+	}
+
+	.sells {
+		margin: 0;
+		font-size: 0.85rem;
+	}
+
+	.next {
+		margin: 0;
+		font-size: 0.78rem;
+		overflow-wrap: anywhere;
 	}
 </style>

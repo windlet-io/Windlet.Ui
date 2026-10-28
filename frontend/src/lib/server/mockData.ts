@@ -35,6 +35,7 @@ import {
 	MOCK_RETIRED_NODE,
 	MOCK_SIZES,
 	MOCK_USER_CODE,
+	GIB,
 	mockHostCpu,
 	mockRtx5090,
 	mockSizePrice
@@ -194,7 +195,13 @@ export function mockNode(now = Date.now()): Node {
 		driver: MOCK_DRIVER,
 		registered_at: iso(windowFrom(now) - 3 * DAY),
 		observed_at: iso(now - HOUR),
-		devices: [mockRtx5090(), mockHostCpu()]
+		devices: [mockRtx5090(), mockHostCpu()],
+		host_memory_bytes: 16 * GIB,
+		smallest_size: null,
+		sizes: [
+			{ device: 'gpu-0', sells_as: ['small'], next: { size: 'medium', stopped_by: [{ floor: 'host_memory', needs_bytes: 24 * GIB, has_bytes: 16 * GIB }] } },
+			{ device: 'cpu', sells_as: [], next: { size: 'small', stopped_by: [{ floor: 'compute', needs_compute: 'cuda 12', has_compute: null }] } }
+		]
 	};
 }
 

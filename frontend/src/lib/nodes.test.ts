@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Node } from './apiTypes';
-import { applyNodeState, nodeBadge, retiredLast } from './nodes';
+import { mockHostCpu, mockRtx5090 } from './mockFixtures';
+import { applyNodeState, deviceSizes, nodeBadge, retiredLast, stopText } from './nodes';
 
 const node: Node = {
 	name: 'node-a1',
@@ -68,5 +69,38 @@ describe('a retired node', () => {
 		const c = { ...node, name: 'c', status: 'retired' as const };
 		const d = { ...node, name: 'd', status: 'closed' as const };
 		expect(retiredLast([a, b, c, d]).map((n) => n.name)).toEqual(['b', 'd', 'a', 'c']);
+	});
+});
+
+describe('deviceSizes', () => {
+	const GIB = 1024 ** 3;
+
+	it('says the size each card sells as and what the next one needs, leaving out the CPU', () => {
+		const lines = deviceSizes({
+			devices: [mockRtx5090(), mockHostCpu()],
+			sizes: [
+				{ device: 'gpu-0', sells_as: ['small'], next: { size: 'medium', stopped_by: [{ floor: 'host_memory', needs_bytes: 24 * GIB, has_bytes: 16 * GIB }] } },
+				{ device: 'cpu', sells_as: [], next: { size: 'small', stopped_by: [{ floor: 'compute', needs_compute: 'cuda 12', has_compute: null }] } }
+			]
+		});
+		expect(lines).toEqual([
+			{ device: 'gpu-0', name: 'NVIDIA GeForce RTX 5090', sellsAs: 'small', next: 'medium', stops: ['24 GiB of host memory for its jobs, 16 GiB given (WINDLET_JOB_MEMORY)'] }
+		]);
+	});
+
+	it('names the largest size a card sells as, and no next one past the menu', () => {
+		const [line] = deviceSizes({ devices: [mockRtx5090()], sizes: [{ device: 'gpu-0', sells_as: ['medium', 'large'], next: null }] });
+		expect(line).toMatchObject({ sellsAs: 'large', next: null, stops: [] });
+	});
+
+	it('says nothing for a node that told no sizes, as one read before the platform did', () => {
+		expect(deviceSizes({ devices: [mockRtx5090()] })).toEqual([]);
+	});
+
+	it('words each floor by what is missing', () => {
+		expect(stopText({ floor: 'device_memory', needs_bytes: 77.6 * GIB, has_bytes: 31.8 * GIB })).toBe('46 GiB more device memory');
+		expect(stopText({ floor: 'host_memory', needs_bytes: 32 * GIB, has_bytes: null })).toBe('32 GiB of host memory for its jobs; the node does not say what it gives');
+		expect(stopText({ floor: 'compute', needs_compute: 'cuda 12.8', has_compute: 'cuda 12.4' })).toBe('cuda 12.8, the card has cuda 12.4');
+		expect(stopText({ floor: 'compute', needs_compute: 'cuda 12', has_compute: null })).toBe('cuda 12, which the card lacks');
 	});
 });
