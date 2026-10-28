@@ -21,7 +21,7 @@ export function getSiteUrl(): string {
 export function getPublicOrigin(): string {
 	try {
 		const url = new URL(BEST_ENDPOINT || SITE_URL || '');
-		return url.protocol === 'http:' || url.protocol === 'https:' ? url.origin : '';
+		return (url.protocol === 'http:' || url.protocol === 'https:') && url.origin !== new URL(PLACEHOLDER_SITE_URL).origin ? url.origin : '';
 	} catch {
 		return '';
 	}

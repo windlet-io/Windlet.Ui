@@ -53,6 +53,8 @@ describe('getPublicOrigin', () => {
 		expect(getPublicOrigin()).toBe('');
 		env.SITE_URL = 'windlet.io';
 		expect(getPublicOrigin()).toBe('');
+		env.SITE_URL = 'https://windlet.example/';
+		expect(getPublicOrigin()).toBe('');
 	});
 });
 
