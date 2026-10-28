@@ -18,13 +18,17 @@ export function getSiteUrl(): string {
 	return (SITE_URL || PLACEHOLDER_SITE_URL).replace(/\/$/, '');
 }
 
-export function getPublicOrigin(): string {
+function publicOriginOf(address: string | undefined): string {
 	try {
-		const url = new URL(BEST_ENDPOINT || SITE_URL || '');
+		const url = new URL(address ?? '');
 		return (url.protocol === 'http:' || url.protocol === 'https:') && url.origin !== new URL(PLACEHOLDER_SITE_URL).origin ? url.origin : '';
 	} catch {
 		return '';
 	}
+}
+
+export function getPublicOrigin(): string {
+	return publicOriginOf(BEST_ENDPOINT) || publicOriginOf(SITE_URL);
 }
 
 export function getBestEndpoint(): string {

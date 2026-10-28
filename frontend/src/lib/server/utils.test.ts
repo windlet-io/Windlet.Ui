@@ -56,6 +56,12 @@ describe('getPublicOrigin', () => {
 		env.SITE_URL = 'https://windlet.example/';
 		expect(getPublicOrigin()).toBe('');
 	});
+
+	it('falls through to SITE_URL when BEST_ENDPOINT is not an absolute URL', () => {
+		env.BEST_ENDPOINT = 'windlet.io';
+		env.SITE_URL = 'https://windlet.io';
+		expect(getPublicOrigin()).toBe('https://windlet.io');
+	});
 });
 
 describe('getBestEndpoint', () => {
