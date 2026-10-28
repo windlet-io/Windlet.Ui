@@ -19,9 +19,12 @@ export const fitTable: Attachment<HTMLElement> = (wrapper) => {
 	const observer = new ResizeObserver(schedule);
 	observer.observe(wrapper);
 	observer.observe(table);
+	const mutations = new MutationObserver(schedule);
+	mutations.observe(table, { childList: true, subtree: true, characterData: true });
 	measure();
 	return () => {
 		observer.disconnect();
+		mutations.disconnect();
 		if (frame) cancelAnimationFrame(frame);
 	};
 };

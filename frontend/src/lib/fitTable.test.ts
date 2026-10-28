@@ -24,6 +24,21 @@ class FakeObserver {
 	}
 }
 
+class FakeMutations {
+	static last: FakeMutations | null = null;
+	watched: [unknown, MutationObserverInit][] = [];
+	disconnected = false;
+	constructor(readonly callback: () => void) {
+		FakeMutations.last = this;
+	}
+	observe(target: unknown, options: MutationObserverInit) {
+		this.watched.push([target, options]);
+	}
+	disconnect() {
+		this.disconnected = true;
+	}
+}
+
 function fakeTable(columnsWidth: () => number) {
 	const classes = new Set<string>();
 	const table = {
@@ -49,6 +64,7 @@ describe('fitTable', () => {
 
 	function setUp() {
 		vi.stubGlobal('ResizeObserver', FakeObserver);
+		vi.stubGlobal('MutationObserver', FakeMutations);
 		vi.stubGlobal('requestAnimationFrame', (run: () => void) => frames.push(run));
 		vi.stubGlobal('cancelAnimationFrame', (id: number) => cancelled.push(id));
 	}
@@ -87,6 +103,18 @@ describe('fitTable', () => {
 		expect(t.stacked()).toBe(true);
 	});
 
+	it('measures again when a cell changes in place, since a stacked table keeps its size while the columns it needs shrink', () => {
+		setUp();
+		let needed = 1091;
+		const t = fakeTable(() => needed);
+		fitTable(t.wrapper as unknown as HTMLElement);
+		expect(FakeMutations.last?.watched).toEqual([[t.table, { childList: true, subtree: true, characterData: true }]]);
+		needed = 820;
+		FakeMutations.last?.callback();
+		nextFrame();
+		expect(t.stacked()).toBe(false);
+	});
+
 	it('stops watching and drops a pending measure when the table goes', () => {
 		setUp();
 		const t = fakeTable(() => 800);
@@ -94,6 +122,7 @@ describe('fitTable', () => {
 		FakeObserver.last?.callback();
 		if (typeof cleanup === 'function') cleanup();
 		expect(FakeObserver.last?.disconnected).toBe(true);
+		expect(FakeMutations.last?.disconnected).toBe(true);
 		expect(cancelled).toEqual([1]);
 	});
 });
