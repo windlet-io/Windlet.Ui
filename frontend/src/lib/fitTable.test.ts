@@ -1,22 +1,99 @@
-import { describe, expect, it } from 'vitest';
-import { nextFit } from './fitTable';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { columnsFit, fitTable } from './fitTable';
 
-const table = { stacked: false, needed: 0 };
+describe('whether a table fits its space', () => {
+	it('fits while its columns need no more than its container has, a pixel of rounding included', () => {
+		expect(columnsFit(900, 880)).toBe(true);
+		expect(columnsFit(900, 901)).toBe(true);
+		expect(columnsFit(900, 1091)).toBe(false);
+	});
+});
 
-describe('a table that fits its space', () => {
-	it('stays a table while its columns fit, a pixel of rounding included', () => {
-		expect(nextFit(table, 900, 880)).toBe(table);
-		expect(nextFit(table, 900, 901)).toBe(table);
+class FakeObserver {
+	static last: FakeObserver | null = null;
+	observed: unknown[] = [];
+	disconnected = false;
+	constructor(readonly callback: () => void) {
+		FakeObserver.last = this;
+	}
+	observe(target: unknown) {
+		this.observed.push(target);
+	}
+	disconnect() {
+		this.disconnected = true;
+	}
+}
+
+function fakeTable(columnsWidth: () => number) {
+	const classes = new Set<string>();
+	const table = {
+		classList: {
+			remove: (c: string) => classes.delete(c),
+			toggle: (c: string, on: boolean) => (on ? classes.add(c) : classes.delete(c)),
+			contains: (c: string) => classes.has(c)
+		}
+	};
+	const wrapper = {
+		clientWidth: 900,
+		get scrollWidth() {
+			return classes.has('stacked') ? this.clientWidth : Math.max(this.clientWidth, columnsWidth());
+		},
+		querySelector: () => table
+	};
+	return { table, wrapper, stacked: () => classes.has('stacked') };
+}
+
+describe('fitTable', () => {
+	const frames: (() => void)[] = [];
+	const cancelled: number[] = [];
+
+	function setUp() {
+		vi.stubGlobal('ResizeObserver', FakeObserver);
+		vi.stubGlobal('requestAnimationFrame', (run: () => void) => frames.push(run));
+		vi.stubGlobal('cancelAnimationFrame', (id: number) => cancelled.push(id));
+	}
+
+	const nextFrame = () => frames.splice(0).forEach((run) => run());
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		frames.length = 0;
+		cancelled.length = 0;
 	});
 
-	it('stacks into cards once its columns need more than its container has, keeping the width they need', () => {
-		expect(nextFit(table, 900, 1091)).toEqual({ stacked: true, needed: 1091 });
+	it('stacks a table on mount when its columns do not fit, and watches both the container and the table', () => {
+		setUp();
+		const t = fakeTable(() => 1091);
+		fitTable(t.wrapper as unknown as HTMLElement);
+		expect(t.stacked()).toBe(true);
+		expect(FakeObserver.last?.observed).toEqual([t.wrapper, t.table]);
 	});
 
-	it('stays stacked until the container holds that width again, then is a table once more', () => {
-		const stacked = { stacked: true, needed: 1091 };
-		expect(nextFit(stacked, 1000, 1000)).toBe(stacked);
-		expect(nextFit(stacked, 1091, 1091)).toEqual(table);
-		expect(nextFit(stacked, 1400, 1400)).toEqual(table);
+	it('measures the columns afresh on every change, so a table that needs less than when it stacked becomes a table again', () => {
+		setUp();
+		let needed = 1091;
+		const t = fakeTable(() => needed);
+		fitTable(t.wrapper as unknown as HTMLElement);
+		expect(t.stacked()).toBe(true);
+		needed = 820;
+		FakeObserver.last?.callback();
+		FakeObserver.last?.callback();
+		expect(frames).toHaveLength(1);
+		nextFrame();
+		expect(t.stacked()).toBe(false);
+		t.wrapper.clientWidth = 700;
+		FakeObserver.last?.callback();
+		nextFrame();
+		expect(t.stacked()).toBe(true);
+	});
+
+	it('stops watching and drops a pending measure when the table goes', () => {
+		setUp();
+		const t = fakeTable(() => 800);
+		const cleanup = fitTable(t.wrapper as unknown as HTMLElement);
+		FakeObserver.last?.callback();
+		if (typeof cleanup === 'function') cleanup();
+		expect(FakeObserver.last?.disconnected).toBe(true);
+		expect(cancelled).toEqual([1]);
 	});
 });
