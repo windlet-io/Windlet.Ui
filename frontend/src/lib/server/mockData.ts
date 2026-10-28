@@ -196,10 +196,20 @@ export function mockNode(now = Date.now()): Node {
 		registered_at: iso(windowFrom(now) - 3 * DAY),
 		observed_at: iso(now - HOUR),
 		devices: [mockRtx5090(), mockHostCpu()],
-		host_memory_bytes: 16 * GIB,
+		host_memory_bytes: 32 * GIB,
 		smallest_size: null,
 		sizes: [
-			{ device: 'gpu-0', sells_as: ['small'], next: { size: 'medium', stopped_by: [{ floor: 'host_memory', needs_bytes: 24 * GIB, has_bytes: 16 * GIB }] } },
+			{
+				device: 'gpu-0',
+				sells_as: ['small', 'medium', 'large'],
+				next: {
+					size: 'xlarge',
+					stopped_by: [
+						{ floor: 'device_memory', needs_bytes: 83322365543, has_bytes: 32 * GIB },
+						{ floor: 'host_memory', needs_bytes: 128 * GIB, has_bytes: 32 * GIB }
+					]
+				}
+			},
 			{ device: 'cpu', sells_as: [], next: { size: 'small', stopped_by: [{ floor: 'compute', needs_compute: 'cuda 12', has_compute: null }] } }
 		]
 	};
