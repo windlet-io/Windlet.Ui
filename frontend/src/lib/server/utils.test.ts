@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getApiOrigin, getBestEndpoint } from './utils';
+import { getApiOrigin, getBestEndpoint, getPublicOrigin } from './utils';
 
 const env = vi.hoisted(() => ({ WINDLET_API_URL: '', SITE_URL: '', BEST_ENDPOINT: '' }));
 
@@ -37,6 +37,22 @@ describe('getApiOrigin', () => {
 		expect(getApiOrigin()).toBe('');
 		env.WINDLET_API_URL = 'not a url';
 		expect(getApiOrigin()).toBe('');
+	});
+});
+
+describe('getPublicOrigin', () => {
+	it("is the origin of the BEST surface, BEST_ENDPOINT else SITE_URL, whatever path follows it", () => {
+		env.SITE_URL = 'https://windlet.io/welcome';
+		expect(getPublicOrigin()).toBe('https://windlet.io');
+		env.SITE_URL = 'http://localhost:5182';
+		env.BEST_ENDPOINT = 'http://localhost:5180/.well-known/best';
+		expect(getPublicOrigin()).toBe('http://localhost:5180');
+	});
+
+	it('is empty when neither is set or a URL, never the placeholder', () => {
+		expect(getPublicOrigin()).toBe('');
+		env.SITE_URL = 'windlet.io';
+		expect(getPublicOrigin()).toBe('');
 	});
 });
 
