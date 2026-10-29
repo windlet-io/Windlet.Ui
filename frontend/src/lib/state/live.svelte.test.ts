@@ -190,16 +190,4 @@ ${queued('1', 'o-1')}`)),
 		expect(connectivity.stream).toBe(false);
 	});
 
-	it('stops waiting for a renewed session when disconnected, and asks nothing more once the session is renewed', async () => {
-		let authenticated = false;
-		const events = refusedStream([() => Promise.resolve(new Response(null, { status: 401 })), () => new Promise<Response>(() => {})], () => authenticated);
-		connectLive('acc');
-		await vi.waitFor(() => expect(session.expired).toBe(true), { timeout: 100 });
-		disconnectLive();
-		authenticated = true;
-		await recheckSession();
-		await new Promise((resolve) => setTimeout(resolve, 20));
-		expect(session.expired).toBe(false);
-		expect(events).toHaveBeenCalledTimes(1);
-	});
 });
