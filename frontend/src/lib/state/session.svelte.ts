@@ -62,6 +62,28 @@ export async function ensureUserLoaded(): Promise<void> {
 
 const PROBE_INTERVAL_MS = 60_000;
 let probeTimer: ReturnType<typeof setInterval> | null = null;
+let renewals: (() => void)[] = [];
+
+function markExpired(expired: boolean): void {
+	session.expired = expired;
+	if (expired) return;
+	const renewed = renewals;
+	renewals = [];
+	for (const r of renewed) r();
+}
+
+export function whenSessionRenewed(signal: AbortSignal): Promise<void> {
+	if (!session.expired || signal.aborted) return Promise.resolve();
+	return new Promise((resolve) => {
+		const done = () => {
+			renewals = renewals.filter((r) => r !== done);
+			signal.removeEventListener('abort', done);
+			resolve();
+		};
+		renewals.push(done);
+		signal.addEventListener('abort', done, { once: true });
+	});
+}
 
 export async function recheckSession(): Promise<void> {
 	if (typeof document === 'undefined' || session.state !== 'authenticated') return;
@@ -69,7 +91,7 @@ export async function recheckSession(): Promise<void> {
 		const res = await fetch('/accounts/currentUser', { credentials: 'include', cache: 'no-store' });
 		if (!res.ok) return;
 		const data = (await res.json().catch(() => null)) as { isAuthenticated?: unknown } | null;
-		if (data && typeof data.isAuthenticated === 'boolean') session.expired = !data.isAuthenticated;
+		if (data && typeof data.isAuthenticated === 'boolean') markExpired(!data.isAuthenticated);
 	} catch {
 		return;
 	}

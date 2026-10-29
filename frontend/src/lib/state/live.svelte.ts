@@ -5,9 +5,10 @@ import type { NodeChange } from '#lib/nodes.js';
 import { menuOf } from '#lib/menu.js';
 import { createSseParser, toEnvelope, toTelemetry, type Telemetry } from '#lib/sse.js';
 import { reportStreamLost, reportStreamRestored } from './connectivity.svelte';
-import { recheckSession } from './session.svelte';
+import { recheckSession, session, whenSessionRenewed } from './session.svelte';
 
 const DEFAULT_RETRY_MS = 3000;
+const REFUSED_RETRY_MS = 60_000;
 
 class Live {
 	facts = $state.raw<BestFact[]>([]);
@@ -59,7 +60,12 @@ async function run(url: string, signal: AbortSignal): Promise<void> {
 			if (lastEventId) headers['Last-Event-ID'] = lastEventId;
 			const res = await fetch(url, { headers, cache: 'no-store', credentials: 'include', signal });
 			if (res.status === 401 || res.status === 403) {
-				void recheckSession();
+				reportStreamRestored();
+				await recheckSession();
+				if (signal.aborted) return;
+				if (session.expired) await whenSessionRenewed(signal);
+				else await wait(REFUSED_RETRY_MS, signal);
+				continue;
 			} else if (res.ok && res.body && (res.headers.get('content-type') ?? '').includes('text/event-stream')) {
 				reportStreamRestored();
 				live.menu = null;

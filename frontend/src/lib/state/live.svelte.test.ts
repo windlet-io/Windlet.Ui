@@ -1,16 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-const calls = vi.hoisted(() => ({ recheck: 0 }));
-
-vi.mock('./session.svelte', () => ({
-	recheckSession: () => {
-		calls.recheck += 1;
-		return Promise.resolve();
-	}
-}));
-
-const { connectLive, disconnectLive, live } = await import('./live.svelte');
-const { formatSseFrame } = await import('#lib/sse.js');
+import { connectivity } from './connectivity.svelte';
+import { connectLive, disconnectLive, live } from './live.svelte';
+import { recheckSession, session, setUser } from './session.svelte';
+import { formatSseFrame } from '#lib/sse.js';
 
 const menu = (sizes: unknown[]): string =>
 	`data: ${JSON.stringify({ specversion: '1.0', source: 'io.windlet.platform', type: 'Menu', time: '2026-10-29T10:00:00Z', data: { cloud: 'windlet', currency: 'EUR', sizes } })}
@@ -32,16 +24,20 @@ function stream(text: string): Response {
 	return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
 }
 
+const signedIn = (isAuthenticated: boolean): Response =>
+	new Response(JSON.stringify({ isAuthenticated, accountId: 'acc', userEmail: 'a@example.com' }), { headers: { 'Content-Type': 'application/json' } });
+
 afterEach(() => {
 	disconnectLive();
 	vi.unstubAllGlobals();
+	setUser(null);
+	session.expired = false;
 });
 
 describe('the live stream', () => {
-	it('counts each open of the stream, not a refused, failed or non-stream connection, and keeps the count when disconnected', async () => {
+	it('counts each open of the stream, not a failed or non-stream connection, reports the stream lost after those and after an ended stream, and keeps the count when disconnected', async () => {
 		const answers: (() => Promise<Response>)[] = [
 			() => Promise.resolve(stream('retry: 1\n\n')),
-			() => Promise.resolve(new Response(null, { status: 401 })),
 			() => Promise.reject(new TypeError('network down')),
 			() => Promise.resolve(new Response('busy', { status: 503 })),
 			() => Promise.resolve(new Response('<html>a captive portal</html>', { status: 200, headers: { 'Content-Type': 'text/html' } })),
@@ -56,9 +52,9 @@ describe('the live stream', () => {
 		connectLive('acc');
 		await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
 		await vi.waitFor(() => expect(live.opened).toBe(before + 1));
-		await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(7), { timeout: 100 });
+		await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(6), { timeout: 100 });
 		expect(live.opened).toBe(before + 2);
-		expect(calls.recheck).toBe(1);
+		expect(connectivity.stream).toBe(true);
 		disconnectLive();
 		expect(live.opened).toBe(before + 2);
 	});
@@ -137,5 +133,36 @@ ${menu([{ ...small, available_now: false }])}`));
 		await vi.waitFor(() => expect(live.menu?.sizes[0]?.available_now).toBe(false), { timeout: 100 });
 		disconnectLive();
 		expect(live.menu).toBeNull();
+	});
+
+	it('takes a refused stream for an expired session, not a lost one: it stops asking while the session is expired and resumes from the last event once it is renewed', async () => {
+		const answers: (() => Promise<Response>)[] = [
+			() => Promise.resolve(stream(`retry: 1
+
+${queued('1', 'o-1')}`)),
+			() => Promise.resolve(new Response(JSON.stringify({ error: 'Sign in to see this.' }), { status: 401 })),
+			() => new Promise<Response>(() => {})
+		];
+		let authenticated = false;
+		const events = vi.fn((_url: string, _init: RequestInit) => answers[events.mock.calls.length - 1]!());
+		const fetch = vi.fn((url: string, init: RequestInit) =>
+			url === '/accounts/currentUser' ? Promise.resolve(signedIn(authenticated)) : events(url, init)
+		);
+		vi.stubGlobal('window', {});
+		vi.stubGlobal('document', {});
+		vi.stubGlobal('fetch', fetch);
+		setUser({ accountId: 'acc', email: 'a@example.com', authenticated: true });
+		const before = live.opened;
+		connectLive('acc');
+		await vi.waitFor(() => expect(session.expired).toBe(true), { timeout: 100 });
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(events).toHaveBeenCalledTimes(2);
+		expect(connectivity.stream).toBe(false);
+		expect(live.opened).toBe(before + 1);
+		authenticated = true;
+		await recheckSession();
+		await vi.waitFor(() => expect(events).toHaveBeenCalledTimes(3), { timeout: 100 });
+		expect(session.expired).toBe(false);
+		expect((events.mock.calls[2]![1].headers as Record<string, string>)['Last-Event-ID']).toBe('1');
 	});
 });
