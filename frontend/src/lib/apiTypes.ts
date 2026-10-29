@@ -7,13 +7,13 @@ export interface Compute {
 
 export interface Size {
 	name: string;
-	description?: string | null;
+	description?: string;
 	memory_bytes: number;
 	compute: Compute;
-	host_memory_bytes?: number | null;
+	host_memory_bytes?: number;
 	share: number;
 	price_per_second: number;
-	disk_bytes?: number | null;
+	disk_bytes?: number;
 	offered: boolean;
 	available_now: boolean;
 }

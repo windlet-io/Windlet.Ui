@@ -44,6 +44,6 @@ describe('the menu told on the stream', () => {
 		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [noCompute] })).toBeNull();
 		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ ...size('small', true, true), share: '1' }] })).toBeNull();
 		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ ...size('small', true, true), disk_bytes: '20 GB' }] })).toBeNull();
-		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ ...size('small', true, true), disk_bytes: null, description: null }] })).not.toBeNull();
+		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ ...size('small', true, true), disk_bytes: null }] })).toBeNull();
 	});
 });

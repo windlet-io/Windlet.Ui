@@ -13,7 +13,7 @@ export function menuOf(data: Record<string, unknown>): Menu | null {
 	return sizes.every(isSize) ? { cloud, currency, sizes } : null;
 }
 
-const optional = (v: unknown, type: 'string' | 'number') => v === undefined || v === null || typeof v === type;
+const optional = (v: unknown, type: 'string' | 'number') => v === undefined || typeof v === type;
 
 function isSize(v: unknown): v is Size {
 	if (!v || typeof v !== 'object') return false;
