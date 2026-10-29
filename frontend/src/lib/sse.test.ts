@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CloudEventEnvelope } from './apiTypes';
-import { createSseParser, formatSseFrame, toEnvelope, type SseFrame } from './sse';
+import { createSseParser, formatSseFrame, toEnvelope, toTelemetry, type SseFrame } from './sse';
 
 const frame = (data: string, id: string | null = null, event = 'message'): SseFrame => ({ id, event, data });
 
@@ -81,5 +81,24 @@ describe('formatSseFrame', () => {
 		const [f] = createSseParser().push(formatSseFrame(envelope));
 		expect(f).toMatchObject({ id: '3', event: 'NodeStateChanged' });
 		expect(toEnvelope(f!)).toEqual(envelope);
+	});
+});
+
+describe('toTelemetry', () => {
+	const menu = { specversion: '1.0', source: 'io.windlet.platform', type: 'Menu', time: '2026-10-29T10:05:00Z', data: { cloud: 'windlet', currency: 'EUR', sizes: [] } };
+
+	it('reads an event with no id as telemetry, its type, time and data', () => {
+		expect(toTelemetry(frame(JSON.stringify(menu)))).toEqual({ type: 'Menu', time: '2026-10-29T10:05:00Z', data: menu.data });
+	});
+
+	it('leaves a fact, one with an id in its frame or its body, to toEnvelope', () => {
+		expect(toTelemetry(frame(JSON.stringify(menu), '41'))).toBeNull();
+		expect(toTelemetry(frame(JSON.stringify({ ...menu, id: '41' })))).toBeNull();
+		expect(toEnvelope(frame(JSON.stringify(menu)))).toBeNull();
+	});
+
+	it('refuses what does not read', () => {
+		expect(toTelemetry(frame('not json'))).toBeNull();
+		expect(toTelemetry(frame(JSON.stringify({ type: 'Menu' })))).toBeNull();
 	});
 });

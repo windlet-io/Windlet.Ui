@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSseParser, toEnvelope } from '#lib/sse.js';
-import { buildTimeline } from '#lib/mockTimeline.js';
+import { createSseParser, toEnvelope, toTelemetry } from '#lib/sse.js';
+import { buildTimeline, MOCK_OWN_HOLDS } from '#lib/mockTimeline.js';
 import { mockEventStream } from './mockStream';
 
 async function readFor(stream: ReadableStream<Uint8Array>, ms: number) {
@@ -33,7 +33,7 @@ describe('mockEventStream', () => {
 		abort.abort();
 		await pump;
 		expect(parser.retry).toBe(3000);
-		const types = frames.map(toEnvelope).map((e) => e?.type);
+		const types = frames.filter((f) => f.id !== null).map(toEnvelope).map((e) => e?.type);
 		expect(types).toEqual(buildTimeline(0).map((s) => s.event.type));
 	});
 
@@ -42,7 +42,18 @@ describe('mockEventStream', () => {
 		const { frames, pump } = await readFor(mockEventStream('5', abort.signal), 90_000);
 		abort.abort();
 		await pump;
-		expect(frames[0]?.id).toBe('6');
-		expect(frames.map((f) => f.id)).toEqual(buildTimeline(0).slice(5).map((s) => s.event.id));
+		const facts = frames.filter((f) => f.id !== null);
+		expect(facts[0]?.id).toBe('6');
+		expect(facts.map((f) => f.id)).toEqual(buildTimeline(0).slice(5).map((s) => s.event.id));
+	});
+
+	it('tells the menu as telemetry on opening, takes the size of the mock order while it runs and frees it after', async () => {
+		const abort = new AbortController();
+		const { frames, pump } = await readFor(mockEventStream(null, abort.signal), 90_000);
+		abort.abort();
+		await pump;
+		const menus = frames.map(toTelemetry).filter((t) => t?.type === 'Menu');
+		const medium = menus.map((m) => (m!.data.sizes as { name: string; available_now: boolean }[]).find((s) => s.name === MOCK_OWN_HOLDS.size)?.available_now);
+		expect(medium).toEqual([true, false, true]);
 	});
 });

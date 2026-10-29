@@ -15,6 +15,8 @@ const OWN_RUN = { queued: 6, placed: 8, pulling: 9, pulled: 13, started: 14, fin
 const ON_LOST = { order: 'o-8002', size: 'small', image: 'ghcr.io/example/notebook:latest', deadline_seconds: 7200 };
 const ON_LOST_RUN = { queued: 44, placed: 46, pulling: 47, pulled: 50, started: 51 };
 const NODE_UP = 3;
+
+export const MOCK_OWN_HOLDS = { size: OWN.size, from: OWN_RUN.placed * S, until: OWN_RUN.finished * S };
 const NODE_LOST = 70;
 
 function receipt(size: string): Receipt {

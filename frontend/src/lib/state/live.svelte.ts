@@ -1,8 +1,9 @@
-import type { BestFact, CloudEventEnvelope } from '#lib/apiTypes.js';
+import type { BestFact, CloudEventEnvelope, Menu } from '#lib/apiTypes.js';
 import { applyEnvelope, EMPTY_LIVE, type LiveState } from '#lib/liveFold.js';
 import { accountHref } from '#lib/navItems.js';
 import type { NodeChange } from '#lib/nodes.js';
-import { createSseParser, toEnvelope } from '#lib/sse.js';
+import { menuOf } from '#lib/menu.js';
+import { createSseParser, toEnvelope, toTelemetry, type Telemetry } from '#lib/sse.js';
 import { reportStreamLost, reportStreamRestored } from './connectivity.svelte';
 import { recheckSession } from './session.svelte';
 
@@ -11,6 +12,7 @@ const DEFAULT_RETRY_MS = 3000;
 class Live {
 	facts = $state.raw<BestFact[]>([]);
 	nodes = $state.raw<Record<string, NodeChange>>({});
+	menu = $state.raw<Menu | null>(null);
 	opened = $state(0);
 	seq = $state(0);
 }
@@ -29,6 +31,10 @@ export function receive(envelope: CloudEventEnvelope): void {
 	live.facts = next.facts;
 	live.nodes = next.nodes;
 	live.seq = next.seq;
+}
+
+export function hear(telemetry: Telemetry): void {
+	if (telemetry.type === 'Menu') live.menu = menuOf(telemetry.data) ?? live.menu;
 }
 
 function wait(ms: number, signal: AbortSignal): Promise<void> {
@@ -65,7 +71,9 @@ async function run(url: string, signal: AbortSignal): Promise<void> {
 					for (const frame of parser.push(value)) {
 						if (frame.id !== null) lastEventId = frame.id;
 						const envelope = toEnvelope(frame);
+						const telemetry = envelope ? null : toTelemetry(frame);
 						if (envelope) receive(envelope);
+						else if (telemetry) hear(telemetry);
 					}
 					retry = parser.retry ?? retry;
 				}
@@ -96,4 +104,5 @@ export function disconnectLive(): void {
 	state = { ...EMPTY_LIVE, seq: state.seq };
 	live.facts = [];
 	live.nodes = {};
+	live.menu = null;
 }

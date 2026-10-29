@@ -1,8 +1,16 @@
-import { buildTimeline } from '#lib/mockTimeline.js';
+import type { Menu } from '#lib/apiTypes.js';
+import { buildTimeline, MOCK_OWN_HOLDS } from '#lib/mockTimeline.js';
 import { formatSseFrame } from '#lib/sse.js';
+import { mockMenu } from './mockData';
 
 const RETRY_MS = 3000;
 const KEEPALIVE_MS = 15_000;
+
+function menuFrame(taken: string | null): string {
+	const menu: Menu = mockMenu();
+	const sizes = menu.sizes.map((s) => (s.name === taken ? { ...s, available_now: false } : s));
+	return `data: ${JSON.stringify({ specversion: '1.0', source: 'io.windlet.platform', type: 'Menu', time: new Date().toISOString(), data: { ...menu, sizes } })}\n\n`;
+}
 
 export function mockEventStream(lastEventId: string | null, signal: AbortSignal): ReadableStream<Uint8Array> {
 	const encoder = new TextEncoder();
@@ -27,6 +35,9 @@ export function mockEventStream(lastEventId: string | null, signal: AbortSignal)
 				}
 			};
 			send(`retry: ${RETRY_MS}\n\n`);
+			send(menuFrame(base >= MOCK_OWN_HOLDS.from && base < MOCK_OWN_HOLDS.until ? MOCK_OWN_HOLDS.size : null));
+			if (base < MOCK_OWN_HOLDS.from) timers.push(setTimeout(() => send(menuFrame(MOCK_OWN_HOLDS.size)), MOCK_OWN_HOLDS.from - base));
+			if (base < MOCK_OWN_HOLDS.until) timers.push(setTimeout(() => send(menuFrame(null)), MOCK_OWN_HOLDS.until - base));
 			for (const step of pending) timers.push(setTimeout(() => send(formatSseFrame(step.event)), Math.max(0, step.at - base)));
 			keepalive = setInterval(() => send(': keepalive\n\n'), KEEPALIVE_MS);
 			signal.addEventListener('abort', () => {

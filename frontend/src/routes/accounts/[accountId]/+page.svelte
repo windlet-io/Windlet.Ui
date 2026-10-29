@@ -40,7 +40,7 @@
 			ended: endedNewestFirst(all),
 			running: orders.filter((o) => o.phase === 'running').length,
 			spent: sumByCurrency(d.usage.jobs.map((j) => liveUsage(j, clock.now))),
-			menu: orderableMenu(d.menu)
+			menu: orderableMenu(live.menu ?? d.menu)
 		};
 	});
 </script>

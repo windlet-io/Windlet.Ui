@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Menu, Size } from './apiTypes';
-import { orderableMenu, sizeNow } from './menu';
+import { menuOf, orderableMenu, sizeNow } from './menu';
 
 const size = (name: string, offered: boolean, available_now: boolean): Size => ({
 	name,
@@ -28,5 +28,17 @@ describe('the menu on the overview', () => {
 		expect(orderableMenu(null)).toBeNull();
 		expect(orderableMenu({ cloud: 'windlet', currency: null, sizes: [size('small', true, true)] })).toBeNull();
 		expect(orderableMenu({ cloud: 'windlet', currency: 'EUR', sizes: [] })).toBeNull();
+	});
+});
+
+describe('the menu told on the stream', () => {
+	it('reads the menu the stream tells, as get-menu answers it', () => {
+		const menu: Menu = { cloud: 'windlet', currency: 'EUR', sizes: [size('small', true, false)] };
+		expect(menuOf(menu as unknown as Record<string, unknown>)).toEqual(menu);
+	});
+
+	it('refuses a menu it cannot show, so the card keeps what it had', () => {
+		expect(menuOf({ cloud: 'windlet', currency: 'EUR' })).toBeNull();
+		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ name: 'small' }] })).toBeNull();
 	});
 });
