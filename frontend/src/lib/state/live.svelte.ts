@@ -62,6 +62,7 @@ async function run(url: string, signal: AbortSignal): Promise<void> {
 				void recheckSession();
 			} else if (res.ok && res.body && (res.headers.get('content-type') ?? '').includes('text/event-stream')) {
 				reportStreamRestored();
+				live.menu = null;
 				live.opened += 1;
 				const parser = createSseParser();
 				const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -83,6 +84,7 @@ async function run(url: string, signal: AbortSignal): Promise<void> {
 			console.error('[live] the event stream failed', err);
 		}
 		if (signal.aborted) return;
+		live.menu = null;
 		reportStreamLost();
 		await wait(retry, signal);
 	}

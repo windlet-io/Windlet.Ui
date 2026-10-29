@@ -40,5 +40,9 @@ describe('the menu told on the stream', () => {
 	it('refuses a menu it cannot show, so the card keeps what it had', () => {
 		expect(menuOf({ cloud: 'windlet', currency: 'EUR' })).toBeNull();
 		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ name: 'small' }] })).toBeNull();
+		const { compute: _compute, ...noCompute } = size('small', true, true);
+		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [noCompute] })).toBeNull();
+		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ ...size('small', true, true), share: '1' }] })).toBeNull();
+		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ ...size('small', true, true), disk_bytes: null }] })).toBeNull();
 	});
 });
