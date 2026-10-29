@@ -27,8 +27,21 @@ function stream(text: string): Response {
 const signedIn = (isAuthenticated: boolean): Response =>
 	new Response(JSON.stringify({ isAuthenticated, accountId: 'acc', userEmail: 'a@example.com' }), { headers: { 'Content-Type': 'application/json' } });
 
+function refusedStream(answers: (() => Promise<Response>)[], authenticated: () => boolean) {
+	const events = vi.fn((_url: string, _init: RequestInit) => answers[events.mock.calls.length - 1]!());
+	const fetch = vi.fn((url: string, init: RequestInit) =>
+		url === '/accounts/currentUser' ? Promise.resolve(signedIn(authenticated())) : events(url, init)
+	);
+	vi.stubGlobal('window', {});
+	vi.stubGlobal('document', {});
+	vi.stubGlobal('fetch', fetch);
+	setUser({ accountId: 'acc', email: 'a@example.com', authenticated: true });
+	return events;
+}
+
 afterEach(() => {
 	disconnectLive();
+	vi.useRealTimers();
 	vi.unstubAllGlobals();
 	setUser(null);
 	session.expired = false;
@@ -144,14 +157,7 @@ ${queued('1', 'o-1')}`)),
 			() => new Promise<Response>(() => {})
 		];
 		let authenticated = false;
-		const events = vi.fn((_url: string, _init: RequestInit) => answers[events.mock.calls.length - 1]!());
-		const fetch = vi.fn((url: string, init: RequestInit) =>
-			url === '/accounts/currentUser' ? Promise.resolve(signedIn(authenticated)) : events(url, init)
-		);
-		vi.stubGlobal('window', {});
-		vi.stubGlobal('document', {});
-		vi.stubGlobal('fetch', fetch);
-		setUser({ accountId: 'acc', email: 'a@example.com', authenticated: true });
+		const events = refusedStream(answers, () => authenticated);
 		const before = live.opened;
 		connectLive('acc');
 		await vi.waitFor(() => expect(session.expired).toBe(true), { timeout: 100 });
@@ -164,5 +170,36 @@ ${queued('1', 'o-1')}`)),
 		await vi.waitFor(() => expect(events).toHaveBeenCalledTimes(3), { timeout: 100 });
 		expect(session.expired).toBe(false);
 		expect((events.mock.calls[2]![1].headers as Record<string, string>)['Last-Event-ID']).toBe('1');
+	});
+
+	it('asks a stream refused while the session still holds again after a minute, never sooner and never as a lost stream', async () => {
+		vi.useFakeTimers();
+		const events = refusedStream(
+			[() => Promise.resolve(new Response(null, { status: 403 })), () => new Promise<Response>(() => {})],
+			() => true
+		);
+		connectLive('acc');
+		await vi.advanceTimersByTimeAsync(10);
+		expect(events).toHaveBeenCalledTimes(1);
+		expect(session.expired).toBe(false);
+		expect(connectivity.stream).toBe(false);
+		await vi.advanceTimersByTimeAsync(59_000);
+		expect(events).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(1_000);
+		expect(events).toHaveBeenCalledTimes(2);
+		expect(connectivity.stream).toBe(false);
+	});
+
+	it('stops waiting for a renewed session when disconnected, and asks nothing more once the session is renewed', async () => {
+		let authenticated = false;
+		const events = refusedStream([() => Promise.resolve(new Response(null, { status: 401 })), () => new Promise<Response>(() => {})], () => authenticated);
+		connectLive('acc');
+		await vi.waitFor(() => expect(session.expired).toBe(true), { timeout: 100 });
+		disconnectLive();
+		authenticated = true;
+		await recheckSession();
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(session.expired).toBe(false);
+		expect(events).toHaveBeenCalledTimes(1);
 	});
 });
