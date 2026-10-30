@@ -40,7 +40,7 @@ describe('a choice the browser remembers', () => {
 		expect(() => writeChoice('orders', 'ended')).not.toThrow();
 	});
 
-	it('takes a link's #hash over the remembered choice, and the remembered one over the default', () => {
+	it("takes a link's #hash over the remembered choice, and the remembered one over the default", () => {
 		vi.stubGlobal('localStorage', storage({ [CHOICE_PREFIX + 'orders-view']: 'ended' }));
 		const views = ['live', 'ended'] as const;
 		expect(initialChoice('#live', 'orders-view', views, 'live')).toBe('live');
