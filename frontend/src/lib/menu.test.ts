@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Menu, Size } from './apiTypes';
-import { binOf, binsOf, menuOf, orderableMenu, sizeNow } from './menu';
+import { binOf, binsOf, extraDisk, menuOf, orderableMenu, sizeNow } from './menu';
 
 const size = (name: string, offered: boolean, available_now: boolean): Size => ({
 	name,
@@ -45,6 +45,26 @@ describe('the menu told on the stream', () => {
 		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ ...size('small', true, true), share: '1' }] })).toBeNull();
 		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ ...size('small', true, true), disk_bytes: '20 GB' }] })).toBeNull();
 		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ ...size('small', true, true), disk_bytes: null }] })).toBeNull();
+	});
+
+	it('keeps the disk an order may buy past its size and what a GiB of it costs, and drops a value it cannot read', () => {
+		const menu = { cloud: 'windlet', currency: 'EUR', sizes: [size('small', true, false)], max_disk_bytes: 500 * 1024 ** 3, extra_disk_price_per_gib_second: 0.0000001 };
+		expect(menuOf(menu)).toEqual(menu);
+		expect(menuOf({ ...menu, max_disk_bytes: null, extra_disk_price_per_gib_second: '0.1' })).toEqual({ cloud: 'windlet', currency: 'EUR', sizes: menu.sizes });
+	});
+});
+
+describe('the disk past a size', () => {
+	it('is told per GiB per hour, up to the most an order may have', () => {
+		const told = extraDisk({ max_disk_bytes: 500 * 1024 ** 3, extra_disk_price_per_gib_second: 0.0000001 });
+		expect(told?.most).toBe(500 * 1024 ** 3);
+		expect(told?.perGibHour).toBeCloseTo(0.00036, 10);
+	});
+
+	it('is not told when the menu sells none', () => {
+		expect(extraDisk({})).toBeNull();
+		expect(extraDisk({ max_disk_bytes: null, extra_disk_price_per_gib_second: 0.0000001 })).toBeNull();
+		expect(extraDisk({ max_disk_bytes: 500 * 1024 ** 3, extra_disk_price_per_gib_second: 0 })).toBeNull();
 	});
 });
 

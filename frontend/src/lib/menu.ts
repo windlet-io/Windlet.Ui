@@ -1,4 +1,5 @@
 import type { Menu, Size } from './apiTypes';
+import { perHour } from './numbers';
 
 export type SizeNow = 'now' | 'queue' | 'not-offered';
 
@@ -8,9 +9,24 @@ export function sizeNow(size: Pick<Size, 'offered' | 'available_now'>): SizeNow 
 }
 
 export function menuOf(data: Record<string, unknown>): Menu | null {
-	const { cloud, currency, sizes } = data;
+	const { cloud, currency, sizes, max_disk_bytes, extra_disk_price_per_gib_second } = data;
 	if (typeof cloud !== 'string' || !(typeof currency === 'string' || currency === null) || !Array.isArray(sizes)) return null;
-	return sizes.every(isSize) ? { cloud, currency, sizes } : null;
+	if (!sizes.every(isSize)) return null;
+	const menu: Menu = { cloud, currency, sizes };
+	if (typeof max_disk_bytes === 'number') menu.max_disk_bytes = max_disk_bytes;
+	if (typeof extra_disk_price_per_gib_second === 'number') menu.extra_disk_price_per_gib_second = extra_disk_price_per_gib_second;
+	return menu;
+}
+
+export interface ExtraDisk {
+	most: number;
+	perGibHour: number;
+}
+
+export function extraDisk(menu: Pick<Menu, 'max_disk_bytes' | 'extra_disk_price_per_gib_second'>): ExtraDisk | null {
+	const most = menu.max_disk_bytes;
+	const price = menu.extra_disk_price_per_gib_second;
+	return most && most > 0 && price && price > 0 ? { most, perGibHour: perHour(price) } : null;
 }
 
 const optional = (v: unknown, type: 'string' | 'number') => v === undefined || typeof v === type;

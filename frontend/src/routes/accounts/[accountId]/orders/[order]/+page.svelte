@@ -63,6 +63,7 @@
 		<div class="head">
 			<PhaseChip phase={order.phase} outcome={order.outcome} />
 			<span class="mono">{order.size ?? '—'}</span>
+			{#if order.receipt?.disk_bytes}<span class="muted">{formatBytes(order.receipt.disk_bytes)} disk</span>{/if}
 			<span class="muted">queued {formatTime(order.queued_at)}</span>
 			{#if order.started_at}<span class="muted">started {formatTime(order.started_at)}</span>{/if}
 			{#if order.ended_at}<span class="muted">ended {formatTime(order.ended_at)}</span>{/if}

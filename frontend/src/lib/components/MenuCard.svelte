@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Menu } from '#lib/apiTypes.js';
-	import { binsOf, orderableMenu } from '#lib/menu.js';
+	import { formatBytes, formatPrice } from '#lib/format.js';
+	import { binsOf, extraDisk, orderableMenu } from '#lib/menu.js';
 	import { menuView } from '#lib/state/menuView.svelte.js';
 	import ContentCard from './ContentCard.svelte';
 	import EmptyState from './EmptyState.svelte';
@@ -23,6 +24,7 @@
 
 	const orderable = $derived(orderableMenu(menu));
 	const bins = $derived(orderable ? binsOf(orderable.menu) !== null : false);
+	const disk = $derived(orderable ? extraDisk(orderable.menu) : null);
 </script>
 
 <ContentCard title="Menu" info collapsible {anchor} {subtitle} badge={orderable ? `${orderable.now} now` : undefined} actions={bins ? toggle : undefined}>
@@ -35,7 +37,17 @@
 	{:else}
 		<EmptyState title={emptyTitle} description={emptyText} />
 	{/if}
+	{#if orderable && disk}
+		<p class="extra-disk muted">More disk than a size includes: up to {formatBytes(disk.most)} an order, at {formatPrice(disk.perGibHour, orderable.menu.currency)} per GiB per hour past the size's own.</p>
+	{/if}
 </ContentCard>
+
+<style>
+	.extra-disk {
+		margin: 12px 0 0;
+		font-size: 0.875rem;
+	}
+</style>
 
 {#snippet toggle()}
 	<MenuViewToggle />

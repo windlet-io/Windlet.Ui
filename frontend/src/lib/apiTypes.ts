@@ -25,6 +25,8 @@ export interface Menu {
 	cloud: string;
 	currency: string | null;
 	sizes: Size[];
+	max_disk_bytes?: number | null;
+	extra_disk_price_per_gib_second?: number | null;
 }
 
 export interface DeviceAvailability {
@@ -86,6 +88,7 @@ export interface Receipt {
 	size: string;
 	price_per_second: number;
 	currency: string;
+	disk_bytes?: number | null;
 }
 
 export type WorkloadPhase = 'queued' | 'pulling' | 'running' | 'ended';

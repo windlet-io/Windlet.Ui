@@ -52,7 +52,7 @@ export const MOCK_SIZES: Omit<Size, 'offered' | 'available_now'>[] = [
 		host_memory_bytes: 128 * GIB,
 		share: 1,
 		price_per_second: 0.0006,
-		disk_bytes: 200 * GIB
+		disk_bytes: 150 * GIB
 	}
 ];
 
