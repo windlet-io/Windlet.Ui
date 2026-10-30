@@ -39,7 +39,7 @@ export const MOCK_SIZES: Omit<Size, 'offered' | 'available_now'>[] = [
 		description: 'Larger models and longer renders, with 32 GiB of device memory.',
 		memory_bytes: 32 * GIB,
 		compute: { api: 'cuda', version: '12.8' },
-		host_memory_bytes: 32 * GIB,
+		host_memory_bytes: 28 * GIB,
 		share: 1,
 		price_per_second: 0.00019,
 		disk_bytes: 100 * GIB
