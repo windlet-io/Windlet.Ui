@@ -52,8 +52,8 @@ For every finding, in order:
    does not serve with no fixture and nothing said on the API's issue, is not patched: say so in the chat and stop before the
    push; that goes back to the issue first.
 3. **The local gate** after the fixes, as Windlet.Api/SDLC.md section 4 gate 1 asks: `scripts/gate.sh all` must end in
-   `GATE GREEN` (on Windows, the container procedure in `frontend/README.md`, which gates what is committed: make step 4's
-   commit first, then run it; green when check, test, build and image each end in `GATE GREEN`). A red gate is reported as red, with the step that failed.
+   `GATE GREEN` (on Windows it runs check, test and build in a container from what is committed, `frontend/README.md`:
+   make step 4's commit first, then run it; green on its last line, `GATE GREEN`). A red gate is reported as red, with the step that failed.
 4. **Commit** once for all the fixes (or once per finding when they are unrelated), the subject one plain sentence
    saying what changed and why, starting `Review:`, the body naming every finding and what became of it (fixed, or
    set aside and why). When no finding changed a file, the
@@ -62,7 +62,7 @@ For every finding, in order:
 5. **Review the fixes**: when step 4 changed code, run this section again on what is new, passing the findings
    already answered, until a run reports nothing new.
 6. **The local gate on the head that is pushed**, always, last, whether or not a finding changed anything:
-   `scripts/gate.sh all` (on Windows, `frontend/README.md`'s container procedure). The report says GREEN only from that run's own
+   `scripts/gate.sh all` (on Windows, from what is committed). The report says GREEN only from that run's own
    `GATE GREEN` line, on `git rev-parse --short HEAD`.
 
 ### 4. Report
@@ -151,8 +151,8 @@ gated. Then `git fetch origin`,
 `git worktree add --detach <scratch>/pr-<n> origin/main`, noting `git -C <scratch>/pr-<n> rev-parse HEAD`, the
 `main` the squash is made on, which the report shows and the merge checks; and, in it, `git merge --squash refs/review/pr-<n>` (a
 conflict is the contributor's to resolve, so it is reported and the gate does not run), then `scripts/gate.sh all`
-(on Windows, `git -C <scratch>/pr-<n> commit -q -m gate` first, so the squash is what `frontend/README.md`'s
-container procedure archives as `HEAD`, then that procedure run in the worktree; the commit lives only there),
+(on Windows, `git -C <scratch>/pr-<n> commit -q -m gate` first, so the squash is the `HEAD` the gate archives into
+its container; the commit lives only there),
 then, before the worktree is removed, the testbed's lanes and the browser check (Windlet.Api/SDLC.md section 4, gate 2)
 on it: `$env:WINDLET_UI_DIR = '<scratch>\pr-<n>\frontend'; pwsh ../Windlet.Api/testbed/restart-component.ps1 ui`
 serves the worktree on 5182 (its dependencies installed, detached, its port waited on); run the site lane and walk a page change at desktop width and at 375 px, then

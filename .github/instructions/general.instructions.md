@@ -47,7 +47,8 @@ site's own rules, and what its reviewer (`.claude/skills/best-reviewer`) reads w
   commands it sends.
 - `npm ci`, `svelte-check --fail-on-warnings`, `vitest run`, `vite build`, then the Docker image build.
   `scripts/gate.sh all` runs all of it inside `frontend/` and ends in `GATE GREEN` or `GATE RED`; CI runs the same
-  script.
+  script. On Windows it runs check, test and build in a `node:24` container from `git archive HEAD`, so there it gates
+  what is committed.
 
 ## THE RULE: a client of the platform like any agent
 

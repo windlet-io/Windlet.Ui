@@ -29,14 +29,10 @@ origin, DotQuanto Local on the workspace testbed; its API URL goes in `HANKO_API
 in the API's `JwtSettings`. The workspace testbed (`Windlet.Api/TESTBED.md`) starts this server so, against the API on
 5180, with every one of those set.
 
-On Windows, `scripts/gate.sh all` cannot load the two `.svelte.test.ts` files (vite's module runner), so the gate's
-check, test and build run in a `node:24` container from what is committed, and the image step on the host, all from
-the repository's root (in a scratch worktree, its root):
-
-```bash
-rm -rf /tmp/ui-gate && mkdir -p /tmp/ui-gate && git archive HEAD | tar -x -C /tmp/ui-gate
-MSYS_NO_PATHCONV=1 docker run --rm -v "$(cygpath -w /tmp/ui-gate):/w" -w /w node:24 bash -c 'for s in check test build; do bash scripts/gate.sh $s || exit 1; done'
-(cd /tmp/ui-gate && bash scripts/gate.sh image)
-```
+On Windows, vitest cannot load the `.svelte.test.ts` files (vite's module runner), so `scripts/gate.sh` run from Git
+Bash takes `git archive HEAD` to a temporary folder, runs its check, test and build there in a `node:24` container
+(`--cpus 4 --memory 4g`) and its image step on the host: on Windows the gate gates what is committed, not the working
+tree, so commit first. Its last line is the verdict; the container's own `GATE` lines come before it. A run of
+several steps installs once: `bash scripts/gate.sh check test`.
 
 The repo's contract is [`../.github/instructions/general.instructions.md`](../.github/instructions/general.instructions.md).
