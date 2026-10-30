@@ -1,9 +1,8 @@
 <script lang="ts">
-	import { toast } from 'svelte-5-french-toast';
-	import { INSTALL_BEST, INSTALL_BEST_WINDOWS, signUpCommand } from '#lib/agentCommands.js';
 	import type { Menu } from '#lib/apiTypes.js';
 	import { BRAND } from '#lib/config.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
+	import ConnectCard from './ConnectCard.svelte';
 	import MenuCard from './MenuCard.svelte';
 
 	interface Props {
@@ -14,17 +13,6 @@
 	}
 
 	let { bestEndpoint, dashboardHref, menu, menuUnavailable = false }: Props = $props();
-
-	const signUp = $derived(signUpCommand(bestEndpoint));
-
-	async function copy(line: string) {
-		try {
-			await navigator.clipboard.writeText(line);
-			toast.success('Copied: paste it into a terminal.');
-		} catch {
-			toast.error('Could not copy: select the line and copy it by hand.');
-		}
-	}
 </script>
 
 <main class="landing">
@@ -53,25 +41,7 @@
 		emptyText="The sizes on sale show here as soon as the platform publishes them."
 	/>
 
-	<section class="connect" aria-labelledby="connect-title">
-		<h2 id="connect-title">Connect your agent</h2>
-		<p>Two lines in a terminal, yours or your agent’s. The second prints a link: open it, sign up or sign in, and approve.</p>
-		<div class="code-block">
-			<div class="code-block-header">
-				<span>1. Install best</span>
-				<button type="button" class="btn-secondary copy" onclick={() => copy(INSTALL_BEST)}>Copy</button>
-			</div>
-			<pre><code>{INSTALL_BEST}</code></pre>
-		</div>
-		<p class="muted small">On Windows, in PowerShell: <code>{INSTALL_BEST_WINDOWS}</code></p>
-		<div class="code-block">
-			<div class="code-block-header">
-				<span>2. Sign up</span>
-				<button type="button" class="btn-secondary copy" onclick={() => copy(signUp)}>Copy</button>
-			</div>
-			<pre><code>{signUp}</code></pre>
-		</div>
-	</section>
+	<ConnectCard {bestEndpoint} />
 
 	<footer class="credits">
 		Built on <a href="https://behavioralstate.io" target="_blank" rel="noopener noreferrer">BEST</a>.
@@ -110,37 +80,6 @@
 		flex-wrap: wrap;
 		gap: 10px;
 		margin-top: 20px;
-	}
-
-	h2 {
-		margin: 0 0 8px;
-		font-size: 1.15rem;
-	}
-
-	.connect p {
-		margin: 0 0 12px;
-		color: var(--color-text-med);
-		line-height: 1.55;
-	}
-
-	.connect .code-block + p {
-		margin-top: 8px;
-	}
-
-	.copy {
-		padding: 4px 10px;
-		font-size: 0.75rem;
-		text-transform: none;
-		letter-spacing: 0;
-	}
-
-	.small {
-		font-size: 0.8rem;
-		overflow-wrap: anywhere;
-	}
-
-	.small code {
-		overflow-wrap: anywhere;
 	}
 
 	.credits {

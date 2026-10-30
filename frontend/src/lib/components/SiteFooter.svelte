@@ -10,7 +10,7 @@
 			<span class="slate" id="footer-use">Use</span>
 			<ul>
 				<li><a href="/#menu">The menu</a></li>
-				<li><a href="/#connect-title">Connect your agent</a></li>
+				<li><a href="/#connect">Connect your agent</a></li>
 				<li><a href="/.well-known/best">The platform's manifest</a></li>
 			</ul>
 		</nav>

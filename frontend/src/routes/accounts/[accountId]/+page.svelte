@@ -2,13 +2,10 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import type { AccountOverview } from '#lib/apiTypes.js';
-	import ContentCard from '#lib/components/ContentCard.svelte';
-	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import MenuCard from '#lib/components/MenuCard.svelte';
-	import OrderTable from '#lib/components/OrderTable.svelte';
+	import OrdersCard from '#lib/components/OrdersCard.svelte';
 	import StatTile from '#lib/components/StatTile.svelte';
-	import ViewToggle from '#lib/components/ViewToggle.svelte';
 	import { formatDate, formatMoney } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
@@ -20,7 +17,6 @@
 
 	const res = new OwnResource<AccountOverview>();
 	const accountId = $derived(page.params.accountId ?? '');
-	let tab = $state('live');
 
 	onMount(() => {
 		void res.load();
@@ -58,25 +54,7 @@
 			/>
 		</div>
 
-		<ContentCard title="Orders" info collapsible subtitle={tab === 'live' ? 'Queued, pulling and running, as the platform tells it' : 'Finished, failed, stopped or lost, newest first'} actions={ordersToggle}>
-			{#if tab === 'live'}
-				<div id="panel-live" class="panel">
-					{#if view.live.length === 0}
-						<EmptyState title="No order running" description="Your agent orders by size; the order shows here from the moment it is queued." />
-					{:else}
-						<OrderTable orders={view.live} showStop hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
-					{/if}
-				</div>
-			{:else}
-				<div id="panel-ended" class="panel">
-					{#if view.ended.length === 0}
-						<EmptyState title="Nothing has ended yet" />
-					{:else}
-						<OrderTable orders={view.ended} hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
-					{/if}
-				</div>
-			{/if}
-		</ContentCard>
+		<OrdersCard {accountId} live={view.live} ended={view.ended} />
 
 		<MenuCard
 			menu={live.menu ?? res.data.menu}
@@ -88,24 +66,3 @@
 		/>
 	</div>
 {/if}
-
-{#snippet ordersToggle()}
-	{#if view}
-		<ViewToggle
-			views={[
-				{ id: 'live', label: 'Live', count: view.live.length, pending: view.live.length > 0 },
-				{ id: 'ended', label: 'Ended', count: view.ended.length }
-			]}
-			bind:active={tab}
-			label="Show the orders"
-			hash
-			remember="orders-view"
-		/>
-	{/if}
-{/snippet}
-
-<style>
-	.panel {
-		margin-top: 12px;
-	}
-</style>
