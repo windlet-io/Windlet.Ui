@@ -8,7 +8,6 @@
 		badge?: string;
 		info?: boolean;
 		collapsible?: boolean;
-		/** The card's id, for a link to it (`/#menu`). */
 		anchor?: string;
 		actions?: Snippet;
 		children?: Snippet;

@@ -11,7 +11,6 @@
 	interface Props {
 		menu: Menu | null;
 		subtitle: string;
-		/** The table's floors and offered columns: the public page shows them, an account's page reads the bins. */
 		floors?: boolean;
 		unavailable?: boolean;
 		unavailableText: string;

@@ -21,7 +21,7 @@
 		},
 		{
 			title: '5. Fees, metering and invoices',
-			text: `A workload is billed for the seconds it ran, at the price per second of its size shown on the menu when you ordered it; that price is on the order's receipt and includes our fee. Your account shows what you have used and spent, and a spending cap stops new orders once it is reached. We invoice the billing identity your account holds (its legal name, address and billing email) for the usage of each period, and payment is due as the invoice states. Prices may change for future orders; an order keeps the price on its receipt. While the Service is in beta, we may waive, credit or change charges at our discretion, and we tell you before any charge you have not been shown.`
+			text: `A workload is billed for the seconds it ran, at the price per second of its size shown on the menu when you ordered it; that price is on the order's receipt and includes our fee. Your account shows what you have used and spent. We invoice the billing identity your account holds (its legal name, address and billing email) for the usage of each period, and payment is due as the invoice states. Prices may change for future orders; an order keeps the price on its receipt. While the Service is in beta, we may waive, credit or change charges at our discretion, and we tell you before any charge you have not been shown.`
 		},
 		{
 			title: '6. Your workloads and your data',

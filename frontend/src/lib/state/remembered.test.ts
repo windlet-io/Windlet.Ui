@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CHOICE_PREFIX, readChoice, writeChoice } from './remembered';
+import { CHOICE_PREFIX, initialChoice, readChoice, writeChoice } from './remembered';
 
 function storage(items: Record<string, string> = {}): Storage {
 	return {
@@ -38,5 +38,14 @@ describe('a choice the browser remembers', () => {
 		});
 		expect(readChoice('orders', ['live', 'ended'] as const, 'live')).toBe('live');
 		expect(() => writeChoice('orders', 'ended')).not.toThrow();
+	});
+
+	it('takes a link's #hash over the remembered choice, and the remembered one over the default', () => {
+		vi.stubGlobal('localStorage', storage({ [CHOICE_PREFIX + 'orders-view']: 'ended' }));
+		const views = ['live', 'ended'] as const;
+		expect(initialChoice('#live', 'orders-view', views, 'live')).toBe('live');
+		expect(initialChoice('', 'orders-view', views, 'live')).toBe('ended');
+		expect(initialChoice('#unknown', 'orders-view', views, 'live')).toBe('ended');
+		expect(initialChoice('', undefined, views, 'live')).toBe('live');
 	});
 });

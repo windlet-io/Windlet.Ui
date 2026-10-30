@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { readChoice, writeChoice } from '#lib/state/remembered.js';
+	import { initialChoice, writeChoice } from '#lib/state/remembered.js';
 
 	interface View {
 		id: string;
@@ -23,10 +23,7 @@
 	let { views, active = $bindable(), label, hash = false, remember, onselect }: Props = $props();
 
 	onMount(() => {
-		const ids = views.map((v) => v.id);
-		const fromHash = hash ? location.hash.replace(/^#/, '') : '';
-		if (fromHash && ids.includes(fromHash)) active = fromHash;
-		else if (remember) active = readChoice(remember, ids, active);
+		active = initialChoice(hash ? location.hash : '', remember, views.map((v) => v.id), active);
 	});
 
 	function select(id: string) {
