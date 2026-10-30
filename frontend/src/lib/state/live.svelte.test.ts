@@ -43,6 +43,7 @@ afterEach(() => {
 	disconnectLive();
 	vi.useRealTimers();
 	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
 	setUser(null);
 	session.expired = false;
 });
@@ -198,12 +199,12 @@ ${queued('1', 'o-1')}`)),
 		vi.stubGlobal('window', {});
 		vi.stubGlobal('fetch', fetch);
 		connectLive('acc');
-		await vi.advanceTimersByTimeAsync(10);
+		await vi.advanceTimersByTimeAsync(0);
 		expect(fetch).toHaveBeenCalledTimes(1);
 		for (const [waited, calls] of [[3_000, 2], [6_000, 3], [12_000, 4], [24_000, 5], [30_000, 6], [30_000, 7], [30_000, 8], [3_000, 9], [6_000, 10]] as const) {
-			await vi.advanceTimersByTimeAsync(waited - 10);
+			await vi.advanceTimersByTimeAsync(waited - 1);
 			expect(fetch).toHaveBeenCalledTimes(calls - 1);
-			await vi.advanceTimersByTimeAsync(10);
+			await vi.advanceTimersByTimeAsync(1);
 			expect(fetch).toHaveBeenCalledTimes(calls);
 		}
 		expect(connectivity.stream).toBe(true);
