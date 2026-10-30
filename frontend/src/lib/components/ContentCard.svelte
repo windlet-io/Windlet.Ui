@@ -8,11 +8,13 @@
 		badge?: string;
 		info?: boolean;
 		collapsible?: boolean;
+		/** The card's id, for a link to it (`/#menu`). */
+		anchor?: string;
 		actions?: Snippet;
 		children?: Snippet;
 	}
 
-	let { title = '', subtitle = '', badge = '', info = false, collapsible = false, actions, children }: Props = $props();
+	let { title = '', subtitle = '', badge = '', info = false, collapsible = false, anchor, actions, children }: Props = $props();
 
 	const id = $props.id();
 	const ABOUT = ['shown', 'hidden'] as const;
@@ -38,13 +40,13 @@
 	}
 </script>
 
-<section class="card" class:closed>
+<section class="card" class:closed id={anchor} aria-labelledby={title ? `${id}-title` : undefined}>
 	{#if title || badge || actions}
 		<header class="card-header">
 			<div class="card-heading">
 				{#if title}
 					<div class="card-title-row">
-						<h2 class="card-title">{title}</h2>
+						<h2 class="card-title" id={`${id}-title`}>{title}</h2>
 						{#if info && subtitle}
 							<button
 								type="button"

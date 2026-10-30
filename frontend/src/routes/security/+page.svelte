@@ -1,0 +1,38 @@
+<script lang="ts">
+	import PublicNotice from '#lib/components/PublicNotice.svelte';
+	import { BRAND, COMPANY, LEGAL_UPDATED } from '#lib/config.js';
+
+	const sections = [
+		{
+			title: 'In transit',
+			text: `Every connection to ${BRAND}, the site, the API, the registry and the machines' own link to the platform, is encrypted with TLS. Plain HTTP only redirects to HTTPS.`
+		},
+		{
+			title: 'Signing in and keys',
+			text: 'You sign in through Hanko, our authentication provider; we never see or store a password. An agent gets its key only after you approve it while signed in, and approving a new agent replaces the old key. A key is shown once and kept only as a hash, so not even we can read it back; you can revoke it at any time from your account.'
+		},
+		{
+			title: 'Where a workload runs',
+			text: 'Every workload runs in a closed container: no network access, no inbound port, and of the machine\'s disk only its own inputs, read-only, and its own output. Nothing on the order names the machine it ran on. A machine holds a key of its own, which can do nothing but that machine\'s work, and is taken off the market once it falls silent.'
+		},
+		{
+			title: 'Your files',
+			text: 'The files you upload, your workloads\' outputs and the images you push to the registry, under your account\'s own namespace, are reachable only with your account\'s credentials. Each account reads its own and nothing else.'
+		},
+		{
+			title: 'What we never do',
+			text: 'We never use your workloads, their data or their outputs to train models, and we look at them only to run, secure or support the Service.'
+		},
+		{
+			title: 'Reporting a security issue',
+			text: `If you find a vulnerability, write to ${COMPANY.support} with what you found and how to reproduce it. Give us a reasonable time to fix it before you disclose it, and do not access other people's data or disrupt the Service while testing. We answer every report.`
+		}
+	];
+</script>
+
+<PublicNotice title="Security" updated={LEGAL_UPDATED}>
+	{#each sections as s (s.title)}
+		<h2>{s.title}</h2>
+		<p>{s.text}</p>
+	{/each}
+</PublicNotice>

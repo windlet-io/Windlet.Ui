@@ -4,6 +4,7 @@
 	import Header from '#lib/components/Header.svelte';
 	import PublicHead from '#lib/components/PublicHead.svelte';
 	import PublicHome from '#lib/components/PublicHome.svelte';
+	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import { BRAND, BRAND_LINE } from '#lib/config.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
@@ -24,6 +25,7 @@
 <div class="public">
 	<Header title={BRAND} subtitle="GPU workloads by the second" titleAs="p" />
 	<PublicHome bestEndpoint={data.bestEndpoint} {dashboardHref} menu={data.menu} menuUnavailable={data.menuUnavailable} />
+	<SiteFooter />
 </div>
 
 <style>

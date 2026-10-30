@@ -2,14 +2,9 @@
 	import { toast } from 'svelte-5-french-toast';
 	import { INSTALL_BEST, INSTALL_BEST_WINDOWS, signUpCommand } from '#lib/agentCommands.js';
 	import type { Menu } from '#lib/apiTypes.js';
-	import { binsOf } from '#lib/menu.js';
-	import { menuView } from '#lib/state/menuView.svelte.js';
 	import { BRAND } from '#lib/config.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
-	import EmptyState from './EmptyState.svelte';
-	import MenuBins from './MenuBins.svelte';
-	import MenuTable from './MenuTable.svelte';
-	import MenuViewToggle from './MenuViewToggle.svelte';
+	import MenuCard from './MenuCard.svelte';
 
 	interface Props {
 		bestEndpoint: string;
@@ -21,7 +16,6 @@
 	let { bestEndpoint, dashboardHref, menu, menuUnavailable = false }: Props = $props();
 
 	const signUp = $derived(signUpCommand(bestEndpoint));
-	const bins = $derived(menu ? binsOf(menu) !== null : false);
 
 	async function copy(line: string) {
 		try {
@@ -49,27 +43,15 @@
 		</div>
 	</section>
 
-	<section class="menu" aria-labelledby="menu-title">
-		<div class="menu-head">
-			<h2 id="menu-title">The menu</h2>
-			{#if menu?.currency}<span class="chip neutral">{menu.currency}</span>{/if}
-			{#if bins}<span class="menu-view"><MenuViewToggle /></span>{/if}
-		</div>
-		<p class="muted small">Each size is a floor a device meets.</p>
-		<div class="panel">
-			{#if menu && menu.currency && menu.sizes.length > 0}
-				{#if bins && menuView.current === 'bins'}
-					<MenuBins menu={{ ...menu, currency: menu.currency }} />
-				{:else}
-					<MenuTable menu={{ ...menu, currency: menu.currency }} />
-				{/if}
-			{:else if menuUnavailable}
-				<EmptyState title="The menu could not be read" description="The platform did not answer. Reload in a moment." />
-			{:else}
-				<EmptyState title="No menu yet" description="The sizes on sale show here as soon as the platform publishes them." />
-			{/if}
-		</div>
-	</section>
+	<MenuCard
+		{menu}
+		anchor="menu"
+		subtitle="Each size is a floor a device meets, sold by the second: Now runs at once, Queue waits for a device, Not offered has no device that holds it"
+		unavailable={menuUnavailable}
+		unavailableText="The platform did not answer. Reload in a moment."
+		emptyTitle="No menu yet"
+		emptyText="The sizes on sale show here as soon as the platform publishes them."
+	/>
 
 	<section class="connect" aria-labelledby="connect-title">
 		<h2 id="connect-title">Connect your agent</h2>
@@ -155,24 +137,6 @@
 	.small {
 		font-size: 0.8rem;
 		overflow-wrap: anywhere;
-	}
-
-	.menu-head {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-	}
-
-	.menu-head h2 {
-		margin: 0;
-	}
-
-	.menu-view {
-		margin-left: auto;
-	}
-
-	.menu > .small {
-		margin: 6px 0 12px;
 	}
 
 	.small code {
