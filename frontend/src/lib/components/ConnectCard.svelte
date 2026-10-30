@@ -25,6 +25,7 @@
 		<li>
 			<span class="step">2. Sign up</span>
 			<CopyLine text={signUp} />
+			<span class="muted hint">It prints a link: open it, sign up or sign in, and approve.</span>
 		</li>
 	</ol>
 </ContentCard>
