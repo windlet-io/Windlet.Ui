@@ -21,7 +21,7 @@
 		},
 		{
 			title: 'Who we share it with',
-			text: 'Hanko (sign-in; in the EU). UpCloud (the servers that run the platform, in London, and file and image storage, in Copenhagen). Verda (GPU machines of our fleet, in the European Economic Area). Independent hosts: a workload may run on a machine a host registered with us; the host does not receive your account details, but has physical control of the machine the workload runs on, as the Terms explain. We share data with authorities only where the law requires it, and we tell you of such a request where we may.'
+			text: 'Hanko (sign-in; in the EU). UpCloud (the servers that run the platform, in London, and file and image storage, in Copenhagen). Verda (GPU machines of our fleet, in Finland, in the European Union). Independent hosts: a workload may run on a machine a host registered with us; the host does not receive your account details, but has physical control of the machine the workload runs on, as the Terms explain. We share data with authorities only where the law requires it, and we tell you of such a request where we may.'
 		},
 		{
 			title: 'Where it is kept',
