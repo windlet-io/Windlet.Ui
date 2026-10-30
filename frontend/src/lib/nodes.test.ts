@@ -104,5 +104,7 @@ describe('deviceSizes', () => {
 		expect(stopText({ floor: 'compute', needs_compute: 'cuda 12', has_compute: null })).toBe('cuda 12, which the device lacks');
 		expect(stopText({ floor: 'device_memory', needs_bytes: null, has_bytes: 31.8 * GIB })).toBe('more device memory');
 		expect(stopText({ floor: 'host_memory', needs_bytes: null, has_bytes: 16 * GIB })).toBe('more host memory for its jobs, 16 GiB given (WINDLET_JOB_MEMORY)');
+		expect(stopText({ floor: 'disk', needs_bytes: 200 * GIB, has_bytes: 116 * GIB })).toBe('200 GiB of free disk for its jobs, 116 GiB free');
+		expect(stopText({ floor: 'disk', needs_bytes: null, has_bytes: null })).toBe('more free disk for its jobs');
 	});
 });

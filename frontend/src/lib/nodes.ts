@@ -72,6 +72,10 @@ export function stopText(stop: SizeStop): string {
 				? `${needs}; the node does not say what it gives`
 				: `${needs}, ${formatBytes(stop.has_bytes)} given (WINDLET_JOB_MEMORY)`;
 		}
+		case 'disk': {
+			const needs = stop.needs_bytes == null ? 'more free disk for its jobs' : `${formatBytes(stop.needs_bytes)} of free disk for its jobs`;
+			return stop.has_bytes == null ? needs : `${needs}, ${formatBytes(stop.has_bytes)} free`;
+		}
 		case 'compute':
 			return stop.has_compute ? `${stop.needs_compute}, the device has ${stop.has_compute}` : `${stop.needs_compute}, which the device lacks`;
 	}

@@ -53,7 +53,7 @@ export type NodeState = 'registered' | 'up' | 'lost';
 
 export type NodeStatus = 'onboarding' | 'onboarded' | 'open' | 'closed' | 'retired';
 
-export type SizeFloor = 'device_memory' | 'compute' | 'host_memory';
+export type SizeFloor = 'device_memory' | 'compute' | 'host_memory' | 'disk';
 
 export interface SizeStop {
 	floor: SizeFloor;
