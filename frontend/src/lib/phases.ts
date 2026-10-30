@@ -1,4 +1,4 @@
-import type { BestFact, Receipt, Workload, WorkloadOutcome, WorkloadPhase } from './apiTypes';
+import type { BestFact, Order, OrderAttempt, Receipt, Workload, WorkloadOutcome, WorkloadPhase } from './apiTypes';
 
 const PHASE_OF: Record<string, WorkloadPhase> = {
 	JobQueued: 'queued',
@@ -162,6 +162,10 @@ export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Work
 		rows.set(key, w);
 	}
 	return [...rows.values()].sort((a, b) => b.queued_at.localeCompare(a.queued_at));
+}
+
+export function earlierAttempts(order: Pick<Order, 'attempts'>): OrderAttempt[] {
+	return (order.attempts ?? []).filter((a) => int(a.attempt) !== null && str(a.reason) !== null).sort((a, b) => a.attempt - b.attempt);
 }
 
 export function isLive(w: { phase: WorkloadPhase }): boolean {

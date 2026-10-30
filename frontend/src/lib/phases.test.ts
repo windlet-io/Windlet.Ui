@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BestFact, Workload, WorkloadPhase } from './apiTypes';
-import { endedNewestFirst, foldWorkloads, phaseOf } from './phases';
+import { earlierAttempts, endedNewestFirst, foldWorkloads, phaseOf } from './phases';
 
 const t = (s: number) => new Date(Date.UTC(2026, 9, 20, 10, 0, s)).toISOString();
 const f = (s: number, type: string, data: Record<string, unknown>, correlationid = 'c-1'): BestFact => ({ type, time: t(s), correlationid, data });
@@ -147,5 +147,17 @@ describe('endedNewestFirst', () => {
 		expect(endedNewestFirst(rows).map((r) => r.order)).toEqual(['o-3', 'o-5', 'o-1']);
 		expect(rows.map((r) => r.order)).toEqual(before);
 		expect(endedNewestFirst([row('o-2', 'pulling', null)])).toEqual([]);
+	});
+});
+
+describe('the attempts its nodes failed', () => {
+	it('lists them oldest first and leaves out one without its reason', () => {
+		const attempts = [
+			{ attempt: 2, reason: 'the node that ran it was lost', ended_at: t(40) },
+			{ attempt: 1, reason: 'the node that ran it was restarted', ended_at: t(20) },
+			{ attempt: 3, reason: '', ended_at: t(60) }
+		];
+		expect(earlierAttempts({ attempts }).map((a) => a.attempt)).toEqual([1, 2]);
+		expect(earlierAttempts({})).toEqual([]);
 	});
 });

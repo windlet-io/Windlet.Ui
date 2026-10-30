@@ -12,6 +12,7 @@
 	import StatTile from '#lib/components/StatTile.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
 	import { fitTable } from '#lib/fitTable.js';
+	import { earlierAttempts } from '#lib/phases.js';
 	import { formatBytes, formatClock, formatDuration, formatMoney, formatNumber, formatPrice, formatTime } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
@@ -69,6 +70,9 @@
 			{#if order.ended_at}<span class="muted">ended {formatTime(order.ended_at)}</span>{/if}
 		</div>
 		{#if order.reason && order.outcome !== 'finished'}<p class="reason muted">{order.reason}</p>{/if}
+		{#each earlierAttempts(order) as a (a.attempt)}
+			<p class="reason muted">Attempt {a.attempt}, {formatTime(a.ended_at)}: {a.reason}. Its node failed it before it started, so it was placed again on another node; nothing of it was billed.</p>
+		{/each}
 
 		<div class="stat-grid">
 			<StatTile label="Running time" value={order.started_at ? formatDuration(seconds) : '—'} sub={live ? 'running now' : order.started_at ? 'from start to end' : 'not started'} live={live && order.phase === 'running'} />

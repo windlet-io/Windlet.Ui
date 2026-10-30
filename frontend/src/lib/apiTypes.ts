@@ -95,6 +95,12 @@ export type WorkloadPhase = 'queued' | 'pulling' | 'running' | 'ended';
 
 export type WorkloadOutcome = 'finished' | 'failed' | 'stopped' | 'lost';
 
+export interface OrderAttempt {
+	attempt: number;
+	reason: string;
+	ended_at: string;
+}
+
 export interface Order {
 	job: string | null;
 	order: string;
@@ -102,6 +108,7 @@ export interface Order {
 	size: string | null;
 	phase: WorkloadPhase;
 	attempt: number;
+	attempts?: OrderAttempt[];
 	queued_at: string;
 	started_at: string | null;
 	ended_at: string | null;
