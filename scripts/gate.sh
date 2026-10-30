@@ -18,12 +18,12 @@ case "$(uname -s)" in
       trap 'rm -rf "$tree"' EXIT
       inside=""
       for s in check test build; do wants "$s" && inside="$inside $s"; done
-      echo "=== windows: $inside of $(git rev-parse --short HEAD), what is committed, in a node:24 container"
+      echo "=== windows:$inside of $(git rev-parse --short HEAD), what is committed, in a node:24 container"
       failed=0
       git archive HEAD | tar -x -C "$tree" || { echo "FAILED: archive"; echo "GATE RED"; exit 1; }
       MSYS_NO_PATHCONV=1 docker run --rm --cpus 4 --memory 4g -v "$(cygpath -w "$tree"):/w" -w /w node:24 bash scripts/gate.sh $inside || failed=1
       if wants image; then (cd "$tree" && bash scripts/gate.sh image) || failed=1; fi
-      if [ "$failed" -ne 0 ]; then echo "GATE RED"; exit 1; else echo "GATE GREEN"; fi
+      if [ "$failed" -ne 0 ]; then echo "GATE RED"; exit 1; else echo "GATE GREEN"; exit 0; fi
     fi
     ;;
 esac
