@@ -190,4 +190,39 @@ ${queued('1', 'o-1')}`)),
 		expect(connectivity.stream).toBe(false);
 	});
 
+	it("asks a lost stream again after the server's retry, then twice as long on each loss up to 30 s, and from the retry again once it opens", async () => {
+		vi.useFakeTimers();
+		const lost = () => Promise.resolve(new Response('busy', { status: 503 }));
+		const answers: (() => Promise<Response>)[] = [lost, lost, lost, lost, lost, lost, lost, () => Promise.resolve(stream('')), lost, () => new Promise<Response>(() => {})];
+		const fetch = vi.fn(() => answers[fetch.mock.calls.length - 1]!());
+		vi.stubGlobal('window', {});
+		vi.stubGlobal('fetch', fetch);
+		connectLive('acc');
+		await vi.advanceTimersByTimeAsync(10);
+		expect(fetch).toHaveBeenCalledTimes(1);
+		for (const [waited, calls] of [[3_000, 2], [6_000, 3], [12_000, 4], [24_000, 5], [30_000, 6], [30_000, 7], [30_000, 8], [3_000, 9], [6_000, 10]] as const) {
+			await vi.advanceTimersByTimeAsync(waited - 10);
+			expect(fetch).toHaveBeenCalledTimes(calls - 1);
+			await vi.advanceTimersByTimeAsync(10);
+			expect(fetch).toHaveBeenCalledTimes(calls);
+		}
+		expect(connectivity.stream).toBe(true);
+	});
+
+	it('logs one error for an outage, however long, and one again for the next outage after the stream opened', async () => {
+		vi.useFakeTimers();
+		const down = () => Promise.reject(new TypeError('network down'));
+		const answers: (() => Promise<Response>)[] = [down, down, down, () => Promise.resolve(stream('')), down, down, () => new Promise<Response>(() => {})];
+		const fetch = vi.fn(() => answers[fetch.mock.calls.length - 1]!());
+		vi.stubGlobal('window', {});
+		vi.stubGlobal('fetch', fetch);
+		const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+		connectLive('acc');
+		await vi.advanceTimersByTimeAsync(3_000 + 6_000 + 12_000 + 10);
+		expect(fetch).toHaveBeenCalledTimes(4);
+		expect(errors).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(3_000 + 6_000 + 12_000);
+		expect(fetch).toHaveBeenCalledTimes(7);
+		expect(errors).toHaveBeenCalledTimes(2);
+	});
 });

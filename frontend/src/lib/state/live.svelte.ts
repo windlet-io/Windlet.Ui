@@ -9,6 +9,7 @@ import { recheckSession, session, whenSessionRenewed } from './session.svelte';
 
 const DEFAULT_RETRY_MS = 3000;
 const REFUSED_RETRY_MS = 60_000;
+const MAX_RETRY_MS = 30_000;
 
 class Live {
 	facts = $state.raw<BestFact[]>([]);
@@ -54,6 +55,8 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
 
 async function run(url: string, signal: AbortSignal): Promise<void> {
 	let retry = DEFAULT_RETRY_MS;
+	let losses = 0;
+	let logged = false;
 	while (!signal.aborted) {
 		try {
 			const headers: Record<string, string> = { Accept: 'text/event-stream' };
@@ -68,6 +71,8 @@ async function run(url: string, signal: AbortSignal): Promise<void> {
 				continue;
 			} else if (res.ok && res.body && (res.headers.get('content-type') ?? '').includes('text/event-stream')) {
 				reportStreamRestored();
+				losses = 0;
+				logged = false;
 				live.menu = null;
 				live.opened += 1;
 				const parser = createSseParser();
@@ -87,12 +92,14 @@ async function run(url: string, signal: AbortSignal): Promise<void> {
 			}
 		} catch (err) {
 			if (signal.aborted) return;
-			console.error('[live] the event stream failed', err);
+			if (!logged) console.error('[live] the event stream failed', err);
+			logged = true;
 		}
 		if (signal.aborted) return;
 		live.menu = null;
 		reportStreamLost();
-		await wait(retry, signal);
+		await wait(Math.min(retry * 2 ** losses, Math.max(retry, MAX_RETRY_MS)), signal);
+		losses += 1;
 	}
 }
 
