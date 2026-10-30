@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INSTALL_BEST, INSTALL_BEST_WINDOWS, signUpCommand } from './agentCommands';
+import { INSTALL_BEST, INSTALL_BEST_WINDOWS, signUpCommand, signUpPrompt } from './agentCommands';
 
 describe('installing best', () => {
 	it("is best-cli's own one-line installer, for Linux and macOS and for PowerShell", () => {
@@ -22,5 +22,17 @@ describe('signUpCommand', () => {
 
 	it('passes an address it cannot read through as it is', () => {
 		expect(signUpCommand('not a url')).toBe('best login windlet --manifest not a url');
+	});
+});
+
+describe('signUpPrompt', () => {
+	it('names the site and the manifest whose device workflow an assistant registers through', () => {
+		expect(signUpPrompt('https://windlet.io')).toBe('Sign me up on windlet.io. Use the device workflow on https://windlet.io/.well-known/best');
+		expect(signUpPrompt('http://localhost:5180')).toBe('Sign me up on localhost:5180. Use the device workflow on http://localhost:5180/.well-known/best');
+		expect(signUpPrompt('https://windlet.dev/platform/')).toBe('Sign me up on windlet.dev. Use the device workflow on https://windlet.dev/platform/.well-known/best');
+	});
+
+	it('passes an address it cannot read through as it is', () => {
+		expect(signUpPrompt('not a url')).toBe('Sign me up on Windlet. Use the device workflow on not a url');
 	});
 });

@@ -19,3 +19,12 @@ export function signUpCommand(bestEndpoint: string): string {
 	}
 	return `best login ${CONNECTION} --manifest ${manifest}`;
 }
+
+export function signUpPrompt(bestEndpoint: string): string {
+	try {
+		const url = new URL(bestEndpoint);
+		return `Sign me up on ${url.host}. Use the device workflow on ${url.origin}${url.pathname.replace(/\/+$/, '')}/.well-known/best`;
+	} catch {
+		return `Sign me up on ${BRAND}. Use the device workflow on ${bestEndpoint}`;
+	}
+}

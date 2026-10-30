@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
-	import { linkedTo, readChoice, writeChoice } from '#lib/state/remembered.js';
+	import { linkedTo, openWhenLinked } from '#lib/state/linked.js';
+	import { readChoice, writeChoice } from '#lib/state/remembered.js';
 
 	interface Props {
 		title?: string;
@@ -26,11 +27,7 @@
 	onMount(() => {
 		if (info) shown = readChoice(aboutKey, ABOUT, 'hidden') === 'shown';
 		if (collapsible) closed = readChoice(foldKey, FOLD, 'open') === 'closed' && !linkedTo(location.hash, anchor);
-		const opened = () => {
-			if (linkedTo(location.hash, anchor)) closed = false;
-		};
-		window.addEventListener('hashchange', opened);
-		return () => window.removeEventListener('hashchange', opened);
+		return collapsible ? openWhenLinked(anchor, () => (closed = false), window) : undefined;
 	});
 
 	function toggleFold() {

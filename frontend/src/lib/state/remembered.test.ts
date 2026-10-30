@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CHOICE_PREFIX, initialChoice, linkedTo, readChoice, writeChoice } from './remembered';
+import { CHOICE_PREFIX, initialChoice, readChoice, writeChoice } from './remembered';
 
 function storage(items: Record<string, string> = {}): Storage {
 	return {
@@ -47,12 +47,5 @@ describe('a choice the browser remembers', () => {
 		expect(initialChoice('', 'orders-view', views, 'live')).toBe('ended');
 		expect(initialChoice('#unknown', 'orders-view', views, 'live')).toBe('ended');
 		expect(initialChoice('', undefined, views, 'live')).toBe('live');
-	});
-
-	it('opens a folded card that a link names, and only that one', () => {
-		expect(linkedTo('#connect', 'connect')).toBe(true);
-		expect(linkedTo('#menu', 'connect')).toBe(false);
-		expect(linkedTo('', undefined)).toBe(false);
-		expect(linkedTo('#', '')).toBe(false);
 	});
 });
