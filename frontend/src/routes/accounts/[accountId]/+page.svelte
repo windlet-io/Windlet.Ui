@@ -5,19 +5,22 @@
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
+	import MenuBins from '#lib/components/MenuBins.svelte';
 	import MenuTable from '#lib/components/MenuTable.svelte';
+	import MenuViewToggle from '#lib/components/MenuViewToggle.svelte';
 	import OrderTable from '#lib/components/OrderTable.svelte';
 	import StatTile from '#lib/components/StatTile.svelte';
-	import Tabs from '#lib/components/Tabs.svelte';
+	import ViewToggle from '#lib/components/ViewToggle.svelte';
 	import { formatDate, formatMoney } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { factsSince, foldOrders } from '#lib/liveFold.js';
-	import { orderableMenu } from '#lib/menu.js';
+	import { binsOf, orderableMenu } from '#lib/menu.js';
 	import { liveUsage, sumByCurrency } from '#lib/numbers.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import { live } from '#lib/state/live.svelte.js';
+	import { menuView } from '#lib/state/menuView.svelte.js';
 
 	const res = new OwnResource<AccountOverview>();
 	const accountId = $derived(page.params.accountId ?? '');
@@ -43,6 +46,8 @@
 			menu: orderableMenu(live.menu ?? d.menu)
 		};
 	});
+
+	const bins = $derived(view?.menu ? binsOf(view.menu.menu) !== null : false);
 </script>
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see your orders, workloads and bill." />
@@ -60,17 +65,9 @@
 			/>
 		</div>
 
-		<ContentCard title="Orders" subtitle={tab === 'live' ? 'Queued, pulling and running, as the platform tells it' : 'Finished, failed, stopped or lost, newest first'}>
-			<Tabs
-				tabs={[
-					{ id: 'live', label: 'Live', count: view.live.length, pending: view.live.length > 0 },
-					{ id: 'ended', label: 'Ended', count: view.ended.length }
-				]}
-				bind:active={tab}
-				label="Orders"
-			/>
+		<ContentCard title="Orders" info collapsible subtitle={tab === 'live' ? 'Queued, pulling and running, as the platform tells it' : 'Finished, failed, stopped or lost, newest first'} actions={ordersToggle}>
 			{#if tab === 'live'}
-				<div id="panel-live" role="tabpanel" aria-labelledby="tab-live" class="panel">
+				<div id="panel-live" class="panel">
 					{#if view.live.length === 0}
 						<EmptyState title="No order running" description="Your agent orders by size; the order shows here from the moment it is queued." />
 					{:else}
@@ -78,7 +75,7 @@
 					{/if}
 				</div>
 			{:else}
-				<div id="panel-ended" role="tabpanel" aria-labelledby="tab-ended" class="panel">
+				<div id="panel-ended" class="panel">
 					{#if view.ended.length === 0}
 						<EmptyState title="Nothing has ended yet" />
 					{:else}
@@ -88,8 +85,10 @@
 			{/if}
 		</ContentCard>
 
-		<ContentCard title="Menu" subtitle="Every size by the second: Now runs at once, Queue waits for a device, Not offered has no device that holds it" badge={view.menu ? `${view.menu.now} now` : undefined}>
-			{#if view.menu}
+		<ContentCard title="Menu" info collapsible subtitle="Every size by the second: Now runs at once, Queue waits for a device, Not offered has no device that holds it" badge={view.menu ? `${view.menu.now} now` : undefined} actions={bins ? toggle : undefined}>
+			{#if view.menu && bins && menuView.current === 'bins'}
+				<MenuBins menu={view.menu.menu} />
+			{:else if view.menu}
 				<MenuTable menu={view.menu.menu} floors={false} />
 			{:else if res.data.menuUnavailable}
 				<EmptyState title="The menu could not be read" description="Your orders are current; the menu shows again on the next reading." />
@@ -99,6 +98,25 @@
 		</ContentCard>
 	</div>
 {/if}
+
+{#snippet toggle()}
+	<MenuViewToggle />
+{/snippet}
+
+{#snippet ordersToggle()}
+	{#if view}
+		<ViewToggle
+			views={[
+				{ id: 'live', label: 'Live', count: view.live.length, pending: view.live.length > 0 },
+				{ id: 'ended', label: 'Ended', count: view.ended.length }
+			]}
+			bind:active={tab}
+			label="Show the orders"
+			hash
+			remember="orders-view"
+		/>
+	{/if}
+{/snippet}
 
 <style>
 	.panel {

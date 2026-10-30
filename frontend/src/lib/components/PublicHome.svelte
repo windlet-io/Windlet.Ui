@@ -2,10 +2,14 @@
 	import { toast } from 'svelte-5-french-toast';
 	import { INSTALL_BEST, INSTALL_BEST_WINDOWS, signUpCommand } from '#lib/agentCommands.js';
 	import type { Menu } from '#lib/apiTypes.js';
+	import { binsOf } from '#lib/menu.js';
+	import { menuView } from '#lib/state/menuView.svelte.js';
 	import { BRAND } from '#lib/config.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import EmptyState from './EmptyState.svelte';
+	import MenuBins from './MenuBins.svelte';
 	import MenuTable from './MenuTable.svelte';
+	import MenuViewToggle from './MenuViewToggle.svelte';
 
 	interface Props {
 		bestEndpoint: string;
@@ -17,6 +21,7 @@
 	let { bestEndpoint, dashboardHref, menu, menuUnavailable = false }: Props = $props();
 
 	const signUp = $derived(signUpCommand(bestEndpoint));
+	const bins = $derived(menu ? binsOf(menu) !== null : false);
 
 	async function copy(line: string) {
 		try {
@@ -48,11 +53,16 @@
 		<div class="menu-head">
 			<h2 id="menu-title">The menu</h2>
 			{#if menu?.currency}<span class="chip neutral">{menu.currency}</span>{/if}
+			{#if bins}<span class="menu-view"><MenuViewToggle /></span>{/if}
 		</div>
 		<p class="muted small">Each size is a floor a device meets.</p>
 		<div class="panel">
 			{#if menu && menu.currency && menu.sizes.length > 0}
-				<MenuTable menu={{ ...menu, currency: menu.currency }} />
+				{#if bins && menuView.current === 'bins'}
+					<MenuBins menu={{ ...menu, currency: menu.currency }} />
+				{:else}
+					<MenuTable menu={{ ...menu, currency: menu.currency }} />
+				{/if}
 			{:else if menuUnavailable}
 				<EmptyState title="The menu could not be read" description="The platform did not answer. Reload in a moment." />
 			{:else}
@@ -155,6 +165,10 @@
 
 	.menu-head h2 {
 		margin: 0;
+	}
+
+	.menu-view {
+		margin-left: auto;
 	}
 
 	.menu > .small {

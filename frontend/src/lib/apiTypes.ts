@@ -16,6 +16,9 @@ export interface Size {
 	disk_bytes?: number;
 	offered: boolean;
 	available_now: boolean;
+	free_share?: number | null;
+	devices?: number;
+	devices_free?: number;
 }
 
 export interface Menu {

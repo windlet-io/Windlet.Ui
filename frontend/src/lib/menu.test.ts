@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Menu, Size } from './apiTypes';
-import { menuOf, orderableMenu, sizeNow } from './menu';
+import { binOf, binsOf, menuOf, orderableMenu, sizeNow } from './menu';
 
 const size = (name: string, offered: boolean, available_now: boolean): Size => ({
 	name,
@@ -45,5 +45,36 @@ describe('the menu told on the stream', () => {
 		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ ...size('small', true, true), share: '1' }] })).toBeNull();
 		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ ...size('small', true, true), disk_bytes: '20 GB' }] })).toBeNull();
 		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ ...size('small', true, true), disk_bytes: null }] })).toBeNull();
+	});
+});
+
+describe('the bins beside the menu', () => {
+	const room = (name: string, free_share: number | null, counts?: [number, number]): Size => ({
+		...size(name, free_share !== null, (free_share ?? 0) > 0),
+		free_share,
+		...(counts ? { devices: counts[0], devices_free: counts[1] } : {})
+	});
+
+	it('fills a bin by the share free, green past half, amber below, empty when an order would queue', () => {
+		expect(binOf(room('small', 1))).toEqual({ name: 'small', share: 1, tone: 'plenty' });
+		expect(binOf(room('medium', 0.5))).toEqual({ name: 'medium', share: 0.5, tone: 'filling' });
+		expect(binOf(room('large', 0))).toEqual({ name: 'large', share: 0, tone: 'queue' });
+		expect(binOf(room('xlarge', null))).toEqual({ name: 'xlarge', share: 0, tone: 'not-offered' });
+	});
+
+	it('counts the devices only when the menu does, as it does for a signed-in account', () => {
+		expect(binOf(room('small', 0.75, [4, 3]))).toEqual({ name: 'small', share: 0.75, tone: 'plenty', free: 3, devices: 4 });
+		expect(binOf(room('small', 0.75))).not.toHaveProperty('devices');
+	});
+
+	it('draws no bins from a menu that tells no room', () => {
+		expect(binsOf({ cloud: 'windlet', currency: 'EUR', sizes: [size('small', true, true)] })).toBeNull();
+		expect(binsOf({ cloud: 'windlet', currency: 'EUR', sizes: [room('small', 1), room('xlarge', null)] })?.map((b) => b.tone)).toEqual(['plenty', 'not-offered']);
+	});
+
+	it('reads the room the stream tells, and refuses counts it cannot show', () => {
+		const menu: Menu = { cloud: 'windlet', currency: 'EUR', sizes: [room('small', 0.5, [2, 1]), room('xlarge', null)] };
+		expect(menuOf(menu as unknown as Record<string, unknown>)).toEqual(menu);
+		expect(menuOf({ ...menu, sizes: [{ ...room('small', 1), devices: '2' }] } as unknown as Record<string, unknown>)).toBeNull();
 	});
 });
