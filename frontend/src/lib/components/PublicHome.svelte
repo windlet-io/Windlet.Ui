@@ -19,7 +19,7 @@
 	<section class="hero">
 		<h1>GPU workloads, by the second.</h1>
 		<p class="lead">
-			{BRAND} sells GPU time by size: pick a size from the menu, run a workload, pay for the seconds it ran.
+			{BRAND} sells GPU time by size: pick a size from the menu, run a workload, pay for the seconds it ran. Based in the UK, on GPU machines in the EU.
 		</p>
 		<div class="cta">
 			{#if dashboardHref}

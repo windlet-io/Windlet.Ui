@@ -13,7 +13,7 @@
 		},
 		{
 			title: 'Where a workload runs',
-			text: 'Every workload runs in a closed container: no network access, no inbound port, and of the machine\'s disk only its own inputs, read-only, and its own output. Nothing on the order names the machine it ran on. A machine holds a key of its own, which can do nothing but that machine\'s work, and is taken off the market once it falls silent.'
+			text: 'Every workload runs in a closed container: no network access, no inbound port, and of the machine\'s disk only its own inputs, read-only, and its own output. The machines of our fleet are in the European Union, rented from cloud providers; nothing on the order names the machine it ran on. A machine holds a key of its own, which can do nothing but that machine\'s work, and is taken off the market once it falls silent.'
 		},
 		{
 			title: 'Your files',

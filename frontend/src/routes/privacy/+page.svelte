@@ -25,7 +25,7 @@
 		},
 		{
 			title: 'Where it is kept',
-			text: 'In the United Kingdom and the European Economic Area. A machine of an independent host may be elsewhere; where personal data in a workload leaves the UK or the EEA, it is protected as the law requires, including by standard contractual clauses.'
+			text: `We are based in the United Kingdom, where the platform's servers are (London); files and images are stored in the European Union (Copenhagen), and our fleet's GPU machines are in the European Union too. A machine of an independent host may be elsewhere; where personal data in a workload leaves the UK or the EEA, it is protected as the law requires, including by standard contractual clauses.`
 		},
 		{
 			title: 'How long we keep it',
