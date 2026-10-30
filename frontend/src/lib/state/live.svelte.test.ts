@@ -210,6 +210,28 @@ ${queued('1', 'o-1')}`)),
 		expect(connectivity.stream).toBe(true);
 	});
 
+	it.each([
+		['doubles from it up to 30 s', 5_000, [5_000, 10_000, 20_000, 30_000, 30_000]],
+		['keeps it when it is longer than 30 s', 60_000, [60_000, 60_000, 60_000]],
+		['doubles from 1 ms when it is 0', 0, [1, 2, 4, 8]]
+	] as const)("takes the server's retry as the first wait after a loss and %s", async (_, retry, waits) => {
+		vi.useFakeTimers();
+		const lost = () => Promise.resolve(new Response('busy', { status: 503 }));
+		const answers: (() => Promise<Response>)[] = [lost, () => Promise.resolve(stream(`retry: ${retry}\n\n`)), ...waits.map(() => lost), () => new Promise<Response>(() => {})];
+		const fetch = vi.fn(() => answers[fetch.mock.calls.length - 1]!());
+		vi.stubGlobal('window', {});
+		vi.stubGlobal('fetch', fetch);
+		connectLive('acc');
+		await vi.advanceTimersByTimeAsync(3_000);
+		expect(fetch).toHaveBeenCalledTimes(2);
+		for (const [i, waited] of waits.entries()) {
+			if (waited > 1) await vi.advanceTimersByTimeAsync(waited - 1);
+			expect(fetch).toHaveBeenCalledTimes(i + 2);
+			await vi.advanceTimersByTimeAsync(1);
+			expect(fetch).toHaveBeenCalledTimes(i + 3);
+		}
+	});
+
 	it('logs one error for an outage, however long, and one again for the next outage after the stream opened', async () => {
 		vi.useFakeTimers();
 		const down = () => Promise.reject(new TypeError('network down'));

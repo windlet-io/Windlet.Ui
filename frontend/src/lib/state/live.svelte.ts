@@ -98,7 +98,7 @@ async function run(url: string, signal: AbortSignal): Promise<void> {
 		if (signal.aborted) return;
 		live.menu = null;
 		reportStreamLost();
-		await wait(Math.min(retry * 2 ** losses, Math.max(retry, MAX_RETRY_MS)), signal);
+		await wait(Math.min(Math.max(retry, 1) * 2 ** losses, Math.max(retry, MAX_RETRY_MS)), signal);
 		losses += 1;
 	}
 }
