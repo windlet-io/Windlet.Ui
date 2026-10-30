@@ -167,7 +167,7 @@ The live channel is the platform's BEST event stream: CloudEvents over server-se
 
 ## Layout: topbar, rail, bottom nav
 
-- `Header.svelte`, three zones from 768px: logo + title (breadcrumb on deep pages, brand subtitle on home pages) | `PrimaryNav` icon rail | the space switch (signed in, from 560px) + theme toggle + `UserMenu`.
+- `Header.svelte`, three zones from 768px: logo (always `/`, the landing page, signed in or not; the account is the rail's and the landing's "Open your account") + title (breadcrumb on deep pages, brand subtitle on home pages) | `PrimaryNav` icon rail | the space switch (signed in, from 560px) + theme toggle + `UserMenu`.
 - `navItems.ts` holds the two lists: `RENT_NAV` (Overview, Bill) and `HOST_NAV` (Nodes, Node keys), and `navItemsOf(path)` picks the space's. `PrimaryNav` (≥768px) and `MobileBottomNav` (≤767px) render it and always carry the same destinations. Account-bound items stay visible to anonymous visitors with a lock and open the auth drawer.
 - `ContextNav` shows "< Back" on deep pages only.
 - `UserMenu` (avatar dropdown): Account, the switch between the two spaces (Switch to hosting outside the host space, Switch to renting in it), Logout; anonymous: Sign up / Sign in (both open `AuthDrawer`). Rail entries are not duplicated there.

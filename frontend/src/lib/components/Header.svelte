@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { BRAND } from '#lib/config.js';
-	import { accountHref, spaceSwitchOf, type Crumb } from '#lib/navItems.js';
+	import { spaceSwitchOf, type Crumb } from '#lib/navItems.js';
 	import { session } from '#lib/state/session.svelte.js';
 	import { theme, toggleTheme } from '#lib/state/theme.svelte.js';
 	import PrimaryNav from './PrimaryNav.svelte';
@@ -16,14 +16,13 @@
 
 	let { title = BRAND, subtitle = '', breadcrumb = [], titleAs = 'h1' }: Props = $props();
 
-	const home = $derived(session.state === 'authenticated' && session.user ? accountHref(session.user.accountId) : '/');
 	const toSpace = $derived(session.state === 'authenticated' && session.user ? spaceSwitchOf(page.url.pathname, session.user.accountId) : null);
 </script>
 
 <header class="header">
 	<div class="header-content">
 		<div class="zone-left">
-			<a class="logo" href={home} aria-label="{BRAND} home">
+			<a class="logo" href="/" aria-label="{BRAND} home">
 				<img src="/assets/logo.svg" alt="" width="28" height="28" />
 			</a>
 			<div class="title-block">
