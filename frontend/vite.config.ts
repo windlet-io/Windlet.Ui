@@ -10,7 +10,8 @@ export default defineConfig({
 			compilerOptions: {
 				runes: true
 			},
-			adapter: adapter({ out: 'build' })
+			adapter: adapter({ out: 'build' }),
+			outDir: process.env.VITEST ? '.svelte-kit-vitest' : '.svelte-kit'
 		})
 	],
 	server: {
