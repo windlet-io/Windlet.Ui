@@ -40,6 +40,7 @@
 
 	let settingSending = $state<string | null>(null);
 	let settingError = $state('');
+	let settingResets = $state(0);
 
 	async function choose(setting: AccountSetting, value: string) {
 		if (settingSending || value === setting.value) return;
@@ -52,6 +53,7 @@
 			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
 			settingError = err instanceof OwnFetchError ? err.message : 'The setting could not be changed. Check your connection and try again.';
 			await res.refresh();
+			settingResets += 1;
 		} finally {
 			settingSending = null;
 		}
@@ -162,14 +164,16 @@
 					<fieldset class="setting" disabled={settingSending !== null}>
 						<legend>{s.label}</legend>
 						<p class="hint">{s.description}</p>
-						<div class="choices">
-							{#each s.values as v (v)}
-								<label class="choice">
-									<input type="radio" name={s.name} value={v} checked={s.value === v} onchange={() => choose(s, v)} />
-									{valueLabel(s, v)}
-								</label>
-							{/each}
-						</div>
+						{#key settingResets}
+							<div class="choices">
+								{#each s.values as v (v)}
+									<label class="choice">
+										<input type="radio" name={s.name} value={v} checked={s.value === v} onchange={() => choose(s, v)} />
+										{valueLabel(s, v)}
+									</label>
+								{/each}
+							</div>
+						{/key}
 						<p class="hint">{settingSending === s.name ? 'Saving…' : settingLine(s, res.data.account_id)}</p>
 					</fieldset>
 				{/each}

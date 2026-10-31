@@ -45,8 +45,14 @@ function commandOf(body: unknown): Command | string {
 	if (action === 'revoke-key') return { action };
 	if (action === 'set-setting') {
 		if (typeof name !== 'string' || name.length > 64 || !SETTING_NAME.test(name)) return 'name is a setting the account page lists, such as node.upgrades.';
-		if (typeof value !== 'string' || !value.trim() || value.length > VALUE_MAX) return 'value is one of the values the account page lists for the setting.';
-		return { action, name, value };
+		if (typeof value !== 'string' || value.length > VALUE_MAX) return 'value is one of the values the account page lists for the setting.';
+		try {
+			const clean = sanitiseText(value, VALUE_MAX);
+			return clean ? { action, name, value: clean } : 'value is one of the values the account page lists for the setting.';
+		} catch (err) {
+			if (err instanceof UnencodableInputError) return err.message;
+			throw err;
+		}
 	}
 	if (action === 'mint-key') {
 		if (label !== undefined && label !== null && typeof label !== 'string') return 'label is text.';

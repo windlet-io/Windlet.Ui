@@ -152,6 +152,14 @@ describe("the account page's commands", () => {
 		expect(authorisation(fetchFn)).toEqual(['Bearer jwt-1']);
 	});
 
+	it("sends a setting's value cleaned of controls and spaces, as every text the page sends", async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, SETTING_SET) });
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-setting', name: 'node.upgrades', value: '  auto\u0000matic\u0007 ' }));
+		expect(res.status).toBe(201);
+		expect(sent(fetchFn)).toEqual([expect.objectContaining({ data: { TenantId: ME, Name: 'node.upgrades', Value: 'automatic' } })]);
+	});
+
 	it("passes the API's refusal of a value through in its own words", async () => {
 		env.WINDLET_API_URL = API;
 		vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -191,6 +199,8 @@ describe("the account page's commands", () => {
 			{ action: 'set-setting' },
 			{ action: 'set-setting', name: 'node.upgrades' },
 			{ action: 'set-setting', name: 'node.upgrades', value: '   ' },
+			{ action: 'set-setting', name: 'node.upgrades', value: ' \u0000\u0001 ' },
+			{ action: 'set-setting', name: 'node.upgrades', value: 'half a pair \ud800' },
 			{ action: 'set-setting', name: 'node.upgrades', value: 'x'.repeat(257) },
 			{ action: 'set-setting', name: 'Node Upgrades', value: 'automatic' },
 			{ action: 'set-setting', name: 'node..upgrades', value: 'automatic' },
