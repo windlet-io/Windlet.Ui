@@ -82,6 +82,11 @@ export interface Node {
 	host_memory_bytes?: number | null;
 	smallest_size?: string | null;
 	sizes?: DeviceSizes[];
+	build?: string | null;
+	draining?: boolean;
+	contract?: number | null;
+	held?: string | null;
+	failed_build?: string | null;
 }
 
 export interface Receipt {
@@ -206,6 +211,23 @@ export interface AccountView {
 	created_at: string;
 	email: string | null;
 	keys: AccountKey[];
+	settings?: AccountSetting[] | null;
+}
+
+export interface AccountSetting {
+	name: string;
+	label: string;
+	description: string;
+	values: string[];
+	value: string;
+	default: string;
+	is_default: boolean;
+	set_by: string | null;
+	set_at: string | null;
+}
+
+export interface AccountSettings {
+	settings: AccountSetting[];
 }
 
 export type CredentialLifetime = 'durable' | 'session';

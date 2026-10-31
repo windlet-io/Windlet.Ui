@@ -2,6 +2,7 @@ import type {
 	AccountKey,
 	AccountOverview,
 	AccountOrders,
+	AccountSetting,
 	AccountView,
 	AccountNodes,
 	AgentKeyIssued,
@@ -362,10 +363,12 @@ export const NO_SUCH_NODE = 'Node: no node of this account with this name. get-n
 
 let decided: { action: 'approve' | 'deny'; at: number } | null = null;
 let agent: { label: string; at: number } | null | undefined;
+let upgrades: { value: string; by: string; at: number } | null = null;
 
 export function forgetMockState(): void {
 	decided = null;
 	agent = undefined;
+	upgrades = null;
 	addedNodes.clear();
 	nodeKeys.clear();
 	liveBase = null;
@@ -409,12 +412,39 @@ function mockNodeKeys(now: number): AccountKey[] {
 	return keys;
 }
 
+const UPGRADE_VALUES = ['manual', 'automatic'];
+
+function mockSettings(): AccountSetting[] {
+	return [
+		{
+			name: 'node.upgrades',
+			label: 'Node upgrades',
+			description:
+				'How the nodes this account hosts move to a newer build. manual: a node stays on its build until its owner runs the install command again. automatic: a node upgrades itself while it runs no order, draining first so nothing new is placed on it.',
+			values: UPGRADE_VALUES,
+			value: upgrades?.value ?? 'manual',
+			default: 'manual',
+			is_default: upgrades === null,
+			set_by: upgrades?.by ?? null,
+			set_at: upgrades ? iso(upgrades.at) : null
+		}
+	];
+}
+
+export function mockSetSetting(accountId: string, name: string, value: string, now = Date.now()): CommandAccepted | string {
+	if (name !== 'node.upgrades') return `Name: '${name}' is no setting of the account; get-settings lists them.`;
+	if (!UPGRADE_VALUES.includes(value)) return `Value: node.upgrades takes ${UPGRADE_VALUES.join(' or ')}.`;
+	if ((upgrades?.value ?? 'manual') !== value) upgrades = { value, by: accountId, at: now };
+	return accepted();
+}
+
 export function mockAccount(accountId: string, now = Date.now()): AccountView {
 	return {
 		account_id: accountId,
 		created_at: iso(windowFrom(now) - 20 * DAY),
 		email: null,
-		keys: [...mockAgentKey(now), ...mockNodeKeys(now)]
+		keys: [...mockAgentKey(now), ...mockNodeKeys(now)],
+		settings: mockSettings()
 	};
 }
 

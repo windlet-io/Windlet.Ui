@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Node } from './apiTypes';
 import { mockHostCpu, mockRtx5090 } from './mockFixtures';
-import { applyNodeState, deviceSizes, nodeBadge, retiredLast, stopText } from './nodes';
+import { applyNodeState, deviceSizes, DRAINING, HELD, nodeBadge, retiredLast, shortBuild, stopText } from './nodes';
 
 const node: Node = {
 	name: 'node-a1',
@@ -44,23 +44,40 @@ describe('applyNodeState', () => {
 
 describe('a retired node', () => {
 	it('reads Retired, never up or lost, never pulses and takes no order', () => {
-		const retired = { label: 'Retired', tone: '', live: false, closed: false, takesOrders: false, noOrders: 'retired: no order is placed on it' };
+		const retired = { label: 'Retired', tone: '', live: false, closed: false, takesOrders: false, noOrders: 'retired: no order is placed on it', held: false, draining: false };
 		expect(nodeBadge({ state: 'lost', status: 'retired' })).toEqual(retired);
-		expect(nodeBadge({ state: 'up', status: 'retired' })).toEqual(retired);
+		expect(nodeBadge({ state: 'up', status: 'retired', held: 'its build is too old', draining: true })).toEqual(retired);
 	});
 
 	it('leaves an open node its state, taking orders', () => {
-		expect(nodeBadge({ state: 'up', status: 'open' })).toEqual({ label: 'Up', tone: 'success', live: true, closed: false, takesOrders: true, noOrders: null });
+		expect(nodeBadge({ state: 'up', status: 'open' })).toEqual({ label: 'Up', tone: 'success', live: true, closed: false, takesOrders: true, noOrders: null, held: false, draining: false });
 	});
 
 	it('marks a closed node closed, taking no order, whatever its state', () => {
-		expect(nodeBadge({ state: 'lost', status: 'closed' })).toEqual({ label: 'Lost', tone: 'danger', live: false, closed: true, takesOrders: false, noOrders: 'closed: no order is placed on it' });
+		expect(nodeBadge({ state: 'lost', status: 'closed' })).toEqual({ label: 'Lost', tone: 'danger', live: false, closed: true, takesOrders: false, noOrders: 'closed: no order is placed on it', held: false, draining: false });
 		expect(nodeBadge({ state: 'up', status: 'closed' })).toMatchObject({ label: 'Up', closed: true, takesOrders: false });
 	});
 
 	it('takes orders only once open, as the market places them', () => {
 		expect(nodeBadge({ state: 'registered', status: 'onboarding' })).toMatchObject({ takesOrders: false, closed: false, noOrders: 'not open yet: no order is placed on it' });
 		expect(nodeBadge({ state: 'up', status: 'onboarded' })).toMatchObject({ takesOrders: false, closed: false, noOrders: 'not open yet: no order is placed on it' });
+	});
+
+	it('says a held node takes no order because of its build, whatever its state, and a draining one because it upgrades itself', () => {
+		expect(nodeBadge({ state: 'up', status: 'open', held: "This node's build speaks the node's contract 0" })).toMatchObject({ label: 'Up', takesOrders: false, held: true, draining: false, noOrders: HELD });
+		expect(nodeBadge({ state: 'up', status: 'open', draining: true })).toMatchObject({ takesOrders: false, held: false, draining: true, noOrders: DRAINING });
+		expect(nodeBadge({ state: 'up', status: 'open', held: 'old', draining: true })).toMatchObject({ held: true, draining: false, noOrders: HELD });
+		expect(nodeBadge({ state: 'up', status: 'open', held: null, draining: false })).toMatchObject({ takesOrders: true, noOrders: null });
+	});
+
+	it('gives a closed node its own reason before the hold', () => {
+		expect(nodeBadge({ state: 'up', status: 'closed', held: 'old' })).toMatchObject({ noOrders: 'closed: no order is placed on it', held: true });
+	});
+
+	it('shortens a build to its first seven characters, and none to none', () => {
+		expect(shortBuild('ede6a97f148b0c26a290853325ff2153750b223e')).toBe('ede6a97');
+		expect(shortBuild(null)).toBeNull();
+		expect(shortBuild(undefined)).toBeNull();
 	});
 
 	it('comes after the nodes still serving, each side in its own order', () => {

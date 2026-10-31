@@ -10,7 +10,7 @@
 	import { formatDate, formatTime } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { factsSince, foldNodeWorkloads, layNodeStates } from '#lib/liveFold.js';
-	import { deviceSizes, nodeBadge } from '#lib/nodes.js';
+	import { deviceSizes, nodeBadge, shortBuild } from '#lib/nodes.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { live as liveFacts } from '#lib/state/live.svelte.js';
 
@@ -35,6 +35,17 @@
 	{@const n = node}
 	{@const badge = nodeBadge(n)}
 	<div class="page">
+		{#if badge.held && n.held}
+			<div class="notice danger" role="alert">
+				<strong>No order is placed on this node.</strong>
+				<p>{n.held}</p>
+			</div>
+		{:else if badge.draining}
+			<div class="notice warning" role="status">
+				<strong>Upgrading itself.</strong>
+				<p>No new order is placed on this node while it drains; the ones it runs end first, then it restarts on the newer build and takes orders again.</p>
+			</div>
+		{/if}
 		<div class="stat-grid">
 			<StatTile label="State" value={badge.label} sub={`${badge.closed ? 'closed to orders, ' : ''}${n.observed_at ? `seen ${formatTime(n.observed_at)}` : 'not heard yet'}`} live={badge.live} />
 			<StatTile label="Registered" value={formatDate(n.registered_at)} sub={n.driver ? `driver ${n.driver}` : 'no driver reported'} />
@@ -44,7 +55,11 @@
 				<StatTile label="GPUs free" value={`${free} / ${gpus.length}`} sub="not held by the owner" />
 			{/if}
 			<StatTile label="Workloads live" value={String(live.length)} sub="on this node now" live={live.length > 0} />
+			<StatTile label="Build" value={shortBuild(n.build) ?? '—'} sub={n.contract == null ? 'not reported' : `contract ${n.contract}${badge.held ? ', older than the platform serves' : ''}`} />
 		</div>
+		{#if n.failed_build}
+			<p class="failed">The build <span class="mono">{shortBuild(n.failed_build)}</span> did not come up on this host, so its installer put the node's build back; that build is never installed here again.</p>
+		{/if}
 
 		<ContentCard title="Devices" subtitle={`${n.devices.length} on ${n.name}`}>
 			<DeviceTable devices={n.devices} />
@@ -75,6 +90,38 @@
 {/if}
 
 <style>
+	.notice {
+		border: 1px solid;
+		border-radius: var(--radius-card, 10px);
+		padding: 12px 14px;
+		font-size: 0.85rem;
+		overflow-wrap: anywhere;
+	}
+
+	.notice p {
+		margin: 4px 0 0;
+		color: var(--color-text-hi);
+	}
+
+	.notice.danger {
+		background: var(--color-danger-bg);
+		border-color: var(--color-danger);
+		color: var(--color-danger);
+	}
+
+	.notice.warning {
+		background: var(--color-warning-bg);
+		border-color: var(--color-warning);
+		color: var(--color-warning);
+	}
+
+	.failed {
+		margin: 0;
+		font-size: 0.85rem;
+		color: var(--color-text-med);
+		overflow-wrap: anywhere;
+	}
+
 	.sizes {
 		margin: 0;
 		padding-left: 18px;

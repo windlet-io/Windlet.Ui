@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, AccountOverview, AccountView, JobLogs, JobStats, NodeDetail, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, AccountOverview, AccountSettings, AccountView, JobLogs, JobStats, NodeDetail, Usage } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { emptyUsage } from './empty';
@@ -61,5 +61,12 @@ export async function readJobLogs(event: RequestEvent): Promise<Response> {
 }
 
 export function readAccount(event: RequestEvent): Promise<Response> {
-	return proxyRead<AccountView>(event, { query: 'get-account', mock: (accountId) => mockAccount(accountId), anonymous: ACCOUNT_BOUND });
+	return proxyQueries<AccountView>(event, {
+		read: async (run) => {
+			const [account, settings] = await Promise.all([run<AccountView>('get-account'), run<AccountSettings>('get-settings').catch(() => null)]);
+			return { ...account, settings: settings?.settings ?? null };
+		},
+		mock: (accountId) => mockAccount(accountId),
+		anonymous: ACCOUNT_BOUND
+	});
 }

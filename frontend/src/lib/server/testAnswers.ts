@@ -365,3 +365,23 @@ export const GET_JOB_LOGS = {
 	dropped_bytes: 0,
 	kept_until: '2026-11-01T14:02:17.217644Z'
 } satisfies JobLogs;
+
+export const GET_SETTINGS = {
+	settings: [
+		{
+			name: 'node.upgrades',
+			label: "How the account's nodes upgrade",
+			description: 'How the nodes this account hosts move to a newer build of the node (spec#134). manual: a node stays on its build until its owner runs the installer again. automatic: a node upgrades itself while no order runs or is placed on it.',
+			values: ['manual', 'automatic'],
+			value: 'automatic',
+			default: 'manual',
+			is_default: false,
+			set_by: '00000000-0000-4000-8000-000000000001',
+			set_at: '2026-10-31T18:22:44.1556156Z'
+		}
+	]
+};
+
+export const SETTING_SET = { id: '7d0c5f39-2f4e-4c55-9d1e-0c64b3b1b0a1', correlationId: null };
+
+export const NOT_A_VALUE = { error: { code: 'VALIDATION_FAILED', message: "Value: node.upgrades takes manual or automatic, not 'sometimes'." } };

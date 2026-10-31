@@ -28,7 +28,7 @@
 			<p class="next muted">Not {first.next}: needs {first.stops.join('; ')}</p>
 		{/if}
 	{/if}
-	<p class="meta muted">{node.devices.length} {node.devices.length === 1 ? 'device' : 'devices'}{#if node.driver} · driver {node.driver}{/if}{#if held} · <span class="chip warning">Held by owner</span>{/if}{#if badge.closed} · <span class="chip neutral">Closed</span>{/if}</p>
+	<p class="meta muted">{node.devices.length} {node.devices.length === 1 ? 'device' : 'devices'}{#if node.driver} · driver {node.driver}{/if}{#if held} · <span class="chip warning">Held by owner</span>{/if}{#if badge.closed} · <span class="chip neutral">Closed</span>{/if}{#if badge.held} · <span class="chip danger">Held: build too old</span>{:else if badge.draining} · <span class="chip warning">Upgrading</span>{/if}</p>
 </article>
 
 <style>

@@ -2,7 +2,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readAccount, readBill, readJob, readJobLogs, readNode, readNodes, readOverview } from './reads';
 import { forgetSurfaces } from './surface';
-import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_MENU, GET_NODE, GET_NODES, GET_ORDERS, GET_USAGE } from './testAnswers';
+import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_MENU, GET_NODE, GET_NODES, GET_ORDERS, GET_SETTINGS, GET_USAGE } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
 
 const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '' }));
@@ -91,11 +91,25 @@ describe('the account reads', () => {
 		const fetchFn = servingApi(API, ME, {
 			[`${QUERIES}/get-nodes`]: () => answer(200, GET_NODES),
 			[`${QUERIES}/get-account`]: () => answer(200, GET_ACCOUNT),
+			[`${QUERIES}/get-settings`]: () => answer(200, GET_SETTINGS),
 			[`${QUERIES}/get-usage`]: () => answer(200, GET_USAGE)
 		});
 		expect(await (await readNodes(eventFor(asFetch(fetchFn)))).json()).toEqual(GET_NODES);
-		expect(await (await readAccount(eventFor(asFetch(fetchFn)))).json()).toEqual(GET_ACCOUNT);
+		expect(await (await readAccount(eventFor(asFetch(fetchFn)))).json()).toEqual({ ...GET_ACCOUNT, settings: GET_SETTINGS.settings });
 		expect(await (await readBill(eventFor(asFetch(fetchFn), '/bill'))).json()).toEqual(GET_USAGE);
+	});
+
+	it('serve the account page with its settings unread, never refused, when get-settings does not answer', async () => {
+		env.WINDLET_API_URL = API;
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-account`]: () => answer(200, GET_ACCOUNT),
+			[`${QUERIES}/get-settings`]: () => answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } })
+		});
+		const res = await readAccount(eventFor(asFetch(fetchFn)));
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({ ...GET_ACCOUNT, settings: null });
+		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-account`, `${QUERIES}/get-settings`]);
 	});
 
 	it("pass the bill's window through from the page's own query string", async () => {

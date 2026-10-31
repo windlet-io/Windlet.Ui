@@ -3,7 +3,7 @@ import type { CommandAccepted } from '#lib/apiTypes.js';
 import { isNodeName } from '#lib/ids.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
 import { FetchError } from './fetchTyped';
-import { mockMintKey, mockRegisterNode, mockRevokeKey, mockRevokeNodeKey } from './mockData';
+import { mockMintKey, mockRegisterNode, mockRevokeKey, mockRevokeNodeKey, mockSetSetting } from './mockData';
 import { refusalOf, refuseAccount } from './proxy';
 import { sanitiseText, UnencodableInputError } from './sanitise';
 import { sendCloudEventCommand } from './sendCloudEventCommand';
@@ -12,6 +12,8 @@ import { withPublicOrigin } from './publicOrigin';
 import { getApiOrigin, getBestEndpoint, getPublicOrigin, isMockMode, json } from './utils';
 
 const LABEL_MAX = 80;
+const VALUE_MAX = 256;
+const SETTING_NAME = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$/;
 const NOT_A_COMMAND = 'The request is not a command of the account page.';
 const NOT_A_NODE_NAME = 'A node name is one word of lowercase letters, digits and hyphens, such as lab-a.';
 const NO_KEY = 'The Windlet API answered without the key. Try again.';
@@ -20,12 +22,17 @@ const COMMANDS = {
 	'mint-key': { type: 'GenerateApiKey', dataschema: 'generate-api-key/1.0' },
 	'revoke-key': { type: 'RevokeApiKey', dataschema: 'revoke-api-key/1.0' },
 	'register-node': { type: 'RegisterNode', dataschema: 'register-node/1.0' },
-	'revoke-node-key': { type: 'RevokeNodeKey', dataschema: 'revoke-node-key/1.0' }
+	'revoke-node-key': { type: 'RevokeNodeKey', dataschema: 'revoke-node-key/1.0' },
+	'set-setting': { type: 'SetSetting', dataschema: 'set-setting/1.0' }
 } as const;
 
 export type AccountAction = keyof typeof COMMANDS;
 
-type Command = { action: 'mint-key'; label: string } | { action: 'revoke-key' } | { action: 'register-node' | 'revoke-node-key'; node: string };
+type Command =
+	| { action: 'mint-key'; label: string }
+	| { action: 'revoke-key' }
+	| { action: 'register-node' | 'revoke-node-key'; node: string }
+	| { action: 'set-setting'; name: string; value: string };
 
 function isAction(value: unknown): value is AccountAction {
 	return typeof value === 'string' && Object.hasOwn(COMMANDS, value);
@@ -33,9 +40,14 @@ function isAction(value: unknown): value is AccountAction {
 
 function commandOf(body: unknown): Command | string {
 	if (!body || typeof body !== 'object' || Array.isArray(body)) return NOT_A_COMMAND;
-	const { action, label, node } = body as Record<string, unknown>;
-	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node or revoke-node-key.';
+	const { action, label, node, name, value } = body as Record<string, unknown>;
+	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, revoke-node-key or set-setting.';
 	if (action === 'revoke-key') return { action };
+	if (action === 'set-setting') {
+		if (typeof name !== 'string' || name.length > 64 || !SETTING_NAME.test(name)) return 'name is a setting the account page lists, such as node.upgrades.';
+		if (typeof value !== 'string' || !value.trim() || value.length > VALUE_MAX) return 'value is one of the values the account page lists for the setting.';
+		return { action, name, value };
+	}
 	if (action === 'mint-key') {
 		if (label !== undefined && label !== null && typeof label !== 'string') return 'label is text.';
 		try {
@@ -59,6 +71,8 @@ function payloadOf(command: Command, accountId: string, correlationId: string): 
 			return { CorrelationId: correlationId, TenantId: accountId, Name: command.node };
 		case 'revoke-node-key':
 			return { TenantId: accountId, Node: command.node };
+		case 'set-setting':
+			return { TenantId: accountId, Name: command.name, Value: command.value };
 	}
 }
 
@@ -76,6 +90,10 @@ function mockAnswer(command: Command, accountId: string, correlationId: string):
 		case 'revoke-node-key': {
 			const revoked = mockRevokeNodeKey(command.node);
 			return typeof revoked === 'string' ? json({ error: revoked }, 400) : json(revoked, 201);
+		}
+		case 'set-setting': {
+			const set = mockSetSetting(accountId, command.name, command.value);
+			return typeof set === 'string' ? json({ error: set }, 400) : json(set, 201);
 		}
 	}
 }

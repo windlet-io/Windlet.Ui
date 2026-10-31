@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import type { AccountView, AgentKeyIssued, CommandAccepted } from '#lib/apiTypes.js';
+	import type { AccountSetting, AccountView, AgentKeyIssued, CommandAccepted } from '#lib/apiTypes.js';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
@@ -13,6 +13,7 @@
 	import { formatDate, formatTime } from '#lib/format.js';
 	import { issueBlocked, splitKeys } from '#lib/keys.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
+	import { settingLine, valueLabel } from '#lib/settings.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 
 	type Command = { action: 'mint-key'; label: string } | { action: 'revoke-key' };
@@ -36,6 +37,25 @@
 	let sending = $state(false);
 	let agentError = $state('');
 	let agentIssued = $state.raw<AgentKeyIssued | null>(null);
+
+	let settingSending = $state<string | null>(null);
+	let settingError = $state('');
+
+	async function choose(setting: AccountSetting, value: string) {
+		if (settingSending || value === setting.value) return;
+		settingSending = setting.name;
+		settingError = '';
+		try {
+			await postOwn<CommandAccepted>(page.url.pathname, { action: 'set-setting', name: setting.name, value });
+			await res.refresh();
+		} catch (err) {
+			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
+			settingError = err instanceof OwnFetchError ? err.message : 'The setting could not be changed. Check your connection and try again.';
+			await res.refresh();
+		} finally {
+			settingSending = null;
+		}
+	}
 
 	const mintBlocked = $derived(issueBlocked('mint-key', { agent: agentIssued !== null, node: false }));
 
@@ -134,6 +154,29 @@
 			</form>
 		</ContentCard>
 
+		<ContentCard title="Settings" subtitle="How this account behaves. Your agent reads and changes the same settings, with get-settings and set-setting.">
+			{#if !res.data.settings}
+				<p class="hint">The settings could not be read just now. Reload the page to try again.</p>
+			{:else}
+				{#each res.data.settings as s (s.name)}
+					<fieldset class="setting" disabled={settingSending !== null}>
+						<legend>{s.label}</legend>
+						<p class="hint">{s.description}</p>
+						<div class="choices">
+							{#each s.values as v (v)}
+								<label class="choice">
+									<input type="radio" name={s.name} value={v} checked={s.value === v} onchange={() => choose(s, v)} />
+									{valueLabel(s, v)}
+								</label>
+							{/each}
+						</div>
+						<p class="hint">{settingSending === s.name ? 'Saving…' : settingLine(s, res.data.account_id)}</p>
+					</fieldset>
+				{/each}
+				{#if settingError}<p class="error" role="alert">{settingError}</p>{/if}
+			{/if}
+		</ContentCard>
+
 		<ContentCard title="Sign-in methods" subtitle="Passkeys and email addresses for this account">
 			<HankoProfile />
 		</ContentCard>
@@ -182,6 +225,40 @@
 	.facts dd {
 		margin: 0;
 		overflow-wrap: anywhere;
+	}
+
+	.setting {
+		border: 0;
+		margin: 0;
+		padding: 0;
+		min-width: 0;
+	}
+
+	.setting legend {
+		padding: 0;
+		font-weight: 600;
+		font-size: 0.9rem;
+		color: var(--color-text-hi);
+	}
+
+	.setting > .hint:first-of-type {
+		margin-top: 4px;
+	}
+
+	.choices {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 18px;
+		margin-top: 10px;
+	}
+
+	.choice {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 0.9rem;
+		color: var(--color-text-hi);
+		cursor: pointer;
 	}
 
 	.small {

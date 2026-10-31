@@ -32,6 +32,8 @@ export interface NodeBadge {
 	closed: boolean;
 	takesOrders: boolean;
 	noOrders: string | null;
+	held: boolean;
+	draining: boolean;
 }
 
 const NO_ORDERS: Record<NodeStatus, string | null> = {
@@ -42,10 +44,28 @@ const NO_ORDERS: Record<NodeStatus, string | null> = {
 	retired: 'retired: no order is placed on it'
 };
 
-export function nodeBadge(node: Pick<Node, 'state' | 'status'>): NodeBadge {
-	const noOrders = NO_ORDERS[node.status];
-	if (node.status === 'retired') return { label: 'Retired', tone: '', live: false, closed: false, takesOrders: false, noOrders };
-	return { label: NODE_STATE_LABEL[node.state], tone: NODE_STATE_TONE[node.state], live: node.state === 'up', closed: node.status === 'closed', takesOrders: noOrders === null, noOrders };
+export const HELD = 'held: its build is older than the platform serves, so no order is placed on it';
+export const DRAINING = 'upgrading itself: no new order is placed on it, the ones it runs end first';
+
+export function nodeBadge(node: Pick<Node, 'state' | 'status' | 'held' | 'draining'>): NodeBadge {
+	const held = node.status !== 'retired' && !!node.held;
+	const draining = node.status !== 'retired' && !held && node.draining === true;
+	const noOrders = NO_ORDERS[node.status] ?? (held ? HELD : draining ? DRAINING : null);
+	if (node.status === 'retired') return { label: 'Retired', tone: '', live: false, closed: false, takesOrders: false, noOrders, held, draining };
+	return {
+		label: NODE_STATE_LABEL[node.state],
+		tone: NODE_STATE_TONE[node.state],
+		live: node.state === 'up',
+		closed: node.status === 'closed',
+		takesOrders: noOrders === null,
+		noOrders,
+		held,
+		draining
+	};
+}
+
+export function shortBuild(build: string | null | undefined): string | null {
+	return build ? build.slice(0, 7) : null;
 }
 
 export function retiredLast<T extends Pick<Node, 'status'>>(nodes: T[]): T[] {

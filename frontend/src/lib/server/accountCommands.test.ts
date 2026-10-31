@@ -4,7 +4,7 @@ import { MOCK_ACCOUNT_ID, MOCK_NODE, MOCK_RETIRED_NODE } from '#lib/mockFixtures
 import { sendAccountCommand } from './accountCommands';
 import { forgetMockState, mockAccount, mockNodeDetail, mockNodes, mockOverview } from './mockData';
 import { forgetSurfaces } from './surface';
-import { KEY_MINTED, KEY_REVOKED, NO_SUCH_NODE, NODE_REGISTERED, SIMULATED_NODE_NAME } from './testAnswers';
+import { KEY_MINTED, KEY_REVOKED, NO_SUCH_NODE, NODE_REGISTERED, NOT_A_VALUE, SETTING_SET, SIMULATED_NODE_NAME } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
 
 const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '', SITE_URL: '' }));
@@ -140,6 +140,37 @@ describe("the account page's commands", () => {
 		expect(sent(fetchFn)).toEqual([expect.objectContaining({ type: 'RevokeNodeKey', dataschema: 'revoke-node-key/1.0', data: { TenantId: ME, Node: 'lab-a' } })]);
 	});
 
+	it("sets one of the account's settings with set-setting, naming it and its value, and answers only the acceptance", async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, SETTING_SET) });
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-setting', name: 'node.upgrades', value: 'automatic', node: 'not-sent' }));
+		expect(res.status).toBe(201);
+		expect(await res.json()).toEqual(SETTING_SET);
+		expect(sent(fetchFn)).toEqual([
+			expect.objectContaining({ type: 'SetSetting', dataschema: 'set-setting/1.0', data: { TenantId: ME, Name: 'node.upgrades', Value: 'automatic' } })
+		]);
+		expect(authorisation(fetchFn)).toEqual(['Bearer jwt-1']);
+	});
+
+	it("passes the API's refusal of a value through in its own words", async () => {
+		env.WINDLET_API_URL = API;
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(400, NOT_A_VALUE) });
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-setting', name: 'node.upgrades', value: 'sometimes' }));
+		expect(res.status).toBe(400);
+		expect(await res.json()).toEqual({ error: NOT_A_VALUE.error.message });
+	});
+
+	it('sets the mock account\'s setting in mock mode, refusing a value it does not take, and reads it back as set by the account', async () => {
+		env.MOCK_MODE = 'true';
+		expect(mockAccount(MOCK_ACCOUNT_ID).settings?.[0]).toMatchObject({ name: 'node.upgrades', value: 'manual', is_default: true, set_by: null });
+		const refused = await sendAccountCommand(postFor(asFetch(vi.fn()), { action: 'set-setting', name: 'node.upgrades', value: 'sometimes' }, { accountId: MOCK_ACCOUNT_ID }));
+		expect(refused.status).toBe(400);
+		const set = await sendAccountCommand(postFor(asFetch(vi.fn()), { action: 'set-setting', name: 'node.upgrades', value: 'automatic' }, { accountId: MOCK_ACCOUNT_ID }));
+		expect(set.status).toBe(201);
+		expect(mockAccount(MOCK_ACCOUNT_ID).settings?.[0]).toMatchObject({ value: 'automatic', is_default: false });
+	});
+
 	it('never sends a command with a field it refuses', async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, KEY_MINTED) });
@@ -157,6 +188,13 @@ describe("the account page's commands", () => {
 			{ action: 'register-node', node: 42 },
 			{ action: 'revoke-node-key' },
 			{ action: 'revoke-node-key', node: 'lab_a' },
+			{ action: 'set-setting' },
+			{ action: 'set-setting', name: 'node.upgrades' },
+			{ action: 'set-setting', name: 'node.upgrades', value: '   ' },
+			{ action: 'set-setting', name: 'node.upgrades', value: 'x'.repeat(257) },
+			{ action: 'set-setting', name: 'Node Upgrades', value: 'automatic' },
+			{ action: 'set-setting', name: 'node..upgrades', value: 'automatic' },
+			{ action: 'set-setting', name: 7, value: 'automatic' },
 			'not json',
 			[]
 		];
