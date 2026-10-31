@@ -80,6 +80,10 @@ export function formatDate(iso: string | null, locale = formatLocale()): string 
 	return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
 }
 
+export function formatReading(value: number | null | undefined, unit: string): string {
+	return value === null || value === undefined ? '—' : `${value}${unit}`;
+}
+
 export function formatCompute(c: { api: string; version?: string }, floor = false): string {
 	const api = c.api === 'cuda' ? 'CUDA' : c.api === 'rocm' ? 'ROCm' : c.api === 'cpu' ? 'CPU' : c.api;
 	return c.version ? `${api} ${c.version}${floor ? '+' : ''}` : api;

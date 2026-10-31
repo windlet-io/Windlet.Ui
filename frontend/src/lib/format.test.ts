@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FALLBACK_LOCALE, formatBytes, formatCompute, formatDuration, formatLocale, formatMoney, formatNumber, formatPercent, formatPrice, formatClock } from './format';
+import { FALLBACK_LOCALE, formatBytes, formatCompute, formatDuration, formatLocale, formatMoney, formatNumber, formatPercent, formatPrice, formatClock, formatReading } from './format';
 
 const GB = 'en-GB';
 
@@ -53,5 +53,14 @@ describe('other figures', () => {
 	it('tells a reading or a log line by its second, in UTC on the server', () => {
 		expect(formatClock('2026-10-25T14:02:17.5Z', GB, 'UTC')).toBe('14:02:17');
 		expect(formatClock(null, GB)).toBe('—');
+	});
+});
+
+describe('formatReading', () => {
+	it('shows a device reading with its unit, and a dash for one the node did not report, null or left out', () => {
+		expect(formatReading(42, '%')).toBe('42%');
+		expect(formatReading(0, ' W')).toBe('0 W');
+		expect(formatReading(null, ' °C')).toBe('—');
+		expect(formatReading(undefined, ' °C')).toBe('—');
 	});
 });

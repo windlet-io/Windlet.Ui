@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Device } from '#lib/apiTypes.js';
 	import { fitTable } from '#lib/fitTable.js';
-	import { formatBytes, formatCompute, formatTime } from '#lib/format.js';
+	import { formatBytes, formatCompute, formatReading, formatTime } from '#lib/format.js';
 
 	let { devices }: { devices: Device[] } = $props();
 </script>
@@ -28,9 +28,9 @@
 					<td data-label="Name">{d.name}</td>
 					<td data-label="Compute">{d.compute.map((c) => formatCompute(c)).join(', ')}</td>
 					<td data-label="Memory free / total" class="num right">{formatBytes(d.memory.free_bytes)} / {formatBytes(d.memory.total_bytes)}</td>
-					<td data-label="Util" class="num right">{d.utilisation_pct === null ? '—' : `${d.utilisation_pct}%`}</td>
-					<td data-label="Temp" class="num right">{d.temperature_c === null ? '—' : `${d.temperature_c} °C`}</td>
-					<td data-label="Power" class="num right">{d.power_w === null ? '—' : `${d.power_w} W`}</td>
+					<td data-label="Util" class="num right">{formatReading(d.utilisation_pct, '%')}</td>
+					<td data-label="Temp" class="num right">{formatReading(d.temperature_c, ' °C')}</td>
+					<td data-label="Power" class="num right">{formatReading(d.power_w, ' W')}</td>
 					<td data-label="Isolation" class="mono">{d.isolation ?? 'process'}</td>
 					<td data-label="Availability">
 						{#if d.availability?.state === 'busy'}
