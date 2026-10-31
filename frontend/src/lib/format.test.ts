@@ -63,4 +63,10 @@ describe('formatReading', () => {
 		expect(formatReading(null, ' °C')).toBe('—');
 		expect(formatReading(undefined, ' °C')).toBe('—');
 	});
+
+	it('draws a reading to one decimal at most, in the locale', () => {
+		expect(formatReading(53.308998107910156, ' W', GB)).toBe('53.3 W');
+		expect(formatReading(37, ' °C', GB)).toBe('37 °C');
+		expect(formatReading(1234.56, ' W', 'de-DE')).toBe('1.234,6 W');
+	});
 });

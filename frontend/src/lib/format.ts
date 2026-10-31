@@ -80,8 +80,8 @@ export function formatDate(iso: string | null, locale = formatLocale()): string 
 	return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
 }
 
-export function formatReading(value: number | null | undefined, unit: string): string {
-	return value === null || value === undefined ? '—' : `${value}${unit}`;
+export function formatReading(value: number | null | undefined, unit: string, locale = formatLocale()): string {
+	return value === null || value === undefined ? '—' : `${formatNumber(value, 1, locale)}${unit}`;
 }
 
 export function formatCompute(c: { api: string; version?: string }, floor = false): string {
