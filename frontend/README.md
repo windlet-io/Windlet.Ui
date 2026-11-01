@@ -29,8 +29,12 @@ origin, DotQuanto Local on the workspace testbed; its API URL goes in `HANKO_API
 in the API's `JwtSettings`. The workspace testbed (`Windlet.Api/TESTBED.md`) starts this server so, against the API on
 5180, with every one of those set.
 
-On Windows, vitest cannot load the `.svelte.test.ts` files (vite's module runner), so `scripts/gate.sh` run from Git
-Bash takes `git archive HEAD` to a temporary folder, runs its check, test and build there in a `node:24` container
+`vitest.client.ts` imports only types from vitest. On Windows, Vitest's loader of an environment file turns the `?v=`
+query Vite puts on a package that file imports into `%3Fv=`, and the worker fails to start with `Cannot find module
+vitest/dist/runtime.js?v=…`.
+
+On Windows, so that its install leaves `node_modules` under the testbed's dev server alone, `scripts/gate.sh` run from
+Git Bash takes `git archive HEAD` to a temporary folder, runs its check, test and build there in a `node:24` container
 (`--cpus 4 --memory 4g`) and its image step on the host: on Windows the gate gates what is committed, not the working
 tree, so commit first. Its last line is the verdict; the container's own `GATE` lines come before it. A run of
 several steps installs once: `bash scripts/gate.sh check test`.
