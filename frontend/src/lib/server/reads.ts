@@ -1,9 +1,9 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, AccountOverview, AccountSettings, AccountView, JobLogs, JobStats, ModelKey, NodeDetail, OrderTemplate, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, JobStats, ModelKey, NodeDetail, OrderTemplate, Usage } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { emptyUsage } from './empty';
-import { mockAccount, mockBill, mockJobLogs, mockJobStats, mockNodeDetail, mockNodes, mockOverview } from './mockData';
+import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobStats, mockNodeDetail, mockNodes, mockOverview } from './mockData';
 import { ACCOUNT_BOUND, proxyQueries, proxyRead, readMenuWithin } from './proxy';
 import { json } from './utils';
 
@@ -33,6 +33,10 @@ export function readBill(event: RequestEvent): Promise<Response> {
 		mock: () => mockBill(),
 		anonymous: emptyUsage()
 	});
+}
+
+export function readCash(event: RequestEvent): Promise<Response> {
+	return proxyRead<Cash>(event, { query: 'get-cash', mock: () => mockCash(), anonymous: ACCOUNT_BOUND });
 }
 
 export function readNodes(event: RequestEvent): Promise<Response> {

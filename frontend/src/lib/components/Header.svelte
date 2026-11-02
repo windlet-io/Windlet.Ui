@@ -5,6 +5,7 @@
 	import { consoleView } from '#lib/state/console.svelte.js';
 	import { session } from '#lib/state/session.svelte.js';
 	import { theme, toggleTheme } from '#lib/state/theme.svelte.js';
+	import CashBalance from './CashBalance.svelte';
 	import PrimaryNav from './PrimaryNav.svelte';
 	import UserMenu from './UserMenu.svelte';
 
@@ -50,6 +51,9 @@
 		<div class="zone-right">
 			{#if session.mockMode}
 				<span class="chip warning" title="MOCK_MODE: fixtures and a scripted live run, no backend">Mock</span>
+			{/if}
+			{#if session.state === 'authenticated' && session.user}
+				<CashBalance accountId={session.user.accountId} />
 			{/if}
 			{#if toSpace}
 				<a class="space-switch" href={toSpace.href}>{toSpace.label}</a>

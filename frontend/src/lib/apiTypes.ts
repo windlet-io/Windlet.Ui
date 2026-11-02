@@ -168,6 +168,13 @@ export interface SpendingCap {
 	held: number;
 }
 
+export interface Cash {
+	currency: string;
+	balance: number;
+	available: number;
+	changed_at: string | null;
+}
+
 export interface Usage {
 	from: string | null;
 	to: string;

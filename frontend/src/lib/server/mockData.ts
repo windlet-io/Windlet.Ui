@@ -1,4 +1,5 @@
 import type {
+	Cash,
 	AccountKey,
 	AccountOverview,
 	AccountOrders,
@@ -246,6 +247,10 @@ export function mockNodeDetail(name: string, now = Date.now()): NodeDetail | nul
 
 export function mockOrders(now = Date.now()): AccountOrders {
 	return { orders: ownRuns(now).map(orderOf).reverse() };
+}
+
+export function mockCash(): Cash {
+	return { currency: 'EUR', balance: 25_000_000, available: 25_000_000, changed_at: '2026-10-20T09:00:00.000Z' };
 }
 
 export function mockBill(now = Date.now()): Usage {

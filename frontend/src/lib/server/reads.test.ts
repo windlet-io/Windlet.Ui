@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readAccount, readBill, readJob, readJobLogs, readNode, readNodes, readOverview } from './reads';
+import { readAccount, readBill, readCash, readJob, readJobLogs, readNode, readNodes, readOverview } from './reads';
 import { forgetSurfaces } from './surface';
 import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_MENU, GET_NODE, GET_NODES, GET_ORDERS, GET_SETTINGS, GET_USAGE } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
@@ -45,6 +45,17 @@ afterEach(() => {
 });
 
 describe('the account reads', () => {
+	it('read what the account has to spend from get-cash, and say so when it is signed out', async () => {
+		env.WINDLET_API_URL = API;
+		const cash = { currency: 'EUR', balance: 8_160_000, available: 8_160_000, changed_at: '2026-11-02T10:00:00Z' };
+		const fetchFn = servingApi(API, ME, { [`${QUERIES}/get-cash`]: () => answer(200, cash) });
+		expect(await (await readCash(eventFor(asFetch(fetchFn), '/cash'))).json()).toEqual(cash);
+
+		const anonymous = eventFor(asFetch(fetchFn), '/cash');
+		anonymous.locals.isAuthenticated = false;
+		expect((await readCash(anonymous)).status).toBe(401);
+	});
+
 	it('compose the overview from get-orders and get-usage, asked together, with the public menu beside them, and never ask for the nodes', async () => {
 		env.WINDLET_API_URL = API;
 		const release: (() => void)[] = [];

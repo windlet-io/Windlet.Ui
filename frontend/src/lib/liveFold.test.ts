@@ -17,6 +17,17 @@ function play(events: CloudEventEnvelope[], from: LiveState = EMPTY_LIVE): LiveS
 	return events.reduce(applyEnvelope, from);
 }
 
+describe('a cash fact', () => {
+	it('keeps the last balance told, once for each fact, and is no job fact', () => {
+		const granted = ev(1, 'CashGranted', { grant_id: 'g', amount: 5_000_000, balance: 5_000_000, reason: 'welcome' });
+		const bought = ev(2, 'CashBought', { payment_ref: 'p', amount: 1_000_000, currency: 'EUR', balance: 6_000_000 });
+		const state = play([granted, bought, granted]);
+		expect(state.cash).toEqual({ balance: 6_000_000, at: t(2) });
+		expect(state.facts).toEqual([]);
+		expect(state.seq).toBe(0);
+	});
+});
+
 const order: Order = {
 	job: null,
 	order: 'o-1',
