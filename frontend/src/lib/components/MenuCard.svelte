@@ -18,9 +18,10 @@
 		emptyTitle: string;
 		emptyText?: string;
 		anchor?: string;
+		onpick?: (size: string) => void;
 	}
 
-	let { menu, subtitle, floors = true, unavailable = false, unavailableText, emptyTitle, emptyText, anchor }: Props = $props();
+	let { menu, subtitle, floors = true, unavailable = false, unavailableText, emptyTitle, emptyText, anchor, onpick }: Props = $props();
 
 	const orderable = $derived(orderableMenu(menu));
 	const bins = $derived(orderable ? binsOf(orderable.menu) !== null : false);
@@ -29,9 +30,9 @@
 
 <ContentCard title="Menu" info collapsible {anchor} {subtitle} badge={orderable ? `${orderable.now} now` : undefined} actions={bins ? toggle : undefined}>
 	{#if orderable && bins && menuView.current === 'bins'}
-		<MenuBins menu={orderable.menu} />
+		<MenuBins menu={orderable.menu} {onpick} />
 	{:else if orderable}
-		<MenuTable menu={orderable.menu} {floors} />
+		<MenuTable menu={orderable.menu} {floors} {onpick} />
 	{:else if unavailable}
 		<EmptyState title="The menu could not be read" description={unavailableText} />
 	{:else}

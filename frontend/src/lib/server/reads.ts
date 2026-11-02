@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, AccountOverview, AccountSettings, AccountView, JobLogs, JobStats, NodeDetail, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, AccountOverview, AccountSettings, AccountView, JobLogs, JobStats, ModelKey, NodeDetail, OrderTemplate, Usage } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { emptyUsage } from './empty';
@@ -12,11 +12,16 @@ export const OVERVIEW_MENU_WAIT_MS = 2000;
 export function readOverview(event: RequestEvent): Promise<Response> {
 	return proxyQueries<AccountOverview>(event, {
 		read: async (run) => {
-			const [orders, usage, menu] = await Promise.all([run<AccountOrders>('get-orders'), run<Usage>('get-usage'), readMenuWithin(event.fetch, OVERVIEW_MENU_WAIT_MS)]);
-			return { orders: orders.orders, usage, menu: menu.menu, menuUnavailable: menu.unavailable };
+			const [orders, usage, menu, templates] = await Promise.all([
+				run<AccountOrders>('get-orders'),
+				run<Usage>('get-usage'),
+				readMenuWithin(event.fetch, OVERVIEW_MENU_WAIT_MS),
+				run<{ templates: OrderTemplate[] }>('get-templates').catch(() => ({ templates: [] }))
+			]);
+			return { orders: orders.orders, usage, menu: menu.menu, menuUnavailable: menu.unavailable, templates: templates.templates };
 		},
 		mock: () => mockOverview(),
-		anonymous: { orders: [], usage: emptyUsage(), menu: null, menuUnavailable: false }
+		anonymous: { orders: [], usage: emptyUsage(), menu: null, menuUnavailable: false, templates: [] }
 	});
 }
 
@@ -63,8 +68,12 @@ export async function readJobLogs(event: RequestEvent): Promise<Response> {
 export function readAccount(event: RequestEvent): Promise<Response> {
 	return proxyQueries<AccountView>(event, {
 		read: async (run) => {
-			const [account, settings] = await Promise.all([run<AccountView>('get-account'), run<AccountSettings>('get-settings').catch(() => null)]);
-			return { ...account, settings: settings?.settings ?? null };
+			const [account, settings, modelKeys] = await Promise.all([
+				run<AccountView>('get-account'),
+				run<AccountSettings>('get-settings').catch(() => null),
+				run<{ keys: ModelKey[] }>('get-model-keys').catch(() => null)
+			]);
+			return { ...account, settings: settings?.settings ?? null, model_keys: modelKeys?.keys ?? null };
 		},
 		mock: (accountId) => mockAccount(accountId),
 		anonymous: ACCOUNT_BOUND

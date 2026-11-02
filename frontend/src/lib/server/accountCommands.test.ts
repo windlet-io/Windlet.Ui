@@ -60,6 +60,46 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
+describe("the Overview's order", () => {
+	const ORDER = { action: 'run-job', size: 'small', image: ' busybox ', args: ['echo', 'hello'], deadlineSeconds: 300 };
+
+	it('places it with run-job under a fresh id, the image cleaned', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), ORDER));
+		expect(res.status).toBe(201);
+		const [command] = sent(fetchFn);
+		expect(command).toMatchObject({ type: 'RunJob', dataschema: 'run-job/1.0', data: { TenantId: ME, Size: 'small', Image: 'busybox', Args: ['echo', 'hello'], DeadlineSeconds: 300 } });
+		expect(String(command?.data.CorrelationId)).toMatch(UUID);
+	});
+
+	it('leaves Args out when the command is empty, so the image runs as it is', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
+		await sendAccountCommand(postFor(asFetch(fetchFn), { ...ORDER, args: [] }));
+		expect(Object.keys(sent(fetchFn)[0]?.data ?? {})).not.toContain('Args');
+	});
+
+	it.each([
+		['Size', { size: 'GPU 24' }],
+		['Image', { image: '   ' }],
+		['Image', { image: 'x'.repeat(513) }],
+		['Args', { args: 'echo hello' }],
+		['Args', { args: Array(65).fill('a') }],
+		['Args', { args: ['x'.repeat(1025)] }],
+		['DeadlineSeconds', { deadlineSeconds: 0 }],
+		['DeadlineSeconds', { deadlineSeconds: 1.5 }],
+		['DeadlineSeconds', { deadlineSeconds: 604801 }]
+	])('refuses a bad %s, naming it, and sends nothing', async (field, bad) => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, {});
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { ...ORDER, ...bad }));
+		expect(res.status).toBe(400);
+		expect(((await res.json()) as { error: string }).error).toContain(field);
+		expect(sent(fetchFn)).toEqual([]);
+	});
+});
+
 describe("the account page's commands", () => {
 	it('mints the agent key with generate-api-key, the label cleaned and capped, and passes the answer through as served', async () => {
 		env.WINDLET_API_URL = API;
@@ -138,6 +178,33 @@ describe("the account page's commands", () => {
 		expect(res.status).toBe(201);
 		expect(await res.json()).toEqual(KEY_REVOKED);
 		expect(sent(fetchFn)).toEqual([expect.objectContaining({ type: 'RevokeNodeKey', dataschema: 'revoke-node-key/1.0', data: { TenantId: ME, Node: 'lab-a' } })]);
+	});
+
+	it("sets the person's own model key with its trimmed line, and clears it", async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, SETTING_SET) });
+		const set = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-model-key', key: '  test-not-real-1234\r\n', node: 'not-sent' }));
+		const clear = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'clear-model-key' }));
+		expect([set.status, clear.status]).toEqual([201, 201]);
+		expect(sent(fetchFn)).toEqual([
+			expect.objectContaining({ type: 'SetModelProviderKey', dataschema: 'set-model-provider-key/1.0', data: { TenantId: ME, Provider: 'openai', ProviderKey: 'test-not-real-1234' } }),
+			expect.objectContaining({ type: 'ClearModelProviderKey', dataschema: 'clear-model-provider-key/1.0', data: { TenantId: ME, Provider: 'openai' } })
+		]);
+	});
+
+	it('refuses what is not one line, and neither answer nor log says a model key back when the API refuses it', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(400, { error: { code: 'REFUSED', message: 'ProviderKey test-not-real-1234 is wrong' } }) });
+		const refused = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-model-key', key: 'two words' }));
+		expect(refused.status).toBe(400);
+		expect(await refused.text()).not.toContain('two words');
+		expect(sent(fetchFn)).toEqual([]);
+
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const failed = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-model-key', key: 'test-not-real-1234' }));
+		expect(failed.status).toBe(502);
+		expect(await failed.text()).not.toContain('test-not-real-1234');
+		expect(JSON.stringify(logged.mock.calls)).not.toContain('test-not-real-1234');
 	});
 
 	it("sets one of the account's settings with set-setting, naming it and its value, and answers only the acceptance", async () => {

@@ -1,10 +1,13 @@
 <script lang="ts">
-	import type { Menu } from '#lib/apiTypes.js';
+	import type { Menu, Size } from '#lib/apiTypes.js';
 	import { formatBytes, formatPercent, formatPrice } from '#lib/format.js';
 	import { binsOf, type SizeBin } from '#lib/menu.js';
 	import { perHour } from '#lib/numbers.js';
+	import { pickable } from '#lib/orderForm.js';
+	import { endSizeDrag, startSizeDrag } from '#lib/state/sizeDrag.svelte.js';
+	import Grip from './Grip.svelte';
 
-	let { menu }: { menu: Menu & { currency: string } } = $props();
+	let { menu, onpick }: { menu: Menu & { currency: string }; onpick?: (size: string) => void } = $props();
 
 	const W = 100;
 	const H = 132;
@@ -25,32 +28,48 @@
 		{#each bins as bin, i (bin.name)}
 			{@const size = menu.sizes[i]!}
 			<li class={`bin ${bin.tone}`}>
-				<span class="mono name">{bin.name}</span>
-				<svg
-					viewBox={`0 0 ${W} ${H}`}
-					role="img"
-					aria-label={`${bin.name}: ${bin.tone === 'not-offered' ? 'not offered' : `${formatPercent(bin.share)} free, ${state(bin)}`}`}
-				>
-					<rect class="well" x="1" y="1" width={W - 2} height={H - 2} rx="12" />
-					{#if bin.tone !== 'not-offered'}
-						<rect
-							class="fill"
-							x={INSET}
-							y={INSET}
-							width={W - 2 * INSET}
-							height={H - 2 * INSET}
-							rx="8"
-							style={`transform: scaleY(${bin.share})`}
-						/>
-					{/if}
-				</svg>
-				<span class="share num">{bin.tone === 'not-offered' ? '—' : formatPercent(bin.share)}</span>
-				<span class="state">{state(bin)}</span>
-				<span class="muted floor num">{formatBytes(size.memory_bytes)} · {formatPrice(perHour(size.price_per_second), menu.currency)}/h</span>
+				{#if onpick && pickable(size)}
+					<div
+						class="face pick"
+						role="button"
+						tabindex="0"
+						draggable="true"
+						aria-label={`Order ${bin.name}: drag onto Orders, or press to choose it`}
+						onclick={() => onpick(bin.name)}
+						onkeydown={(e) => {
+							if (e.key === 'Enter' || e.key === ' ') {
+								e.preventDefault();
+								onpick(bin.name);
+							}
+						}}
+						ondragstart={(e) => startSizeDrag(e, bin.name)}
+						ondragend={endSizeDrag}
+					>
+						<Grip />
+						{@render face(bin, size)}
+					</div>
+				{:else}
+					<div class="face">
+						{@render face(bin, size)}
+					</div>
+				{/if}
 			</li>
 		{/each}
 	</ul>
 {/if}
+
+{#snippet face(bin: SizeBin, size: Size)}
+	<span class="mono name">{bin.name}</span>
+	<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${bin.name}: ${bin.tone === 'not-offered' ? 'not offered' : `${formatPercent(bin.share)} free, ${state(bin)}`}`}>
+		<rect class="well" x="1" y="1" width={W - 2} height={H - 2} rx="12" />
+		{#if bin.tone !== 'not-offered'}
+			<rect class="fill" x={INSET} y={INSET} width={W - 2 * INSET} height={H - 2 * INSET} rx="8" style={`transform: scaleY(${bin.share})`} />
+		{/if}
+	</svg>
+	<span class="share num">{bin.tone === 'not-offered' ? '—' : formatPercent(bin.share)}</span>
+	<span class="state">{state(bin)}</span>
+	<span class="muted floor num">{formatBytes(size.memory_bytes)} · {formatPrice(perHour(size.price_per_second), menu.currency)}/h</span>
+{/snippet}
 
 <style>
 	.bins {
@@ -63,12 +82,41 @@
 	}
 
 	.bin {
+		min-width: 0;
+	}
+
+	.face {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		gap: 4px;
 		min-width: 0;
+		padding: 6px 4px;
+		border: 1px solid transparent;
+		border-radius: var(--radius-btn);
 		text-align: center;
+	}
+
+	.pick {
+		position: relative;
+		cursor: grab;
+		touch-action: manipulation;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+
+	.pick:hover {
+		border-color: var(--color-success);
+		background: var(--color-surface-hover);
+	}
+
+	.pick:active {
+		cursor: grabbing;
+	}
+
+	.pick:focus-visible {
+		outline: 2px solid var(--color-success);
+		outline-offset: 1px;
 	}
 
 	svg {

@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import type { AccountOverview } from '#lib/apiTypes.js';
-	import FirstWorkloadCard from '#lib/components/FirstWorkloadCard.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import MenuCard from '#lib/components/MenuCard.svelte';
 	import OrdersCard from '#lib/components/OrdersCard.svelte';
@@ -16,10 +15,9 @@
 	import { clock } from '#lib/state/clock.svelte.js';
 	import { live } from '#lib/state/live.svelte.js';
 
-	let { data }: { data: { bestEndpoint: string } } = $props();
-
 	const res = new OwnResource<AccountOverview>();
 	const accountId = $derived(page.params.accountId ?? '');
+	let picked = $state<string | null>(null);
 
 	onMount(() => {
 		void res.load();
@@ -57,11 +55,16 @@
 			/>
 		</div>
 
-		{#if view.live.length === 0 && view.ended.length === 0}
-			<FirstWorkloadCard bestEndpoint={data.bestEndpoint} />
-		{/if}
-
-		<OrdersCard {accountId} live={view.live} ended={view.ended} />
+		<OrdersCard
+			{accountId}
+			live={view.live}
+			ended={view.ended}
+			menu={live.menu ?? res.data.menu}
+			templates={res.data.templates}
+			{picked}
+			onpick={(size) => (picked = size)}
+			onplaced={() => void res.refresh()}
+		/>
 
 		<MenuCard
 			menu={live.menu ?? res.data.menu}
@@ -70,6 +73,7 @@
 			unavailable={res.data.menuUnavailable}
 			unavailableText="Your orders are current; the menu shows again on the next reading."
 			emptyTitle="Nothing is on the menu yet"
+			onpick={(size) => (picked = size)}
 		/>
 	</div>
 {/if}

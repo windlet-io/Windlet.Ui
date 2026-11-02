@@ -1,0 +1,333 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import type { Menu, OrderTemplate, Size } from '#lib/apiTypes.js';
+	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
+	import { formatBytes, formatMoney, formatPrice } from '#lib/format.js';
+	import { sizeNow } from '#lib/menu.js';
+	import { perHour } from '#lib/numbers.js';
+	import { checkOwn, DEADLINES, deadlineFor, fieldOfRefusal, mostItCosts, splitCommand, templateFits, type OwnErrors } from '#lib/orderForm.js';
+	import { recheckSession } from '#lib/state/session.svelte.js';
+
+	interface Props {
+		size: Size;
+		menu: Menu & { currency: string };
+		templates: OrderTemplate[];
+		path: string;
+		onplaced: () => void;
+		oncancel: () => void;
+	}
+
+	let { size, menu, templates, path, onplaced, oncancel }: Props = $props();
+
+	const OWN = 'own';
+	const fitting = $derived(templates.filter((t) => templateFits(t, size.name, menu.sizes)));
+	const first = untrack(() => templates.find((t) => templateFits(t, size.name, menu.sizes)));
+
+	let choice = $state(first?.name ?? OWN);
+	let deadline = $state(first ? deadlineFor(first.deadline_seconds) : DEADLINES[0].seconds);
+	let image = $state('');
+	let command = $state('');
+	let sending = $state(false);
+	let errors = $state<OwnErrors>({});
+	let refusal = $state('');
+
+	const template = $derived(fitting.find((t) => t.name === choice) ?? null);
+	const own = $derived(template === null);
+
+	function choose(name: string, seconds?: number) {
+		choice = name;
+		errors = {};
+		refusal = '';
+		if (seconds) deadline = deadlineFor(seconds);
+	}
+
+	async function place() {
+		if (sending) return;
+		refusal = '';
+		errors = own ? checkOwn(image, command) : {};
+		if (Object.keys(errors).length > 0) return;
+		sending = true;
+		try {
+			await postOwn(path, {
+				action: 'run-job',
+				size: size.name,
+				image: template ? template.image : image.trim(),
+				args: template ? template.args : (splitCommand(command) ?? []),
+				deadlineSeconds: deadline
+			});
+			onplaced();
+		} catch (err) {
+			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
+			const message = err instanceof OwnFetchError ? err.message : 'The order could not be sent. Check your connection and try again.';
+			const field = own ? fieldOfRefusal(message) : null;
+			if (field) errors = { [field]: message };
+			else refusal = message;
+		} finally {
+			sending = false;
+		}
+	}
+</script>
+
+<form
+	class="picker"
+	onsubmit={(e) => {
+		e.preventDefault();
+		void place();
+	}}
+>
+	<div class="chosen">
+		<span class="mono name">{size.name}</span>
+		<span class="muted">{formatBytes(size.memory_bytes)} · {formatPrice(perHour(size.price_per_second), menu.currency)}/h</span>
+		{#if sizeNow(size) === 'queue'}<span class="chip warning">Queues for a device</span>{/if}
+		<button type="button" class="close" aria-label="Close without ordering" disabled={sending} onclick={oncancel}>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+		</button>
+	</div>
+
+	<fieldset>
+		<legend>What to run</legend>
+		<div class="choices">
+			{#each fitting as t (t.name)}
+				<label class="choice" class:on={choice === t.name}>
+					<input type="radio" name="what" value={t.name} checked={choice === t.name} onchange={() => choose(t.name, t.deadline_seconds)} />
+					<span class="title">{t.title}</span>
+					<span class="what">{t.description}</span>
+				</label>
+			{/each}
+			<label class="choice" class:on={own}>
+				<input type="radio" name="what" value={OWN} checked={own} onchange={() => choose(OWN)} />
+				<span class="title">Your own image</span>
+				<span class="what">Any image a registry serves, with its command.</span>
+			</label>
+		</div>
+	</fieldset>
+
+	{#if own}
+		<div class="fields">
+			<div class="field">
+				<label for="order-image">Image</label>
+				<input id="order-image" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="512" placeholder="ghcr.io/you/train:1.0" bind:value={image} />
+				{#if errors.image}<p class="error" role="alert">{errors.image}</p>{/if}
+			</div>
+			<div class="field">
+				<label for="order-command">Command</label>
+				<input id="order-command" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="python train.py" bind:value={command} />
+				{#if errors.command}<p class="error" role="alert">{errors.command}</p>{/if}
+			</div>
+		</div>
+	{/if}
+
+	<fieldset>
+		<legend>Stop it after</legend>
+		<div class="chips">
+			{#each DEADLINES as d (d.seconds)}
+				<label class="pill" class:on={deadline === d.seconds}>
+					<input type="radio" name="deadline" value={d.seconds} bind:group={deadline} />
+					{d.label}
+				</label>
+			{/each}
+		</div>
+	</fieldset>
+
+	{#if refusal}<p class="error" role="alert">{refusal}</p>{/if}
+
+	<div class="foot">
+		<span class="cost">At most <strong>{formatMoney(mostItCosts(size, deadline), menu.currency)}</strong></span>
+		<button class="btn-primary" type="submit" disabled={sending}>{sending ? 'Placing…' : 'Place order'}</button>
+	</div>
+</form>
+
+<style>
+	.picker {
+		display: grid;
+		gap: 14px;
+		padding: 12px;
+	}
+
+	.chosen {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		padding-right: 36px;
+		position: relative;
+		font-size: 0.85rem;
+	}
+
+	.name {
+		font-weight: 600;
+		color: var(--color-text-hi);
+	}
+
+	.close {
+		position: absolute;
+		top: -4px;
+		right: -4px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		padding: 0;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		color: var(--color-text-med);
+		cursor: pointer;
+	}
+
+	.close:hover {
+		background: var(--color-surface-hover);
+		color: var(--color-text-hi);
+	}
+
+	.close svg {
+		width: 18px;
+		height: 18px;
+	}
+
+	fieldset {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	legend,
+	.field label {
+		padding: 0;
+		margin-bottom: 6px;
+		font-size: 0.82rem;
+		color: var(--color-text-med);
+	}
+
+	.choices {
+		display: grid;
+		gap: 8px;
+	}
+
+	.choice {
+		display: grid;
+		gap: 2px;
+		padding: 10px 12px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-btn);
+		cursor: pointer;
+	}
+
+	.choice:hover,
+	.pill:hover {
+		background: var(--color-surface-hover);
+	}
+
+	.choice.on,
+	.pill.on {
+		border-color: var(--color-success);
+		background: var(--color-surface-tint);
+	}
+
+	.choice:focus-within,
+	.pill:focus-within {
+		outline: 2px solid var(--color-success);
+		outline-offset: 1px;
+	}
+
+	.choice input,
+	.pill input {
+		position: absolute;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.title {
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: var(--color-text-hi);
+	}
+
+	.what {
+		font-size: 0.8rem;
+		line-height: 1.4;
+		color: var(--color-text-lo);
+	}
+
+	.fields {
+		display: grid;
+		gap: 12px;
+	}
+
+	.field {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	.field input {
+		box-sizing: border-box;
+		width: 100%;
+		min-width: 0;
+		font-size: 16px;
+		padding: 9px 12px;
+		border: 1px solid var(--color-input-border);
+		border-radius: var(--radius-btn);
+		background: var(--color-input-bg);
+		color: var(--color-input-text);
+	}
+
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+
+	.pill {
+		padding: 8px 14px;
+		border: 1px solid var(--color-border);
+		border-radius: 999px;
+		font-size: 0.85rem;
+		color: var(--color-text-hi);
+		cursor: pointer;
+	}
+
+	.error {
+		margin: 6px 0 0;
+		font-size: 0.82rem;
+		color: var(--color-danger);
+	}
+
+	.foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
+
+	.cost {
+		font-size: 0.85rem;
+		color: var(--color-text-med);
+	}
+
+	.cost strong {
+		color: var(--color-text-primary);
+		font-family: var(--font-mono);
+	}
+
+	@media (min-width: 641px) {
+		.picker {
+			padding: 16px;
+		}
+
+		.choices {
+			grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+		}
+
+		.fields {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.field input {
+			font-size: 0.9rem;
+		}
+	}
+</style>

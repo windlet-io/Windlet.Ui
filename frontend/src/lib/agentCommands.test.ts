@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstWorkloadPrompt, INSTALL_BEST, INSTALL_BEST_WINDOWS, RUN_A_WORKLOAD_RECIPE, signUpCommand, signUpPrompt } from './agentCommands';
+import { INSTALL_BEST, INSTALL_BEST_WINDOWS, signUpCommand, signUpPrompt } from './agentCommands';
 
 describe('installing best', () => {
 	it("is best-cli's own one-line installer, for Linux and macOS and for PowerShell", () => {
@@ -22,23 +22,6 @@ describe('signUpCommand', () => {
 
 	it('passes an address it cannot read through as it is', () => {
 		expect(signUpCommand('not a url')).toBe('best login windlet --manifest not a url');
-	});
-});
-
-describe('the first workload', () => {
-	it('tells an assistant where to connect, what to run and to give the price first', () => {
-		const prompt = firstWorkloadPrompt('https://windlet.io/');
-		expect(prompt).toContain('on windlet.io with the device workflow on https://windlet.io/.well-known/best');
-		expect(prompt).toContain('nvidia/cuda:13.0.1-base-ubuntu24.04 with the command nvidia-smi');
-		expect(prompt).toContain('Tell me the price before you order.');
-	});
-
-	it('passes an address it cannot read through as it is', () => {
-		expect(firstWorkloadPrompt('not a url')).toContain('the device workflow on not a url, then');
-	});
-
-	it('names the recipe the service publishes', () => {
-		expect(RUN_A_WORKLOAD_RECIPE).toBe('best workflows windlet io.windlet.workflows.run-a-job');
 	});
 });
 

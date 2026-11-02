@@ -9,12 +9,13 @@
 		badge?: string;
 		info?: boolean;
 		collapsible?: boolean;
+		open?: boolean;
 		anchor?: string;
 		actions?: Snippet;
 		children?: Snippet;
 	}
 
-	let { title = '', subtitle = '', badge = '', info = false, collapsible = false, anchor, actions, children }: Props = $props();
+	let { title = '', subtitle = '', badge = '', info = false, collapsible = false, open = false, anchor, actions, children }: Props = $props();
 
 	const id = $props.id();
 	const ABOUT = ['shown', 'hidden'] as const;
@@ -22,17 +23,18 @@
 	let shown = $state(false);
 	const FOLD = ['open', 'closed'] as const;
 	const foldKey = $derived(`fold:${title}`);
-	let closed = $state(false);
+	let foldedAway = $state(false);
+	const closed = $derived(foldedAway && !open);
 
 	onMount(() => {
 		if (info) shown = readChoice(aboutKey, ABOUT, 'hidden') === 'shown';
-		if (collapsible) closed = readChoice(foldKey, FOLD, 'open') === 'closed' && !linkedTo(location.hash, anchor);
-		return collapsible ? openWhenLinked(anchor, () => (closed = false), window) : undefined;
+		if (collapsible) foldedAway = readChoice(foldKey, FOLD, 'open') === 'closed' && !linkedTo(location.hash, anchor);
+		return collapsible ? openWhenLinked(anchor, () => (foldedAway = false), window) : undefined;
 	});
 
 	function toggleFold() {
-		closed = !closed;
-		writeChoice(foldKey, closed ? 'closed' : 'open');
+		foldedAway = !closed;
+		writeChoice(foldKey, foldedAway ? 'closed' : 'open');
 	}
 
 	function toggleAbout() {

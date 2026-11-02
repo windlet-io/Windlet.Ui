@@ -176,11 +176,22 @@ export interface Usage {
 	cap?: SpendingCap;
 }
 
+export interface OrderTemplate {
+	name: string;
+	title: string;
+	description: string;
+	image: string;
+	args: string[];
+	deadline_seconds: number;
+	size?: string | null;
+}
+
 export interface AccountOverview {
 	orders: Order[];
 	usage: Usage;
 	menu: Menu | null;
 	menuUnavailable: boolean;
+	templates: OrderTemplate[];
 }
 
 export interface AccountOrders {
@@ -212,6 +223,14 @@ export interface AccountView {
 	email: string | null;
 	keys: AccountKey[];
 	settings?: AccountSetting[] | null;
+	model_keys?: ModelKey[] | null;
+}
+
+export interface ModelKey {
+	provider: string;
+	configured: boolean;
+	key_hint: string | null;
+	set_at: string | null;
 }
 
 export interface AccountSetting {

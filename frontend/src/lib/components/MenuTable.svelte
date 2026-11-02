@@ -4,8 +4,11 @@
 	import { formatBytes, formatCompute, formatPercent, formatPrice } from '#lib/format.js';
 	import { sizeNow } from '#lib/menu.js';
 	import { perHour } from '#lib/numbers.js';
+	import { pickable } from '#lib/orderForm.js';
+	import { endSizeDrag, startSizeDrag } from '#lib/state/sizeDrag.svelte.js';
+	import Grip from './Grip.svelte';
 
-	let { menu, floors = true }: { menu: Menu & { currency: string }; floors?: boolean } = $props();
+	let { menu, floors = true, onpick }: { menu: Menu & { currency: string }; floors?: boolean; onpick?: (size: string) => void } = $props();
 </script>
 
 <div class="table-scroll" {@attach fitTable}>
@@ -24,14 +27,16 @@
 				<th class="right">Per hour</th>
 				{#if floors}<th>Offered</th>{/if}
 				<th>Now</th>
+				{#if onpick}<th></th>{/if}
 			</tr>
 		</thead>
 		<tbody>
 			{#each menu.sizes as s (s.name)}
-				<tr class:unavailable={!s.offered}>
+				{@const draggable = onpick !== undefined && pickable(s)}
+				<tr class:unavailable={!s.offered} class:draggable {draggable} ondragstart={(e) => draggable && startSizeDrag(e, s.name)} ondragend={endSizeDrag}>
 					<td data-label="Size" class="wide">
 						<span class="size">
-							<span class="mono name">{s.name}</span>
+							<span class="mono name">{#if draggable}<Grip inline />{/if}{s.name}</span>
 							{#if s.description}<span class="muted desc">{s.description}</span>{/if}
 						</span>
 					</td>
@@ -52,6 +57,11 @@
 					<td data-label="Available now">
 						{#if sizeNow(s) === 'now'}<span class="status-line success"><span class="status-dot success live"></span>Now</span>{:else if sizeNow(s) === 'queue'}<span class="status-line warning"><span class="status-dot warning"></span>Queue</span>{:else if floors}<span class="muted">—</span>{:else}<span class="status-line"><span class="status-dot"></span>Not offered</span>{/if}
 					</td>
+					{#if onpick}
+						<td data-label="" class="action">
+							{#if pickable(s)}<button type="button" class="btn-secondary order" onclick={() => onpick(s.name)}>Order</button>{/if}
+						</td>
+					{/if}
 				</tr>
 			{/each}
 		</tbody>
@@ -59,6 +69,19 @@
 </div>
 
 <style>
+	.order {
+		padding: 5px 10px;
+		font-size: 0.78rem;
+	}
+
+	tr.draggable {
+		cursor: grab;
+	}
+
+	tr.draggable:active {
+		cursor: grabbing;
+	}
+
 	.size {
 		display: flex;
 		flex-direction: column;

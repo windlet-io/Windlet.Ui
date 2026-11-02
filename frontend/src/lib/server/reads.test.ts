@@ -56,11 +56,12 @@ describe('the account reads', () => {
 		const fetchFn = servingApi(API, ME, {
 			[`${QUERIES}/get-orders`]: held(GET_ORDERS),
 			[`${QUERIES}/get-usage`]: held(GET_USAGE),
+			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [{ name: 'hello' }] }),
 			[`${API}/api/best/public/queries/get-menu`]: () => answer(200, GET_MENU)
 		});
 		const res = await readOverview(eventFor(asFetch(fetchFn)));
-		expect(await res.json()).toEqual({ orders: GET_ORDERS.orders, usage: GET_USAGE, menu: GET_MENU, menuUnavailable: false });
-		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-orders`, `${QUERIES}/get-usage`]);
+		expect(await res.json()).toEqual({ orders: GET_ORDERS.orders, usage: GET_USAGE, menu: GET_MENU, menuUnavailable: false, templates: [{ name: 'hello' }] });
+		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-orders`, `${QUERIES}/get-templates`, `${QUERIES}/get-usage`]);
 	});
 
 	it('serve the overview when the menu cannot be read, saying so', async () => {
@@ -95,7 +96,7 @@ describe('the account reads', () => {
 			[`${QUERIES}/get-usage`]: () => answer(200, GET_USAGE)
 		});
 		expect(await (await readNodes(eventFor(asFetch(fetchFn)))).json()).toEqual(GET_NODES);
-		expect(await (await readAccount(eventFor(asFetch(fetchFn)))).json()).toEqual({ ...GET_ACCOUNT, settings: GET_SETTINGS.settings });
+		expect(await (await readAccount(eventFor(asFetch(fetchFn)))).json()).toEqual({ ...GET_ACCOUNT, settings: GET_SETTINGS.settings, model_keys: null });
 		expect(await (await readBill(eventFor(asFetch(fetchFn), '/bill'))).json()).toEqual(GET_USAGE);
 	});
 
@@ -108,8 +109,19 @@ describe('the account reads', () => {
 		});
 		const res = await readAccount(eventFor(asFetch(fetchFn)));
 		expect(res.status).toBe(200);
-		expect(await res.json()).toEqual({ ...GET_ACCOUNT, settings: null });
-		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-account`, `${QUERIES}/get-settings`]);
+		expect(await res.json()).toEqual({ ...GET_ACCOUNT, settings: null, model_keys: null });
+		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-account`, `${QUERIES}/get-model-keys`, `${QUERIES}/get-settings`]);
+	});
+
+	it('serve the account page with whether a model key is held, and no key', async () => {
+		env.WINDLET_API_URL = API;
+		const keys = [{ provider: 'openai', configured: true, key_hint: '1234', set_at: '2026-11-02T10:00:00Z' }];
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-account`]: () => answer(200, GET_ACCOUNT),
+			[`${QUERIES}/get-settings`]: () => answer(200, GET_SETTINGS),
+			[`${QUERIES}/get-model-keys`]: () => answer(200, { keys })
+		});
+		expect(await (await readAccount(eventFor(asFetch(fetchFn)))).json()).toEqual({ ...GET_ACCOUNT, settings: GET_SETTINGS.settings, model_keys: keys });
 	});
 
 	it("pass the bill's window through from the page's own query string", async () => {

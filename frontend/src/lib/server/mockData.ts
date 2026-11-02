@@ -350,7 +350,7 @@ export function mockJobStats(order: string, now = Date.now()): JobStats | null {
 }
 
 export function mockOverview(now = Date.now()): AccountOverview {
-	return { orders: mockOrders(now).orders, usage: mockBill(now), menu: mockMenu(), menuUnavailable: false };
+	return { orders: mockOrders(now).orders, usage: mockBill(now), menu: mockMenu(), menuUnavailable: false, templates: [{ name: 'hello', title: 'Hello test', description: 'Prints hello and ends.', image: 'busybox', args: ['echo', 'hello'], deadline_seconds: 300 }] };
 }
 
 export const NO_PENDING_REGISTRATION = 'No pending registration for that code. It may have expired - ask the agent to start again - or the code is not the one it showed you.';
@@ -438,13 +438,26 @@ export function mockSetSetting(accountId: string, name: string, value: string, n
 	return accepted();
 }
 
+let mockModelKey: { hint: string; at: number } | null = null;
+
+export function mockSetModelKey(key: string, now = Date.now()): CommandAccepted {
+	mockModelKey = { hint: key.slice(-4), at: now };
+	return accepted();
+}
+
+export function mockClearModelKey(): CommandAccepted {
+	mockModelKey = null;
+	return accepted();
+}
+
 export function mockAccount(accountId: string, now = Date.now()): AccountView {
 	return {
 		account_id: accountId,
 		created_at: iso(windowFrom(now) - 20 * DAY),
 		email: null,
 		keys: [...mockAgentKey(now), ...mockNodeKeys(now)],
-		settings: mockSettings()
+		settings: mockSettings(),
+		model_keys: [{ provider: 'openai', configured: mockModelKey !== null, key_hint: mockModelKey?.hint ?? null, set_at: mockModelKey ? iso(mockModelKey.at) : null }]
 	};
 }
 
