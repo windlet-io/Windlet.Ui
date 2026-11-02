@@ -5,20 +5,31 @@
 	import '@fontsource/jetbrains-mono/400.css';
 	import '@fontsource/jetbrains-mono/600.css';
 	import { onMount, type Snippet } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
 	import { Toaster } from 'svelte-5-french-toast';
 	import AuthDrawer from '#lib/components/AuthDrawer.svelte';
 	import BetaBar from '#lib/components/BetaBar.svelte';
 	import ConnectivityBanner from '#lib/components/ConnectivityBanner.svelte';
 	import ConsolePanel from '#lib/components/ConsolePanel.svelte';
 	import SessionExpiredBanner from '#lib/components/SessionExpiredBanner.svelte';
+	import SupportDrawer from '#lib/components/SupportDrawer.svelte';
 	import { SHOW_BETA_BAR } from '#lib/config.js';
 	import { consoleView } from '#lib/state/console.svelte.js';
 	import { session } from '#lib/state/session.svelte.js';
 	import { initTheme } from '#lib/state/theme.svelte.js';
+	import { recordAction } from '#lib/support.js';
 
 	let { children }: { children: Snippet } = $props();
 
-	onMount(() => initTheme());
+	onMount(() => {
+		initTheme();
+		if (page.route.id) recordAction(`opened ${page.route.id}`);
+	});
+
+	afterNavigate(({ to, type }) => {
+		if (type !== 'enter' && to?.route.id) recordAction(`opened ${to.route.id}`);
+	});
 </script>
 
 <ConnectivityBanner />
@@ -30,6 +41,7 @@
 	{@render children()}
 </div>
 <AuthDrawer />
+<SupportDrawer />
 <Toaster position="bottom-right" />
 
 {#if SHOW_BETA_BAR}

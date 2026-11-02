@@ -180,6 +180,20 @@ export interface Cash {
 	changed_at: string | null;
 }
 
+export interface SupportMessage {
+	id: string;
+	author: 'user' | 'support';
+	message: string;
+	page: string | null;
+	at: string;
+}
+
+export interface SupportThread {
+	messages: SupportMessage[];
+	last_message_at: string | null;
+	last_author: 'user' | 'support' | null;
+}
+
 export interface Usage {
 	from: string | null;
 	to: string;

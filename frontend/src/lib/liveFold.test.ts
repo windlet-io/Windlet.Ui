@@ -51,6 +51,17 @@ describe('what an order has landed', () => {
 	});
 });
 
+describe('a word on the support thread', () => {
+	it('says only that there is one to read, once', () => {
+		const said = ev(1, 'SupportReplyPosted', { message_id: 'm-1', author: 'support' });
+		const asked = ev(2, 'FeedbackSubmitted', { message_id: 'm-2', author: 'user' });
+		const s = play([said, asked, said]);
+		expect(s.support).toBe(asked.id);
+		expect(s.facts).toEqual([]);
+		expect(play([ev(1, 'SomethingElse', {})]).support).toBeNull();
+	});
+});
+
 describe('a cash fact', () => {
 	it('keeps the last balance told, once for each fact, and is no job fact', () => {
 		const granted = ev(1, 'CashGranted', { grant_id: 'g', amount: 5_000_000, balance: 5_000_000, reason: 'welcome' });

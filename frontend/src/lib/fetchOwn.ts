@@ -1,3 +1,5 @@
+import { recordAction } from './support';
+
 export class OwnFetchError extends Error {
 	constructor(
 		public readonly status: number,
@@ -17,7 +19,14 @@ export async function fetchOwn<T>(path: string): Promise<T> {
 	return (await res.json()) as T;
 }
 
+function actionOf(body: unknown): string | null {
+	const action = (body as { action?: unknown } | null)?.action;
+	return typeof action === 'string' ? action : null;
+}
+
 export async function postOwn<T>(path: string, body: unknown): Promise<T> {
+	const action = actionOf(body);
+	if (action) recordAction(action);
 	const res = await fetch(path, {
 		method: 'POST',
 		cache: 'no-store',

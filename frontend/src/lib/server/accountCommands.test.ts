@@ -207,6 +207,53 @@ describe("the account page's commands", () => {
 		expect(JSON.stringify(logged.mock.calls)).not.toContain('test-not-a-real-key-1234');
 	});
 
+	it('sends a message to the people who run Windlet with submit-feedback, its id, words, page, context and trail, on the account named by the session', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, SETTING_SET) });
+		const id = 'a1b2c3d4-0000-4000-8000-000000000001';
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'submit-feedback', feedbackId: id, message: '  first line\nsecond line\u0007 ', page: `/accounts/${ME}/bill`, context: { theme: 'dark' }, trail: ['09:30:05 mint-key'], node: 'not-sent' }));
+		expect(res.status).toBe(201);
+		expect(sent(fetchFn)).toEqual([
+			expect.objectContaining({
+				type: 'SubmitFeedback',
+				dataschema: 'submit-feedback/1.0',
+				data: { FeedbackId: id, TenantId: ME, Message: 'first line\nsecond line', Page: `/accounts/${ME}/bill`, Context: { theme: 'dark' }, Trail: ['09:30:05 mint-key'] }
+			})
+		]);
+	});
+
+	it('drops what a message carries that it cannot use, and never loses the words for it', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, SETTING_SET) });
+		const id = 'a1b2c3d4-0000-4000-8000-000000000002';
+		const many = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`key${i}`, 'v'.repeat(400)]));
+		const lines = Array.from({ length: 30 }, (_, i) => `line ${i}`);
+		await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'submit-feedback', feedbackId: id, message: 'hello', page: '/bill?signed=secret', context: { ...many, 'not a key': 'x', number: 3 }, trail: [...lines, 7] }));
+		await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'submit-feedback', feedbackId: id, message: 'hello', page: 7, context: 'nope', trail: 'nope' }));
+		const [bounded, bare] = sent(fetchFn).map((c) => c.data as { Page?: string; Context?: Record<string, string>; Trail?: string[] });
+		expect(bounded?.Page).toBeUndefined();
+		expect(Object.keys(bounded?.Context ?? {})).toHaveLength(24);
+		expect(Object.values(bounded?.Context ?? {}).every((v) => v.length === 300)).toBe(true);
+		expect(bounded?.Trail).toEqual(lines.slice(-20));
+		expect(bare).toEqual({ FeedbackId: id, TenantId: ME, Message: 'hello' });
+	});
+
+	it('refuses a message with no id or no words, or too many, and sends nothing', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, {});
+		const id = 'a1b2c3d4-0000-4000-8000-000000000003';
+		for (const body of [
+			{ action: 'submit-feedback', message: 'hello' },
+			{ action: 'submit-feedback', feedbackId: 'not-a-uuid', message: 'hello' },
+			{ action: 'submit-feedback', feedbackId: id },
+			{ action: 'submit-feedback', feedbackId: id, message: ' \u0000 ' },
+			{ action: 'submit-feedback', feedbackId: id, message: 'x'.repeat(4001) }
+		]) {
+			expect((await sendAccountCommand(postFor(asFetch(fetchFn), body))).status).toBe(400);
+		}
+		expect(sent(fetchFn)).toEqual([]);
+	});
+
 	it("sets one of the account's settings with set-setting, naming it and its value, and answers only the acceptance", async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, SETTING_SET) });

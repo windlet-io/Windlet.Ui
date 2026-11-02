@@ -25,6 +25,15 @@ const NO_KEY = 'The Windlet API answered without the key. Try again.';
 const MODEL_KEY_MIN = 20;
 const MODEL_KEY_MAX = 512;
 const MODEL_PROVIDER = 'openai';
+const FEEDBACK_MAX = 4000;
+const FEEDBACK_ID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+const PAGE_PATH = /^\/[^?#]*$/;
+const PAGE_MAX = 300;
+const CONTEXT_KEY = /^[A-Za-z][A-Za-z0-9]{0,39}$/;
+const CONTEXT_ENTRIES = 24;
+const CONTEXT_VALUE_MAX = 300;
+const TRAIL_LINES = 20;
+const TRAIL_LINE_MAX = 160;
 const NOT_A_MODEL_KEY = `The key is one line with no spaces, of ${MODEL_KEY_MIN} to ${MODEL_KEY_MAX} characters.`;
 const MODEL_KEY_NOT_SET = 'The key could not be saved just now. Reload this page in a moment, and set it again if it does not show.';
 
@@ -36,7 +45,8 @@ const COMMANDS = {
 	'set-setting': { type: 'SetSetting', dataschema: 'set-setting/1.0' },
 	'set-model-key': { type: 'SetModelProviderKey', dataschema: 'set-model-provider-key/1.0' },
 	'clear-model-key': { type: 'ClearModelProviderKey', dataschema: 'clear-model-provider-key/1.0' },
-	'run-job': { type: 'RunJob', dataschema: 'run-job/1.0' }
+	'run-job': { type: 'RunJob', dataschema: 'run-job/1.0' },
+	'submit-feedback': { type: 'SubmitFeedback', dataschema: 'submit-feedback/1.0' }
 } as const;
 
 export type AccountAction = keyof typeof COMMANDS;
@@ -48,10 +58,46 @@ type Command =
 	| { action: 'set-setting'; name: string; value: string }
 	| { action: 'set-model-key'; key: string }
 	| { action: 'clear-model-key' }
-	| { action: 'run-job'; size: string; image: string; args: string[]; deadlineSeconds: number };
+	| { action: 'run-job'; size: string; image: string; args: string[]; deadlineSeconds: number }
+	| { action: 'submit-feedback'; feedbackId: string; message: string; page: string | null; context: Record<string, string>; trail: string[] };
 
 function isAction(value: unknown): value is AccountAction {
 	return typeof value === 'string' && Object.hasOwn(COMMANDS, value);
+}
+
+function cleanOrNothing(value: unknown, max: number): string {
+	try {
+		return sanitiseText(value, max);
+	} catch (err) {
+		if (err instanceof UnencodableInputError) return '';
+		throw err;
+	}
+}
+
+function contextOf(value: unknown): Record<string, string> {
+	if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+	const kept = Object.entries(value)
+		.filter(([key]) => CONTEXT_KEY.test(key))
+		.map(([key, text]) => [key, cleanOrNothing(text, CONTEXT_VALUE_MAX)] as const)
+		.filter(([, text]) => text);
+	return Object.fromEntries(kept.slice(0, CONTEXT_ENTRIES));
+}
+
+function trailOf(value: unknown): string[] {
+	if (!Array.isArray(value)) return [];
+	return value
+		.map((line) => cleanOrNothing(line, TRAIL_LINE_MAX))
+		.filter(Boolean)
+		.slice(-TRAIL_LINES);
+}
+
+function feedbackOf(feedbackId: unknown, message: unknown, page: unknown, context: unknown, trail: unknown): Command | string {
+	if (typeof feedbackId !== 'string' || !FEEDBACK_ID.test(feedbackId)) return 'feedbackId is a UUID you mint for this message.';
+	if (typeof message !== 'string' || message.length > FEEDBACK_MAX) return `message is your words, at most ${FEEDBACK_MAX} characters.`;
+	const words = cleanOrNothing(message, FEEDBACK_MAX);
+	if (!words) return 'message is your words: write something to send.';
+	const path = typeof page === 'string' && page.length <= PAGE_MAX && PAGE_PATH.test(page) ? cleanOrNothing(page, PAGE_MAX) : '';
+	return { action: 'submit-feedback', feedbackId, message: words, page: path || null, context: contextOf(context), trail: trailOf(trail) };
 }
 
 function runJobOf(size: unknown, image: unknown, args: unknown, deadlineSeconds: unknown): Command | string {
@@ -70,9 +116,10 @@ function runJobOf(size: unknown, image: unknown, args: unknown, deadlineSeconds:
 
 function commandOf(body: unknown): Command | string {
 	if (!body || typeof body !== 'object' || Array.isArray(body)) return NOT_A_COMMAND;
-	const { action, label, node, name, value, size, image, args, deadlineSeconds, key } = body as Record<string, unknown>;
-	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, revoke-node-key, set-setting, set-model-key, clear-model-key or run-job.';
+	const { action, label, node, name, value, size, image, args, deadlineSeconds, key, feedbackId, message, page, context, trail } = body as Record<string, unknown>;
+	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, revoke-node-key, set-setting, set-model-key, clear-model-key, run-job or submit-feedback.';
 	if (action === 'clear-model-key') return { action };
+	if (action === 'submit-feedback') return feedbackOf(feedbackId, message, page, context, trail);
 	if (action === 'set-model-key') {
 		const trimmed = typeof key === 'string' ? key.trim() : '';
 		return trimmed.length >= MODEL_KEY_MIN && trimmed.length <= MODEL_KEY_MAX && !/\s/.test(trimmed) ? { action, key: trimmed } : NOT_A_MODEL_KEY;
@@ -128,6 +175,15 @@ function payloadOf(command: Command, accountId: string, correlationId: string): 
 				...(command.args.length > 0 ? { Args: command.args } : {}),
 				DeadlineSeconds: command.deadlineSeconds
 			};
+		case 'submit-feedback':
+			return {
+				FeedbackId: command.feedbackId,
+				TenantId: accountId,
+				Message: command.message,
+				...(command.page ? { Page: command.page } : {}),
+				...(Object.keys(command.context).length > 0 ? { Context: command.context } : {}),
+				...(command.trail.length > 0 ? { Trail: command.trail } : {})
+			};
 	}
 }
 
@@ -155,6 +211,7 @@ function mockAnswer(command: Command, accountId: string, correlationId: string):
 		case 'clear-model-key':
 			return json(mockClearModelKey(), 201);
 		case 'run-job':
+		case 'submit-feedback':
 			return json({ id: correlationId, correlationId }, 201);
 	}
 }

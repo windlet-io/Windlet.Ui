@@ -5,6 +5,7 @@
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import { consoleView } from '#lib/state/console.svelte.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
+	import { openSupport, support } from '#lib/state/support.svelte.js';
 	import { theme, toggleTheme } from '#lib/state/theme.svelte.js';
 	import CashBalance from './CashBalance.svelte';
 	import PrimaryNav from './PrimaryNav.svelte';
@@ -84,6 +85,12 @@
 						</svg>
 					</span>
 				{/if}
+			</button>
+			<button type="button" class="icon-round support" title="Talk to {BRAND}" aria-label={support.unread ? `Talk to ${BRAND}: an answer is waiting` : `Talk to ${BRAND}`} onclick={openSupport}>
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M21 12a8 8 0 0 1-8 8H4l2.2-3.1A8 8 0 1 1 21 12z" />
+				</svg>
+				{#if support.unread}<span class="dot" aria-hidden="true"></span>{/if}
 			</button>
 			<button
 				type="button"
@@ -237,6 +244,22 @@
 	.icon-round svg {
 		width: 16px;
 		height: 16px;
+	}
+
+	.support {
+		position: relative;
+	}
+
+	.dot {
+		position: absolute;
+		top: -1px;
+		right: -1px;
+		width: 9px;
+		height: 9px;
+		border-radius: 50%;
+		background: var(--color-accent);
+		border: 2px solid var(--color-bg-secondary);
+		box-sizing: content-box;
 	}
 
 	.console {

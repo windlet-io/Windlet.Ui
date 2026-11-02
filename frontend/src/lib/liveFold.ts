@@ -8,10 +8,11 @@ export interface LiveState {
 	facts: BestFact[];
 	nodes: Record<string, NodeChange>;
 	cash: CashFact | null;
+	support: string | null;
 	seq: number;
 }
 
-export const EMPTY_LIVE: LiveState = { ids: new Set(), facts: [], nodes: {}, cash: null, seq: 0 };
+export const EMPTY_LIVE: LiveState = { ids: new Set(), facts: [], nodes: {}, cash: null, support: null, seq: 0 };
 
 const NODE_STATES: NodeState[] = ['registered', 'up', 'lost'];
 
@@ -29,6 +30,7 @@ export function applyEnvelope(state: LiveState, envelope: CloudEventEnvelope): L
 		if (envelope.correlationid) fact.correlationid = envelope.correlationid;
 		return { ...state, ids: new Set(state.ids).add(envelope.id), facts: [...state.facts, fact], seq };
 	}
+	if (envelope.type === 'FeedbackSubmitted' || envelope.type === 'SupportReplyPosted') return { ...state, ids: new Set(state.ids).add(envelope.id), support: envelope.id };
 	const cash = cashFactOf(envelope.type, envelope.time, envelope.data);
 	if (cash) return { ...state, ids: new Set(state.ids).add(envelope.id), cash };
 	if (envelope.type === 'NodeStateChanged') {

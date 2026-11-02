@@ -19,6 +19,7 @@ class Live {
 	menu = $state.raw<Menu | null>(null);
 	fetching = $state.raw<Record<string, InputsFetching>>({});
 	cash = $state.raw<CashFact | null>(null);
+	support = $state<string | null>(null);
 	opened = $state(0);
 	seq = $state(0);
 }
@@ -37,6 +38,7 @@ export function receive(envelope: CloudEventEnvelope): void {
 	live.facts = next.facts;
 	live.nodes = next.nodes;
 	live.cash = next.cash;
+	live.support = next.support;
 	live.seq = next.seq;
 }
 
@@ -133,6 +135,7 @@ export function disconnectLive(): void {
 	live.facts = [];
 	live.nodes = {};
 	live.cash = null;
+	live.support = null;
 	live.menu = null;
 	live.fetching = {};
 }

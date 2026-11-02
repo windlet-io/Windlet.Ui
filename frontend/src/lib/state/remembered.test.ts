@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CHOICE_PREFIX, initialChoice, readChoice, writeChoice } from './remembered';
+import { CHOICE_PREFIX, initialChoice, readChoice, readText, writeChoice } from './remembered';
 
 function storage(items: Record<string, string> = {}): Storage {
 	return {
@@ -47,5 +47,21 @@ describe('a choice the browser remembers', () => {
 		expect(initialChoice('', 'orders-view', views, 'live')).toBe('ended');
 		expect(initialChoice('#unknown', 'orders-view', views, 'live')).toBe('ended');
 		expect(initialChoice('', undefined, views, 'live')).toBe('live');
+	});
+});
+
+describe('a remembered text', () => {
+	it('comes back as written, and is nothing when storage is not there', () => {
+		vi.stubGlobal('localStorage', storage());
+		expect(readText('support-read:a')).toBeNull();
+		writeChoice('support-read:a', '2026-11-02T10:00:00Z');
+		expect(readText('support-read:a')).toBe('2026-11-02T10:00:00Z');
+
+		vi.stubGlobal('localStorage', {
+			getItem: () => {
+				throw new Error('blocked');
+			}
+		});
+		expect(readText('support-read:a')).toBeNull();
 	});
 });

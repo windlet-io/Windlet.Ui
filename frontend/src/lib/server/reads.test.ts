@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readAccount, readBill, readCash, readJob, readJobLogs, readNode, readNodes, readOverview } from './reads';
+import { readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readNode, readNodes, readOverview } from './reads';
 import { forgetSurfaces } from './surface';
 import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_MENU, GET_NODE, GET_NODES, GET_ORDERS, GET_SETTINGS, GET_USAGE } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
@@ -54,6 +54,17 @@ describe('the account reads', () => {
 		const anonymous = eventFor(asFetch(fetchFn), '/cash');
 		anonymous.locals.isAuthenticated = false;
 		expect((await readCash(anonymous)).status).toBe(401);
+	});
+
+	it('read the conversation with the people who run Windlet from get-support-thread, and say so when signed out', async () => {
+		env.WINDLET_API_URL = API;
+		const thread = { messages: [{ id: 'm-1', author: 'support', message: 'Looking now', page: null, at: '2026-11-02T10:00:00Z' }], last_message_at: '2026-11-02T10:00:00Z', last_author: 'support' };
+		const fetchFn = servingApi(API, ME, { [`${QUERIES}/get-support-thread`]: () => answer(200, thread) });
+		expect(await (await readSupport(eventFor(asFetch(fetchFn), '/support'))).json()).toEqual(thread);
+
+		const anonymous = eventFor(asFetch(fetchFn), '/support');
+		anonymous.locals.isAuthenticated = false;
+		expect((await readSupport(anonymous)).status).toBe(401);
 	});
 
 	it('compose the overview from get-orders and get-usage, asked together, with the public menu beside them, and never ask for the nodes', async () => {

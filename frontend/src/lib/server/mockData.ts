@@ -1,5 +1,6 @@
 import type {
 	Cash,
+	SupportThread,
 	AccountKey,
 	AccountOverview,
 	AccountOrders,
@@ -251,6 +252,17 @@ export function mockOrders(now = Date.now()): AccountOrders {
 
 export function mockCash(): Cash {
 	return { currency: 'EUR', balance: 25_000_000, available: 25_000_000, changed_at: '2026-10-20T09:00:00.000Z' };
+}
+
+export function mockSupportThread(): SupportThread {
+	return {
+		messages: [
+			{ id: 'b3a1c4e0-0000-4000-8000-000000000001', author: 'user', message: 'My order stayed queued for an hour. Is something wrong?', page: '/accounts/current', at: '2026-10-20T09:00:00.000Z' },
+			{ id: 'b3a1c4e0-0000-4000-8000-000000000002', author: 'support', message: 'Every small card was taken this morning. It has started now.', page: null, at: '2026-10-20T09:20:00.000Z' }
+		],
+		last_message_at: '2026-10-20T09:20:00.000Z',
+		last_author: 'support'
+	};
 }
 
 export function mockBill(now = Date.now()): Usage {
