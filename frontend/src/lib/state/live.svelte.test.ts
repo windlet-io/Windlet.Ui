@@ -50,6 +50,7 @@ afterEach(() => {
 
 describe('the live stream', () => {
 	it('counts each open of the stream, not a failed or non-stream connection, reports the stream lost after those and after an ended stream, and keeps the count when disconnected', async () => {
+		vi.useFakeTimers();
 		const answers: (() => Promise<Response>)[] = [
 			() => Promise.resolve(stream('retry: 1\n\n')),
 			() => Promise.reject(new TypeError('network down')),
@@ -64,9 +65,11 @@ describe('the live stream', () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		const before = live.opened;
 		connectLive('acc');
-		await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-		await vi.waitFor(() => expect(live.opened).toBe(before + 1));
-		await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(6), { timeout: 100 });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(fetch).toHaveBeenCalledTimes(1);
+		expect(live.opened).toBe(before + 1);
+		await vi.advanceTimersByTimeAsync(1 + 2 + 4 + 8 + 1);
+		expect(fetch).toHaveBeenCalledTimes(6);
 		expect(live.opened).toBe(before + 2);
 		expect(connectivity.stream).toBe(true);
 		disconnectLive();
@@ -74,6 +77,7 @@ describe('the live stream', () => {
 	});
 
 	it('numbers the facts it receives on and on, across a reconnect and a disconnect, while a disconnect empties them', async () => {
+		vi.useFakeTimers();
 		const answers: (() => Promise<Response>)[] = [
 			() => Promise.resolve(stream(`retry: 1\n\n${queued('1', 'o-1')}${queued('2', 'o-2')}`)),
 			() => Promise.resolve(stream(queued('3', 'o-3'))),
@@ -86,19 +90,24 @@ describe('the live stream', () => {
 		vi.stubGlobal('fetch', fetch);
 		const before = live.seq;
 		connectLive('acc');
-		await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(3), { timeout: 100 });
+		await vi.advanceTimersByTimeAsync(0);
+		await vi.advanceTimersByTimeAsync(1 + 1);
+		expect(fetch).toHaveBeenCalledTimes(3);
 		expect(live.facts.map((f) => f.seq)).toEqual([before + 1, before + 2, before + 3]);
 		expect(live.seq).toBe(before + 3);
 		disconnectLive();
 		expect(live.facts).toEqual([]);
 		expect(live.seq).toBe(before + 3);
 		connectLive('acc');
-		await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(5), { timeout: 100 });
+		await vi.advanceTimersByTimeAsync(0);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(fetch).toHaveBeenCalledTimes(5);
 		expect(live.facts.map((f) => [f.data.order, f.seq])).toEqual([['o-4', before + 4]]);
 		expect(live.seq).toBe(before + 4);
 	});
 
 	it('keeps the menu the stream tells, keeps it over a menu it cannot read, and lets it go when the stream is lost and on a disconnect', async () => {
+		vi.useFakeTimers();
 		let release!: () => void;
 		const held = new Promise<void>((resolve) => (release = resolve));
 		const answers: (() => Promise<Response>)[] = [
@@ -137,19 +146,24 @@ ${menu([{ ...small, available_now: false }])}`));
 		vi.stubGlobal('fetch', fetch);
 		const seq = live.seq;
 		connectLive('acc');
-		await vi.waitFor(() => expect(live.menu?.sizes).toEqual([small]), { timeout: 100 });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(live.menu?.sizes).toEqual([small]);
 		expect(live.seq).toBe(seq);
 		release();
-		await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2), { timeout: 100 });
+		await vi.advanceTimersByTimeAsync(0);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(fetch).toHaveBeenCalledTimes(2);
 		expect(live.menu).toBeNull();
 		disconnectLive();
 		connectLive('acc');
-		await vi.waitFor(() => expect(live.menu?.sizes[0]?.available_now).toBe(false), { timeout: 100 });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(live.menu?.sizes[0]?.available_now).toBe(false);
 		disconnectLive();
 		expect(live.menu).toBeNull();
 	});
 
 	it('takes a refused stream for an expired session, not a lost one: it stops asking while the session is expired and resumes from the last event once it is renewed', async () => {
+		vi.useFakeTimers();
 		const answers: (() => Promise<Response>)[] = [
 			() => Promise.resolve(stream(`retry: 1
 
@@ -161,14 +175,17 @@ ${queued('1', 'o-1')}`)),
 		const events = refusedStream(answers, () => authenticated);
 		const before = live.opened;
 		connectLive('acc');
-		await vi.waitFor(() => expect(session.expired).toBe(true), { timeout: 100 });
-		await new Promise((resolve) => setTimeout(resolve, 50));
+		await vi.advanceTimersByTimeAsync(0);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(session.expired).toBe(true);
+		await vi.advanceTimersByTimeAsync(60_000);
 		expect(events).toHaveBeenCalledTimes(2);
 		expect(connectivity.stream).toBe(false);
 		expect(live.opened).toBe(before + 1);
 		authenticated = true;
 		await recheckSession();
-		await vi.waitFor(() => expect(events).toHaveBeenCalledTimes(3), { timeout: 100 });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(events).toHaveBeenCalledTimes(3);
 		expect(session.expired).toBe(false);
 		expect((events.mock.calls[2]![1].headers as Record<string, string>)['Last-Event-ID']).toBe('1');
 	});
