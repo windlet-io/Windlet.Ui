@@ -44,7 +44,6 @@ export function applyEnvelope(state: LiveState, envelope: CloudEventEnvelope): L
 	return state;
 }
 
-/** What an order has landed so far: its read, or what the stream told since, each file's fact holding the order's running totals. */
 export function landedOf(order: Order, facts: BestFact[]): { count: number; bytes: number } {
 	let count = order.landed_count ?? 0;
 	let bytes = order.landed_bytes ?? 0;
