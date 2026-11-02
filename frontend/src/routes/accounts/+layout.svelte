@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { page } from '$app/state';
+	import ConsolePanel from '#lib/components/ConsolePanel.svelte';
 	import ContextNav from '#lib/components/ContextNav.svelte';
 	import Header from '#lib/components/Header.svelte';
 	import MobileBottomNav from '#lib/components/MobileBottomNav.svelte';
@@ -8,6 +9,7 @@
 	import { handlePromiseError } from '#lib/handlePromiseError.js';
 	import { breadcrumbOf, homeTitleOf, isHomePage, isHostSpace } from '#lib/navItems.js';
 	import { startClock } from '#lib/state/clock.svelte.js';
+	import { consoleView } from '#lib/state/console.svelte.js';
 	import { connectLive } from '#lib/state/live.svelte.js';
 	import { fetchCurrentUser, session, setUser } from '#lib/state/session.svelte.js';
 
@@ -50,6 +52,10 @@
 	<title>{title} · {BRAND}</title>
 </svelte:head>
 
+{#if consoleView.open && session.state === 'authenticated' && session.user}
+	<ConsolePanel accountId={session.user.accountId} />
+{/if}
+
 <div class="app">
 	<Header {title} subtitle={home ? (isHostSpace(path) ? `Hosting on ${BRAND}` : BRAND) : ''} breadcrumb={home ? [] : crumbs} />
 	<ContextNav />
@@ -78,8 +84,10 @@
 	.app {
 		display: flex;
 		flex-direction: column;
-		height: calc(100dvh - var(--beta-bar-height, 0px));
-		width: 100%;
+		box-sizing: border-box;
+		height: calc(100dvh - var(--beta-bar-height, 0px) - var(--console-bottom, 0px));
+		width: calc(100% - var(--console-left, 0px) - var(--console-right, 0px));
+		margin-left: var(--console-left, 0px);
 		background: var(--color-canvas);
 		overflow: hidden;
 	}

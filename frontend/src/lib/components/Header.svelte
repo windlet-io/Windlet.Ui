@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { BRAND } from '#lib/config.js';
 	import { spaceSwitchOf, type Crumb } from '#lib/navItems.js';
+	import { consoleView } from '#lib/state/console.svelte.js';
 	import { session } from '#lib/state/session.svelte.js';
 	import { theme, toggleTheme } from '#lib/state/theme.svelte.js';
 	import PrimaryNav from './PrimaryNav.svelte';
@@ -53,6 +54,11 @@
 			{#if toSpace}
 				<a class="space-switch" href={toSpace.href}>{toSpace.label}</a>
 			{/if}
+			{#if session.state === 'authenticated' && page.url.pathname.startsWith('/accounts')}
+				<button type="button" class="icon-round console" class:on={consoleView.open} title="Console" aria-label="Console" aria-pressed={consoleView.open} onclick={() => (consoleView.open = !consoleView.open)}>
+					<span aria-hidden="true">&gt;_</span>
+				</button>
+			{/if}
 			<button
 				type="button"
 				class="icon-round"
@@ -83,6 +89,7 @@
 		height: 54px;
 		flex-shrink: 0;
 		box-sizing: border-box;
+		container: header / inline-size;
 	}
 
 	.header-content {
@@ -176,7 +183,7 @@
 		background: var(--color-surface-hover);
 	}
 
-	@media (min-width: 560px) {
+	@container header (min-width: 640px) {
 		.space-switch {
 			display: inline-flex;
 		}
@@ -202,6 +209,17 @@
 	.icon-round svg {
 		width: 16px;
 		height: 16px;
+	}
+
+	.console {
+		font-family: var(--font-mono);
+		font-size: 12px;
+		font-weight: 600;
+	}
+
+	.console.on {
+		border-color: var(--color-accent);
+		color: var(--color-accent);
 	}
 
 	@media (min-width: 641px) {

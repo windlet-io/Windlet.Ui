@@ -8,13 +8,14 @@
 	import HankoProfile from '#lib/components/HankoProfile.svelte';
 	import IssuedKey from '#lib/components/IssuedKey.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
+	import Tabs from '#lib/components/Tabs.svelte';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatDate, formatTime } from '#lib/format.js';
 	import { issueBlocked, splitKeys } from '#lib/keys.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { settingLine, valueLabel } from '#lib/settings.js';
-	import { recheckSession } from '#lib/state/session.svelte.js';
+	import { recheckSession, session } from '#lib/state/session.svelte.js';
 
 	type Command = { action: 'mint-key'; label: string } | { action: 'revoke-key' };
 	type Answered = CommandAccepted & { answer?: AgentKeyIssued };
@@ -37,6 +38,37 @@
 	let sending = $state(false);
 	let agentError = $state('');
 	let agentIssued = $state.raw<AgentKeyIssued | null>(null);
+
+	const modelKey = $derived(res.data?.model_keys?.find((k) => k.provider === 'openai') ?? null);
+	const ownAccount = $derived(session.user?.accountId === res.data?.account_id);
+	const sections = $derived([
+		{ id: 'details', label: 'Details' },
+		{ id: 'agent', label: 'Agent' },
+		...(ownAccount ? [{ id: 'console', label: 'Console' }] : []),
+		{ id: 'settings', label: 'Settings' }
+	]);
+	let section = $state('details');
+	let modelKeyInput = $state('');
+	let modelKeySending = $state(false);
+	let modelKeyError = $state('');
+	let modelKeyClearing = $state(false);
+
+	async function sendModelKey(command: { action: 'set-model-key'; key: string } | { action: 'clear-model-key' }) {
+		if (modelKeySending) return;
+		modelKeyClearing = false;
+		modelKeySending = true;
+		modelKeyError = '';
+		try {
+			await postOwn<CommandAccepted>(page.url.pathname, command);
+			modelKeyInput = '';
+		} catch (err) {
+			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
+			modelKeyError = err instanceof OwnFetchError ? err.message : 'That could not be sent. Check your connection and try again.';
+		} finally {
+			await res.refresh();
+			modelKeySending = false;
+		}
+	}
 
 	let settingSending = $state<string | null>(null);
 	let settingError = $state('');
@@ -105,100 +137,147 @@
 
 {#if res.data}
 	<div class="page">
-		<ContentCard title="Agent key" subtitle="The one key your agent holds on Windlet's BEST surface. A new sign-in or a key you mint replaces it. A key is shown once, when it is minted.">
-			{#if agentIssued}
-				<IssuedKey
-					answer={agentIssued}
-					title="Your agent's key"
-					use="Give it to your agent with these: it sends the key in the header below, on the account's surface."
-					ondone={() => (agentIssued = null)}
-				/>
-			{/if}
-			{#if keys.agent.length === 0}
-				<EmptyState title="No agent key" description="Mint a key here and give it to your agent, or approve an agent that signs in with the device flow.">
-					<a class="btn-secondary" href="/activate">Have a code from your agent? Approve it here</a>
-				</EmptyState>
-			{:else}
-				<div class="table-scroll" {@attach fitTable}>
-					<table class="data-table">
-						<thead>
-							<tr><th>Label</th><th>Created</th><th>Last used</th><th></th></tr>
-						</thead>
-						<tbody>
-							{#each keys.agent as k (k.label)}
-								<tr>
-									<td data-label="Label" class="mono">{k.label}</td>
-									<td data-label="Created" class="num">{formatDate(k.created_at)}</td>
-									<td data-label="Last used" class="num">{formatTime(k.last_used_at)}</td>
-									<td data-label="" class="action">
-										<button type="button" class="btn-secondary small" disabled={sending} onclick={revokeAgent}>Revoke</button>
-									</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
+		<ContentCard title="Account" subtitle="This account, how you sign in, the key your agent holds, what the Console runs on and how the account behaves.">
+			<Tabs tabs={sections} bind:active={section} label="Account" />
+			<div id="panel-details" class="tab-pane" role="tabpanel" aria-labelledby="tab-details" hidden={section !== 'details'}>
+				<ContentCard title="This account">
+					<dl class="facts">
+						<dt>Account</dt>
+						<dd class="mono">{res.data.account_id}</dd>
+						{#if res.data.email}
+							<dt>Email</dt>
+							<dd>{res.data.email}</dd>
+						{/if}
+						<dt>Since</dt>
+						<dd>{formatDate(res.data.created_at)}</dd>
+					</dl>
+				</ContentCard>
+				<ContentCard title="Sign-in methods" subtitle="How you sign in. Open one to change it.">
+					<HankoProfile />
+				</ContentCard>
+			</div>
+			<div id="panel-agent" class="tab-pane" role="tabpanel" aria-labelledby="tab-agent" hidden={section !== 'agent'}>
+				<ContentCard title="Agent key" subtitle="The one key your agent holds on Windlet's BEST surface. A new sign-in or a key you mint replaces it. A key is shown once, when it is minted.">
+					{#if agentIssued}
+						<IssuedKey
+							answer={agentIssued}
+							title="Your agent's key"
+							use="Give it to your agent with these: it sends the key in the header below, on the account's surface."
+							ondone={() => (agentIssued = null)}
+						/>
+					{/if}
+					{#if keys.agent.length === 0}
+						<EmptyState title="No agent key" description="Mint a key here and give it to your agent, or approve an agent that signs in with the device flow.">
+							<a class="btn-secondary" href="/activate">Have a code from your agent? Approve it here</a>
+						</EmptyState>
+					{:else}
+						<div class="table-scroll" {@attach fitTable}>
+							<table class="data-table">
+								<thead>
+									<tr><th>Label</th><th>Created</th><th>Last used</th><th></th></tr>
+								</thead>
+								<tbody>
+									{#each keys.agent as k (k.label)}
+										<tr>
+											<td data-label="Label" class="mono">{k.label}</td>
+											<td data-label="Created" class="num">{formatDate(k.created_at)}</td>
+											<td data-label="Last used" class="num">{formatTime(k.last_used_at)}</td>
+											<td data-label="" class="action">
+												<button type="button" class="btn-secondary small" disabled={sending} onclick={revokeAgent}>Revoke</button>
+											</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+					{/if}
+					<form
+						class="command"
+						onsubmit={(e) => {
+							e.preventDefault();
+							mint();
+						}}
+					>
+						<label for="key-label">Label for {keys.agent.length === 0 ? 'the' : 'a new'} key (optional, shown here next to it)</label>
+						<div class="row">
+							<input id="key-label" name="label" autocomplete="off" maxlength="80" placeholder="account page" bind:value={label} />
+							<button class="btn-primary" type="submit" disabled={sending || mintBlocked !== null}>{keys.agent.length === 0 ? 'Mint a key' : 'Replace'}</button>
+						</div>
+						{#if mintBlocked}<p class="hint">{mintBlocked}</p>{/if}
+						{#if agentError}<p class="error" role="alert">{agentError}</p>{/if}
+					</form>
+				</ContentCard>
+			</div>
+			{#if ownAccount}
+				<div id="panel-console" class="tab-pane" role="tabpanel" aria-labelledby="tab-console" hidden={section !== 'console'}>
+					<ContentCard title="OpenAI key" subtitle="The Console runs on Windlet's key. Add your own and it runs on yours instead, and OpenAI bills you. It is kept encrypted and never shown again.">
+						{#if !res.data.model_keys}
+							<p class="hint">Whether you hold a key could not be read just now. Reload the page to try again.</p>
+						{:else}
+							{#if modelKey?.configured}
+								<p class="key-held">
+									<span>Your key ending in <span class="mono">{modelKey.key_hint}</span>{modelKey.set_at ? `, set ${formatDate(modelKey.set_at)}` : ''}</span>
+									<button type="button" class="btn-secondary small" disabled={modelKeySending} onclick={() => (modelKeyClearing = true)}>Clear</button>
+								</p>
+							{/if}
+							<form
+								class="command"
+								onsubmit={(e) => {
+									e.preventDefault();
+									void sendModelKey({ action: 'set-model-key', key: modelKeyInput });
+								}}
+							>
+								<label for="model-key">{modelKey?.configured ? 'Replace it' : 'Your key'}</label>
+								<div class="row">
+									<input id="model-key" type="password" bind:value={modelKeyInput} maxlength="512" autocomplete="off" autocapitalize="off" spellcheck="false" disabled={modelKeySending} />
+									<button type="submit" class="btn-primary" disabled={modelKeySending || modelKeyInput.trim() === ''}>{modelKeySending ? 'Saving…' : 'Save'}</button>
+								</div>
+							</form>
+							{#if modelKeyError}<p class="error" role="alert">{modelKeyError}</p>{/if}
+						{/if}
+					</ContentCard>
 				</div>
 			{/if}
-			<form
-				class="command"
-				onsubmit={(e) => {
-					e.preventDefault();
-					mint();
-				}}
-			>
-				<label for="key-label">Label for {keys.agent.length === 0 ? 'the' : 'a new'} key (optional, shown here next to it)</label>
-				<div class="row">
-					<input id="key-label" name="label" autocomplete="off" maxlength="80" placeholder="account page" bind:value={label} />
-					<button class="btn-primary" type="submit" disabled={sending || mintBlocked !== null}>{keys.agent.length === 0 ? 'Mint a key' : 'Replace'}</button>
-				</div>
-				{#if mintBlocked}<p class="hint">{mintBlocked}</p>{/if}
-				{#if agentError}<p class="error" role="alert">{agentError}</p>{/if}
-			</form>
-		</ContentCard>
-
-		<ContentCard title="Settings" subtitle="How this account behaves. Your agent reads and changes the same settings, with get-settings and set-setting.">
-			{#if !res.data.settings}
-				<p class="hint">The settings could not be read just now. Reload the page to try again.</p>
-			{:else}
-				{#each res.data.settings as s (s.name)}
-					<fieldset class="setting" disabled={settingSending !== null}>
-						<legend>{s.label}</legend>
-						<p class="hint">{s.description}</p>
-						{#key settingResets}
-							<div class="choices">
-								{#each s.values as v (v)}
-									<label class="choice">
-										<input type="radio" name={s.name} value={v} checked={s.value === v} onchange={() => choose(s, v)} />
-										{valueLabel(s, v)}
-									</label>
-								{/each}
-							</div>
-						{/key}
-						<p class="hint">{settingSending === s.name ? 'Saving…' : settingLine(s, res.data.account_id)}</p>
-					</fieldset>
-				{/each}
-				{#if settingError}<p class="error" role="alert">{settingError}</p>{/if}
-			{/if}
-		</ContentCard>
-
-		<ContentCard title="Sign-in methods" subtitle="Passkeys and email addresses for this account">
-			<HankoProfile />
-		</ContentCard>
-
-		<ContentCard title="Account">
-			<dl class="facts">
-				<dt>Account</dt>
-				<dd class="mono">{res.data.account_id}</dd>
-				{#if res.data.email}
-					<dt>Email</dt>
-					<dd>{res.data.email}</dd>
-				{/if}
-				<dt>Since</dt>
-				<dd>{formatDate(res.data.created_at)}</dd>
-			</dl>
+			<div id="panel-settings" class="tab-pane" role="tabpanel" aria-labelledby="tab-settings" hidden={section !== 'settings'}>
+				<ContentCard title="Settings" subtitle="How this account behaves. Your agent reads and changes the same settings, with get-settings and set-setting.">
+					{#if !res.data.settings}
+						<p class="hint">The settings could not be read just now. Reload the page to try again.</p>
+					{:else}
+						{#each res.data.settings as s (s.name)}
+							<fieldset class="setting" disabled={settingSending !== null}>
+								<legend>{s.label}</legend>
+								<p class="hint">{s.description}</p>
+								{#key settingResets}
+									<div class="choices">
+										{#each s.values as v (v)}
+											<label class="choice">
+												<input type="radio" name={s.name} value={v} checked={s.value === v} onchange={() => choose(s, v)} />
+												{valueLabel(s, v)}
+											</label>
+										{/each}
+									</div>
+								{/key}
+								<p class="hint">{settingSending === s.name ? 'Saving…' : settingLine(s, res.data.account_id)}</p>
+							</fieldset>
+						{/each}
+						{#if settingError}<p class="error" role="alert">{settingError}</p>{/if}
+					{/if}
+				</ContentCard>
+			</div>
 		</ContentCard>
 	</div>
 {/if}
+
+<ConfirmModal
+	show={modelKeyClearing}
+	title="Clear your OpenAI key?"
+	confirmLabel="Clear it"
+	variant="danger"
+	onconfirm={() => void sendModelKey({ action: 'clear-model-key' })}
+	oncancel={() => (modelKeyClearing = false)}
+>
+	The Console goes back to Windlet's key, with the same daily allowance.
+</ConfirmModal>
 
 <ConfirmModal
 	show={pending !== null}
@@ -214,6 +293,17 @@
 </ConfirmModal>
 
 <style>
+	.tab-pane {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+		padding-top: 12px;
+	}
+
+	.tab-pane[hidden] {
+		display: none;
+	}
+
 	.facts {
 		display: grid;
 		grid-template-columns: max-content minmax(0, 1fr);
@@ -263,6 +353,17 @@
 		font-size: 0.9rem;
 		color: var(--color-text-hi);
 		cursor: pointer;
+	}
+
+	.key-held {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		margin: 0;
+		font-size: 0.9rem;
+		color: var(--color-text-hi);
 	}
 
 	.small {

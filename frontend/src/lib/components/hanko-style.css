@@ -20,3 +20,27 @@ hanko-profile {
   --container-padding: 0;
   --container-max-width: 100%;
 }
+
+/* The profile sits in a page's card, so it takes the card's background and the sizes of the page's own text. */
+hanko-profile {
+  --background-color: transparent;
+  --font-size: 0.9rem;
+  --item-margin: 0.4rem 0;
+  --headline1-font-size: 0.9rem;
+  --headline1-font-weight: 600;
+  --headline1-margin: 16px 0 4px;
+  --headline2-font-size: 0.85rem;
+  --headline2-font-weight: 600;
+  --headline2-margin: 8px 0 4px;
+}
+
+/* Sixteen pixels, or a phone zooms the page when the field takes the focus. */
+hanko-profile::part(input) {
+  font-size: 16px;
+}
+
+@media (min-width: 641px) {
+  hanko-profile::part(input) {
+    font-size: 0.9rem;
+  }
+}
