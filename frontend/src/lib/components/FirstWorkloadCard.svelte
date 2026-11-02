@@ -25,7 +25,7 @@
 			</li>
 			<li>
 				<span class="step">3. Confirm the price</span>
-				<span class="muted hint">It tells you the price before ordering. A test like this runs for seconds and costs less than a cent.</span>
+				<span class="muted hint">It tells you the price before ordering. You pay per second, and a test like this runs for seconds.</span>
 			</li>
 		</ol>
 	{:else}

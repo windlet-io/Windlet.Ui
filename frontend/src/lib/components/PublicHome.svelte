@@ -34,7 +34,7 @@
 	<MenuCard
 		{menu}
 		anchor="menu"
-		subtitle="Sizes are set by device memory. You pay per second while a workload runs. Now: it can start at once. Queue: it waits for a free device. Not offered: no machine can take this size at the moment."
+		subtitle="Sizes are set by device memory. You pay per second while a workload runs. Now: it can start at once. Queue: it waits for a free device. Not offered: no device can take this size at the moment."
 		unavailable={menuUnavailable}
 		unavailableText="The platform did not answer. Reload in a moment."
 		emptyTitle="No menu yet"
