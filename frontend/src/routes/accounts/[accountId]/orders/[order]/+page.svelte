@@ -13,6 +13,8 @@
 	import Tabs from '#lib/components/Tabs.svelte';
 	import { fitTable } from '#lib/fitTable.js';
 	import { beforeStart, earlierAttempts } from '#lib/phases.js';
+	import { landedOf } from '#lib/liveFold.js';
+	import { live as stream } from '#lib/state/live.svelte.js';
 	import { formatBytes, formatClock, formatDuration, formatMoney, formatNumber, formatPrice, formatTime } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
@@ -20,7 +22,6 @@
 
 	const res = new OwnResource<JobStats>();
 	res.rereadOnRunEdges();
-	res.rereadOnFact('ResultLanded');
 
 	let tab = $state('logs');
 
@@ -33,6 +34,7 @@
 	const order = $derived(stats?.order ?? null);
 	const live = $derived(order !== null && order.ended_at === null);
 	const before = $derived(order ? beforeStart(order) : null);
+	const landed = $derived(order?.land ? landedOf(order, stream.facts) : null);
 
 	$effect(() => {
 		if (!live) return;
@@ -67,7 +69,7 @@
 			<PhaseChip phase={order.phase} outcome={order.outcome} />
 			<span class="mono">{order.size ?? '—'}</span>
 			{#if order.receipt?.disk_bytes}<span class="muted">{formatBytes(order.receipt.disk_bytes)} disk</span>{/if}
-			{#if order.land}<span class="muted">{formatNumber(order.landed_count ?? 0, 0)} {order.landed_count === 1 ? 'file' : 'files'} landed, {formatBytes(order.landed_bytes ?? 0)}</span>{/if}
+			{#if landed}<span class="muted">{formatNumber(landed.count, 0)} {landed.count === 1 ? 'file' : 'files'} landed{landed.bytes > 0 ? `, ${formatBytes(landed.bytes)}` : ''}</span>{/if}
 			<span class="muted">queued {formatTime(order.queued_at)}</span>
 			{#if order.started_at}<span class="muted">started {formatTime(order.started_at)}</span>{/if}
 			{#if order.ended_at}<span class="muted">ended {formatTime(order.ended_at)}</span>{/if}

@@ -44,6 +44,19 @@ export function applyEnvelope(state: LiveState, envelope: CloudEventEnvelope): L
 	return state;
 }
 
+/** What an order has landed so far: its read, or what the stream told since, each file's fact holding the order's running totals. */
+export function landedOf(order: Order, facts: BestFact[]): { count: number; bytes: number } {
+	let count = order.landed_count ?? 0;
+	let bytes = order.landed_bytes ?? 0;
+	for (const f of facts) {
+		const told = f.data.landed_count;
+		if (f.type !== 'ResultLanded' || f.data.order !== order.order || typeof told !== 'number' || told <= count) continue;
+		count = told;
+		bytes = typeof f.data.landed_bytes === 'number' ? f.data.landed_bytes : bytes;
+	}
+	return { count, bytes };
+}
+
 export function factsSince(facts: BestFact[], seq: number): BestFact[] {
 	return facts.filter((f) => (f.seq ?? 0) > seq);
 }

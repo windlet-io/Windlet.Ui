@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CloudEventEnvelope, Node, Order, Workload } from './apiTypes';
-import { applyEnvelope, EMPTY_LIVE, factsSince, foldNodeWorkloads, foldOrders, isJobFact, layNodeStates, startsAndEnds, type LiveState } from './liveFold';
+import { applyEnvelope, EMPTY_LIVE, factsSince, foldNodeWorkloads, foldOrders, isJobFact, landedOf, layNodeStates, startsAndEnds, type LiveState } from './liveFold';
 
 const t = (s: number) => new Date(Date.UTC(2026, 9, 22, 10, 0, s)).toISOString();
 let n = 0;
@@ -24,6 +24,30 @@ describe('a file a job landed', () => {
 		expect(state.facts.map((f) => f.type)).toEqual(['ResultLanded']);
 		expect(startsAndEnds(state.facts)).toBe(0);
 		expect(isJobFact('ResultLanded')).toBe(false);
+	});
+});
+
+describe('what an order has landed', () => {
+	const order = { order: 'o-1', landed_count: 1, landed_bytes: 5 } as Order;
+	const landed = (id: number, on: string, count: number, bytes: number) =>
+		ev(id, 'ResultLanded', { order: on, name: `f-${count}`, landed_count: count, landed_bytes: bytes }, on);
+
+	it('is what the stream told since the read, for this order alone', () => {
+		const state = play([landed(1, 'o-1', 2, 9), landed(2, 'o-2', 7, 70), landed(3, 'o-1', 3, 12)]);
+		expect(landedOf(order, state.facts)).toEqual({ count: 3, bytes: 12 });
+	});
+
+	it('never goes back to a fact older than the read', () => {
+		const state = play([landed(1, 'o-1', 1, 5)]);
+		expect(landedOf({ ...order, landed_count: 4, landed_bytes: 40 }, state.facts)).toEqual({ count: 4, bytes: 40 });
+		expect(landedOf({ order: 'o-1' } as Order, [])).toEqual({ count: 0, bytes: 0 });
+	});
+
+	it('changes no row of a table', () => {
+		const rows = [{ order: 'o-1', node: 'lab-a', device: null, holder: 'self' }] as unknown as Workload[];
+		const facts = play([landed(1, 'o-1', 2, 9)]).facts;
+		expect(foldNodeWorkloads(rows, facts, 'lab-a')).toEqual(rows);
+		expect(foldOrders([{ order: 'o-1' } as Order], facts).map((o) => o.order)).toEqual(['o-1']);
 	});
 });
 
