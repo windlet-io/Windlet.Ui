@@ -12,7 +12,7 @@
 	import StatTile from '#lib/components/StatTile.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
 	import { fitTable } from '#lib/fitTable.js';
-	import { earlierAttempts } from '#lib/phases.js';
+	import { beforeStart, earlierAttempts } from '#lib/phases.js';
 	import { formatBytes, formatClock, formatDuration, formatMoney, formatNumber, formatPrice, formatTime } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
@@ -31,6 +31,7 @@
 	const stats = $derived(res.data);
 	const order = $derived(stats?.order ?? null);
 	const live = $derived(order !== null && order.ended_at === null);
+	const before = $derived(order ? beforeStart(order) : null);
 
 	$effect(() => {
 		if (!live) return;
@@ -69,19 +70,20 @@
 			{#if order.started_at}<span class="muted">started {formatTime(order.started_at)}</span>{/if}
 			{#if order.ended_at}<span class="muted">ended {formatTime(order.ended_at)}</span>{/if}
 		</div>
+		{#if before?.notice}<p class="reason muted">{before.notice}</p>{/if}
 		{#if order.reason && order.outcome !== 'finished'}<p class="reason muted">{order.reason}</p>{/if}
 		{#each earlierAttempts(order) as a (a.attempt)}
 			<p class="reason muted">Attempt {a.attempt}, {formatTime(a.ended_at)}: {a.reason}. Its node failed it before it started, so it was placed again on another node; nothing of it was billed.</p>
 		{/each}
 
 		<div class="stat-grid">
-			<StatTile label="Running time" value={order.started_at ? formatDuration(seconds) : '—'} sub={live ? 'running now' : order.started_at ? 'from start to end' : 'not started'} live={live && order.phase === 'running'} />
+			<StatTile label="Running time" value={order.started_at ? formatDuration(seconds) : '—'} sub={!order.started_at ? 'not started' : live ? 'running now' : 'from start to end'} live={live && order.phase === 'running'} />
 			<StatTile
 				label={live ? 'Cost so far' : 'Cost'}
 				value={formatMoney(cost, stats.currency)}
-				sub={!order.receipt ? 'when placed' : live ? `at ${formatPrice(order.receipt.price_per_second, order.receipt.currency)}/s` : `${formatNumber(stats.billed_seconds, 0)} s billed`}
+				sub={!order.receipt ? 'when placed' : live ? `${order.started_at ? 'at' : 'from its start, at'} ${formatPrice(order.receipt.price_per_second, order.receipt.currency)}/s` : `${formatNumber(stats.billed_seconds, 0)} s billed`}
 			/>
-			<StatTile label="Utilisation" value={some(s.utilisation_pct.avg, pct)} sub={s.utilisation_pct.max !== null ? `average, ${pct(s.utilisation_pct.max)} at most` : 'not read'} />
+			<StatTile label="Utilisation" value={some(s.utilisation_pct.avg, pct)} sub={s.utilisation_pct.max !== null ? `average, ${pct(s.utilisation_pct.max)} at most` : before ? 'none before the start' : 'not read'} />
 			<StatTile label="Memory" value={some(s.memory_used_bytes.max, formatBytes)} sub={s.memory_total_bytes ? `at most, of ${formatBytes(s.memory_total_bytes)}` : 'at most'} />
 		</div>
 
@@ -90,14 +92,14 @@
 		{#if tab === 'logs'}
 			<div id="panel-logs" role="tabpanel" aria-labelledby="tab-logs">
 				<ContentCard title="Logs" subtitle="Standard output and error, as the workload wrote them">
-					<JobLogsView path={`${page.url.pathname}/logs`} order={order.order} />
+					<JobLogsView path={`${page.url.pathname}/logs`} order={order.order} before={before?.logs ?? null} />
 				</ContentCard>
 			</div>
 		{:else}
 			<div id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" class="page">
 				<ContentCard title="Device" subtitle={stats.readings_kept > 0 ? `${stats.readings_kept} readings${stats.interval_seconds ? `, each point ${stats.interval_seconds} s` : ''}${live ? ', read again every 5 s' : ''}` : 'Read every 5 seconds while the workload runs'}>
 					{#if stats.series.length === 0}
-						<EmptyState title="No readings" description="A reading comes every 5 seconds; a workload that ran for less may have none." />
+						<EmptyState title="No readings" description={before?.readings ?? 'A reading comes every 5 seconds; a workload that ran for less may have none.'} />
 					{:else}
 						<div class="charts">
 							<SeriesChart title="Utilisation" points={seriesOf('utilisation_pct')} {domain} max={100} color={1} format={pct} />
@@ -109,7 +111,7 @@
 				</ContentCard>
 
 				<div class="stat-grid">
-					<StatTile label="Power" value={some(s.power_w.avg, watts)} sub={s.power_w.max !== null ? `average, ${watts(s.power_w.max)} at most` : 'not read by this device'} />
+					<StatTile label="Power" value={some(s.power_w.avg, watts)} sub={s.power_w.max !== null ? `average, ${watts(s.power_w.max)} at most` : before ? 'none before the start' : 'not read by this device'} />
 					<StatTile label="Temperature" value={some(s.temperature_c.max, celsius)} sub="at most" />
 					<StatTile label="Energy" value={some(s.energy_j, energy)} sub="used by the device" />
 					<StatTile label="Billed" value={`${formatNumber(stats.billed_seconds, 0)} s`} sub={formatMoney(stats.cost, stats.currency)} />

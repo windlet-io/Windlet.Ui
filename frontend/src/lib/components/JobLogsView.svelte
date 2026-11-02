@@ -9,9 +9,10 @@
 	interface Props {
 		path: string;
 		order: string;
+		before?: string | null;
 	}
 
-	let { path, order }: Props = $props();
+	let { path, order, before = null }: Props = $props();
 
 	let stuck = $state(true);
 	let earlierBusy = $state(false);
@@ -108,7 +109,9 @@
 	{#if logs.error}<p class="error" role="status">{logs.error}</p>{/if}
 
 	{#if !logs.loading && lines.length === 0}
-		{#if logs.complete}
+		{#if before && !logs.stopped}
+			<EmptyState title="No lines" description={before} />
+		{:else if logs.complete}
 			<EmptyState title="The workload wrote nothing" description="Nothing reached its standard output or error." />
 		{:else if logs.stopped}
 			<EmptyState title="Not followed" description="The logs could not be read; try again." />

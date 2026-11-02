@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BestFact, Workload, WorkloadPhase } from './apiTypes';
-import { earlierAttempts, endedNewestFirst, foldWorkloads, phaseOf } from './phases';
+import { beforeStart, earlierAttempts, endedNewestFirst, foldWorkloads, phaseOf } from './phases';
 
 const t = (s: number) => new Date(Date.UTC(2026, 9, 20, 10, 0, s)).toISOString();
 const f = (s: number, type: string, data: Record<string, unknown>, correlationid = 'c-1'): BestFact => ({ type, time: t(s), correlationid, data });
@@ -159,5 +159,36 @@ describe('the attempts its nodes failed', () => {
 		];
 		expect(earlierAttempts({ attempts }).map((a) => a.attempt)).toEqual([1, 2]);
 		expect(earlierAttempts({})).toEqual([]);
+	});
+});
+
+describe('beforeStart', () => {
+	const at = '2026-11-02T10:00:00Z';
+
+	it('says what a queued order waits for, and that logs, readings and billing begin at the start', () => {
+		const words = beforeStart({ phase: 'queued', started_at: null, ended_at: null });
+		expect(words?.notice).toContain('Waiting for a node');
+		expect(words?.notice).toContain('Logs and readings begin once its job starts');
+		expect(words?.notice).toContain('nothing is billed');
+	});
+
+	it('says a pulling order is getting ready and may take long, so an empty page is expected', () => {
+		const words = beforeStart({ phase: 'pulling', started_at: null, ended_at: null });
+		expect(words?.notice).toContain('getting the image and the inputs ready');
+		expect(words?.notice).toContain('many minutes');
+		expect(words?.logs).toContain('once it starts');
+		expect(words?.readings).toContain('once it starts');
+	});
+
+	it('promises nothing of an order that ended before it started', () => {
+		const words = beforeStart({ phase: 'ended', started_at: null, ended_at: at });
+		expect(words?.notice).toBeNull();
+		expect(words?.logs).toContain('ended before its job started');
+		expect(words?.readings).toContain('ended before its job started');
+	});
+
+	it('has nothing to say once the job has started', () => {
+		expect(beforeStart({ phase: 'running', started_at: at, ended_at: null })).toBeNull();
+		expect(beforeStart({ phase: 'ended', started_at: at, ended_at: at })).toBeNull();
 	});
 });
