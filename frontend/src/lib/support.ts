@@ -41,6 +41,19 @@ export function withPending(messages: SupportMessage[], pending: SupportMessage[
 	return [...messages, ...pending.filter((p) => !told.has(p.id.toLowerCase()))];
 }
 
+export function laterOf(one: string | null, other: string | null): string | null {
+	if (!one || !other) return one ?? other;
+	return Date.parse(other) > Date.parse(one) ? other : one;
+}
+
+export function draftAfterRefusal(words: string, typedSince: string): string {
+	return typedSince ? `${words}\n${typedSince}` : words;
+}
+
+export function idForWords(refused: { id: string; text: string } | null, text: string, mint: () => string): string {
+	return refused?.text === text ? refused.id : mint();
+}
+
 export function isUnread(lastAuthor: string | null, lastMessageAt: string | null, readAt: string | null): boolean {
 	if (lastAuthor !== 'support' || !lastMessageAt) return false;
 	return !readAt || Date.parse(lastMessageAt) > Date.parse(readAt);

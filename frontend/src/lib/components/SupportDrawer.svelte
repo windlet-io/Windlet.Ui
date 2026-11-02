@@ -12,10 +12,10 @@
 	import { session } from '#lib/state/session.svelte.js';
 	import { closeSupport, forgetThread, holdThread, markRead, support } from '#lib/state/support.svelte.js';
 	import { theme } from '#lib/state/theme.svelte.js';
-	import { browserOf, contextOf, currentTrail, SUPPORT_MESSAGE_MAX, withPending } from '#lib/support.js';
+	import { browserOf, contextOf, currentTrail, draftAfterRefusal, idForWords, SUPPORT_MESSAGE_MAX, withPending } from '#lib/support.js';
 
 	let draft = $state('');
-	let sending = $state(false);
+	let sending = $state<string | null>(null);
 	let pending = $state.raw<SupportMessage[]>([]);
 	let refused: { id: string; text: string } | null = null;
 	let list = $state<HTMLDivElement>();
@@ -25,7 +25,7 @@
 	const signedOut = $derived(session.state !== 'authenticated' && session.state !== 'pending');
 	const shown = $derived(withPending(support.messages, pending));
 	const remaining = $derived(SUPPORT_MESSAGE_MAX - draft.length);
-	const canSend = $derived(draft.trim().length > 0 && remaining >= 0 && !sending && accountId !== null);
+	const canSend = $derived(draft.trim().length > 0 && remaining >= 0 && sending === null && accountId !== null);
 
 	$effect(() => {
 		const id = accountId;
@@ -89,8 +89,8 @@
 	async function send(): Promise<void> {
 		if (!canSend || !accountId) return;
 		const text = draft.trim();
-		const id = refused?.text === text ? refused.id : crypto.randomUUID();
-		sending = true;
+		const id = idForWords(refused, text, () => crypto.randomUUID());
+		sending = id;
 		pending = [...pending, { id, author: 'user', message: text, page: null, at: new Date().toISOString() }];
 		draft = '';
 		try {
@@ -98,11 +98,11 @@
 			refused = null;
 		} catch (err) {
 			pending = pending.filter((m) => m.id !== id);
-			draft = text;
+			draft = draftAfterRefusal(text, draft);
 			refused = { id, text };
 			toast.error(err instanceof Error ? err.message : 'That did not send. Try again.');
 		} finally {
-			sending = false;
+			sending = null;
 		}
 	}
 
@@ -163,7 +163,7 @@
 						<div class="words">{m.message}</div>
 						<div class="meta">
 							{m.author === 'user' ? 'You' : BRAND} · {when(m.at)}
-							{#if pending.some((p) => p.id === m.id)}<span> · sending…</span>{/if}
+							{#if m.id === sending}<span> · sending…</span>{/if}
 						</div>
 					</div>
 				{/each}

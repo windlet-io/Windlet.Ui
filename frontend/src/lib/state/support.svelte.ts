@@ -1,5 +1,5 @@
 import type { SupportMessage, SupportThread } from '#lib/apiTypes.js';
-import { isUnread } from '#lib/support.js';
+import { isUnread, laterOf } from '#lib/support.js';
 import { readText, writeChoice } from './remembered';
 
 const readKey = (accountId: string) => `support-read:${accountId}`;
@@ -29,7 +29,7 @@ export function holdThread(accountId: string, thread: SupportThread): void {
 	support.messages = thread.messages;
 	support.lastMessageAt = thread.last_message_at;
 	support.lastAuthor = thread.last_author;
-	support.readAt = readText(readKey(accountId));
+	support.readAt = laterOf(support.readAt, readText(readKey(accountId)));
 	support.loaded = true;
 	support.unavailable = false;
 }

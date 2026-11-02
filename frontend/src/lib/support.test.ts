@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { SupportMessage } from './apiTypes';
-import { browserOf, contextOf, currentTrail, forgetTrail, isUnread, recordAction, withPending } from './support';
+import { browserOf, contextOf, currentTrail, draftAfterRefusal, forgetTrail, idForWords, isUnread, laterOf, recordAction, withPending } from './support';
 
 const message = (id: string): SupportMessage => ({ id, author: 'user', message: 'hello', page: null, at: '2026-11-02T10:00:00Z' });
 
@@ -40,6 +40,26 @@ describe('the thread on the screen', () => {
 		const id = 'A1B2C3D4-0000-4000-8000-000000000001';
 		expect(withPending([message('one')], [message(id)]).map((m) => m.id)).toEqual(['one', id]);
 		expect(withPending([message(id.toLowerCase())], [message(id)]).map((m) => m.id)).toEqual([id.toLowerCase()]);
+	});
+
+	it('keeps the id of words the platform refused, so sending them again is one message, and other words get their own', () => {
+		const mint = () => 'new';
+		expect(idForWords(null, 'hello', mint)).toBe('new');
+		expect(idForWords({ id: 'old', text: 'hello' }, 'hello', mint)).toBe('old');
+		expect(idForWords({ id: 'old', text: 'hello' }, 'hello again', mint)).toBe('new');
+	});
+
+	it('gives refused words back without losing what was typed since', () => {
+		expect(draftAfterRefusal('first', '')).toBe('first');
+		expect(draftAfterRefusal('first', 'second')).toBe('first\nsecond');
+	});
+
+	it('never moves what was read back', () => {
+		expect(laterOf(null, null)).toBeNull();
+		expect(laterOf('2026-11-02T10:00:00Z', null)).toBe('2026-11-02T10:00:00Z');
+		expect(laterOf(null, '2026-11-02T10:00:00Z')).toBe('2026-11-02T10:00:00Z');
+		expect(laterOf('2026-11-02T10:00:00Z', '2026-11-02T09:00:00Z')).toBe('2026-11-02T10:00:00Z');
+		expect(laterOf('2026-11-02T09:00:00Z', '2026-11-02T10:00:00Z')).toBe('2026-11-02T10:00:00Z');
 	});
 
 	it('lights the dot only for an answer newer than what was read', () => {

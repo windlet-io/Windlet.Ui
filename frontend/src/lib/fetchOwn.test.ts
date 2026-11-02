@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OwnFetchError, postOwn } from './fetchOwn';
+import { currentTrail, forgetTrail } from './support';
 
 afterEach(() => {
 	vi.unstubAllGlobals();
+	forgetTrail();
 });
 
 describe('postOwn', () => {
@@ -21,5 +23,13 @@ describe('postOwn', () => {
 		await expect(postOwn('/p', {})).rejects.toEqual(new OwnFetchError(400, 'Node: no node of this account with this name.'));
 		vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 502 })));
 		await expect(postOwn('/p', {})).rejects.toMatchObject({ status: 502, message: 'HTTP 502' });
+	});
+
+	it('leaves its action on the trail a support message carries, never its values, and nothing with no action', async () => {
+		vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 201 })));
+		await postOwn('/accounts/a/account', { action: 'set-model-key', key: 'not-for-the-trail' });
+		await postOwn('/accounts/a/account', { key: 'no-action' });
+		expect(currentTrail()).toHaveLength(1);
+		expect(currentTrail()[0]).toMatch(/^\d\d:\d\d:\d\d set-model-key$/);
 	});
 });
