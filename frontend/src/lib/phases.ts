@@ -34,18 +34,18 @@ export function phaseOf(type: string): WorkloadPhase | null {
 
 const UNTIL_IT_STARTS = 'Logs and readings begin once its job starts, and nothing is billed until then.';
 
-export function beforeStart(order: Pick<Order, 'phase' | 'started_at' | 'ended_at'>): { notice: string | null; logs: string; readings: string } | null {
+export function beforeStart(order: Pick<Order, 'receipt' | 'started_at' | 'ended_at'>): { notice: string | null; logs: string; readings: string } | null {
 	if (order.started_at) return null;
 	if (order.ended_at) {
 		return { notice: null, logs: 'It ended before its job started, so it wrote nothing.', readings: 'It ended before its job started, so it has none.' };
 	}
 	return {
 		notice:
-			order.phase === 'queued'
+			order.receipt === null
 				? `Waiting for a node to take this order. ${UNTIL_IT_STARTS}`
 				: `Its node is getting the image and the inputs ready, which can take many minutes when they are large. ${UNTIL_IT_STARTS}`,
 		logs: 'What the workload writes shows up here once it starts.',
-		readings: 'A reading comes every 5 seconds once it starts.'
+		readings: 'Readings come here once it starts.'
 	};
 }
 

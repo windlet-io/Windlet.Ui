@@ -164,16 +164,17 @@ describe('the attempts its nodes failed', () => {
 
 describe('beforeStart', () => {
 	const at = '2026-11-02T10:00:00Z';
+	const receipt = { size: 'large', price_per_second: 0.0002, currency: 'GBP' };
 
-	it('says what a queued order waits for, and that logs, readings and billing begin at the start', () => {
-		const words = beforeStart({ phase: 'queued', started_at: null, ended_at: null });
+	it('says what an order no node holds waits for, and that logs, readings and billing begin at the start', () => {
+		const words = beforeStart({ receipt: null, started_at: null, ended_at: null });
 		expect(words?.notice).toContain('Waiting for a node');
 		expect(words?.notice).toContain('Logs and readings begin once its job starts');
 		expect(words?.notice).toContain('nothing is billed');
 	});
 
-	it('says a pulling order is getting ready and may take long, so an empty page is expected', () => {
-		const words = beforeStart({ phase: 'pulling', started_at: null, ended_at: null });
+	it('says an order a node holds is getting ready and may take long, so an empty page is expected', () => {
+		const words = beforeStart({ receipt, started_at: null, ended_at: null });
 		expect(words?.notice).toContain('getting the image and the inputs ready');
 		expect(words?.notice).toContain('many minutes');
 		expect(words?.logs).toContain('once it starts');
@@ -181,14 +182,14 @@ describe('beforeStart', () => {
 	});
 
 	it('promises nothing of an order that ended before it started', () => {
-		const words = beforeStart({ phase: 'ended', started_at: null, ended_at: at });
+		const words = beforeStart({ receipt, started_at: null, ended_at: at });
 		expect(words?.notice).toBeNull();
 		expect(words?.logs).toContain('ended before its job started');
 		expect(words?.readings).toContain('ended before its job started');
 	});
 
 	it('has nothing to say once the job has started', () => {
-		expect(beforeStart({ phase: 'running', started_at: at, ended_at: null })).toBeNull();
-		expect(beforeStart({ phase: 'ended', started_at: at, ended_at: at })).toBeNull();
+		expect(beforeStart({ receipt, started_at: at, ended_at: null })).toBeNull();
+		expect(beforeStart({ receipt, started_at: at, ended_at: at })).toBeNull();
 	});
 });
