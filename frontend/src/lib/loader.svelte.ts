@@ -39,6 +39,19 @@ export class OwnResource<T> {
 		});
 	}
 
+	/** Reads again each time the stream tells a fact of this type, for what no start or end of a run changes. */
+	rereadOnFact(type: string): void {
+		const count = () => live.facts.reduce((n, f) => (f.type === type ? n + 1 : n), 0);
+		let seen = untrack(count);
+		$effect(() => {
+			const n = count();
+			if (n !== seen) {
+				seen = n;
+				untrack(() => void this.refresh());
+			}
+		});
+	}
+
 	rereadOnRunEdges(): void {
 		let seen = untrack(() => startsAndEnds(live.facts));
 		$effect(() => {

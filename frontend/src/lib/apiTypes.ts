@@ -121,6 +121,9 @@ export interface Order {
 	reason: string | null;
 	deadline_seconds: number | null;
 	receipt: Receipt | null;
+	land?: boolean;
+	landed_count?: number;
+	landed_bytes?: number;
 }
 
 export interface Workload extends Order {

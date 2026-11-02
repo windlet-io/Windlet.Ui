@@ -78,6 +78,26 @@ afterEach(() => {
 });
 
 describe('OwnResource', () => {
+	it('reads again when the stream tells the fact it follows, and not for another', async () => {
+		let res!: InstanceType<typeof OwnResource<{ n: number }>>;
+		roots.push(
+			$effect.root(() => {
+				res = new OwnResource<{ n: number }>();
+				res.rereadOnFact('ResultLanded');
+			})
+		);
+		flushSync();
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load();
+		await Promise.resolve();
+		told('JobFailed');
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(1);
+		answers.next = () => Promise.resolve({ n: 2 });
+		told('ResultLanded');
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
+	});
+
 	it('loads the page path and rechecks the session when a refresh is refused with 401', async () => {
 		const res = own();
 		answers.next = () => Promise.resolve({ n: 1 });

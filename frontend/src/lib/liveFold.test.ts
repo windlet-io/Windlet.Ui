@@ -17,6 +17,16 @@ function play(events: CloudEventEnvelope[], from: LiveState = EMPTY_LIVE): LiveS
 	return events.reduce(applyEnvelope, from);
 }
 
+describe('a file a job landed', () => {
+	it('is told once and moves no phase, whatever the order is doing', () => {
+		const landed = ev(1, 'ResultLanded', { order: 'o-1', name: 'a.bin', bytes: 5, sha256: 'ab', key: 'landed/o-1/a.bin' }, 'o-1');
+		const state = play([landed, landed]);
+		expect(state.facts.map((f) => f.type)).toEqual(['ResultLanded']);
+		expect(startsAndEnds(state.facts)).toBe(0);
+		expect(isJobFact('ResultLanded')).toBe(false);
+	});
+});
+
 describe('a cash fact', () => {
 	it('keeps the last balance told, once for each fact, and is no job fact', () => {
 		const granted = ev(1, 'CashGranted', { grant_id: 'g', amount: 5_000_000, balance: 5_000_000, reason: 'welcome' });

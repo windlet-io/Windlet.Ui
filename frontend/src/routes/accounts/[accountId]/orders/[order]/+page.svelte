@@ -20,6 +20,7 @@
 
 	const res = new OwnResource<JobStats>();
 	res.rereadOnRunEdges();
+	res.rereadOnFact('ResultLanded');
 
 	let tab = $state('logs');
 
@@ -66,6 +67,7 @@
 			<PhaseChip phase={order.phase} outcome={order.outcome} />
 			<span class="mono">{order.size ?? '—'}</span>
 			{#if order.receipt?.disk_bytes}<span class="muted">{formatBytes(order.receipt.disk_bytes)} disk</span>{/if}
+			{#if order.land}<span class="muted">{formatNumber(order.landed_count ?? 0, 0)} {order.landed_count === 1 ? 'file' : 'files'} landed, {formatBytes(order.landed_bytes ?? 0)}</span>{/if}
 			<span class="muted">queued {formatTime(order.queued_at)}</span>
 			{#if order.started_at}<span class="muted">started {formatTime(order.started_at)}</span>{/if}
 			{#if order.ended_at}<span class="muted">ended {formatTime(order.ended_at)}</span>{/if}
