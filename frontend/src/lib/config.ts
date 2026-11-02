@@ -16,4 +16,4 @@ export const COMPANY = {
 	support: 'support@windlet.io'
 } as const;
 
-export const LEGAL_UPDATED = '1 November 2026';
+export const LEGAL_UPDATED = '2 November 2026';
