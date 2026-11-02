@@ -13,7 +13,7 @@
 		},
 		{
 			title: 'What the browser keeps for you',
-			text: 'windlet-theme: whether you chose the light or the dark theme. windlet-choice:…: the choices you make on a page, such as showing the menu as bins or as a table, a card folded away, or a description shown. They stay in your browser, are never sent to us, and the site works without them.'
+			text: 'windlet-theme: whether you chose the light or the dark theme. windlet-choice:…: the choices you make on a page, such as showing the menu as bins or as a table, a card folded away, or a description shown. windlet-console-place: where the Console sits. These stay in your browser, are never sent to us, and the site works without them. If you open the Console: windlet-console-open and windlet-console-conversation keep it open and hold its conversation for this tab, gone when the tab closes; the conversation is sent with each turn, as the Privacy Notice says.'
 		},
 		{
 			title: 'Managing them',

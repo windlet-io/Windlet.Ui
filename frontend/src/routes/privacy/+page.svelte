@@ -9,11 +9,15 @@
 		},
 		{
 			title: 'What we collect',
-			text: 'Your account: your email address and the way you sign in, handled by our authentication provider, and your account id. Your keys: the label and the times an agent key or a node key was issued and last used; the key itself is kept only as a hash. Your billing identity, when you set one: legal name, registration or VAT number, address, country and billing email. Your use: the orders you place (size, times, outcome, price) and what they cost. Your workloads: the image, arguments, inputs, files you upload, and the logs and output they produce. If you host a machine: its name and its hardware readings (card model, memory, driver, utilisation, temperature, power), which say nothing about who uses it. And technical data: the IP address and the requests our servers handle.'
+			text: 'Your account: your email address and the way you sign in, handled by our authentication provider, and your account id. Your keys: the label and the times an agent key or a node key was issued and last used; the key itself is kept only as a hash. Your billing identity, when you set one: legal name, registration or VAT number, address, country and billing email. Your use: the orders you place (size, times, outcome, price) and what they cost. Your workloads: the image, arguments, inputs, files you upload, and the logs and output they produce. If you host a machine: its name and its hardware readings (card model, memory, driver, utilisation, temperature, power), which say nothing about who uses it. If you use the Console or add your own OpenAI key: what the Console section below describes. And technical data: the IP address and the requests our servers handle.'
 		},
 		{
 			title: 'Why we use it',
 			text: 'To provide the Service you asked for (our contract with you): signing you in, running and billing your workloads, keeping your files, placing workloads on machines that meet their size. To keep the Service secure and working, and to stop abuse (our legitimate interest): rate limits, logs of requests, the readings that tell whether a machine is up. And to meet our legal duties, such as keeping invoices.'
+		},
+		{
+			title: 'The Console, an optional assistant',
+			text: `The Console is an assistant you open from the top of your account's pages. It is optional: nothing goes to its model provider, OpenAI, until you open it, and everything else works without it. When you open it, it reads the menu and your orders to greet you. With each turn it also reads which of your pages you are on and, in short, what that page shows, such as an order's state, your cash, your nodes or your settings; not your email address, and not a workload's logs. After that, what you write to it and what it reads for you, such as your orders, your bill or, if you ask, a workload's logs, go to OpenAI to answer you, and may hold personal data. Your keys and passwords do not. It runs on ${BRAND}'s OpenAI key, or on your own if you add one on your account page, and then your own agreement with OpenAI covers it too. We ask OpenAI not to store a conversation. OpenAI does not use what is sent through its API to train its models. It keeps prompts and responses in its abuse-monitoring logs for up to 30 days, or longer where the law or preventing harm requires. To tell people apart for its safety checks, it receives a one-way hash of your account id, not the id or your email address. We use it because you asked for it (our contract with you).`
 		},
 		{
 			title: 'What we never do',
@@ -21,15 +25,15 @@
 		},
 		{
 			title: 'Who we share it with',
-			text: 'Hanko (sign-in; in the EU). UpCloud (the servers that run the platform, in London, and file and image storage, in Copenhagen). Verda (GPU machines of our fleet, in Finland, in the European Union). Independent hosts: a workload may run on a machine a host registered with us; the host does not receive your account details, but has physical control of the machine the workload runs on, as the Terms explain. We share data with authorities only where the law requires it, and we tell you of such a request where we may.'
+			text: 'Hanko (sign-in; in the EU). UpCloud (the servers that run the platform, in London, and file and image storage, in Copenhagen). Verda (GPU machines of our fleet, in Finland, in the European Union). OpenAI (the optional Console, only when you use it; in the United States). Independent hosts: a workload may run on a machine a host registered with us; the host does not receive your account details, but has physical control of the machine the workload runs on, as the Terms explain. We share data with authorities only where the law requires it, and we tell you of such a request where we may.'
 		},
 		{
 			title: 'Where it is kept',
-			text: `We are based in the United Kingdom, where the platform's servers are (London); files and images are stored in the European Union (Copenhagen), and our fleet's GPU machines are in the European Union too. A machine of an independent host may be elsewhere; where personal data in a workload leaves the UK or the EEA, it is protected as the law requires, including by standard contractual clauses.`
+			text: `We are based in the United Kingdom, where the platform's servers are (London); files and images are stored in the European Union (Copenhagen), and our fleet's GPU machines are in the European Union too. A machine of an independent host may be elsewhere; where personal data in a workload leaves the UK or the EEA, it is protected as the law requires, including by standard contractual clauses. What the Console sends goes to OpenAI in the United States, under OpenAI's data processing terms, with standard contractual clauses and the UK Addendum.`
 		},
 		{
 			title: 'How long we keep it',
-			text: 'Your account, keys, billing identity and orders: while your account is open, and invoices for as long as tax law requires (six years in the UK). A workload\'s logs: at least seven days from when they were written. Device readings of a hosted machine: fourteen days. Files you uploaded and workload outputs: until you delete them or close your account. Server request logs: only as long as security and troubleshooting need them.'
+			text: 'Your account, keys, billing identity and orders: while your account is open, and invoices for as long as tax law requires (six years in the UK). A workload\'s logs: at least seven days from when they were written. Device readings of a hosted machine: fourteen days. Files you uploaded and workload outputs: until you delete them or close your account. Server request logs: only as long as security and troubleshooting need them. A Console conversation: we keep none on our servers; your browser holds it until you close the tab or start a new one, and sends it with each turn. Your own OpenAI key: encrypted, with only its last four characters ever shown. We stop using it the moment you clear it, and an encrypted copy stays in your account\'s record, so revoke it at OpenAI when you want it dead for good.'
 		},
 		{
 			title: 'Children',

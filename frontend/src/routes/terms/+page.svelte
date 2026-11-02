@@ -65,7 +65,7 @@
 		},
 		{
 			title: '16. Third parties',
-			text: 'Sign-in, hosting, storage and part of the GPU capacity are provided by third parties named in the Privacy Notice. No one other than you and us has rights under these Terms.'
+			text: 'Sign-in, hosting, storage, part of the GPU capacity and the model behind the optional Console are provided by third parties named in the Privacy Notice. No one other than you and us has rights under these Terms.'
 		},
 		{
 			title: '17. If you are a consumer',
