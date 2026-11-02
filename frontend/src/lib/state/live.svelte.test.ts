@@ -106,6 +106,20 @@ describe('the live stream', () => {
 		expect(live.seq).toBe(before + 4);
 	});
 
+	it('holds the cash a fact tells and lets it go on a disconnect, so the next account never starts with it', async () => {
+		vi.stubGlobal('window', {});
+		vi.stubGlobal('document', {});
+		const time = '2026-11-02T11:00:00.000Z';
+		const fact = formatSseFrame({ id: '1', type: 'CashGranted', time, data: { balance: 5_000_000 } });
+		vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(stream(fact))));
+
+		connectLive('acc');
+		await vi.waitFor(() => expect(live.cash).toEqual({ balance: 5_000_000, at: time }));
+
+		disconnectLive();
+		expect(live.cash).toBeNull();
+	});
+
 	it('keeps the menu the stream tells, keeps it over a menu it cannot read, and lets it go when the stream is lost and on a disconnect', async () => {
 		vi.useFakeTimers();
 		let release!: () => void;

@@ -1,30 +1,25 @@
 <script lang="ts">
 	import type { Cash } from '#lib/apiTypes.js';
-	import { cashNow } from '#lib/cash.js';
-	import { fetchOwn, OwnFetchError } from '#lib/fetchOwn.js';
+	import { cashNow, heldAfterFailure, heldFor, type HeldCash } from '#lib/cash.js';
+	import { fetchOwn } from '#lib/fetchOwn.js';
 	import { formatMoney } from '#lib/format.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { live } from '#lib/state/live.svelte.js';
 
 	let { accountId }: { accountId: string } = $props();
 
-	let cash = $state.raw<Cash | null>(null);
-	let readFor = '';
+	let held = $state.raw<HeldCash | null>(null);
 
 	$effect(() => {
-		const path = accountHref(accountId, 'cash');
+		const id = accountId;
 		void live.opened;
-		if (readFor !== accountId) {
-			readFor = accountId;
-			cash = null;
-		}
 		let current = true;
-		fetchOwn<Cash>(path).then(
+		fetchOwn<Cash>(accountHref(id, 'cash')).then(
 			(read) => {
-				if (current) cash = read;
+				if (current) held = { accountId: id, read };
 			},
 			(err) => {
-				if (current && err instanceof OwnFetchError && (err.status === 401 || err.status === 403)) cash = null;
+				if (current) held = heldAfterFailure(held, err);
 			}
 		);
 		return () => {
@@ -32,7 +27,7 @@
 		};
 	});
 
-	const shown = $derived(cashNow(cash, live.cash));
+	const shown = $derived(cashNow(heldFor(held, accountId), live.cash));
 </script>
 
 {#if shown}

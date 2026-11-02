@@ -1,8 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import type { Cash } from './apiTypes';
-import { cashFactOf, cashNow } from './cash';
+import { cashFactOf, cashNow, heldAfterFailure, heldFor } from './cash';
+import { OwnFetchError } from './fetchOwn';
 
 const read: Cash = { currency: 'EUR', balance: 8_160_000, available: 8_160_000, changed_at: '2026-11-02T10:00:00Z' };
+
+describe('heldFor', () => {
+	it('answers only for the account it was read for', () => {
+		expect(heldFor({ accountId: 'a', read }, 'a')).toBe(read);
+		expect(heldFor({ accountId: 'a', read }, 'b')).toBeNull();
+		expect(heldFor(null, 'a')).toBeNull();
+	});
+});
+
+describe('heldAfterFailure', () => {
+	const held = { accountId: 'a', read };
+
+	it('keeps what was read through a failed re-read', () => {
+		expect(heldAfterFailure(held, new OwnFetchError(500, 'HTTP 500'))).toBe(held);
+		expect(heldAfterFailure(held, new TypeError('Failed to fetch'))).toBe(held);
+	});
+
+	it.each([401, 403])('lets it go when the session is refused with %i', (status) => {
+		expect(heldAfterFailure(held, new OwnFetchError(status, 'refused'))).toBeNull();
+	});
+});
 
 describe('cashFactOf', () => {
 	it.each(['CashGranted', 'CashBought', 'CashTakenBack', 'CashRestored'])('reads the balance a %s tells', (type) => {
