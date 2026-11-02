@@ -17,8 +17,8 @@
 	collapsible
 	anchor="connect"
 	subtitle={view === 'cli'
-		? 'Two lines in a terminal, yours or your agent’s: best, the command line every BEST service answers.'
-		: 'One line to your AI assistant: Claude, ChatGPT, Copilot, Cursor, any that makes web requests or runs MCP tools.'}
+		? 'Install best, the command line, and sign in. You or your agent can then order from a terminal.'
+		: 'For an AI assistant that can make web requests or run MCP tools, such as Claude, ChatGPT, Copilot or Cursor.'}
 	actions={toggle}
 >
 	{#if view === 'cli'}

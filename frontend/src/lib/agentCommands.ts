@@ -20,6 +20,18 @@ export function signUpCommand(bestEndpoint: string): string {
 	return `best login ${CONNECTION} --manifest ${manifest}`;
 }
 
+export const RUN_A_WORKLOAD_RECIPE = `best workflows ${CONNECTION} io.windlet.workflows.run-a-job`;
+
+export function firstWorkloadPrompt(bestEndpoint: string): string {
+	const test = 'run a test workload: the image nvidia/cuda:13.0.1-base-ubuntu24.04 with the command nvidia-smi, on the smallest size, with a 5 minute deadline. Tell me the price before you order.';
+	try {
+		const url = new URL(bestEndpoint);
+		return `Connect to my account on ${url.host} with the device workflow on ${url.origin}${url.pathname.replace(/\/+$/, '')}/.well-known/best, then ${test}`;
+	} catch {
+		return `Connect to my ${BRAND} account with the device workflow on ${bestEndpoint}, then ${test}`;
+	}
+}
+
 export function signUpPrompt(bestEndpoint: string): string {
 	try {
 		const url = new URL(bestEndpoint);

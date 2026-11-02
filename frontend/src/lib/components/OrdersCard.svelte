@@ -15,13 +15,13 @@
 	title="Orders"
 	info
 	collapsible
-	subtitle={tab === 'live' ? 'Queued, pulling and running, as the platform tells it' : 'Finished, failed, stopped or lost, newest first'}
+	subtitle={tab === 'live' ? 'Orders that have not ended. Open one for its logs and cost.' : 'Orders that finished, failed, stopped or were lost. Open one for its logs, cost and output.'}
 	actions={toggle}
 >
 	<div class="panel">
 		{#if tab === 'live'}
 			{#if live.length === 0}
-				<EmptyState title="No order running" description="Your agent orders by size; the order shows here from the moment it is queued." />
+				<EmptyState title="No order running" description="An order shows here as soon as it is placed." />
 			{:else}
 				<OrderTable orders={live} showStop hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
 			{/if}

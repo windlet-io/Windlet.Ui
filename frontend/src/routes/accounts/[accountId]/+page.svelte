@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import type { AccountOverview } from '#lib/apiTypes.js';
+	import FirstWorkloadCard from '#lib/components/FirstWorkloadCard.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import MenuCard from '#lib/components/MenuCard.svelte';
 	import OrdersCard from '#lib/components/OrdersCard.svelte';
@@ -14,6 +15,8 @@
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import { live } from '#lib/state/live.svelte.js';
+
+	let { data }: { data: { bestEndpoint: string } } = $props();
 
 	const res = new OwnResource<AccountOverview>();
 	const accountId = $derived(page.params.accountId ?? '');
@@ -54,11 +57,15 @@
 			/>
 		</div>
 
+		{#if view.live.length === 0 && view.ended.length === 0}
+			<FirstWorkloadCard bestEndpoint={data.bestEndpoint} />
+		{/if}
+
 		<OrdersCard {accountId} live={view.live} ended={view.ended} />
 
 		<MenuCard
 			menu={live.menu ?? res.data.menu}
-			subtitle="Every size by the second: Now runs at once, Queue waits for a device, Not offered has no device that holds it"
+			subtitle="Sizes are set by device memory. You pay per second while a workload runs. Now: it can start at once. Queue: it waits for a free device. Not offered: no machine can take this size at the moment."
 			floors={false}
 			unavailable={res.data.menuUnavailable}
 			unavailableText="Your orders are current; the menu shows again on the next reading."

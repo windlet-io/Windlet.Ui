@@ -75,7 +75,7 @@ site's own rules, and what its reviewer (`.claude/skills/best-reviewer`) reads w
 /security                           in transit, signing in and keys, the closed container, the account's files, reporting an issue (public, noindex)
 /accounts                           resolves the session, redirects to /accounts/{accountId}
 /accounts/currentUser               GET: { isAuthenticated, accountId?, userEmail?, mockMode } from locals
-/accounts/[accountId]               overview: tiles Orders live, Running, Spent; the orders (`OrdersCard`: Live or Ended from its toggle, newest first), the menu (`MenuCard`: bins, or the table without floors)
+/accounts/[accountId]               overview: tiles Orders live, Running, Spent; while the account has no order, how to place the first (`FirstWorkloadCard`: an AI assistant or a terminal, on the API address its `+page.server.ts` loads); the orders (`OrdersCard`: Live or Ended from its toggle, newest first), the menu (`MenuCard`: bins, or the table without floors)
   bill                              usage per order (seconds and cost), totals per currency, the spending cap (shown, inert)
   orders/[order]                    one order: its phase, running time and cost, and two tabs: Logs (followed live, earlier lines, download) and Stats (its device's readings as four charts, a summary and a table); re-read every 5 s while it runs
   orders/[order]/logs               GET: a page of the order's logs (?after=, from=end, limit=, wait= up to 25 to follow), proxied to get-job-logs
