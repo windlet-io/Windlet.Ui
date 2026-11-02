@@ -91,7 +91,7 @@
 		box-sizing: border-box;
 		container: header / inline-size;
 		position: relative;
-		z-index: 1200;
+		z-index: 30;
 	}
 
 	.header-content {
