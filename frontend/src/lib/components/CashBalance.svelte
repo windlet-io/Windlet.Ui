@@ -1,14 +1,20 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { Cash } from '#lib/apiTypes.js';
 	import { cashNow, heldAfterFailure, heldFor, type HeldCash } from '#lib/cash.js';
 	import { fetchOwn } from '#lib/fetchOwn.js';
 	import { formatMoney } from '#lib/format.js';
 	import { accountHref } from '#lib/navItems.js';
-	import { live } from '#lib/state/live.svelte.js';
+	import { connectLive, live } from '#lib/state/live.svelte.js';
 
 	let { accountId }: { accountId: string } = $props();
 
 	let held = $state.raw<HeldCash | null>(null);
+
+	$effect(() => {
+		const id = accountId;
+		untrack(() => connectLive(id));
+	});
 
 	$effect(() => {
 		const id = accountId;
