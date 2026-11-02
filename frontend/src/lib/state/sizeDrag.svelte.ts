@@ -6,7 +6,6 @@ class SizeDragState {
 
 export const sizeDrag = new SizeDragState();
 
-/** A size picked up from the menu, in either of its views. */
 export function startSizeDrag(e: DragEvent, name: string): void {
 	e.dataTransfer?.setData(SIZE_DRAG_TYPE, name);
 	e.dataTransfer?.setData('text/plain', name);

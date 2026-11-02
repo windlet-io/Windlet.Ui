@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { consoleView } from '#lib/state/console.svelte.js';
-import { applyEvent, mergeItems, pageOf, readEvents, recent } from './turn';
+import { applyEvent, keepWhatWasSaid, mergeItems, pageOf, readEvents, recent } from './turn';
 
 const streamOf = (...chunks: string[]) =>
 	new ReadableStream<Uint8Array>({
@@ -18,6 +18,33 @@ describe('readEvents', () => {
 			['reply', { delta: 'hi' }],
 			['done', {}]
 		]);
+	});
+});
+
+describe('keepWhatWasSaid', () => {
+	beforeEach(() => {
+		consoleView.talk = { accountId: 'a', items: [{ kind: 'reply', text: 'hello' }], approval: null };
+	});
+
+	it('keeps a stopped turn\'s words in the conversation, so the next turn knows them and they stay on the page', () => {
+		consoleView.live = [{ kind: 'said', text: 'ask' }, { kind: 'step', id: 's', label: 'Reading', state: 'done' }, { kind: 'reply', text: 'part' }];
+		keepWhatWasSaid();
+		expect(consoleView.talk.items).toEqual([{ kind: 'reply', text: 'hello' }, { kind: 'said', text: 'ask' }, { kind: 'reply', text: 'part' }]);
+		expect(consoleView.live).toEqual([{ kind: 'step', id: 's', label: 'Reading', state: 'done' }]);
+	});
+
+	it('adds nothing after a turn that ended with its items', () => {
+		consoleView.live = [];
+		keepWhatWasSaid();
+		expect(consoleView.talk.items).toEqual([{ kind: 'reply', text: 'hello' }]);
+	});
+
+	it('leaves a waiting command last, since the next turn answers it', () => {
+		const waiting = { kind: 'step' as const, id: 'c1', tool: 'send_command' };
+		consoleView.talk = { accountId: 'a', items: [waiting], approval: null };
+		consoleView.live = [{ kind: 'reply', text: 'part' }];
+		keepWhatWasSaid();
+		expect(consoleView.talk.items).toEqual([waiting]);
 	});
 });
 

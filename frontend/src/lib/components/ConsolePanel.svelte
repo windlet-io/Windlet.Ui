@@ -118,11 +118,9 @@
 	bind:this={panel}
 >
 	{#if wide && !maximized}
-		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-		<div
+		<button
+			type="button"
 			class="grip"
-			role="separator"
-			aria-orientation={dock === 'bottom' ? 'horizontal' : 'vertical'}
 			aria-label="Resize the Console"
 			onpointerdown={(e) => {
 				dragging = true;
@@ -131,7 +129,7 @@
 			onpointermove={resize}
 			onpointerup={() => (dragging = false)}
 			onpointercancel={() => (dragging = false)}
-		></div>
+		></button>
 	{:else if !wide}
 		<div class="handle" aria-hidden="true"></div>
 	{/if}
@@ -509,6 +507,9 @@
 		.grip {
 			position: absolute;
 			z-index: 1;
+			padding: 0;
+			border: 0;
+			background: transparent;
 			touch-action: none;
 		}
 

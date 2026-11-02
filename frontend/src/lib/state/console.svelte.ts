@@ -49,17 +49,29 @@ function keep(storage: () => Storage, key: string, value: unknown): void {
 	try {
 		storage().setItem(key, JSON.stringify(value));
 	} catch {
-		// a private window or a full store: the panel still works while the page is open
+		return;
 	}
+}
+
+function readTalk(): Conversation {
+	const fallback: Conversation = { accountId: '', items: [], approval: null };
+	const talk = read(session, TALK_KEY, fallback);
+	return Array.isArray(talk.items) && typeof talk.accountId === 'string' ? talk : fallback;
+}
+
+function readPlacement(): Placement {
+	const fallback: Placement = { dock: 'bottom', bottom: 320, side: 420, maximized: false };
+	const placement = read(local, PLACE_KEY, fallback);
+	return (['bottom', 'left', 'right'] as unknown[]).includes(placement.dock) && Number.isFinite(placement.bottom) && Number.isFinite(placement.side) ? placement : fallback;
 }
 
 const local = () => localStorage;
 const session = () => sessionStorage;
 
-class ConsoleState {
+export class ConsoleState {
 	#open = $state(read(session, OPEN_KEY, { open: false }).open);
-	#placement = $state<Placement>(read(local, PLACE_KEY, { dock: 'bottom', bottom: 320, side: 420, maximized: false }));
-	#talk = $state<Conversation>(read(session, TALK_KEY, { accountId: '', items: [], approval: null }));
+	#placement = $state<Placement>(readPlacement());
+	#talk = $state<Conversation>(readTalk());
 	live = $state<Live[]>([]);
 	busy = $state(false);
 	error = $state('');

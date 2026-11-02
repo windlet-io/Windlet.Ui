@@ -38,11 +38,20 @@ export async function runTurn(accountId: string, input: TurnInput = {}): Promise
 	} finally {
 		consoleView.busy = false;
 		controller = null;
+		if (consoleView.talk.accountId === accountId) keepWhatWasSaid();
 		consoleView.live = consoleView.live.filter((s) => s.kind !== 'step' || s.state !== 'running');
 	}
 }
 
-/** Where the person is, sent with every turn so "this order" means this page: its path and its tab, never its query string, where an agent's code travels. */
+export function keepWhatWasSaid(): void {
+	const said = consoleView.live.flatMap((s): ConsoleItem[] => (s.kind === 'step' ? [] : [{ kind: s.kind, text: s.text }]));
+	if (said.length === 0) return;
+	const last = consoleView.talk.items[consoleView.talk.items.length - 1];
+	if (last?.kind === 'step' && last.answer === undefined) return;
+	consoleView.talk = { ...consoleView.talk, items: [...consoleView.talk.items, ...said] };
+	consoleView.live = consoleView.live.filter((s) => s.kind === 'step');
+}
+
 export function pageOf(at: Pick<Location, 'pathname' | 'hash'>): { path: string } {
 	return { path: `${at.pathname}${at.hash}` };
 }
@@ -121,18 +130,14 @@ export async function readEvents(body: ReadableStream<Uint8Array>, on: (name: st
 			try {
 				on(name, JSON.parse(data.join('\n')) as Record<string, unknown>);
 			} catch {
-				// a malformed event is skipped; the next one still lands
+				continue;
 			}
 		}
 	}
 }
 
 async function refusal(res: Response): Promise<string> {
-	try {
-		const body = (await res.json()) as { error?: unknown };
-		if (body?.error) return String(body.error);
-	} catch {
-		// not JSON
-	}
+	const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+	if (body?.error) return String(body.error);
 	return res.status === 401 ? 'Your session has ended. Sign in again to use the Console.' : 'The Console could not answer just now.';
 }

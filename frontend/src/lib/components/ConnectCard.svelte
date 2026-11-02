@@ -18,7 +18,7 @@
 	anchor="connect"
 	subtitle={view === 'cli'
 		? 'Install best, the command line, and sign in. You or your agent can then order from a terminal.'
-		: 'For an AI assistant that can make web requests or run MCP tools, such as Claude, ChatGPT, Copilot or Cursor.'}
+		: 'For an AI assistant that can make web requests or run MCP tools.'}
 	actions={toggle}
 >
 	{#if view === 'cli'}

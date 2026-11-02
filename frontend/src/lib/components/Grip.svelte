@@ -10,7 +10,6 @@
 </svg>
 
 <style>
-	/* The six dots that say an offer can be picked up. */
 	.grip {
 		position: absolute;
 		top: 8px;

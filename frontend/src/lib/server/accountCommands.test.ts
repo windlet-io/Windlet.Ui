@@ -183,28 +183,28 @@ describe("the account page's commands", () => {
 	it("sets the person's own model key with its trimmed line, and clears it", async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, SETTING_SET) });
-		const set = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-model-key', key: '  test-not-real-1234\r\n', node: 'not-sent' }));
+		const set = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-model-key', key: '  test-not-a-real-key-1234\r\n', node: 'not-sent' }));
 		const clear = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'clear-model-key' }));
 		expect([set.status, clear.status]).toEqual([201, 201]);
 		expect(sent(fetchFn)).toEqual([
-			expect.objectContaining({ type: 'SetModelProviderKey', dataschema: 'set-model-provider-key/1.0', data: { TenantId: ME, Provider: 'openai', ProviderKey: 'test-not-real-1234' } }),
+			expect.objectContaining({ type: 'SetModelProviderKey', dataschema: 'set-model-provider-key/1.0', data: { TenantId: ME, Provider: 'openai', ProviderKey: 'test-not-a-real-key-1234' } }),
 			expect.objectContaining({ type: 'ClearModelProviderKey', dataschema: 'clear-model-provider-key/1.0', data: { TenantId: ME, Provider: 'openai' } })
 		]);
 	});
 
 	it('refuses what is not one line, and neither answer nor log says a model key back when the API refuses it', async () => {
 		env.WINDLET_API_URL = API;
-		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(400, { error: { code: 'REFUSED', message: 'ProviderKey test-not-real-1234 is wrong' } }) });
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(400, { error: { code: 'REFUSED', message: 'ProviderKey test-not-a-real-key-1234 is wrong' } }) });
 		const refused = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-model-key', key: 'two words' }));
 		expect(refused.status).toBe(400);
 		expect(await refused.text()).not.toContain('two words');
 		expect(sent(fetchFn)).toEqual([]);
 
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
-		const failed = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-model-key', key: 'test-not-real-1234' }));
+		const failed = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-model-key', key: 'test-not-a-real-key-1234' }));
 		expect(failed.status).toBe(502);
-		expect(await failed.text()).not.toContain('test-not-real-1234');
-		expect(JSON.stringify(logged.mock.calls)).not.toContain('test-not-real-1234');
+		expect(await failed.text()).not.toContain('test-not-a-real-key-1234');
+		expect(JSON.stringify(logged.mock.calls)).not.toContain('test-not-a-real-key-1234');
 	});
 
 	it("sets one of the account's settings with set-setting, naming it and its value, and answers only the acceptance", async () => {

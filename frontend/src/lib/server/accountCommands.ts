@@ -22,10 +22,10 @@ const DEADLINE_MAX = 604800;
 const SIZE_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const NOT_A_NODE_NAME = 'A node name is one word of lowercase letters, digits and hyphens, such as lab-a.';
 const NO_KEY = 'The Windlet API answered without the key. Try again.';
+const MODEL_KEY_MIN = 20;
 const MODEL_KEY_MAX = 512;
 const MODEL_PROVIDER = 'openai';
-const NOT_A_MODEL_KEY = `The key is one line with no spaces, of at most ${MODEL_KEY_MAX} characters.`;
-// No details: an error string could carry the request back, key and all.
+const NOT_A_MODEL_KEY = `The key is one line with no spaces, of ${MODEL_KEY_MIN} to ${MODEL_KEY_MAX} characters.`;
 const MODEL_KEY_NOT_SET = 'The key could not be saved just now. Reload this page in a moment, and set it again if it does not show.';
 
 const COMMANDS = {
@@ -75,7 +75,7 @@ function commandOf(body: unknown): Command | string {
 	if (action === 'clear-model-key') return { action };
 	if (action === 'set-model-key') {
 		const trimmed = typeof key === 'string' ? key.trim() : '';
-		return trimmed.length > 0 && trimmed.length <= MODEL_KEY_MAX && !/\s/.test(trimmed) ? { action, key: trimmed } : NOT_A_MODEL_KEY;
+		return trimmed.length >= MODEL_KEY_MIN && trimmed.length <= MODEL_KEY_MAX && !/\s/.test(trimmed) ? { action, key: trimmed } : NOT_A_MODEL_KEY;
 	}
 	if (action === 'run-job') return runJobOf(size, image, args, deadlineSeconds);
 	if (action === 'revoke-key') return { action };

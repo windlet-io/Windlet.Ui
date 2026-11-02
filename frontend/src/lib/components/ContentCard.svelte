@@ -81,6 +81,7 @@
 						aria-expanded={!closed}
 						aria-controls={`${id}-body`}
 						aria-label={closed ? `Show ${title}` : `Fold ${title} away`}
+						disabled={open}
 						onclick={toggleFold}
 					>
 						<svg viewBox="0 0 16 16" aria-hidden="true"><polyline points="4,6 8,10 12,6" /></svg>
@@ -180,7 +181,12 @@
 		cursor: pointer;
 	}
 
-	.fold:hover {
+	.fold:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+
+	.fold:hover:not(:disabled) {
 		color: var(--color-text-hi);
 	}
 
