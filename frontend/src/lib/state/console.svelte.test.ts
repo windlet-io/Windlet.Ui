@@ -48,9 +48,9 @@ describe('the Console remembered', () => {
 		view.open = false;
 		view.placement = { ...view.placement, maximized: true };
 		view.talk = NO_TALK;
-		expect(JSON.parse(session.held['windlet-console-open'])).toEqual({ open: false });
-		expect(JSON.parse(local.held['windlet-console-place']).maximized).toBe(true);
-		expect(JSON.parse(session.held['windlet-console-conversation'])).toEqual(NO_TALK);
+		expect(JSON.parse(session.held['windlet-console-open'] ?? 'null')).toEqual({ open: false });
+		expect(JSON.parse(local.held['windlet-console-place'] ?? 'null').maximized).toBe(true);
+		expect(JSON.parse(session.held['windlet-console-conversation'] ?? 'null')).toEqual(NO_TALK);
 	});
 
 	it.each(['not json', '{"items":"not a list"}', '{"accountId":3,"items":[]}', 'null'])('starts fresh over a conversation kept as %s', (kept) => {
