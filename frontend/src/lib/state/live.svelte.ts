@@ -4,6 +4,7 @@ import { applyEnvelope, EMPTY_LIVE, type LiveState } from '#lib/liveFold.js';
 import { accountHref } from '#lib/navItems.js';
 import type { NodeChange } from '#lib/nodes.js';
 import { menuOf } from '#lib/menu.js';
+import { inputsFetchingOf, type InputsFetching } from '#lib/phases.js';
 import { createSseParser, toEnvelope, toTelemetry, type Telemetry } from '#lib/sse.js';
 import { reportStreamLost, reportStreamRestored } from './connectivity.svelte';
 import { recheckSession, session, whenSessionRenewed } from './session.svelte';
@@ -16,6 +17,7 @@ class Live {
 	facts = $state.raw<BestFact[]>([]);
 	nodes = $state.raw<Record<string, NodeChange>>({});
 	menu = $state.raw<Menu | null>(null);
+	fetching = $state.raw<Record<string, InputsFetching>>({});
 	cash = $state.raw<CashFact | null>(null);
 	opened = $state(0);
 	seq = $state(0);
@@ -40,6 +42,10 @@ export function receive(envelope: CloudEventEnvelope): void {
 
 export function hear(telemetry: Telemetry): void {
 	if (telemetry.type === 'Menu') live.menu = menuOf(telemetry.data) ?? live.menu;
+	if (telemetry.type === 'InputsFetching') {
+		const heard = inputsFetchingOf(telemetry.data, Date.now());
+		if (heard) live.fetching = { ...live.fetching, [heard.order]: heard };
+	}
 }
 
 function wait(ms: number, signal: AbortSignal): Promise<void> {

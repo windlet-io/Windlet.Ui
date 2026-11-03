@@ -12,7 +12,7 @@
 	import StatTile from '#lib/components/StatTile.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
 	import { fitTable } from '#lib/fitTable.js';
-	import { beforeStart, earlierAttempts } from '#lib/phases.js';
+	import { beforeStart, earlierAttempts, fetchingNotice } from '#lib/phases.js';
 	import { landedOf } from '#lib/liveFold.js';
 	import { live as stream } from '#lib/state/live.svelte.js';
 	import { formatBytes, formatClock, formatDuration, formatMoney, formatNumber, formatPrice, formatTime } from '#lib/format.js';
@@ -34,6 +34,7 @@
 	const order = $derived(stats?.order ?? null);
 	const live = $derived(order !== null && order.ended_at === null);
 	const before = $derived(order ? beforeStart(order) : null);
+	const fetching = $derived(order ? fetchingNotice(order, stream.fetching[order.order], clock.now, (n) => formatBytes(n)) : null);
 	const landed = $derived(order?.land ? landedOf(order, stream.facts) : null);
 
 	$effect(() => {
@@ -74,7 +75,7 @@
 			{#if order.started_at}<span class="muted">started {formatTime(order.started_at)}</span>{/if}
 			{#if order.ended_at}<span class="muted">ended {formatTime(order.ended_at)}</span>{/if}
 		</div>
-		{#if before?.notice}<p class="reason muted">{before.notice}</p>{/if}
+		{#if fetching ?? before?.notice}<p class="reason muted">{fetching ?? before?.notice}</p>{/if}
 		{#if order.reason && order.outcome !== 'finished'}<p class="reason muted">{order.reason}</p>{/if}
 		{#each earlierAttempts(order) as a (a.attempt)}
 			<p class="reason muted">Attempt {a.attempt}, {formatTime(a.ended_at)}: {a.reason}. Its node failed it before it started, so it was placed again on another node; nothing of it was billed.</p>
