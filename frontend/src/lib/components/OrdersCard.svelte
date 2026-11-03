@@ -4,11 +4,13 @@
 	import { orderableMenu } from '#lib/menu.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { pickable, SIZE_DRAG_TYPE } from '#lib/orderForm.js';
+	import { ORDERS_PER_PAGE, paged } from '#lib/paging.js';
 	import { sizeDrag } from '#lib/state/sizeDrag.svelte.js';
 	import ContentCard from './ContentCard.svelte';
 	import EmptyState from './EmptyState.svelte';
 	import OrderPicker from './OrderPicker.svelte';
 	import OrderTable from './OrderTable.svelte';
+	import Pager from './Pager.svelte';
 	import ViewToggle from './ViewToggle.svelte';
 
 	interface Props {
@@ -27,7 +29,11 @@
 	let tab = $state('live');
 	let over = $state(false);
 	let dropZone = $state<HTMLElement>();
+	let livePage = $state(1);
+	let endedPage = $state(1);
 
+	const liveShown = $derived(paged(live, livePage, ORDERS_PER_PAGE));
+	const endedShown = $derived(paged(ended, endedPage, ORDERS_PER_PAGE));
 	const orderable = $derived(orderableMenu(menu));
 	const size = $derived(picked ? (orderable?.menu.sizes.find((s) => s.name === picked) ?? null) : null);
 	const anyOffered = $derived(orderable?.menu.sizes.some(pickable) ?? false);
@@ -96,11 +102,13 @@
 			<EmptyState title="No order running" description={anyOffered ? 'Drag a size from the menu here, or tap one.' : 'No size is on offer right now. When one is, drag it here from the menu, or tap it.'} />
 		{:else}
 			{#if tab === 'live'}
-				<OrderTable orders={live} showStop hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
+				<OrderTable orders={liveShown.items} showStop hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
+				<Pager shown={liveShown} label="Pages of live orders" onpage={(page) => (livePage = page)} />
 			{:else if ended.length === 0}
 				<EmptyState title="Nothing has ended yet" />
 			{:else}
-				<OrderTable orders={ended} hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
+				<OrderTable orders={endedShown.items} hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
+				<Pager shown={endedShown} label="Pages of ended orders" onpage={(page) => (endedPage = page)} />
 			{/if}
 		{/if}
 	</div>
