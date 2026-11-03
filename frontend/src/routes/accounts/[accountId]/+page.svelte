@@ -68,7 +68,7 @@
 
 		<MenuCard
 			menu={live.menu ?? res.data.menu}
-			subtitle="Each size shows its device memory and its price per hour. You pay per second while a workload runs. Now: it can start at once. Queue: it waits for a free device. Not offered: no device can take this size at the moment."
+			subtitle="Each size shows its device memory and its price per hour. You pay per second while a workload runs. Now: it can start at once. Queue: it waits for room, and says why when a booking is not the whole of it. Not offered: no device can take this size at the moment."
 			floors={false}
 			unavailable={res.data.menuUnavailable}
 			unavailableText="Your orders are current; the menu shows again on the next reading."
