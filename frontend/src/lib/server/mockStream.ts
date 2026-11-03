@@ -8,7 +8,7 @@ const KEEPALIVE_MS = 15_000;
 
 function menuFrame(taken: string | null): string {
 	const menu: Menu = mockMenu();
-	const sizes = menu.sizes.map((s) => (s.name === taken ? { ...s, available_now: false } : s));
+	const sizes = menu.sizes.map((s) => (s.name === taken ? { ...s, available_now: false, short_of: ['booked'] } : s));
 	return `data: ${JSON.stringify({ specversion: '1.0', source: 'io.windlet.platform', type: 'Menu', time: new Date().toISOString(), data: { ...menu, sizes } })}\n\n`;
 }
 

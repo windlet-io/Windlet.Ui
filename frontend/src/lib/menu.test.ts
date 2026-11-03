@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Menu, Size } from './apiTypes';
-import { binOf, binsOf, downloadRate, extraDisk, menuOf, orderableMenu, queueLine, sizeNow } from './menu';
+import { binOf, binsOf, downloadRate, extraDisk, menuOf, orderableMenu, queueLine, sizeNow, whyNoRoom } from './menu';
 
 const size = (name: string, offered: boolean, available_now: boolean): Size => ({
 	name,
@@ -104,9 +104,17 @@ describe('the bins beside the menu', () => {
 		expect(short(['owner'])).toBe("No room now: in its owner's use, orders queue");
 		expect(short(['booked', 'disk'])).toBe('No room now: some booked, a node is short of disk, orders queue');
 		expect(short(['draining'])).toBe('No room now: a node is upgrading, orders queue');
+		expect(short(['contract'])).toBe('No room now: a node needs upgrading, orders queue');
 		expect(short(['down'])).toBe('No room now: no node is up, orders queue');
 		expect(short(undefined)).toBe('No room now, orders queue');
 		expect(short(['a reason not known yet'])).toBe('No room now, orders queue');
+	});
+
+	it('has words for every reason but a whole booking, which the table and the order form leave as a queue', () => {
+		for (const reason of ['owner', 'disk', 'draining', 'contract', 'down']) expect(whyNoRoom([reason])).toBeTruthy();
+		expect(whyNoRoom(['booked'])).toBeNull();
+		expect(whyNoRoom([])).toBeNull();
+		expect(whyNoRoom(undefined)).toBeNull();
 	});
 
 	it('keeps the reasons only on a bin that would queue', () => {

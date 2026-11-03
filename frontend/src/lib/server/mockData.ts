@@ -186,7 +186,7 @@ export function mockMenu(): Menu {
 	return {
 		cloud: MOCK_CLOUD,
 		currency: MOCK_CURRENCY,
-		sizes: MOCK_SIZES.map((s) => ({ ...s, offered: s.name !== 'xlarge', available_now: s.name === 'small' || s.name === 'medium' }))
+		sizes: MOCK_SIZES.map((s) => ({ ...s, offered: s.name !== 'xlarge', available_now: s.name === 'small' || s.name === 'medium', short_of: s.name === 'large' ? ['disk'] : [] }))
 	};
 }
 
