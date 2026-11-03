@@ -29,6 +29,10 @@ describe('inline', () => {
 		]);
 	});
 
+	it("keeps a page's tab in a link", () => {
+		expect(inline('[your account page](/accounts/a-1/account#console)')).toEqual([{ kind: 'link', text: 'your account page', href: '/accounts/a-1/account#console' }]);
+	});
+
 	it('leaves a link it will not follow as its text', () => {
 		expect(inline('[x](javascript:alert)')).toEqual([{ kind: 'text', text: '[x](javascript:alert)' }]);
 	});

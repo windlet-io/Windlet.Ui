@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
 
 	interface Tab {
 		id: string;
@@ -19,14 +18,16 @@
 
 	let strip: HTMLDivElement | undefined = $state();
 
-	onMount(() => {
+	function readHash() {
 		const fromHash = location.hash.replace(/^#/, '');
 		if (fromHash && tabs.some((t) => t.id === fromHash)) active = fromHash;
-	});
+	}
+
+	onMount(readHash);
 
 	function select(id: string, focus = false) {
 		active = id;
-		goto(`#${id}`, { shallow: true, replace: true }).catch(() => undefined);
+		location.replace(`#${id}`);
 		const el = strip?.querySelector<HTMLElement>(`[data-tab="${id}"]`);
 		el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 		if (focus) el?.focus();
@@ -47,6 +48,8 @@
 		select(next, true);
 	}
 </script>
+
+<svelte:window onhashchange={readHash} />
 
 <div class="tabs" role="tablist" tabindex="-1" aria-label={label} bind:this={strip} onkeydown={onKey}>
 	{#each tabs as t (t.id)}

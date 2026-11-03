@@ -198,7 +198,7 @@
 		{/if}
 		{#if consoleView.error}
 			<div class="error" role="alert">
-				<p>{consoleView.error}</p>
+				<ConsoleText text={consoleView.error} />
 				{#if items.length === 0}<button type="button" class="btn-secondary" onclick={retry}>Try again</button>{/if}
 			</div>
 		{/if}
@@ -425,7 +425,7 @@
 		justify-items: start;
 	}
 
-	.error p {
+	.error :global(p) {
 		margin: 0;
 		color: var(--color-danger);
 	}

@@ -65,9 +65,9 @@ describe('forwardConsoleTurn', () => {
 	});
 
 	it("says the API's own refusal, and that the Console is off", async () => {
-		const res = await forwardConsoleTurn(eventFor(vi.fn(async () => answer(503, { error: 'The Console is off on this host.' }))));
+		const res = await forwardConsoleTurn(eventFor(vi.fn(async () => answer(503, { error: 'The Console is off: no OpenAI key is set.' }))));
 		expect(res.status).toBe(503);
-		expect(await res.json()).toEqual({ error: 'The Console is off on this host.' });
+		expect(await res.json()).toEqual({ error: 'The Console is off: no OpenAI key is set.' });
 	});
 
 	it('answers 502 when the API is out of reach or answers oddly', async () => {
