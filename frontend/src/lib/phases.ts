@@ -34,7 +34,7 @@ export function phaseOf(type: string): WorkloadPhase | null {
 
 const UNTIL_IT_STARTS = 'Logs and readings begin once its job starts, and nothing is billed until then.';
 
-export function beforeStart(order: Pick<Order, 'phase' | 'started_at' | 'ended_at'>): { notice: string | null; logs: string; readings: string } | null {
+export function beforeStart(order: Pick<Order, 'phase' | 'started_at' | 'ended_at'> & Partial<Pick<Order, 'attempt'>>): { notice: string | null; logs: string; readings: string } | null {
 	if (order.started_at) return null;
 	if (order.ended_at) {
 		return { notice: null, logs: 'It ended before its job started, so it wrote nothing.', readings: 'It ended before its job started, so it has none.' };
@@ -42,7 +42,9 @@ export function beforeStart(order: Pick<Order, 'phase' | 'started_at' | 'ended_a
 	return {
 		notice:
 			order.phase === 'queued'
-				? `Waiting for a node to take this order and get it ready. ${UNTIL_IT_STARTS}`
+				? (order.attempt ?? 1) > 1
+					? `Its node failed it before it started, so it waits for a node that has not tried it, until its deadline, then ends at no charge. Stop it to order it again now. ${UNTIL_IT_STARTS}`
+					: `Waiting for a node to take this order and get it ready. ${UNTIL_IT_STARTS}`
 				: `Its node is getting the image and the inputs ready, which can take many minutes when they are large. ${UNTIL_IT_STARTS}`,
 		logs: 'What the workload writes shows up here once it starts.',
 		readings: 'Readings come here once it starts.'

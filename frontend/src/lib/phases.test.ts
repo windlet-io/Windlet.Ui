@@ -210,6 +210,13 @@ describe('beforeStart', () => {
 		expect(words?.notice).toContain('nothing is billed');
 	});
 
+	it('says an order queued again waits for a node it has not tried, until its deadline', () => {
+		const words = beforeStart({ phase: 'queued', started_at: null, ended_at: null, attempt: 2 });
+		expect(words?.notice).toContain('a node that has not tried it');
+		expect(words?.notice).toContain('until its deadline');
+		expect(words?.notice).toContain('Stop it');
+	});
+
 	it('says a pulling order is getting ready and may take long, so an empty page is expected', () => {
 		const words = beforeStart({ phase: 'pulling', started_at: null, ended_at: null });
 		expect(words?.notice).toContain('getting the image and the inputs ready');
