@@ -25,11 +25,11 @@
 		},
 		{
 			title: 'Who we share it with',
-			text: 'Hanko (sign-in; in the EU). UpCloud (the servers that run the platform, in London, and file and image storage, in Copenhagen). OpenAI (the optional Console, only when you use it; in the United States). Independent hosts: a workload may run on a machine a host registered with us; the host does not receive your account details, but has physical control of the machine the workload runs on, as the Terms explain. We share data with authorities only where the law requires it, and we tell you of such a request where we may.'
+			text: 'Hanko (sign-in; in the EU). UpCloud (the servers that run the platform, in London, and file and image storage, in Copenhagen). OpenAI (the optional Console, only when you use it; in the United States). Independent hosts: a workload runs on a machine a host registered with us; the host does not receive your account details, but has physical control of the machine the workload runs on, as the Terms explain. We share data with authorities only where the law requires it, and we tell you of such a request where we may.'
 		},
 		{
 			title: 'Where it is kept',
-			text: `We are based in the United Kingdom, where the platform's servers are (London); files and images are stored in the European Union (Copenhagen), and our fleet's GPU machines are in the European Union too. A machine of an independent host may be elsewhere; where personal data in a workload leaves the UK or the EEA, it is protected as the law requires, including by standard contractual clauses. What the Console sends goes to OpenAI in the United States, under OpenAI's data processing terms, with standard contractual clauses and the UK Addendum.`
+			text: `We are based in the United Kingdom, where the platform's servers are (London); files and images are stored in the European Union (Copenhagen). A machine of an independent host may be elsewhere; where personal data in a workload leaves the UK or the EEA, it is protected as the law requires, including by standard contractual clauses. What the Console sends goes to OpenAI in the United States, under OpenAI's data processing terms, with standard contractual clauses and the UK Addendum.`
 		},
 		{
 			title: 'How long we keep it',

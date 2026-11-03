@@ -29,7 +29,7 @@
 		},
 		{
 			title: '7. Where your workloads run',
-			text: `We are based in the United Kingdom. A workload runs on a machine of ${BRAND}'s fleet, rented from cloud providers in the European Union, or on a machine an independent host has registered with ${BRAND}, which may be elsewhere. Each runs it in the same closed container, and nothing you read on an order names the machine. A host has physical control of their machine. Do not run a workload whose data you are not prepared to entrust to such a machine, and encrypt anything you would not.`
+			text: `We are based in the United Kingdom. A workload runs on a machine an independent host has registered with ${BRAND}, which may be elsewhere. It runs in a closed container, and nothing you read on an order names the machine. A host has physical control of their machine. Do not run a workload whose data you are not prepared to entrust to such a machine, and encrypt anything you would not.`
 		},
 		{
 			title: '8. Acceptable use',
@@ -65,7 +65,7 @@
 		},
 		{
 			title: '16. Third parties',
-			text: 'Sign-in, hosting, storage, part of the GPU capacity and the model behind the optional Console are provided by third parties named in the Privacy Notice. No one other than you and us has rights under these Terms.'
+			text: 'Sign-in, hosting, storage and the model behind the optional Console are provided by third parties named in the Privacy Notice. No one other than you and us has rights under these Terms.'
 		},
 		{
 			title: '17. If you are a consumer',
