@@ -294,6 +294,7 @@
 
 <style>
 	.tab-pane {
+		container: pane / inline-size;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 12px;
@@ -319,6 +320,16 @@
 	.facts dd {
 		margin: 0;
 		overflow-wrap: anywhere;
+	}
+
+	@container pane (min-width: 620px) {
+		.facts {
+			grid-auto-flow: column;
+			grid-template-columns: none;
+			grid-template-rows: auto auto;
+			grid-auto-columns: max-content;
+			gap: 2px 48px;
+		}
 	}
 
 	.setting {
