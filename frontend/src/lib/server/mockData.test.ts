@@ -50,7 +50,7 @@ describe('the mock fixtures', () => {
 		for (const job of mockBill(NOW).jobs) expect(job).toMatchObject({ cloud: 'windlet', peer: null });
 	});
 
-	it("hold the account's one agent key and a key per node, told apart by kind", () => {
+	it("hold the account's agent key and a key per node, told apart by kind", () => {
 		const account = mockAccount(MOCK_ACCOUNT_ID, NOW);
 		expect(account.keys.map((k) => [k.kind, k.node])).toEqual([
 			['agent', undefined],

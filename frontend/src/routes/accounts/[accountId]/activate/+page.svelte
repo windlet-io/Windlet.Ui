@@ -172,8 +172,7 @@
 {/if}
 
 <ConfirmModal show={confirming} title="Approve this agent?" confirmLabel="Approve" onconfirm={() => decide('approve')} oncancel={() => (confirming = false)}>
-	{registration?.agentLabel ?? 'This agent'} receives the account's key on its next poll. Once it has collected it, any key your account holds now stops working, and
-	the agent holding that key is signed out.
+	{registration?.agentLabel ?? 'This agent'} receives a key of its own on its next poll, beside the others your account holds, up to 10. None of them stops working.
 </ConfirmModal>
 
 <style>
