@@ -2,8 +2,9 @@
 	import { page } from '$app/state';
 	import { BRAND } from '#lib/config.js';
 	import { spaceSwitchOf, type Crumb } from '#lib/navItems.js';
+	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import { consoleView } from '#lib/state/console.svelte.js';
-	import { session } from '#lib/state/session.svelte.js';
+	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
 	import { theme, toggleTheme } from '#lib/state/theme.svelte.js';
 	import CashBalance from './CashBalance.svelte';
 	import PrimaryNav from './PrimaryNav.svelte';
@@ -19,6 +20,13 @@
 	let { title = BRAND, subtitle = '', breadcrumb = [], titleAs = 'h1' }: Props = $props();
 
 	const toSpace = $derived(session.state === 'authenticated' && session.user ? spaceSwitchOf(page.url.pathname, session.user.accountId) : null);
+	const consoleOpen = $derived(session.state === 'authenticated' && consoleView.open);
+
+	async function onConsoleClick() {
+		await ensureUserLoaded();
+		if (session.state === 'authenticated') consoleView.open = !consoleView.open;
+		else openAuthDrawer('login');
+	}
 </script>
 
 <header class="header">
@@ -58,11 +66,25 @@
 			{#if toSpace}
 				<a class="space-switch" href={toSpace.href}>{toSpace.label}</a>
 			{/if}
-			{#if session.state === 'authenticated' && page.url.pathname.startsWith('/accounts')}
-				<button type="button" class="icon-round console" class:on={consoleView.open} title="Console" aria-label="Console" aria-pressed={consoleView.open} onclick={() => (consoleView.open = !consoleView.open)}>
-					<span aria-hidden="true">&gt;_</span>
-				</button>
-			{/if}
+			<button
+				type="button"
+				class="icon-round console"
+				class:on={consoleOpen}
+				class:locked={session.state === 'anonymous'}
+				title={session.state === 'anonymous' ? 'Sign in to use the Console' : 'Console'}
+				aria-label={session.state === 'anonymous' ? 'Sign in to use the Console' : 'Console'}
+				aria-pressed={consoleOpen}
+				onclick={onConsoleClick}
+			>
+				<span aria-hidden="true">&gt;_</span>
+				{#if session.state === 'anonymous'}
+					<span class="console-lock" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+							<rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />
+						</svg>
+					</span>
+				{/if}
+			</button>
 			<button
 				type="button"
 				class="icon-round"
@@ -218,6 +240,7 @@
 	}
 
 	.console {
+		position: relative;
 		font-family: var(--font-mono);
 		font-size: 12px;
 		font-weight: 600;
@@ -226,6 +249,29 @@
 	.console.on {
 		border-color: var(--color-accent);
 		color: var(--color-accent);
+	}
+
+	.console.locked {
+		color: var(--color-text-lo);
+	}
+
+	.console-lock {
+		position: absolute;
+		right: -3px;
+		bottom: -3px;
+		display: inline-flex;
+		width: 12px;
+		height: 12px;
+		padding: 1px;
+		box-sizing: border-box;
+		border-radius: 50%;
+		background: var(--color-bg-secondary);
+		color: var(--color-text-lo);
+	}
+
+	.icon-round .console-lock svg {
+		width: 100%;
+		height: 100%;
 	}
 
 	@media (min-width: 641px) {
@@ -242,7 +288,7 @@
 	@media (min-width: 768px) {
 		.header-content {
 			display: grid;
-			grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+			grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
 			gap: 16px;
 		}
 

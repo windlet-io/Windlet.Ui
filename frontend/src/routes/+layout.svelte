@@ -9,8 +9,11 @@
 	import AuthDrawer from '#lib/components/AuthDrawer.svelte';
 	import BetaBar from '#lib/components/BetaBar.svelte';
 	import ConnectivityBanner from '#lib/components/ConnectivityBanner.svelte';
+	import ConsolePanel from '#lib/components/ConsolePanel.svelte';
 	import SessionExpiredBanner from '#lib/components/SessionExpiredBanner.svelte';
 	import { SHOW_BETA_BAR } from '#lib/config.js';
+	import { consoleView } from '#lib/state/console.svelte.js';
+	import { session } from '#lib/state/session.svelte.js';
 	import { initTheme } from '#lib/state/theme.svelte.js';
 
 	let { children }: { children: Snippet } = $props();
@@ -20,10 +23,24 @@
 
 <ConnectivityBanner />
 <SessionExpiredBanner />
-{@render children()}
+{#if consoleView.open && session.state === 'authenticated' && session.user}
+	<ConsolePanel accountId={session.user.accountId} />
+{/if}
+<div class="site">
+	{@render children()}
+</div>
 <AuthDrawer />
 <Toaster position="bottom-right" />
 
 {#if SHOW_BETA_BAR}
 	<BetaBar />
 {/if}
+
+<style>
+	.site {
+		box-sizing: border-box;
+		width: calc(100% - var(--console-left, 0px) - var(--console-right, 0px));
+		margin-left: var(--console-left, 0px);
+		padding-bottom: var(--console-bottom, 0px);
+	}
+</style>
