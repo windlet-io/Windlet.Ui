@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BestFact, Workload, WorkloadPhase } from './apiTypes';
-import { beforeStart, earlierAttempts, endedNewestFirst, fetchingNotice, foldWorkloads, inputsFetchingOf, phaseOf } from './phases';
+import { beforeStart, earlierAttempts, endedNewestFirst, exitNotice, fetchingNotice, foldWorkloads, inputsFetchingOf, phaseOf } from './phases';
 
 const t = (s: number) => new Date(Date.UTC(2026, 9, 20, 10, 0, s)).toISOString();
 const f = (s: number, type: string, data: Record<string, unknown>, correlationid = 'c-1'): BestFact => ({ type, time: t(s), correlationid, data });
@@ -175,7 +175,8 @@ describe('the inputs being fetched', () => {
 	});
 
 	it('says nothing once the stream has been quiet, or the order moved on', () => {
-		expect(fetchingNotice(pulling, heard, 1000 + 60_001, bytes)).toBeNull();
+		expect(fetchingNotice(pulling, heard, 1000 + 30_001, bytes)).toBeNull();
+		expect(fetchingNotice(pulling, heard, 2000, bytes, true), 'its node told InputsFetched').toBeNull();
 		expect(fetchingNotice(pulling, undefined, 2000, bytes)).toBeNull();
 		expect(fetchingNotice({ ...pulling, phase: 'queued' }, heard, 2000, bytes)).toBeNull();
 		expect(fetchingNotice({ ...pulling, started_at: 'x' }, heard, 2000, bytes)).toBeNull();
@@ -185,6 +186,16 @@ describe('the inputs being fetched', () => {
 	it('takes only what the stream tells whole', () => {
 		expect(inputsFetchingOf({ order: 'o-1', objects: 7 }, 1)).toBeNull();
 		expect(inputsFetchingOf(null, 1)).toBeNull();
+	});
+});
+
+describe('what its job exited with', () => {
+	it('says a non-zero exit is the job\'s own failure, and nothing of a zero or none', () => {
+		expect(exitNotice({ exit_code: 3 })).toBe('Its job exited 3, its own failure: its logs say why.');
+		expect(exitNotice({ exit_code: -1 })).toContain('exited -1');
+		expect(exitNotice({ exit_code: 0 })).toBeNull();
+		expect(exitNotice({ exit_code: null })).toBeNull();
+		expect(exitNotice({})).toBeNull();
 	});
 });
 

@@ -51,7 +51,7 @@ export function beforeStart(order: Pick<Order, 'phase' | 'started_at' | 'ended_a
 
 export type InputsFetching = { order: string; objects: number; objects_fetched: number; bytes: number; total_bytes: number; heard_at: number };
 
-const FETCHING_HEARD_WITHIN_MS = 60_000;
+export const FETCHING_HEARD_WITHIN_MS = 30_000;
 
 export function inputsFetchingOf(data: unknown, heardAt: number): InputsFetching | null {
 	if (!data || typeof data !== 'object') return null;
@@ -69,11 +69,16 @@ export function fetchingNotice(
 	order: Pick<Order, 'phase' | 'started_at' | 'ended_at'>,
 	fetching: InputsFetching | undefined,
 	now: number,
-	bytes: (n: number) => string
+	bytes: (n: number) => string,
+	fetched = false
 ): string | null {
-	if (!fetching || order.phase !== 'pulling' || order.started_at || order.ended_at) return null;
+	if (!fetching || fetched || order.phase !== 'pulling' || order.started_at || order.ended_at) return null;
 	if (now - fetching.heard_at > FETCHING_HEARD_WITHIN_MS) return null;
 	return `Its node is fetching its inputs: ${fetching.objects_fetched} of ${fetching.objects} ${fetching.objects === 1 ? 'object' : 'objects'} done, ${bytes(fetching.bytes)} of ${bytes(fetching.total_bytes)}. Nothing runs yet. ${UNTIL_IT_STARTS}`;
+}
+
+export function exitNotice(order: Pick<Order, 'exit_code'>): string | null {
+	return order.exit_code ? `Its job exited ${order.exit_code}, its own failure: its logs say why.` : null;
 }
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);

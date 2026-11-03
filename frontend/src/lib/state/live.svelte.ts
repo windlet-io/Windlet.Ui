@@ -4,7 +4,7 @@ import { applyEnvelope, EMPTY_LIVE, type LiveState } from '#lib/liveFold.js';
 import { accountHref } from '#lib/navItems.js';
 import type { NodeChange } from '#lib/nodes.js';
 import { menuOf } from '#lib/menu.js';
-import { inputsFetchingOf, type InputsFetching } from '#lib/phases.js';
+import { FETCHING_HEARD_WITHIN_MS, inputsFetchingOf, type InputsFetching } from '#lib/phases.js';
 import { createSseParser, toEnvelope, toTelemetry, type Telemetry } from '#lib/sse.js';
 import { reportStreamLost, reportStreamRestored } from './connectivity.svelte';
 import { recheckSession, session, whenSessionRenewed } from './session.svelte';
@@ -44,7 +44,10 @@ export function hear(telemetry: Telemetry): void {
 	if (telemetry.type === 'Menu') live.menu = menuOf(telemetry.data) ?? live.menu;
 	if (telemetry.type === 'InputsFetching') {
 		const heard = inputsFetchingOf(telemetry.data, Date.now());
-		if (heard) live.fetching = { ...live.fetching, [heard.order]: heard };
+		if (heard) {
+			const current = Object.entries(live.fetching).filter(([, f]) => heard.heard_at - f.heard_at <= FETCHING_HEARD_WITHIN_MS);
+			live.fetching = { ...Object.fromEntries(current), [heard.order]: heard };
+		}
 	}
 }
 
@@ -106,6 +109,7 @@ async function run(url: string, signal: AbortSignal): Promise<void> {
 		}
 		if (signal.aborted) return;
 		live.menu = null;
+		live.fetching = {};
 		reportStreamLost();
 		await wait(Math.min(Math.max(retry, 1) * 2 ** losses, Math.max(retry, MAX_RETRY_MS)), signal);
 		losses += 1;
@@ -130,4 +134,5 @@ export function disconnectLive(): void {
 	live.nodes = {};
 	live.cash = null;
 	live.menu = null;
+	live.fetching = {};
 }

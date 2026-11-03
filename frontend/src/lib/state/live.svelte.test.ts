@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connectivity } from './connectivity.svelte';
-import { connectLive, disconnectLive, live } from './live.svelte';
+import { connectLive, disconnectLive, hear, live } from './live.svelte';
 import { recheckSession, session, setUser } from './session.svelte';
 import { formatSseFrame } from '#lib/sse.js';
 
@@ -104,6 +104,22 @@ describe('the live stream', () => {
 		expect(fetch).toHaveBeenCalledTimes(5);
 		expect(live.facts.map((f) => [f.data.order, f.seq])).toEqual([['o-4', before + 4]]);
 		expect(live.seq).toBe(before + 4);
+	});
+
+	it('hears the inputs being fetched, forgets those no longer told, and lets them go on a disconnect', () => {
+		const told = (order: string) => ({ type: 'InputsFetching', time: '2026-11-03T00:00:00Z', data: { order, objects: 2, objects_fetched: 1, bytes: 5, total_bytes: 9 } });
+		vi.useFakeTimers();
+		try {
+			hear(told('o-1'));
+			expect(live.fetching['o-1']?.bytes).toBe(5);
+			vi.advanceTimersByTime(30_001);
+			hear(told('o-2'));
+			expect(Object.keys(live.fetching)).toEqual(['o-2']);
+			disconnectLive();
+			expect(live.fetching).toEqual({});
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('holds the cash a fact tells and lets it go on a disconnect, so the next account never starts with it', async () => {
