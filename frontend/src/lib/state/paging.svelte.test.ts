@@ -64,10 +64,42 @@ describe('a paged list', () => {
 		expect(blocked.size).toBe(50);
 	});
 
+	it('reads the browser once, so a size chosen while the browser keeps nothing survives the list showing again', () => {
+		vi.stubGlobal('localStorage', {
+			getItem: () => {
+				throw new Error('blocked');
+			},
+			setItem: () => {
+				throw new Error('blocked');
+			}
+		});
+		const paging = new Paging('orders-live');
+		paging.restore();
+		paging.choose(50);
+		paging.restore();
+		expect(paging.size).toBe(50);
+	});
+
+	it('takes what the browser kept only on the first restore', () => {
+		const items: Record<string, string> = { [CHOICE_PREFIX + 'page-size:usage']: '25' };
+		vi.stubGlobal('localStorage', storage(items));
+		const paging = new Paging('usage');
+		paging.restore();
+		expect(paging.size).toBe(25);
+		items[CHOICE_PREFIX + 'page-size:usage'] = '100';
+		paging.restore();
+		expect(paging.size).toBe(25);
+	});
+
 	it('refuses a size it does not offer', () => {
 		vi.stubGlobal('localStorage', storage());
 		const paging = new Paging('usage');
 		paging.choose(7);
 		expect(paging.size).toBe(10);
+	});
+
+	it('starts from what the browser kept, the moment it is made, so a list never shows 10 first', () => {
+		vi.stubGlobal('localStorage', storage({ [CHOICE_PREFIX + 'page-size:usage']: '50' }));
+		expect(new Paging('usage').size).toBe(50);
 	});
 });

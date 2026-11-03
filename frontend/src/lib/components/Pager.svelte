@@ -1,11 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { PAGE_SIZES, pagerShown, type Paged } from '#lib/paging.js';
 	import type { Paging } from '#lib/state/paging.svelte.js';
 
 	let { shown, paging, label }: { shown: Paged<unknown>; paging: Paging; label: string } = $props();
-
-	onMount(() => paging.restore());
 
 	$effect(() => {
 		if (paging.page !== shown.page) paging.page = shown.page;

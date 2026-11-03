@@ -5,17 +5,22 @@ export class Paging {
 	page = $state(1);
 	size = $state<number>(DEFAULT_PAGE_SIZE);
 	readonly list: string;
+	#restored = false;
 
 	constructor(list: string) {
 		this.list = list;
+		this.restore();
 	}
 
 	restore(): void {
+		if (this.#restored) return;
+		this.#restored = true;
 		this.size = readPageSize(this.list);
 	}
 
 	choose(size: number): void {
 		if (!PAGE_SIZES.some((offered) => offered === size)) return;
+		this.#restored = true;
 		this.size = size;
 		this.page = 1;
 		writePageSize(this.list, size);

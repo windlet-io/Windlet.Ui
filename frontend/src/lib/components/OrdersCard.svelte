@@ -34,6 +34,11 @@
 
 	const liveShown = $derived(livePaging.of(live));
 	const endedShown = $derived(endedPaging.of(ended));
+
+	$effect(() => {
+		livePaging.page = liveShown.page;
+		endedPaging.page = endedShown.page;
+	});
 	const orderable = $derived(orderableMenu(menu));
 	const size = $derived(picked ? (orderable?.menu.sizes.find((s) => s.name === picked) ?? null) : null);
 	const anyOffered = $derived(orderable?.menu.sizes.some(pickable) ?? false);
