@@ -7,9 +7,9 @@
 {#if shown.pages > 1}
 	<nav class="pager" aria-label={label}>
 		<span class="muted num">{shown.first}–{shown.last} of {shown.total}</span>
-		<button type="button" class="btn-secondary" disabled={shown.page <= 1} onclick={() => onpage(shown.page - 1)}>Previous</button>
+		<button type="button" class="btn-secondary" disabled={shown.previous === null} onclick={() => shown.previous && onpage(shown.previous)}>Previous</button>
 		<span class="num" aria-current="page">Page {shown.page} of {shown.pages}</span>
-		<button type="button" class="btn-secondary" disabled={shown.page >= shown.pages} onclick={() => onpage(shown.page + 1)}>Next</button>
+		<button type="button" class="btn-secondary" disabled={shown.next === null} onclick={() => shown.next && onpage(shown.next)}>Next</button>
 	</nav>
 {/if}
 

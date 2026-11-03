@@ -39,6 +39,11 @@
 	const anyOffered = $derived(orderable?.menu.sizes.some(pickable) ?? false);
 
 	$effect(() => {
+		livePage = liveShown.page;
+		endedPage = endedShown.page;
+	});
+
+	$effect(() => {
 		if (!picked) return;
 		void tick().then(() => dropZone?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
 	});
