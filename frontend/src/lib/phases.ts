@@ -49,7 +49,7 @@ export function beforeStart(order: Pick<Order, 'phase' | 'started_at' | 'ended_a
 	};
 }
 
-export type InputsFetching = { order: string; objects: number; objects_fetched: number; bytes: number; total_bytes: number; heard_at: number };
+export type InputsFetching = { order: string; attempt: number; objects: number; objects_fetched: number; bytes: number; total_bytes: number; heard_at: number };
 
 export const FETCHING_HEARD_WITHIN_MS = 120_000;
 
@@ -57,23 +57,24 @@ export function inputsFetchingOf(data: unknown, heardAt: number): InputsFetching
 	if (!data || typeof data !== 'object') return null;
 	const d = data as Record<string, unknown>;
 	const order = str(d.order);
+	const attempt = int(d.attempt);
 	const objects = int(d.objects);
 	const fetched = int(d.objects_fetched);
 	const bytes = int(d.bytes);
 	const total = int(d.total_bytes);
-	if (order === null || objects === null || fetched === null || bytes === null || total === null) return null;
-	return { order, objects, objects_fetched: fetched, bytes, total_bytes: total, heard_at: heardAt };
+	if (order === null || attempt === null || objects === null || fetched === null || bytes === null || total === null) return null;
+	return { order, attempt, objects, objects_fetched: fetched, bytes, total_bytes: total, heard_at: heardAt };
 }
 
 export function fetchingNotice(
-	order: Pick<Order, 'phase' | 'started_at' | 'ended_at'>,
+	order: Pick<Order, 'phase' | 'started_at' | 'ended_at' | 'attempt'>,
 	fetching: InputsFetching | undefined,
 	now: number,
 	bytes: (n: number) => string,
 	fetched = false
 ): string | null {
 	if (!fetching || fetched || order.phase !== 'pulling' || order.started_at || order.ended_at) return null;
-	if (now - fetching.heard_at > FETCHING_HEARD_WITHIN_MS) return null;
+	if (fetching.attempt !== order.attempt || now - fetching.heard_at > FETCHING_HEARD_WITHIN_MS) return null;
 	return `Its node is fetching its inputs: ${fetching.objects_fetched} of ${fetching.objects} ${fetching.objects === 1 ? 'object' : 'objects'} done, ${bytes(fetching.bytes)} of ${bytes(fetching.total_bytes)}. Nothing runs yet. ${UNTIL_IT_STARTS}`;
 }
 

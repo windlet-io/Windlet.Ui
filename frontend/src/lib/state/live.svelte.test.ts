@@ -107,7 +107,7 @@ describe('the live stream', () => {
 	});
 
 	it('hears the inputs being fetched, forgets those no longer told, and lets them go on a disconnect', () => {
-		const told = (order: string) => ({ type: 'InputsFetching', time: '2026-11-03T00:00:00Z', data: { order, objects: 2, objects_fetched: 1, bytes: 5, total_bytes: 9 } });
+		const told = (order: string) => ({ type: 'InputsFetching', time: '2026-11-03T00:00:00Z', data: { order, attempt: 1, objects: 2, objects_fetched: 1, bytes: 5, total_bytes: 9 } });
 		vi.useFakeTimers();
 		try {
 			hear(told('o-1'));

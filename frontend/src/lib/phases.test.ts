@@ -163,8 +163,8 @@ describe('the attempts its nodes failed', () => {
 });
 
 describe('the inputs being fetched', () => {
-	const heard = inputsFetchingOf({ order: 'o-1', objects: 7, objects_fetched: 2, bytes: 1024, total_bytes: 4096 }, 1000)!;
-	const pulling = { phase: 'pulling' as const, started_at: null, ended_at: null };
+	const heard = inputsFetchingOf({ order: 'o-1', attempt: 1, objects: 7, objects_fetched: 2, bytes: 1024, total_bytes: 4096 }, 1000)!;
+	const pulling = { phase: 'pulling' as const, started_at: null, ended_at: null, attempt: 1 };
 	const bytes = (n: number) => `${n} B`;
 
 	it('says how far the fetch has come, and that nothing runs yet', () => {
@@ -176,6 +176,7 @@ describe('the inputs being fetched', () => {
 
 	it('says nothing once the stream has been quiet, or the order moved on', () => {
 		expect(fetchingNotice(pulling, heard, 1000 + 120_001, bytes)).toBeNull();
+		expect(fetchingNotice({ ...pulling, attempt: 2 }, heard, 2000, bytes), 'what the node before it fetched').toBeNull();
 		expect(fetchingNotice(pulling, heard, 2000, bytes, true), 'its node told InputsFetched').toBeNull();
 		expect(fetchingNotice(pulling, undefined, 2000, bytes)).toBeNull();
 		expect(fetchingNotice({ ...pulling, phase: 'queued' }, heard, 2000, bytes)).toBeNull();
