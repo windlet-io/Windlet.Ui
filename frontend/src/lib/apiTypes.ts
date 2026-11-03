@@ -124,6 +124,7 @@ export interface Order {
 	receipt: Receipt | null;
 	land?: boolean;
 	landed_count?: number;
+	exit_code?: number | null;
 	landed_bytes?: number;
 }
 

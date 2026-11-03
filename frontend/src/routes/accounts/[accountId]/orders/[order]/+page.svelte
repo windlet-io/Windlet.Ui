@@ -76,6 +76,7 @@
 			{#if order.ended_at}<span class="muted">ended {formatTime(order.ended_at)}</span>{/if}
 		</div>
 		{#if fetching ?? before?.notice}<p class="reason muted">{fetching ?? before?.notice}</p>{/if}
+		{#if order.exit_code}<p class="reason muted">Its job exited {order.exit_code}, its own failure: its logs say why.</p>{/if}
 		{#if order.reason && order.outcome !== 'finished'}<p class="reason muted">{order.reason}</p>{/if}
 		{#each earlierAttempts(order) as a (a.attempt)}
 			<p class="reason muted">Attempt {a.attempt}, {formatTime(a.ended_at)}: {a.reason}. Its node failed it before it started, so it was placed again on another node; nothing of it was billed.</p>
