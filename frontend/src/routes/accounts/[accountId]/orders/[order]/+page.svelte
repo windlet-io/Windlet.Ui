@@ -7,6 +7,7 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import JobLogsView from '#lib/components/JobLogsView.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
+	import Pager from '#lib/components/Pager.svelte';
 	import PhaseChip from '#lib/components/PhaseChip.svelte';
 	import SeriesChart from '#lib/components/SeriesChart.svelte';
 	import StatTile from '#lib/components/StatTile.svelte';
@@ -19,6 +20,7 @@
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
 	import { clock } from '#lib/state/clock.svelte.js';
+	import { Paging } from '#lib/state/paging.svelte.js';
 
 	const res = new OwnResource<JobStats>();
 	res.rereadOnRunEdges();
@@ -31,6 +33,8 @@
 	});
 
 	const stats = $derived(res.data);
+	const readingPaging = new Paging('order-readings');
+	const readingsShown = $derived(readingPaging.of(stats?.series ?? []));
 	const order = $derived(stats?.order ?? null);
 	const live = $derived(order !== null && order.ended_at === null);
 	const before = $derived(order ? beforeStart(order) : null);
@@ -135,7 +139,7 @@
 							<table class="data-table">
 								<thead><tr><th>At</th><th class="right">Utilisation</th><th class="right">Memory</th><th class="right">Power</th><th class="right">Temperature</th></tr></thead>
 								<tbody>
-									{#each stats.series as p (p.at)}
+									{#each readingsShown.items as p (p.at)}
 										<tr>
 											<td data-label="At" class="num">{formatClock(p.at)}</td>
 											<td data-label="Utilisation" class="num right">{some(p.utilisation_pct, pct)}</td>
@@ -147,6 +151,7 @@
 								</tbody>
 							</table>
 						</div>
+						<Pager shown={readingsShown} paging={readingPaging} label="Pages of readings" />
 					</details>
 				{/if}
 			</div>

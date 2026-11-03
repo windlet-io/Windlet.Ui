@@ -5,11 +5,13 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import NodeCard from '#lib/components/NodeCard.svelte';
+	import Pager from '#lib/components/Pager.svelte';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { layNodeStates } from '#lib/liveFold.js';
 	import { retiredLast } from '#lib/nodes.js';
 	import { live } from '#lib/state/live.svelte.js';
+	import { Paging } from '#lib/state/paging.svelte.js';
 
 	const res = new OwnResource<AccountNodes>();
 	const accountId = $derived(page.params.accountId ?? '');
@@ -19,6 +21,8 @@
 	});
 
 	const nodes = $derived(retiredLast(layNodeStates(res.data?.nodes ?? [], live.nodes)));
+	const nodePaging = new Paging('host-nodes');
+	const nodesShown = $derived(nodePaging.of(nodes));
 </script>
 
 <p class="intro">Hosting is connecting a GPU machine of yours to Windlet: Windlet places other accounts' orders on it by the second. Your machines are your nodes; renting GPUs needs none.</p>
@@ -37,10 +41,11 @@
 		</div>
 	{:else}
 		<div class="nodes">
-			{#each nodes as n (n.name)}
+			{#each nodesShown.items as n (n.name)}
 				<NodeCard node={n} href={accountHref(accountId, `host/nodes/${n.name}`)} />
 			{/each}
 		</div>
+		<Pager shown={nodesShown} paging={nodePaging} label="Pages of nodes" />
 	{/if}
 {/if}
 

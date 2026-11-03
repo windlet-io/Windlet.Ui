@@ -1,3 +1,5 @@
+import { pageSizeOf } from '#lib/paging.js';
+
 export const CHOICE_PREFIX = 'windlet-choice:';
 
 export function readChoice<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
@@ -29,4 +31,12 @@ export function writeChoice(key: string, value: string): void {
 	} catch {
 		return;
 	}
+}
+
+export function readPageSize(list: string): number {
+	return pageSizeOf(readText(`page-size:${list}`));
+}
+
+export function writePageSize(list: string, size: number): void {
+	writeChoice(`page-size:${list}`, String(size));
 }

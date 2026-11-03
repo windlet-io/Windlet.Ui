@@ -5,6 +5,7 @@
 	import DeviceTable from '#lib/components/DeviceTable.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
+	import Pager from '#lib/components/Pager.svelte';
 	import StatTile from '#lib/components/StatTile.svelte';
 	import WorkloadTable from '#lib/components/WorkloadTable.svelte';
 	import { formatDate, formatTime } from '#lib/format.js';
@@ -13,6 +14,7 @@
 	import { deviceSizes, nodeBadge, shortBuild } from '#lib/nodes.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { live as liveFacts } from '#lib/state/live.svelte.js';
+	import { Paging } from '#lib/state/paging.svelte.js';
 
 	const res = new OwnResource<NodeDetail>();
 	res.rereadOnRunEdges();
@@ -25,6 +27,8 @@
 	const workloads = $derived(res.data ? foldNodeWorkloads(res.data.workloads, factsSince(liveFacts.facts, res.readAt), res.data.node.name) : []);
 	const live = $derived(workloads.filter(isLive));
 	const ended = $derived(endedNewestFirst(workloads));
+	const workloadPaging = new Paging('node-workloads');
+	const workloadsShown = $derived(workloadPaging.of([...live, ...ended]));
 	const gpus = $derived((node?.devices ?? []).filter((d) => d.compute.some((c) => c.api !== 'cpu')));
 	const free = $derived(gpus.filter((d) => d.availability?.state !== 'busy').length);
 </script>
@@ -83,7 +87,8 @@
 			{#if live.length === 0 && ended.length === 0}
 				<EmptyState title="Nothing has run here" description="A workload placed on this node shows up here, from queued to ended." />
 			{:else}
-				<WorkloadTable workloads={[...live, ...ended]} />
+				<WorkloadTable workloads={workloadsShown.items} />
+				<Pager shown={workloadsShown} paging={workloadPaging} label="Pages of workloads" />
 			{/if}
 		</ContentCard>
 	</div>

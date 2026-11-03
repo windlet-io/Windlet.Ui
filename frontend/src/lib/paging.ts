@@ -1,4 +1,14 @@
-export const ORDERS_PER_PAGE = 10;
+export const PAGE_SIZES = [10, 25, 50, 100] as const;
+
+export const DEFAULT_PAGE_SIZE = PAGE_SIZES[0];
+
+export function pageSizeOf(text: string | null): number {
+	return PAGE_SIZES.find((size) => String(size) === text) ?? DEFAULT_PAGE_SIZE;
+}
+
+export function pagerShown(total: number): boolean {
+	return total > PAGE_SIZES[0];
+}
 
 export interface Paged<T> {
 	items: T[];

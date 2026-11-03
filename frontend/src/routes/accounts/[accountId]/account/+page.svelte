@@ -8,6 +8,7 @@
 	import HankoProfile from '#lib/components/HankoProfile.svelte';
 	import IssuedKey from '#lib/components/IssuedKey.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
+	import Pager from '#lib/components/Pager.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { fitTable } from '#lib/fitTable.js';
@@ -15,6 +16,7 @@
 	import { issueBlocked, splitKeys } from '#lib/keys.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { settingLine, valueLabel } from '#lib/settings.js';
+	import { Paging } from '#lib/state/paging.svelte.js';
 	import { recheckSession, session } from '#lib/state/session.svelte.js';
 
 	type Command = { action: 'mint-key'; label: string } | { action: 'revoke-key' };
@@ -32,6 +34,8 @@
 
 	const res = new OwnResource<AccountView>();
 	const keys = $derived(splitKeys(res.data?.keys ?? []));
+	const agentPaging = new Paging('agent-keys');
+	const agentShown = $derived(agentPaging.of(keys.agent));
 
 	let label = $state('');
 	let pending = $state<Pending | null>(null);
@@ -177,7 +181,7 @@
 									<tr><th>Label</th><th>Created</th><th>Last used</th><th></th></tr>
 								</thead>
 								<tbody>
-									{#each keys.agent as k (k.label)}
+									{#each agentShown.items as k (k.label)}
 										<tr>
 											<td data-label="Label" class="mono">{k.label}</td>
 											<td data-label="Created" class="num">{formatDate(k.created_at)}</td>
@@ -190,6 +194,7 @@
 								</tbody>
 							</table>
 						</div>
+						<Pager shown={agentShown} paging={agentPaging} label="Pages of agent keys" />
 					{/if}
 					<form
 						class="command"

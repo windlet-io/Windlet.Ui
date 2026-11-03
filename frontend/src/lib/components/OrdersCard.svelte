@@ -4,7 +4,7 @@
 	import { orderableMenu } from '#lib/menu.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { pickable, SIZE_DRAG_TYPE } from '#lib/orderForm.js';
-	import { ORDERS_PER_PAGE, paged } from '#lib/paging.js';
+	import { Paging } from '#lib/state/paging.svelte.js';
 	import { sizeDrag } from '#lib/state/sizeDrag.svelte.js';
 	import ContentCard from './ContentCard.svelte';
 	import EmptyState from './EmptyState.svelte';
@@ -29,19 +29,14 @@
 	let tab = $state('live');
 	let over = $state(false);
 	let dropZone = $state<HTMLElement>();
-	let livePage = $state(1);
-	let endedPage = $state(1);
+	const livePaging = new Paging('orders-live');
+	const endedPaging = new Paging('orders-ended');
 
-	const liveShown = $derived(paged(live, livePage, ORDERS_PER_PAGE));
-	const endedShown = $derived(paged(ended, endedPage, ORDERS_PER_PAGE));
+	const liveShown = $derived(livePaging.of(live));
+	const endedShown = $derived(endedPaging.of(ended));
 	const orderable = $derived(orderableMenu(menu));
 	const size = $derived(picked ? (orderable?.menu.sizes.find((s) => s.name === picked) ?? null) : null);
 	const anyOffered = $derived(orderable?.menu.sizes.some(pickable) ?? false);
-
-	$effect(() => {
-		livePage = liveShown.page;
-		endedPage = endedShown.page;
-	});
 
 	$effect(() => {
 		if (!picked) return;
@@ -99,7 +94,7 @@
 					onplaced={() => {
 						onpick(null);
 						tab = 'live';
-						livePage = 1;
+						livePaging.page = 1;
 						onplaced();
 					}}
 				/>
@@ -109,12 +104,12 @@
 		{:else}
 			{#if tab === 'live'}
 				<OrderTable orders={liveShown.items} showStop hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
-				<Pager shown={liveShown} label="Pages of live orders" onpage={(page) => (livePage = page)} />
+				<Pager shown={liveShown} paging={livePaging} label="Pages of live orders" />
 			{:else if ended.length === 0}
 				<EmptyState title="Nothing has ended yet" />
 			{:else}
 				<OrderTable orders={endedShown.items} hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
-				<Pager shown={endedShown} label="Pages of ended orders" onpage={(page) => (endedPage = page)} />
+				<Pager shown={endedShown} paging={endedPaging} label="Pages of ended orders" />
 			{/if}
 		{/if}
 	</div>

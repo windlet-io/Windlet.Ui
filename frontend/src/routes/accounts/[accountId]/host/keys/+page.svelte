@@ -9,12 +9,14 @@
 	import IssuedKey from '#lib/components/IssuedKey.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import NodeInstall from '#lib/components/NodeInstall.svelte';
+	import Pager from '#lib/components/Pager.svelte';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatDate, formatTime } from '#lib/format.js';
 	import { issueBlocked, nodeNameOf, splitKeys } from '#lib/keys.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { NODE_INSTALL_COMMAND } from '#lib/nodeInstall.js';
+	import { Paging } from '#lib/state/paging.svelte.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 
 	type Command = { action: 'register-node' | 'revoke-node-key'; node: string };
@@ -31,6 +33,8 @@
 
 	const res = new OwnResource<AccountView>();
 	const keys = $derived(splitKeys(res.data?.keys ?? []));
+	const nodeKeyPaging = new Paging('node-keys');
+	const nodeKeysShown = $derived(nodeKeyPaging.of(keys.nodes));
 
 	let nodeInput = $state('');
 	let pending = $state<Pending | null>(null);
@@ -123,7 +127,7 @@
 							<tr><th>Node</th><th>Label</th><th>Created</th><th>Last used</th><th></th></tr>
 						</thead>
 						<tbody>
-							{#each keys.nodes as k (k.node ?? k.label)}
+							{#each nodeKeysShown.items as k (k.node ?? k.label)}
 								<tr>
 									<td data-label="Node" class="mono">{k.node ?? '—'}</td>
 									<td data-label="Label" class="mono">{k.label}</td>
@@ -143,6 +147,7 @@
 						</tbody>
 					</table>
 				</div>
+				<Pager shown={nodeKeysShown} paging={nodeKeyPaging} label="Pages of node keys" />
 				<div class="upgrade">
 					<p class="hint">To upgrade a node, run the install command on its machine again when it is not rented:</p>
 					<CopyLine text={NODE_INSTALL_COMMAND} />

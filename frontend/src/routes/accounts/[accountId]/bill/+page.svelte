@@ -5,6 +5,7 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import MockAction from '#lib/components/MockAction.svelte';
+	import Pager from '#lib/components/Pager.svelte';
 	import StatTile from '#lib/components/StatTile.svelte';
 	import UsageTable from '#lib/components/UsageTable.svelte';
 	import { formatDate, formatHours, formatMoney, formatPercent } from '#lib/format.js';
@@ -12,8 +13,10 @@
 	import { liveUsage, sumByCurrency } from '#lib/numbers.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import { live } from '#lib/state/live.svelte.js';
+	import { Paging } from '#lib/state/paging.svelte.js';
 
 	const res = new OwnResource<Usage>();
+	const usagePaging = new Paging('usage');
 
 	onMount(() => {
 		void res.load();
@@ -28,6 +31,7 @@
 		const jobs = d.jobs.map((j) => liveUsage(j, clock.now));
 		return { jobs: [...jobs].sort((a, b) => b.started.localeCompare(a.started)), totals: sumByCurrency(jobs), cap: d.cap ?? null };
 	});
+	const usageShown = $derived(usagePaging.of(view?.jobs ?? []));
 </script>
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see your bill." />
@@ -73,7 +77,8 @@
 			{#if view.jobs.length === 0}
 				<EmptyState title="No orders in this period" />
 			{:else}
-				<UsageTable jobs={view.jobs} />
+				<UsageTable jobs={usageShown.items} />
+				<Pager shown={usageShown} paging={usagePaging} label="Pages of usage" />
 			{/if}
 		</ContentCard>
 	</div>
