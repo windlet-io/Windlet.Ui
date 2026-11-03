@@ -94,8 +94,8 @@
 		{#if decided === 'approve'}
 			<ContentCard title="Approved" badge="Agent access">
 				<div class="done" aria-live="polite">
-					<p>The agent receives the account's key the next time it polls; until then nothing on your account has changed.</p>
-					<p>Once it has collected the key, any key your account held before stops working, and the new one shows on your account page by its label.</p>
+					<p>The agent receives its key the next time it polls; until then nothing on your account has changed.</p>
+					<p>Once it has collected the key, it shows on your account page by its label, beside the others, which keep working.</p>
 					<a class="btn-secondary" href={accountHref(accountId, 'account')}>Go to your account</a>
 				</div>
 			</ContentCard>

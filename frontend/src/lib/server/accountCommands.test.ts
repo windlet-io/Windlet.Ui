@@ -123,13 +123,23 @@ describe("the account page's commands", () => {
 		for (const command of sent(fetchFn)) expect(command.data).toEqual({ TenantId: ME });
 	});
 
-	it('revokes the agent key with revoke-api-key and answers only the acceptance', async () => {
+	it('revokes the key it names with revoke-api-key and answers only the acceptance', async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { ...KEY_REVOKED, answer: KEY_MINTED.answer }) });
-		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'revoke-key', label: 'not sent', node: 'not-sent' }));
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'revoke-key', keyId: 'default', label: 'not sent', node: 'not-sent' }));
 		expect(res.status).toBe(201);
 		expect(await res.json()).toEqual(KEY_REVOKED);
-		expect(sent(fetchFn)).toEqual([expect.objectContaining({ type: 'RevokeApiKey', dataschema: 'revoke-api-key/1.0', data: { TenantId: ME } })]);
+		expect(sent(fetchFn)).toEqual([expect.objectContaining({ type: 'RevokeApiKey', dataschema: 'revoke-api-key/1.0', data: { TenantId: ME, KeyId: 'default' } })]);
+	});
+
+	it('refuses a revoke that names no key, and sends nothing', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, {});
+		for (const keyId of [undefined, '', 'not a key', 7]) {
+			const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'revoke-key', keyId }));
+			expect(res.status).toBe(400);
+		}
+		expect(sent(fetchFn)).toEqual([]);
 	});
 
 	it("registers a node with register-node under a fresh id, and passes the node's key through as served", async () => {
@@ -381,15 +391,15 @@ describe("the account page's commands in MOCK_MODE", () => {
 		expect(body.answer).toMatchObject({ token_type: 'apikey', tenant_id: MOCK_ACCOUNT_ID, label: 'laptop agent', auth_header: 'X-Api-Key' });
 		expect(body.answer.access_token).toMatch(/^mock-agent-key-/);
 		expect(body.answer.http.commands).toBe(`https://windlet.example/api/best/tenants/${MOCK_ACCOUNT_ID}/commands`);
-		expect(agentKeys()).toEqual([{ label: 'laptop agent', kind: 'agent', created_at: expect.any(String), last_used_at: null }]);
+		expect(agentKeys()).toEqual([{ id: 'default', label: 'laptop agent', kind: 'agent', created_at: expect.any(String), last_used_at: null }]);
 	});
 
 	it("revoking drops the agent key, and minting without a label names it as the API does", async () => {
 		env.MOCK_MODE = 'true';
 		expect(agentKeys()).toHaveLength(1);
-		expect((await send({ action: 'revoke-key' })).status).toBe(201);
+		expect((await send({ action: 'revoke-key', keyId: 'default' })).status).toBe(201);
 		expect(agentKeys()).toEqual([]);
-		expect((await send({ action: 'revoke-key' })).status).toBe(201);
+		expect((await send({ action: 'revoke-key', keyId: 'default' })).status).toBe(201);
 		await send({ action: 'mint-key' });
 		expect(agentKeys().map((k) => k.label)).toEqual(['account page']);
 	});

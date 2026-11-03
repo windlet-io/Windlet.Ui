@@ -9,7 +9,7 @@
 		},
 		{
 			title: 'Signing in and keys',
-			text: 'You sign in through Hanko, our authentication provider; we never see or store a password. An agent gets its key only after you approve it while signed in, and approving a new agent replaces the old key. A key is shown once and kept only as a hash, so not even we can read it back; you can revoke it at any time from your account.'
+			text: 'You sign in through Hanko, our authentication provider; we never see or store a password. An agent gets its key only after you approve it while signed in, and your account may hold up to 10 keys, one per machine or service. A key is shown once and kept only as a hash, so not even we can read it back; you can revoke any of them at any time from your account, and the others keep working.'
 		},
 		{
 			title: 'Where a workload runs',

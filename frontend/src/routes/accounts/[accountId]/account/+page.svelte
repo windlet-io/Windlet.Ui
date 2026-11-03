@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import type { AccountSetting, AccountView, AgentKeyIssued, CommandAccepted } from '#lib/apiTypes.js';
+	import type { AccountKey, AccountSetting, AccountView, AgentKeyIssued, CommandAccepted } from '#lib/apiTypes.js';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
@@ -19,7 +19,7 @@
 	import { Paging } from '#lib/state/paging.svelte.js';
 	import { recheckSession, session } from '#lib/state/session.svelte.js';
 
-	type Command = { action: 'mint-key'; label: string } | { action: 'revoke-key' };
+	type Command = { action: 'mint-key'; label: string } | { action: 'revoke-key'; keyId: string };
 	type Answered = CommandAccepted & { answer?: AgentKeyIssued };
 
 	interface Pending {
@@ -29,8 +29,7 @@
 		command: Command;
 	}
 
-	const MINT_WARNING = 'The key the account holds now stops working at once; the agent holding it is signed out.';
-	const REVOKE_WARNING = "The account's agent key stops working at once and cannot be recovered; only a person can issue a new one.";
+	const REVOKE_WARNING = 'That key stops working at once and cannot be recovered, and the agent holding it is signed out. The other keys keep working.';
 
 	const res = new OwnResource<AccountView>();
 	const keys = $derived(splitKeys(res.data?.keys ?? []));
@@ -121,14 +120,8 @@
 		}
 	}
 
-	function mint() {
-		const command: Command = { action: 'mint-key', label };
-		if (keys.agent.length === 0) void send(command);
-		else pending = { title: 'Replace the agent key?', warning: MINT_WARNING, confirmLabel: 'Replace', command };
-	}
-
-	function revokeAgent() {
-		pending = { title: 'Revoke the agent key?', warning: REVOKE_WARNING, confirmLabel: 'Revoke', command: { action: 'revoke-key' } };
+	function revokeAgent(key: AccountKey) {
+		pending = { title: `Revoke ${key.label}?`, warning: REVOKE_WARNING, confirmLabel: 'Revoke', command: { action: 'revoke-key', keyId: key.id ?? '' } };
 	}
 
 	onMount(() => {
@@ -141,7 +134,7 @@
 
 {#if res.data}
 	<div class="page">
-		<ContentCard title="Account" subtitle="This account, how you sign in, the key your agent holds, what the Console runs on and how the account behaves.">
+		<ContentCard title="Account" subtitle="This account, how you sign in, the keys your agents hold, what the Console runs on and how the account behaves.">
 			<Tabs tabs={sections} bind:active={section} label="Account" />
 			<div id="panel-details" class="tab-pane" role="tabpanel" aria-labelledby="tab-details" hidden={section !== 'details'}>
 				<ContentCard title="This account">
@@ -161,7 +154,7 @@
 				</ContentCard>
 			</div>
 			<div id="panel-agent" class="tab-pane" role="tabpanel" aria-labelledby="tab-agent" hidden={section !== 'agent'}>
-				<ContentCard title="Agent key" subtitle="The one key your agent holds on Windlet's BEST surface. A new sign-in or a key you mint replaces it. A key is shown once, when it is minted.">
+				<ContentCard title="Agent keys" subtitle="The keys your agents hold on Windlet's BEST surface, up to 10, one per machine or service. A new sign-in or a key you mint adds one, and the others keep working. A key is shown once, when it is minted.">
 					{#if agentIssued}
 						<IssuedKey
 							answer={agentIssued}
@@ -181,13 +174,13 @@
 									<tr><th>Label</th><th>Created</th><th>Last used</th><th></th></tr>
 								</thead>
 								<tbody>
-									{#each agentShown.items as k (k.label)}
+									{#each agentShown.items as k (k.id)}
 										<tr>
 											<td data-label="Label" class="mono">{k.label}</td>
 											<td data-label="Created" class="num">{formatDate(k.created_at)}</td>
 											<td data-label="Last used" class="num">{formatTime(k.last_used_at)}</td>
 											<td data-label="" class="action">
-												<button type="button" class="btn-secondary small" disabled={sending} onclick={revokeAgent}>Revoke</button>
+												<button type="button" class="btn-secondary small" disabled={sending} onclick={() => revokeAgent(k)}>Revoke</button>
 											</td>
 										</tr>
 									{/each}
@@ -200,13 +193,13 @@
 						class="command"
 						onsubmit={(e) => {
 							e.preventDefault();
-							mint();
+							void send({ action: 'mint-key', label });
 						}}
 					>
-						<label for="key-label">Label for {keys.agent.length === 0 ? 'the' : 'a new'} key (optional, shown here next to it)</label>
+						<label for="key-label">Label for a new key, such as the machine that holds it (optional, shown here next to it)</label>
 						<div class="row">
 							<input id="key-label" name="label" autocomplete="off" maxlength="80" placeholder="account page" bind:value={label} />
-							<button class="btn-primary" type="submit" disabled={sending || mintBlocked !== null}>{keys.agent.length === 0 ? 'Mint a key' : 'Replace'}</button>
+							<button class="btn-primary" type="submit" disabled={sending || mintBlocked !== null}>Mint a key</button>
 						</div>
 						{#if mintBlocked}<p class="hint">{mintBlocked}</p>{/if}
 						{#if agentError}<p class="error" role="alert">{agentError}</p>{/if}

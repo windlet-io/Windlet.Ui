@@ -191,7 +191,7 @@ describe('activation in MOCK_MODE', () => {
 		expect(res.status).toBe(201);
 		expect(await res.json()).toEqual({ id: expect.any(String), correlationId: MOCK_REGISTRATION_ID });
 		const agents = mockAccount(MOCK_ACCOUNT_ID).keys.filter((k) => k.kind === 'agent');
-		expect(agents).toEqual([{ label: MOCK_CONNECTION, kind: 'agent', created_at: expect.any(String), last_used_at: null }]);
+		expect(agents).toEqual([{ id: 'default', label: MOCK_CONNECTION, kind: 'agent', created_at: expect.any(String), last_used_at: null }]);
 		expect((await readRegistration(getFor(fetchFn, '?code=XKCD-7946'))).status).toBe(404);
 		expect((await decideRegistration(postFor(fetchFn, decided))).status).toBe(404);
 		expect(fetchFn).not.toHaveBeenCalled();

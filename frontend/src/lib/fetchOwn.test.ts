@@ -11,10 +11,10 @@ describe('postOwn', () => {
 	it('posts the body as JSON to the page route with the session cookie, and answers what it served', async () => {
 		const fetchFn = vi.fn(async () => new Response(JSON.stringify({ id: 'a', correlationId: 'a' }), { status: 201 }));
 		vi.stubGlobal('fetch', fetchFn);
-		expect(await postOwn('/accounts/x/account', { action: 'revoke-key' })).toEqual({ id: 'a', correlationId: 'a' });
+		expect(await postOwn('/accounts/x/account', { action: 'revoke-key', keyId: 'default' })).toEqual({ id: 'a', correlationId: 'a' });
 		const [path, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
 		expect(path).toBe('/accounts/x/account');
-		expect(init).toMatchObject({ method: 'POST', credentials: 'include', body: JSON.stringify({ action: 'revoke-key' }) });
+		expect(init).toMatchObject({ method: 'POST', credentials: 'include', body: JSON.stringify({ action: 'revoke-key', keyId: 'default' }) });
 		expect(new Headers(init.headers).get('Content-Type')).toBe('application/json');
 	});
 

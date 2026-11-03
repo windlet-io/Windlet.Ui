@@ -193,6 +193,7 @@ export const GET_ACCOUNT = {
 	email: null,
 	keys: [
 		{
+			id: '5f2a9c1e7b3d4860',
 			label: 'order-agent',
 			kind: 'agent',
 			created_at: '2026-10-23T09:13:01.5459002Z',
@@ -222,7 +223,7 @@ export const GET_REGISTRATION = {
 	userCode: 'XKCD-7946',
 	expiresAt: '2026-10-23T09:28:16.4210317Z',
 	credentialLifetime: 'durable',
-	keyModel: "single-key: approving replaces the account's existing agent key."
+	keyModel: "several-keys: approving adds a key, and the account's other keys keep working."
 } satisfies Registration;
 
 export const REGISTRATION_NOT_FOUND = {
@@ -276,10 +277,11 @@ export const KEY_MINTED = {
 		access_token: 'fake-agent-key-not-a-secret',
 		token_type: 'apikey',
 		tenant_id: '00000000-0000-4000-8000-000000000001',
+		key_id: '5f2a9c1e7b3d4860',
 		label: 'laptop agent',
 		note:
 			TOKEN_NOTE +
-			' This account holds one agent key at a time: a new sign-in, anywhere and under any name, replaces it, and a connection still holding the old key is answered 401 and signs in again. The person can mint a key themselves on their account page, where only they see it.',
+			' This account holds up to 10 agent keys, one per machine or service: a new sign-in adds one and cuts off none, and each is revoked on its own, by the person on their account page or by the agent that holds it. Past 10 a new one is refused until one is revoked. The person can mint a key themselves on their account page, where only they see it.',
 		...WHERE_USED
 	}
 } satisfies CommandAnswered<AgentKeyIssued>;

@@ -27,6 +27,7 @@ const MODEL_KEY_MAX = 512;
 const MODEL_PROVIDER = 'openai';
 const FEEDBACK_MAX = 4000;
 const FEEDBACK_ID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+const KEY_ID = /^[a-z0-9]{1,64}$/;
 const PAGE_PATH = /^\/[^?#]*$/;
 const PAGE_MAX = 300;
 const CONTEXT_KEY = /^[A-Za-z][A-Za-z0-9]{0,39}$/;
@@ -53,7 +54,7 @@ export type AccountAction = keyof typeof COMMANDS;
 
 type Command =
 	| { action: 'mint-key'; label: string }
-	| { action: 'revoke-key' }
+	| { action: 'revoke-key'; keyId: string }
 	| { action: 'register-node' | 'revoke-node-key'; node: string }
 	| { action: 'set-setting'; name: string; value: string }
 	| { action: 'set-model-key'; key: string }
@@ -116,7 +117,7 @@ function runJobOf(size: unknown, image: unknown, args: unknown, deadlineSeconds:
 
 function commandOf(body: unknown): Command | string {
 	if (!body || typeof body !== 'object' || Array.isArray(body)) return NOT_A_COMMAND;
-	const { action, label, node, name, value, size, image, args, deadlineSeconds, key, feedbackId, message, page, context, trail } = body as Record<string, unknown>;
+	const { action, keyId, label, node, name, value, size, image, args, deadlineSeconds, key, feedbackId, message, page, context, trail } = body as Record<string, unknown>;
 	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, revoke-node-key, set-setting, set-model-key, clear-model-key, run-job or submit-feedback.';
 	if (action === 'clear-model-key') return { action };
 	if (action === 'submit-feedback') return feedbackOf(feedbackId, message, page, context, trail);
@@ -125,7 +126,7 @@ function commandOf(body: unknown): Command | string {
 		return trimmed.length >= MODEL_KEY_MIN && trimmed.length <= MODEL_KEY_MAX && !/\s/.test(trimmed) ? { action, key: trimmed } : NOT_A_MODEL_KEY;
 	}
 	if (action === 'run-job') return runJobOf(size, image, args, deadlineSeconds);
-	if (action === 'revoke-key') return { action };
+	if (action === 'revoke-key') return typeof keyId === 'string' && KEY_ID.test(keyId) ? { action, keyId } : 'keyId is the id of one of the keys the account page lists.';
 	if (action === 'set-setting') {
 		if (typeof name !== 'string' || name.length > 64 || !SETTING_NAME.test(name)) return 'name is a setting the account page lists, such as node.upgrades.';
 		if (typeof value !== 'string' || value.length > VALUE_MAX) return 'value is one of the values the account page lists for the setting.';
@@ -155,7 +156,7 @@ function payloadOf(command: Command, accountId: string, correlationId: string): 
 		case 'mint-key':
 			return command.label ? { TenantId: accountId, Label: command.label } : { TenantId: accountId };
 		case 'revoke-key':
-			return { TenantId: accountId };
+			return { TenantId: accountId, KeyId: command.keyId };
 		case 'register-node':
 			return { CorrelationId: correlationId, TenantId: accountId, Name: command.node };
 		case 'revoke-node-key':

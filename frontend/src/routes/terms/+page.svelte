@@ -17,7 +17,7 @@
 		},
 		{
 			title: '4. Your account, your people and your agents',
-			text: `You sign in through our authentication provider. You may approve AI agents on your account through the activation page: an approved agent receives a key and acts for you, and approving a new agent replaces the key your account held. You are responsible for everything done on your account, including by an agent you approved, and you must keep your sign-in methods and keys confidential. Tell us at ${COMPANY.support} at once if you believe a key or your account is compromised, and revoke the key from your account.`
+			text: `You sign in through our authentication provider. You may approve AI agents on your account through the activation page: an approved agent receives a key of its own and acts for you, beside any other keys your account holds, up to 10. You are responsible for everything done on your account, including by an agent you approved, and you must keep your sign-in methods and keys confidential. Tell us at ${COMPANY.support} at once if you believe a key or your account is compromised, and revoke that key from your account.`
 		},
 		{
 			title: '5. Fees, metering and invoices',

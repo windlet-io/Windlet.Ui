@@ -400,7 +400,7 @@ export function mockRegistration(code: string, now = Date.now()): Registration |
 		userCode: formatUserCode(MOCK_USER_CODE),
 		expiresAt: iso(now + REGISTRATION_TTL - MINUTE),
 		credentialLifetime: 'durable',
-		keyModel: "single-key: approving replaces the account's existing agent key."
+		keyModel: "several-keys: approving adds a key, and the account's other keys keep working."
 	};
 }
 
@@ -413,8 +413,8 @@ export function mockDecide(action: 'approve' | 'deny', registrationId: string, c
 
 function mockAgentKey(now: number): AccountKey[] {
 	if (agent === null) return [];
-	if (agent) return [{ label: agent.label, kind: 'agent', created_at: iso(agent.at), last_used_at: null }];
-	return [{ label: 'order-agent', kind: 'agent', created_at: iso(windowFrom(now) - 6 * DAY), last_used_at: iso(now - 26 * HOUR) }];
+	if (agent) return [{ id: 'default', label: agent.label, kind: 'agent', created_at: iso(agent.at), last_used_at: null }];
+	return [{ id: 'default', label: 'order-agent', kind: 'agent', created_at: iso(windowFrom(now) - 6 * DAY), last_used_at: iso(now - 26 * HOUR) }];
 }
 
 function mockNodeKeys(now: number): AccountKey[] {
@@ -504,7 +504,7 @@ function accepted(): CommandAccepted {
 
 export function mockMintKey(accountId: string, label: string, origin: string, now = Date.now()): CommandAnswered<AgentKeyIssued> {
 	agent = { label: label || 'account page', at: now };
-	return { ...accepted(), answer: { ...issued(accountId, origin, 'agent'), label: agent.label } };
+	return { ...accepted(), answer: { ...issued(accountId, origin, 'agent'), key_id: 'default', label: agent.label } };
 }
 
 export function mockRevokeKey(): CommandAccepted {

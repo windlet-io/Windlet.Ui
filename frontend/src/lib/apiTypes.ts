@@ -237,6 +237,7 @@ export interface NodeDetail {
 export type KeyKind = 'agent' | 'node';
 
 export interface AccountKey {
+	id?: string;
 	label: string;
 	kind: KeyKind;
 	node?: string;
@@ -313,6 +314,7 @@ export interface IssuedKey {
 }
 
 export interface AgentKeyIssued extends IssuedKey {
+	key_id: string;
 	label: string;
 }
 
