@@ -99,6 +99,7 @@
 					onplaced={() => {
 						onpick(null);
 						tab = 'live';
+						livePage = 1;
 						onplaced();
 					}}
 				/>
