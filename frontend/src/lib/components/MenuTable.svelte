@@ -57,7 +57,7 @@
 						</td>
 					{/if}
 					<td data-label="Available now">
-						{#if sizeNow(s) === 'now'}<span class="status-line success"><span class="status-dot success live"></span>Now</span>{:else if sizeNow(s) === 'queue'}<span class="status-line warning"><span class="status-dot warning"></span>Queue{#if whyNoRoom(s.short_of)}: {whyNoRoom(s.short_of)}{/if}</span>{:else if floors}<span class="muted">—</span>{:else}<span class="status-line"><span class="status-dot"></span>Not offered</span>{/if}
+						{#if sizeNow(s) === 'now'}<span class="status-line success"><span class="status-dot success live"></span>Now</span>{:else if sizeNow(s) === 'queue'}<span class="status-line warning"><span class="status-dot warning"></span>Queue</span>{#if whyNoRoom(s.short_of)}<span class="why">{whyNoRoom(s.short_of)}</span>{/if}{:else if floors}<span class="muted">—</span>{:else}<span class="status-line"><span class="status-dot"></span>Not offered</span>{/if}
 					</td>
 					{#if onpick}
 						<td data-label="" class="action">
@@ -100,6 +100,14 @@
 	.desc {
 		font-size: 0.76rem;
 		max-width: 320px;
+	}
+
+	.why {
+		display: block;
+		max-width: 14rem;
+		font-size: 0.76rem;
+		color: var(--color-warning);
+		white-space: normal;
 	}
 
 	.unavailable {
