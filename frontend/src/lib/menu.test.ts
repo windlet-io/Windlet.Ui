@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Menu, Size } from './apiTypes';
-import { binOf, binsOf, downloadRate, extraDisk, menuOf, orderableMenu, sizeNow } from './menu';
+import { binOf, binsOf, downloadRate, extraDisk, menuOf, orderableMenu, queueLine, sizeNow } from './menu';
 
 const size = (name: string, offered: boolean, available_now: boolean): Size => ({
 	name,
@@ -93,6 +93,30 @@ describe('the bins beside the menu', () => {
 	it('counts the devices only when the menu does, as it does for a signed-in account', () => {
 		expect(binOf(room('small', 0.75, [4, 3]))).toEqual({ name: 'small', share: 0.75, tone: 'plenty', free: 3, devices: 4 });
 		expect(binOf(room('small', 0.75))).not.toHaveProperty('devices');
+	});
+
+	it('says booked only when an order holds all of it, and why otherwise', () => {
+		const short = (short_of: string[] | undefined, devices?: number) => queueLine({ short_of, ...(devices ? { devices } : {}) });
+		expect(short(['booked'])).toBe('All booked, orders queue');
+		expect(short(['booked'], 2)).toBe('0 of 2 free, orders queue');
+		expect(short(['disk'])).toBe('No room now: a node is short of disk, orders queue');
+		expect(short(['disk'], 1)).toBe('0 of 1 free: a node is short of disk, orders queue');
+		expect(short(['owner'])).toBe("No room now: in its owner's use, orders queue");
+		expect(short(['booked', 'disk'])).toBe('No room now: some booked, a node is short of disk, orders queue');
+		expect(short(['draining'])).toBe('No room now: a node is upgrading, orders queue');
+		expect(short(['down'])).toBe('No room now: no node is up, orders queue');
+		expect(short(undefined)).toBe('No room now, orders queue');
+		expect(short(['a reason not known yet'])).toBe('No room now, orders queue');
+	});
+
+	it('keeps the reasons only on a bin that would queue', () => {
+		expect(binOf({ ...room('large', 0), short_of: ['disk'] })).toEqual({ name: 'large', share: 0, tone: 'queue', short_of: ['disk'] });
+		expect(binOf({ ...room('small', 1), short_of: [] })).toEqual({ name: 'small', share: 1, tone: 'plenty' });
+	});
+
+	it('refuses reasons it cannot read', () => {
+		const menu = { cloud: 'windlet', currency: 'EUR', sizes: [{ ...room('small', 0), short_of: [1] }] };
+		expect(menuOf(menu as unknown as Record<string, unknown>)).toBeNull();
 	});
 
 	it('draws no bins from a menu that tells no room', () => {

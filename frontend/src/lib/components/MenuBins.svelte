@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Menu, Size } from '#lib/apiTypes.js';
 	import { formatBytes, formatPercent, formatPrice } from '#lib/format.js';
-	import { binsOf, type SizeBin } from '#lib/menu.js';
+	import { binsOf, queueLine, type SizeBin } from '#lib/menu.js';
 	import { perHour } from '#lib/numbers.js';
 	import { pickable } from '#lib/orderForm.js';
 	import { endSizeDrag, startSizeDrag } from '#lib/state/sizeDrag.svelte.js';
@@ -17,7 +17,7 @@
 
 	function state(bin: SizeBin): string {
 		if (bin.tone === 'not-offered') return 'Not offered';
-		if (bin.tone === 'queue') return bin.devices ? `0 of ${bin.devices} free, orders queue` : 'All booked, orders queue';
+		if (bin.tone === 'queue') return queueLine(bin);
 		if (bin.devices !== undefined) return `${bin.free} of ${bin.devices} free`;
 		return bin.tone === 'plenty' ? 'Free now' : 'Filling up';
 	}

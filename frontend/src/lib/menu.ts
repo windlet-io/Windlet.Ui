@@ -54,6 +54,7 @@ function isSize(v: unknown): v is Size {
 		optional(s.host_memory_bytes, 'number') &&
 		optional(s.disk_bytes, 'number') &&
 		(s.free_share === null || optional(s.free_share, 'number')) &&
+		(s.short_of === undefined || (Array.isArray(s.short_of) && s.short_of.every((r) => typeof r === 'string'))) &&
 		optional(s.devices, 'number') &&
 		optional(s.devices_free, 'number')
 	);
@@ -69,6 +70,24 @@ export function orderableMenu(menu: Menu | null): OrderableMenu | null {
 	return { menu: { ...menu, currency: menu.currency }, now: menu.sizes.filter((s) => sizeNow(s) === 'now').length };
 }
 
+const SHORT_OF: Record<string, string> = {
+	booked: 'some booked',
+	owner: "in its owner's use",
+	disk: 'a node is short of disk',
+	draining: 'a node is upgrading',
+	contract: 'a node needs upgrading',
+	down: 'no node is up'
+};
+
+export function allBooked(shortOf: string[] | undefined): boolean {
+	return !!shortOf?.length && shortOf.every((r) => r === 'booked');
+}
+
+export function whyNoRoom(shortOf: string[] | undefined): string | null {
+	if (!shortOf || allBooked(shortOf)) return null;
+	return shortOf.flatMap((r) => SHORT_OF[r] ?? []).join(', ') || null;
+}
+
 export type BinTone = 'plenty' | 'filling' | 'queue' | 'not-offered';
 
 export interface SizeBin {
@@ -77,6 +96,7 @@ export interface SizeBin {
 	tone: BinTone;
 	free?: number;
 	devices?: number;
+	short_of?: string[];
 }
 
 export function binOf(size: Size): SizeBin {
@@ -84,7 +104,15 @@ export function binOf(size: Size): SizeBin {
 	if (!size.offered || size.free_share == null) return { name, share: 0, tone: 'not-offered' };
 	const share = Math.min(1, Math.max(0, size.free_share));
 	const tone: BinTone = share > 0.5 ? 'plenty' : share > 0 ? 'filling' : 'queue';
-	return size.devices === undefined || size.devices_free === undefined ? { name, share, tone } : { name, share, tone, free: size.devices_free, devices: size.devices };
+	const why = tone === 'queue' && size.short_of?.length ? { short_of: size.short_of } : {};
+	return size.devices === undefined || size.devices_free === undefined ? { name, share, tone, ...why } : { name, share, tone, free: size.devices_free, devices: size.devices, ...why };
+}
+
+export function queueLine(bin: Pick<SizeBin, 'devices' | 'short_of'>): string {
+	const why = whyNoRoom(bin.short_of);
+	if (bin.devices) return why ? `0 of ${bin.devices} free: ${why}, orders queue` : `0 of ${bin.devices} free, orders queue`;
+	if (why) return `No room now: ${why}, orders queue`;
+	return allBooked(bin.short_of) ? 'All booked, orders queue' : 'No room now, orders queue';
 }
 
 export function binsOf(menu: Menu): SizeBin[] | null {

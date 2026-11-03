@@ -3,7 +3,7 @@
 	import type { Menu, OrderTemplate, Size } from '#lib/apiTypes.js';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatBytes, formatMoney, formatPrice } from '#lib/format.js';
-	import { sizeNow } from '#lib/menu.js';
+	import { sizeNow, whyNoRoom } from '#lib/menu.js';
 	import { perHour } from '#lib/numbers.js';
 	import { checkOwn, DEADLINES, deadlineFor, fieldOfRefusal, mostItCosts, splitCommand, templateFits, type OwnErrors } from '#lib/orderForm.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
@@ -78,7 +78,7 @@
 	<div class="chosen">
 		<span class="mono name">{size.name}</span>
 		<span class="muted">{formatBytes(size.memory_bytes)} · {formatPrice(perHour(size.price_per_second), menu.currency)}/h</span>
-		{#if sizeNow(size) === 'queue'}<span class="chip warning">Queues for a device</span>{/if}
+		{#if sizeNow(size) === 'queue'}<span class="chip warning">{whyNoRoom(size.short_of) ? `Queues: ${whyNoRoom(size.short_of)}` : 'Queues for a device'}</span>{/if}
 		<button type="button" class="close" aria-label="Close without ordering" disabled={sending} onclick={oncancel}>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
 		</button>
