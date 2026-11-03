@@ -327,7 +327,8 @@
 			grid-auto-flow: column;
 			grid-template-columns: none;
 			grid-template-rows: auto auto;
-			grid-auto-columns: max-content;
+			grid-auto-columns: auto;
+			justify-content: start;
 			gap: 2px 48px;
 		}
 	}

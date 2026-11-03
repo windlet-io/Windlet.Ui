@@ -4,8 +4,6 @@
 	import { register } from '@teamhanko/hanko-elements';
 	import { HANKO_API_URL } from '#lib/config.js';
 
-	// Hanko's profile is a headline and a paragraph for each method, all siblings in a part no ::part reaches, so its columns go
-	// in its own shadow root: filled down, two methods or three to a column as the width allows, so one opened stays where it is.
 	const COLUMNS = `
 		:host {
 			display: block;
@@ -60,7 +58,7 @@
 
 	function layOut() {
 		const root = profile?.shadowRoot;
-		if (!root) return;
+		if (!root || !('adoptedStyleSheets' in root)) return;
 		const sheet = new CSSStyleSheet();
 		sheet.replaceSync(COLUMNS);
 		root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
@@ -71,12 +69,10 @@
 			configured = false;
 			return;
 		}
-		register(HANKO_API_URL)
-			.then(layOut)
-			.catch((err) => {
-				console.error('Failed to initialise Hanko elements:', err);
-				configured = false;
-			});
+		register(HANKO_API_URL).then(layOut, (err) => {
+			console.error('Failed to initialise Hanko elements:', err);
+			configured = false;
+		});
 	});
 </script>
 
