@@ -84,7 +84,7 @@
 		{#if exited}<p class="reason muted">{exited}</p>{/if}
 		{#if order.reason && order.outcome !== 'finished'}<p class="reason muted">{order.reason}</p>{/if}
 		{#each earlierAttempts(order) as a (a.attempt)}
-			<p class="reason muted">Attempt {a.attempt}, {formatTime(a.ended_at)}: {a.reason}. Its node failed it before it started, so it was placed again on another node; nothing of it was billed.</p>
+			<p class="reason muted">Attempt {a.attempt}, {formatTime(a.ended_at)}: {a.reason}. Its node failed it before it started, so it went back to wait for another node; nothing of it was billed.</p>
 		{/each}
 
 		<div class="stat-grid">

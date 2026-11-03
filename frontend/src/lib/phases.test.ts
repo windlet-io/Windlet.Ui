@@ -210,11 +210,24 @@ describe('beforeStart', () => {
 		expect(words?.notice).toContain('nothing is billed');
 	});
 
-	it('says an order queued again waits for a node it has not tried, until its deadline', () => {
+	it('says an order queued again waits for a node it has not tried, ends in time at no charge, and how to try again', () => {
 		const words = beforeStart({ phase: 'queued', started_at: null, ended_at: null, attempt: 2 });
 		expect(words?.notice).toContain('a node that has not tried it');
-		expect(words?.notice).toContain('until its deadline');
-		expect(words?.notice).toContain('Stop it');
+		expect(words?.notice).toContain('in time it ends at no charge');
+		expect(words?.notice).toContain('stop it from your orders');
+	});
+
+	it('says nothing of a node failing it on a first attempt, told or not', () => {
+		for (const attempt of [undefined, 1]) {
+			const words = beforeStart({ phase: 'queued', started_at: null, ended_at: null, attempt });
+			expect(words?.notice).toContain('Waiting for a node');
+			expect(words?.notice).not.toContain('failed it');
+		}
+	});
+
+	it('says an order placed again is getting ready, and says nothing more of an order that ended on a later attempt', () => {
+		expect(beforeStart({ phase: 'pulling', started_at: null, ended_at: null, attempt: 2 })?.notice).toContain('getting the image and the inputs ready');
+		expect(beforeStart({ phase: 'ended', started_at: null, ended_at: at, attempt: 2 })?.notice).toBeNull();
 	});
 
 	it('says a pulling order is getting ready and may take long, so an empty page is expected', () => {
