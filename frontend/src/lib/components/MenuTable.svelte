@@ -2,7 +2,7 @@
 	import type { Menu } from '#lib/apiTypes.js';
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatBytes, formatCompute, formatPercent, formatPrice } from '#lib/format.js';
-	import { sizeNow } from '#lib/menu.js';
+	import { downloadRate, sizeNow } from '#lib/menu.js';
 	import { perHour } from '#lib/numbers.js';
 	import { pickable } from '#lib/orderForm.js';
 	import { endSizeDrag, startSizeDrag } from '#lib/state/sizeDrag.svelte.js';
@@ -21,6 +21,7 @@
 					<th>Compute</th>
 					<th class="right">Host memory</th>
 					<th class="right">Disk</th>
+					<th class="right">Download</th>
 					<th class="right">Share</th>
 				{/if}
 				<th class="right">Per second</th>
@@ -45,6 +46,7 @@
 						<td data-label="Compute">{formatCompute(s.compute, true)}</td>
 						<td data-label="Host memory" class="num right">{s.host_memory_bytes ? `≥ ${formatBytes(s.host_memory_bytes)}` : '—'}</td>
 						<td data-label="Disk" class="num right">{s.disk_bytes ? formatBytes(s.disk_bytes) : '—'}</td>
+						<td data-label="Download" class="num right">{downloadRate(s, (n) => formatBytes(n))}</td>
 						<td data-label="Share" class="num right">{s.share === 1 ? 'whole' : formatPercent(s.share)}</td>
 					{/if}
 					<td data-label="Per second" class="num right">{formatPrice(s.price_per_second, menu.currency)}</td>

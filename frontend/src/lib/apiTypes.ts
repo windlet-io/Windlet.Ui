@@ -17,6 +17,7 @@ export interface Size {
 	offered: boolean;
 	available_now: boolean;
 	free_share?: number | null;
+	download_bytes_per_second?: { low: number; high: number; measured_since: string } | null;
 	devices?: number;
 	devices_free?: number;
 }

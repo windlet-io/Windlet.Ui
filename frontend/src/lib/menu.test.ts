@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Menu, Size } from './apiTypes';
-import { binOf, binsOf, extraDisk, menuOf, orderableMenu, sizeNow } from './menu';
+import { binOf, binsOf, downloadRate, extraDisk, menuOf, orderableMenu, sizeNow } from './menu';
 
 const size = (name: string, offered: boolean, available_now: boolean): Size => ({
 	name,
@@ -45,6 +45,14 @@ describe('the menu told on the stream', () => {
 		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ ...size('small', true, true), share: '1' }] })).toBeNull();
 		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ ...size('small', true, true), disk_bytes: '20 GB' }] })).toBeNull();
 		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [{ ...size('small', true, true), disk_bytes: null }] })).toBeNull();
+	});
+
+	it('says a size\'s download rate as a range, one value when they agree, and unknown when none was measured', () => {
+		const bytes = (n: number) => `${n} B`;
+		expect(downloadRate({ download_bytes_per_second: { low: 3, high: 9, measured_since: 'x' } }, bytes)).toBe('3 B–9 B/s');
+		expect(downloadRate({ download_bytes_per_second: { low: 4, high: 4, measured_since: 'x' } }, bytes)).toBe('4 B/s');
+		expect(downloadRate({ download_bytes_per_second: null }, bytes)).toBe('unknown');
+		expect(downloadRate({}, bytes)).toBe('unknown');
 	});
 
 	it('keeps the disk an order may buy past its size and what a GiB of it costs, and drops a value it cannot read', () => {

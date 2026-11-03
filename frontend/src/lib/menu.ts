@@ -18,6 +18,12 @@ export function menuOf(data: Record<string, unknown>): Menu | null {
 	return menu;
 }
 
+export function downloadRate(size: Pick<Size, 'download_bytes_per_second'>, bytes: (n: number) => string): string {
+	const rate = size.download_bytes_per_second;
+	if (!rate) return 'unknown';
+	return rate.low === rate.high ? `${bytes(rate.low)}/s` : `${bytes(rate.low)}–${bytes(rate.high)}/s`;
+}
+
 export interface ExtraDisk {
 	most: number;
 	perGibHour: number;
