@@ -51,7 +51,7 @@ export function beforeStart(order: Pick<Order, 'phase' | 'started_at' | 'ended_a
 
 export type InputsFetching = { order: string; objects: number; objects_fetched: number; bytes: number; total_bytes: number; heard_at: number };
 
-export const FETCHING_HEARD_WITHIN_MS = 30_000;
+export const FETCHING_HEARD_WITHIN_MS = 120_000;
 
 export function inputsFetchingOf(data: unknown, heardAt: number): InputsFetching | null {
 	if (!data || typeof data !== 'object') return null;

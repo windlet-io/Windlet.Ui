@@ -175,7 +175,7 @@ describe('the inputs being fetched', () => {
 	});
 
 	it('says nothing once the stream has been quiet, or the order moved on', () => {
-		expect(fetchingNotice(pulling, heard, 1000 + 30_001, bytes)).toBeNull();
+		expect(fetchingNotice(pulling, heard, 1000 + 120_001, bytes)).toBeNull();
 		expect(fetchingNotice(pulling, heard, 2000, bytes, true), 'its node told InputsFetched').toBeNull();
 		expect(fetchingNotice(pulling, undefined, 2000, bytes)).toBeNull();
 		expect(fetchingNotice({ ...pulling, phase: 'queued' }, heard, 2000, bytes)).toBeNull();

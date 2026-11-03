@@ -112,7 +112,7 @@ describe('the live stream', () => {
 		try {
 			hear(told('o-1'));
 			expect(live.fetching['o-1']?.bytes).toBe(5);
-			vi.advanceTimersByTime(30_001);
+			vi.advanceTimersByTime(120_001);
 			hear(told('o-2'));
 			expect(Object.keys(live.fetching)).toEqual(['o-2']);
 			disconnectLive();
