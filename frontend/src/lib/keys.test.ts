@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import type { AccountKey } from './apiTypes';
-import { issueBlocked, keyUse, nodeNameOf, splitKeys } from './keys';
+import { issueBlocked, keyUse, lastUsedShown, nodeNameOf, splitKeys } from './keys';
 import { KEY_MINTED, NODE_REGISTERED } from './server/testAnswers';
 
 const key = (label: string, kind: AccountKey['kind'], node?: string): AccountKey => ({ label, kind, ...(node ? { node } : {}), created_at: null, last_used_at: null });
+
+describe('lastUsedShown', () => {
+	const format = (iso: string | null) => iso ?? '-';
+	it('says not known only when the times could not be read and the key has none', () => {
+		expect(lastUsedShown(null, false, format)).toBe('not known');
+		expect(lastUsedShown('2026-11-04T01:00:00Z', false, format)).toBe('2026-11-04T01:00:00Z');
+	});
+	it('shows the time, or that there is none, when they could', () => {
+		expect(lastUsedShown(null, true, format)).toBe('-');
+		expect(lastUsedShown('2026-11-04T01:00:00Z', true, format)).toBe('2026-11-04T01:00:00Z');
+		expect(lastUsedShown(null, undefined, format)).toBe('-');
+	});
+});
 
 describe('splitKeys', () => {
 	it('tells the agent key from the node keys by kind, keeping their order', () => {

@@ -249,7 +249,6 @@ export interface AccountView {
 	account_id: string;
 	created_at: string;
 	email: string | null;
-	/** False when the agent keys' last uses could not be read: a null among them then says nothing. */
 	last_use_known?: boolean;
 	keys: AccountKey[];
 	settings?: AccountSetting[] | null;

@@ -5,6 +5,10 @@ export function splitKeys(keys: AccountKey[]): { agent: AccountKey[]; nodes: Acc
 	return { agent: keys.filter((k) => k.kind === 'agent'), nodes: keys.filter((k) => k.kind === 'node') };
 }
 
+export function lastUsedShown(lastUsedAt: string | null, known: boolean | undefined, format: (iso: string | null) => string): string {
+	return known === false && !lastUsedAt ? 'not known' : format(lastUsedAt);
+}
+
 export interface KeyUse {
 	label: string;
 	text: string;
