@@ -155,6 +155,7 @@ export interface UsageJob {
 	ended: string | null;
 	running: boolean;
 	end_inferred: boolean;
+	cause: 'job' | 'client' | 'node' | null;
 	seconds: number;
 	factor: number;
 	cost: number;

@@ -9,6 +9,12 @@ const round = (x: number, places: number): number => {
 
 export const SECONDS_PER_HOUR = 3600;
 
+export function endNote(job: Pick<UsageJob, 'cause' | 'end_inferred'>): { label: string; title: string } | null {
+	if (job.cause === 'node') return { label: 'not billed', title: 'Its node ended it after it started: the node was at fault, not the order, so nothing was billed' };
+	if (job.end_inferred) return { label: 'inferred', title: 'The workload was lost: billed to the last moment it was heard' };
+	return null;
+}
+
 export function perHour(pricePerSecond: number): number {
 	return pricePerSecond * SECONDS_PER_HOUR;
 }

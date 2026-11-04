@@ -50,6 +50,7 @@ export const GET_USAGE = {
 			ended: '2026-10-23T09:13:19.1430955Z',
 			running: false,
 			end_inferred: false,
+			cause: null,
 			seconds: 2.0068624,
 			factor: 1,
 			cost: 0.00008,

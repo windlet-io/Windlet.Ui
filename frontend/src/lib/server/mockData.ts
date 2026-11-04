@@ -157,8 +157,9 @@ function usageJobOf(run: Run, now: number): UsageJob {
 				{ from: run.priceCut.at, to, price: run.priceCut.price }
 			]
 		: [{ from: run.from, to, price }];
+	const notBilled = run.outcome === 'lost';
 	const intervals = cuts.map((c) => {
-		const seconds = (c.to - c.from) / 1000;
+		const seconds = notBilled ? 0 : (c.to - c.from) / 1000;
 		return { from: iso(c.from), to: iso(c.to), seconds, price_per_second: c.price, factor: 1, cost: round(seconds * c.price, 6) };
 	});
 	return {
@@ -172,6 +173,7 @@ function usageJobOf(run: Run, now: number): UsageJob {
 		ended: run.to === null ? null : iso(run.to),
 		running: run.to === null,
 		end_inferred: run.outcome === 'lost',
+		cause: run.to === null ? null : notBilled ? 'node' : 'job',
 		seconds: intervals.reduce((s, i) => s + i.seconds, 0),
 		factor: 1,
 		cost: round(

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UsageJob } from './apiTypes';
-import { costSoFar, liveUsage, perHour, sumByCurrency } from './numbers';
+import { costSoFar, endNote, liveUsage, perHour, sumByCurrency } from './numbers';
 
 const at = (h: number, m = 0) => new Date(Date.UTC(2026, 9, 20, h, m)).toISOString();
 
@@ -14,11 +14,25 @@ function job(partial: Partial<UsageJob> & Pick<UsageJob, 'job' | 'seconds' | 'co
 		ended: at(1),
 		running: false,
 		end_inferred: false,
+		cause: null,
 		factor: 1,
 		intervals: [],
 		...partial
 	};
 }
+
+describe('what the end of a job says on the bill', () => {
+	it('says a job its node ended after its start was not billed, and why', () => {
+		expect(endNote({ cause: 'node', end_inferred: true })).toEqual({ label: 'not billed', title: 'Its node ended it after it started: the node was at fault, not the order, so nothing was billed' });
+		expect(endNote({ cause: 'node', end_inferred: false })?.label).toBe('not billed');
+	});
+
+	it('keeps the inferred end for a lost job the platform did not meter, and says nothing of one that ended on its own', () => {
+		expect(endNote({ cause: null, end_inferred: true })).toEqual({ label: 'inferred', title: 'The workload was lost: billed to the last moment it was heard' });
+		expect(endNote({ cause: 'job', end_inferred: false })).toBeNull();
+		expect(endNote({ cause: 'client', end_inferred: false })).toBeNull();
+	});
+});
 
 describe('totals', () => {
 	const jobs = [
