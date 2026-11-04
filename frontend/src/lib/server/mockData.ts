@@ -150,7 +150,7 @@ function orderOf(run: Run): Order {
 function billedOf(run: Run): OrderBilled | null {
 	if (run.to === null || run.outcome === null) return null;
 	const usage = usageJobOf(run, run.to);
-	return { seconds: Math.round(usage.seconds), cost: usage.cost, cause: run.outcome === 'lost' ? 'node' : run.outcome === 'stopped' ? 'client' : 'job' };
+	return { seconds: Math.round(usage.seconds), cost: usage.cost, cause: usage.cause ?? 'job' };
 }
 
 function workloadOf(run: Run): Workload {
@@ -182,7 +182,7 @@ function usageJobOf(run: Run, now: number): UsageJob {
 		ended: run.to === null ? null : iso(run.to),
 		running: run.to === null,
 		end_inferred: run.outcome === 'lost',
-		cause: run.to === null ? null : notBilled ? 'node' : 'job',
+		cause: run.to === null ? null : notBilled ? 'node' : run.outcome === 'stopped' ? 'client' : 'job',
 		seconds: intervals.reduce((s, i) => s + i.seconds, 0),
 		factor: 1,
 		cost: round(

@@ -109,5 +109,8 @@ describe('what an ended order was billed', () => {
 		expect(finished?.billed?.cause).toBe('job');
 		expect(finished?.billed?.cost).toBeGreaterThan(0);
 		expect(orders.filter((o) => o.phase !== 'ended').every((o) => (o.billed ?? null) === null)).toBe(true);
+		const bill = mockBill(NOW).jobs;
+		for (const o of orders.filter((o) => o.billed)) expect(bill.find((j) => j.order === o.order)?.cause, o.order).toBe(o.billed?.cause);
+		expect(orders.find((o) => o.outcome === 'stopped')?.billed?.cause).toBe('client');
 	});
 });

@@ -205,6 +205,6 @@ describe('folding the stream onto what the query returned', () => {
 	it('counts the facts that start or end a workload', () => {
 		expect(startsAndEnds(play([...stream, ev(6, 'JobFinished', { job: 'j-1' })]).facts)).toBe(2);
 		expect(startsAndEnds([{ type: 'PeerLost', time: t(7), data: { peer: 'node-a1' } }])).toBe(0);
-		expect(startsAndEnds(play([...stream, ev(7, 'RunMetered', { order: 'o-1', seconds: 5, billed_seconds: 5, cost: 0.002, currency: 'EUR', cause: 'job' }, 'c-1')]).facts)).toBe(2), 'the metering re-reads, so a reading taken before it is not kept';
+		expect(startsAndEnds(play([...stream, ev(7, 'RunMetered', { order: 'o-1', seconds: 5, billed_seconds: 5, cost: 0.002, currency: 'EUR', cause: 'job' }, 'c-1')]).facts)).toBe(2);
 	});
 });
