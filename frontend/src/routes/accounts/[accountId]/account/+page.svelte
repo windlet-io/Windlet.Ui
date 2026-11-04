@@ -178,7 +178,7 @@
 										<tr>
 											<td data-label="Label" class="mono">{k.label}</td>
 											<td data-label="Created" class="num">{formatDate(k.created_at)}</td>
-											<td data-label="Last used" class="num">{formatTime(k.last_used_at)}</td>
+											<td data-label="Last used" class="num">{res.data?.last_use_known === false && !k.last_used_at ? 'not known' : formatTime(k.last_used_at)}</td>
 											<td data-label="" class="action">
 												<button type="button" class="btn-secondary small" disabled={sending} onclick={() => revokeAgent(k)}>Revoke</button>
 											</td>
