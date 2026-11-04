@@ -144,6 +144,21 @@ describe('folding the stream onto what the query returned', () => {
 		expect(o).not.toHaveProperty('holder');
 	});
 
+	it('takes what an end was billed from RunMetered, and says in words that a job its node ended was not billed', () => {
+		const lost = [
+			...stream.slice(0, 3),
+			ev(5, 'JobFailed', { job: 'j-1', order: 'o-1', reason: 'the node that ran it was lost' }, 'c-1'),
+			ev(6, 'RunMetered', { order: 'o-1', seconds: 3, billed_seconds: 0, cost: 0, currency: 'EUR', cause: 'node' }, 'c-1')
+		];
+		const [o] = foldOrders([order], play(lost).facts);
+		expect(o).toMatchObject({ phase: 'ended', billed: { seconds: 0, cost: 0, cause: 'node' } });
+		expect(o?.reason).toBe('the node that ran it was lost; the node was at fault, not the order, so nothing was billed');
+
+		const finished = [...stream.slice(0, 3), ev(5, 'JobFinished', { job: 'j-1', order: 'o-1', exit_code: 0 }, 'c-1'), ev(6, 'RunMetered', { order: 'o-1', seconds: 3, billed_seconds: 3, cost: 0.0012, currency: 'EUR', cause: 'job' }, 'c-1')];
+		const [f] = foldOrders([order], play(finished).facts);
+		expect(f).toMatchObject({ billed: { seconds: 3, cost: 0.0012, cause: 'job' }, reason: null });
+	});
+
 	it('returns the rows untouched with no facts', () => {
 		const rows = [order];
 		expect(foldOrders(rows, [])).toBe(rows);

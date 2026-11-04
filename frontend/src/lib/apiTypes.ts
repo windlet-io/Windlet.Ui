@@ -127,6 +127,13 @@ export interface Order {
 	landed_count?: number;
 	exit_code?: number | null;
 	landed_bytes?: number;
+	billed?: OrderBilled | null;
+}
+
+export interface OrderBilled {
+	seconds: number;
+	cost: number;
+	cause: 'job' | 'client' | 'node';
 }
 
 export interface Workload extends Order {

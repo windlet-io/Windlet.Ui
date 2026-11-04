@@ -37,7 +37,7 @@
 					<td data-label="Receipt" class="num">
 						{#if o.receipt}<span class="mono">{o.receipt.size}</span> at {formatPrice(o.receipt.price_per_second, o.receipt.currency)}/s{:else}<span class="muted">when placed</span>{/if}
 					</td>
-					<td data-label="Cost" class="num right">{o.receipt ? formatMoney(costSoFar(o.receipt, o.started_at, o.ended_at, clock.now), o.receipt.currency) : '—'}</td>
+					<td data-label="Cost" class="num right">{o.receipt ? formatMoney(o.billed ? o.billed.cost : costSoFar(o.receipt, o.started_at, o.ended_at, clock.now), o.receipt.currency) : '—'}</td>
 					{#if showStop}<td data-label="" class="action"><MockAction label="Stop" command={`stop-job naming ${o.order}`} /></td>{/if}
 				</tr>
 				{#if o.reason && o.outcome !== 'finished'}

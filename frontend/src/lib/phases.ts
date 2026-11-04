@@ -1,4 +1,4 @@
-import type { BestFact, Order, OrderAttempt, Receipt, Workload, WorkloadOutcome, WorkloadPhase } from './apiTypes';
+import type { BestFact, Order, OrderAttempt, OrderBilled, Receipt, Workload, WorkloadOutcome, WorkloadPhase } from './apiTypes';
 
 const PHASE_OF: Record<string, WorkloadPhase> = {
 	JobQueued: 'queued',
@@ -183,6 +183,13 @@ export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Work
 			if (fact.correlationid) byCorrelation.set(fact.correlationid, order);
 			continue;
 		}
+		if (fact.type === 'RunMetered') {
+			const key = find(fact);
+			const prior = key ? rows.get(key) : undefined;
+			const billed = billedOf(d);
+			if (key && prior && billed) rows.set(key, { ...prior, billed, reason: billed.cause === 'node' ? notBilled(prior.reason) : prior.reason });
+			continue;
+		}
 		const phase = phaseOf(fact.type);
 		if (!phase) continue;
 		const key = find(fact);
@@ -214,6 +221,20 @@ export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Work
 		rows.set(key, w);
 	}
 	return [...rows.values()].sort((a, b) => b.queued_at.localeCompare(a.queued_at));
+}
+
+export const NOT_BILLED = 'the node was at fault, not the order, so nothing was billed';
+
+function notBilled(reason: string | null): string {
+	if (reason?.includes(NOT_BILLED)) return reason;
+	return reason ? `${reason}; ${NOT_BILLED}` : NOT_BILLED;
+}
+
+function billedOf(d: Record<string, unknown>): OrderBilled | null {
+	const seconds = typeof d.billed_seconds === 'number' ? d.billed_seconds : null;
+	const cost = typeof d.cost === 'number' ? d.cost : null;
+	const cause = d.cause === 'job' || d.cause === 'client' || d.cause === 'node' ? d.cause : null;
+	return seconds === null || cost === null || cause === null ? null : { seconds, cost, cause };
 }
 
 export function earlierAttempts(order: Pick<Order, 'attempts'>): OrderAttempt[] {
