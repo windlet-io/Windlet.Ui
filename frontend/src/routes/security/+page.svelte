@@ -17,7 +17,7 @@
 		},
 		{
 			title: 'Your files',
-			text: 'The files you upload, your workloads\' outputs and the images you push to the registry, under your account\'s own namespace, are reachable only with your account\'s credentials. Each account reads its own and nothing else.'
+			text: 'The files you upload, your workloads\' outputs and the images you push to the registry, under your account\'s own namespace, are reachable through us only with your account\'s credentials. Each account reads its own and nothing else. An image a workload ran may also stay for a time on the machine it ran on, which the host controls; the Privacy Notice says for how long.'
 		},
 		{
 			title: 'What we never do',

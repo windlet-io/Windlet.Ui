@@ -29,7 +29,7 @@
 		},
 		{
 			title: '7. Where your workloads run',
-			text: `We are based in the United Kingdom. A workload runs on a machine an independent host has registered with ${BRAND}, which may be elsewhere. It runs in a closed container, and nothing you read on an order names the machine. A host has physical control of their machine. Do not run a workload whose data you are not prepared to entrust to such a machine, and encrypt anything you would not.`
+			text: `We are based in the United Kingdom. A workload runs on a machine an independent host has registered with ${BRAND}, which may be elsewhere. It runs in a closed container, and nothing you read on an order names the machine. A host has physical control of their machine. A workload\'s image may stay on that machine for a time after its order ends, as the Privacy Notice says. Do not run a workload whose data you are not prepared to entrust to such a machine, and encrypt anything you would not.`
 		},
 		{
 			title: '8. Acceptable use',
