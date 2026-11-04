@@ -20,6 +20,7 @@ import type {
 	NodeDetail,
 	NodeKeyIssued,
 	Order,
+	OrderBilled,
 	Registration,
 	Usage,
 	UsageJob,
@@ -44,6 +45,7 @@ import {
 	mockSizePrice
 } from '#lib/mockFixtures.js';
 import { sumByCurrency } from '#lib/numbers.js';
+import { NOT_BILLED } from '#lib/phases.js';
 
 export { isMockMode } from './utils';
 
@@ -138,10 +140,17 @@ function orderOf(run: Run): Order {
 		started_at: iso(run.from),
 		ended_at: run.to === null ? null : iso(run.to),
 		outcome: run.outcome,
-		reason: run.outcome ? REASON[run.outcome] : null,
+		reason: run.outcome === 'lost' ? `${REASON.lost}; ${NOT_BILLED}` : run.outcome ? REASON[run.outcome] : null,
 		deadline_seconds: run.holder === 'self' ? 4 * 3600 : null,
-		receipt: { size: run.size, price_per_second: mockSizePrice(run.size), currency: MOCK_CURRENCY }
+		receipt: { size: run.size, price_per_second: mockSizePrice(run.size), currency: MOCK_CURRENCY },
+		billed: billedOf(run)
 	};
+}
+
+function billedOf(run: Run): OrderBilled | null {
+	if (run.to === null || run.outcome === null) return null;
+	const usage = usageJobOf(run, run.to);
+	return { seconds: Math.round(usage.seconds), cost: usage.cost, cause: run.outcome === 'lost' ? 'node' : run.outcome === 'stopped' ? 'client' : 'job' };
 }
 
 function workloadOf(run: Run): Workload {

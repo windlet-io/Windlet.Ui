@@ -16,7 +16,7 @@ export const EMPTY_LIVE: LiveState = { ids: new Set(), facts: [], nodes: {}, cas
 
 const NODE_STATES: NodeState[] = ['registered', 'up', 'lost'];
 
-const ENDS_OR_STARTS = new Set(['JobStarted', 'JobFinished', 'JobFailed', 'JobStopped']);
+const ENDS_OR_STARTS = new Set(['JobStarted', 'JobFinished', 'JobFailed', 'JobStopped', 'RunMetered']);
 
 export function isJobFact(type: string): boolean {
 	return phaseOf(type) !== null;

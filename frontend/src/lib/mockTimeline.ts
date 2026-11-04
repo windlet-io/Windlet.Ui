@@ -27,6 +27,11 @@ type Step = { at: number; type: string; data: Record<string, unknown>; correlati
 
 type OwnOrder = { order: string; size: string; image: string; deadline_seconds: number };
 
+function metered(o: OwnOrder, seconds: number, cause: 'job' | 'node'): Record<string, unknown> {
+	const billed = cause === 'node' ? 0 : seconds;
+	return { order: o.order, seconds, billed_seconds: billed, cost: Math.round(billed * mockSizePrice(o.size) * 1_000_000) / 1_000_000, currency: MOCK_CURRENCY, cause };
+}
+
 function placedAndStarted(o: OwnOrder, at: { queued: number; placed: number; pulling: number; pulled: number; started: number }): Step[] {
 	const job = o.order;
 	const fact = (s: number, type: string, data: Record<string, unknown>): Step => ({ at: s * S, type, data, correlationid: o.order });
@@ -55,6 +60,7 @@ export function buildTimeline(t0: number): TimedEvent[] {
 		{ at: NODE_UP * S, type: 'NodeStateChanged', data: { node: MOCK_NODE, state: 'up' } },
 		...placedAndStarted(OWN, OWN_RUN),
 		{ at: OWN_RUN.finished * S, type: 'JobFinished', data: { job: OWN.order, order: OWN.order, peer: MOCK_NODE, exit_code: 0 }, correlationid: OWN.order },
+		{ at: OWN_RUN.finished * S, type: 'RunMetered', data: metered(OWN, OWN_RUN.finished - OWN_RUN.started, 'job'), correlationid: OWN.order },
 		...placedAndStarted(ON_LOST, ON_LOST_RUN),
 		{ at: NODE_LOST * S, type: 'NodeStateChanged', data: { node: MOCK_NODE, state: 'lost' } },
 		{
@@ -62,7 +68,8 @@ export function buildTimeline(t0: number): TimedEvent[] {
 			type: 'JobFailed',
 			data: { job: ON_LOST.order, order: ON_LOST.order, peer: MOCK_NODE, reason: 'the node that ran it was lost' },
 			correlationid: ON_LOST.order
-		}
+		},
+		{ at: NODE_LOST * S, type: 'RunMetered', data: metered(ON_LOST, NODE_LOST - ON_LOST_RUN.started, 'node'), correlationid: ON_LOST.order }
 	];
 	return steps
 		.map((step, i) => ({ step, i }))

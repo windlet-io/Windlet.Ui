@@ -98,3 +98,16 @@ describe('the mock fixtures', () => {
 		expect(mockJobLogs('o-0001', { after: -1, fromEnd: false, limit: 10 }, NOW)).toBeNull();
 	});
 });
+
+describe('what an ended order was billed', () => {
+	it('is served as the API serves it: a run its node lost billed nothing and saying so, a finished one its cost', () => {
+		const orders = mockOrders(NOW).orders;
+		const lost = mockNodeDetail(MOCK_NODE, NOW)?.workloads.find((w) => w.outcome === 'lost');
+		expect(lost?.billed).toEqual({ seconds: 0, cost: 0, cause: 'node' });
+		expect(lost?.reason).toContain('nothing was billed');
+		const finished = orders.find((o) => o.outcome === 'finished');
+		expect(finished?.billed?.cause).toBe('job');
+		expect(finished?.billed?.cost).toBeGreaterThan(0);
+		expect(orders.filter((o) => o.phase !== 'ended').every((o) => (o.billed ?? null) === null)).toBe(true);
+	});
+});
