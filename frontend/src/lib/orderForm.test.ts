@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Filter, Offer, Size } from './apiTypes';
 import type { PickTarget } from './catalogue';
-import { capPrices, cheapestAbove, checkMost, checkOwn, deadlineFor, fieldOfRefusal, highestPrice, mostItCosts, mostPerSecondFor, mostPerSecondOf, pickable, runJobBody, splitCommand, templateFits, templateFitsTarget } from './orderForm';
+import { capPrices, cheapestAbove, refusedMost, checkMost, checkOwn, deadlineFor, fieldOfRefusal, highestPrice, mostItCosts, mostPerSecondFor, mostPerSecondOf, pickable, runJobBody, splitCommand, templateFits, templateFitsTarget } from './orderForm';
 
 describe('splitCommand', () => {
 	it('splits on spaces as a shell would', () => {
@@ -131,6 +131,14 @@ describe('the most per hour', () => {
 		expect(cheapestAbove('0.30', prices)).toBeNull();
 		expect(cheapestAbove('abc', prices)).toBeNull();
 		expect(cheapestAbove('0.10', [])).toBeNull();
+	});
+
+	it("answers a refused cap with the cheapest card when the menu shows it dearer, and with the API's own words otherwise", () => {
+		const prices = [{ price_per_second: 0.00008, price_per_hour: 0.288 }];
+		const api = 'MaxPricePerSecond 0.0001 is under every accepted offer: the cheapest is 0.0001 a second. Raise MaxPricePerSecond, or order a cheaper offer.';
+		expect(refusedMost(api, '0.10', prices, 'EUR')).toMatch(/^No card it takes is offered at or under that: the cheapest is .*0\.288 per hour\.$/);
+		for (const typed of ['0.30', '0.288', '', 'abc']) expect(refusedMost(api, typed, prices, 'EUR')).toBe(api);
+		expect(refusedMost(api, '0.10', [], 'EUR')).toBe(api);
 	});
 
 	it('caps what an order may cost at the highest price it may pay', () => {

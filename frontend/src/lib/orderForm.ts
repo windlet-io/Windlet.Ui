@@ -1,5 +1,6 @@
 import type { Offer, OrderTemplate, Size } from './apiTypes';
 import type { OrderPick, PickTarget } from './catalogue';
+import { formatPrice } from './format';
 import { sizeNow } from './menu';
 
 export const SIZE_DRAG_TYPE = 'application/x-windlet-size';
@@ -99,6 +100,11 @@ export function cheapestAbove(perHour: string, prices: CapPrice[]): number | nul
 	if (!prices.length || mostPerSecondOf(perHour) === null) return null;
 	const cheapest = Math.min(...prices.map((p) => p.price_per_hour));
 	return cheapest > Number(perHour.trim().replace(',', '.')) ? cheapest : null;
+}
+
+export function refusedMost(message: string, perHour: string, prices: CapPrice[], currency: string): string {
+	const cheapest = cheapestAbove(perHour, prices);
+	return cheapest !== null ? `No card it takes is offered at or under that: the cheapest is ${formatPrice(cheapest, currency)} per hour.` : message;
 }
 
 export function checkMost(perHour: string): OwnErrors {
