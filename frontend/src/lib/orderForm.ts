@@ -1,4 +1,5 @@
 import type { OrderTemplate, Size } from './apiTypes';
+import type { OrderPick, PickTarget } from './catalogue';
 import { sizeNow } from './menu';
 
 export const SIZE_DRAG_TYPE = 'application/x-windlet-size';
@@ -24,6 +25,14 @@ export function templateFits(template: Pick<OrderTemplate, 'size'>, size: string
 	const needs = sizes.findIndex((s) => s.name === template.size);
 	const has = sizes.findIndex((s) => s.name === size);
 	return needs >= 0 && has >= needs;
+}
+
+export function templateFitsTarget(template: Pick<OrderTemplate, 'size'>, target: PickTarget, sizes: Pick<Size, 'name' | 'memory_bytes' | 'compute'>[]): boolean {
+	if (target.kind === 'size') return templateFits(template, target.size.name, sizes);
+	if (!template.size) return true;
+	const needs = sizes.find((s) => s.name === template.size);
+	const floors = target.kind === 'offer' ? target.offer : target.filter;
+	return !!needs && floors.memory_bytes >= needs.memory_bytes && floors.compute.api === needs.compute.api;
 }
 
 export function splitCommand(line: string): string[] | null {
@@ -57,7 +66,41 @@ export function mostItCosts(size: Pick<Size, 'price_per_second'>, seconds: numbe
 	return size.price_per_second * seconds;
 }
 
-export type OwnField = 'image' | 'command';
+export function highestPrice(target: PickTarget, mostPerSecond: number | null): number {
+	const price = target.kind === 'size' ? target.size.price_per_second : target.kind === 'offer' ? target.offer.price_per_second : (target.filter.price_per_second?.high ?? 0);
+	return mostPerSecond === null ? price : Math.min(price, mostPerSecond);
+}
+
+const PRICE = /^(\d+\.?\d*|\.\d+)$/;
+
+export function mostPerSecondOf(perHour: string): number | null {
+	const text = perHour.trim().replace(',', '.');
+	if (!PRICE.test(text)) return null;
+	const hour = Number(text);
+	return Number.isFinite(hour) ? Number((hour / 3600).toPrecision(12)) : null;
+}
+
+export function checkMost(perHour: string): OwnErrors {
+	return perHour.trim() && mostPerSecondOf(perHour) === null ? { most: 'Most per hour is a price, 0 or more, such as 0.75.' } : {};
+}
+
+export interface RunJobBody {
+	action: 'run-job';
+	size?: string;
+	offer?: string;
+	filter?: string;
+	image: string;
+	args: string[];
+	deadlineSeconds: number;
+	maxPricePerSecond?: number;
+}
+
+export function runJobBody(pick: OrderPick, run: { image: string; args: string[]; deadlineSeconds: number }, mostPerSecond: number | null): RunJobBody {
+	const most = pick.kind !== 'size' && mostPerSecond !== null ? { maxPricePerSecond: mostPerSecond } : {};
+	return { action: 'run-job', [pick.kind]: pick.id, image: run.image, args: run.args, deadlineSeconds: run.deadlineSeconds, ...most };
+}
+
+export type OwnField = 'image' | 'command' | 'most';
 export type OwnErrors = Partial<Record<OwnField, string>>;
 
 export function checkOwn(image: string, command: string): OwnErrors {
@@ -70,5 +113,6 @@ export function checkOwn(image: string, command: string): OwnErrors {
 export function fieldOfRefusal(message: string): OwnField | null {
 	if (/\bImage\b/.test(message)) return 'image';
 	if (/\bArgs\b/.test(message)) return 'command';
+	if (/\bMaxPricePerSecond\b/.test(message)) return 'most';
 	return null;
 }

@@ -128,6 +128,22 @@ describe('foldWorkloads', () => {
 		expect(foldWorkloads([f(0, 'JobQueued', { job: 'o-1', size: 'large' })])).toEqual([]);
 	});
 
+	it('folds an order by a filter: what it asked, then the offer and model its placement sets, and no size', () => {
+		const accepted = [
+			{ offer: 'rtx-3090', model: 'RTX 3090', price_per_second: 0.00009 },
+			{ offer: 'rtx-5090', model: 'RTX 5090', price_per_second: 0.00019 }
+		];
+		const queued = { asked: 'cuda-24gb', accepted, price_per_second: 0.00019, currency: 'GBP' };
+		const placed = { ...queued, offer: 'rtx-3090', model: 'RTX 3090', price_per_second: 0.00009 };
+		const facts = [
+			f(0, 'JobQueued', { order: 'o-3', asked: 'cuda-24gb', attempt: 1, receipt: queued }, 'c-3'),
+			f(2, 'JobPlaced', { order: 'o-3', asked: 'cuda-24gb', peer: 'host-a1', device: 'gpu-0', receipt: placed }, 'c-3'),
+			f(5, 'JobStarted', { job: 'j-3', order: 'o-3', asked: 'cuda-24gb', receipt: placed }, 'c-3')
+		];
+		expect(foldWorkloads(facts.slice(0, 1))[0]).toMatchObject({ asked: 'cuda-24gb', size: null, receipt: { asked: 'cuda-24gb', offer: null, model: null, price_per_second: 0.00019 } });
+		expect(foldWorkloads(facts)[0]).toMatchObject({ phase: 'running', asked: 'cuda-24gb', size: null, receipt: { offer: 'rtx-3090', model: 'RTX 3090', price_per_second: 0.00009 } });
+	});
+
 	it("holds an order it learns of from the stream as the account's own unless a fact names another holder", () => {
 		const own = f(0, 'JobQueued', { order: 'o-2', size: 'small' }, 'c-2');
 		expect(foldWorkloads([own])[0]?.holder).toBe('self');

@@ -9,6 +9,7 @@
 	import LoadState from '#lib/components/LoadState.svelte';
 	import Pager from '#lib/components/Pager.svelte';
 	import PhaseChip from '#lib/components/PhaseChip.svelte';
+	import ReceiptLine from '#lib/components/ReceiptLine.svelte';
 	import SeriesChart from '#lib/components/SeriesChart.svelte';
 	import StatTile from '#lib/components/StatTile.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
@@ -19,6 +20,7 @@
 	import { formatBytes, formatClock, formatDuration, formatMoney, formatNumber, formatPrice, formatTime } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
+	import { orderedAs } from '#lib/receipt.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
 
@@ -77,7 +79,8 @@
 	<div class="page">
 		<div class="head">
 			<PhaseChip phase={order.phase} outcome={order.outcome} />
-			<span class="mono">{order.size ?? '—'}</span>
+			<span class="mono">{orderedAs(order) ?? '—'}</span>
+			{#if order.receipt && !('size' in order.receipt)}<span><ReceiptLine receipt={order.receipt} /></span>{/if}
 			{#if order.receipt?.disk_bytes}<span class="muted">{formatBytes(order.receipt.disk_bytes)} disk</span>{/if}
 			{#if landed}<span class="muted">{formatNumber(landed.count, 0)} {landed.count === 1 ? 'file' : 'files'} landed{landed.bytes > 0 ? `, ${formatBytes(landed.bytes)}` : ''}</span>{/if}
 			<span class="muted">queued {formatTime(order.queued_at)}</span>

@@ -2,7 +2,7 @@ export type ComputeApi = 'cuda' | 'rocm' | 'one-api' | 'metal' | 'vulkan' | 'cpu
 
 export interface Compute {
 	api: ComputeApi | string;
-	version?: string;
+	version?: string | null;
 }
 
 export interface Size {
@@ -23,10 +23,54 @@ export interface Size {
 	devices_free?: number;
 }
 
+export interface PriceRange {
+	low: number;
+	high: number;
+}
+
+export interface Offer {
+	id: string;
+	model: string;
+	title: string;
+	description?: string | null;
+	memory_bytes: number;
+	compute: Compute;
+	host_memory_bytes?: number | null;
+	disk_bytes?: number | null;
+	price_per_second: number;
+	price_per_hour: number;
+	offered: boolean;
+	available_now: boolean;
+	free_share?: number | null;
+	short_of: string[];
+	devices?: number;
+	devices_free?: number;
+}
+
+export interface Filter {
+	id: string;
+	description?: string | null;
+	memory_bytes: number;
+	compute: Compute;
+	host_memory_bytes?: number | null;
+	disk_bytes?: number | null;
+	offers: string[];
+	price_per_second: PriceRange | null;
+	price_per_hour: PriceRange | null;
+	offered: boolean;
+	available_now: boolean;
+	free_share?: number | null;
+	short_of: string[];
+	devices?: number;
+	devices_free?: number;
+}
+
 export interface Menu {
 	cloud: string;
 	currency: string | null;
 	sizes: Size[];
+	offers?: Offer[];
+	filters?: Filter[];
 	max_disk_bytes?: number | null;
 	extra_disk_price_per_gib_second?: number | null;
 }
@@ -90,12 +134,30 @@ export interface Node {
 	failed_build?: string | null;
 }
 
-export interface Receipt {
+export interface SizeReceipt {
 	size: string;
 	price_per_second: number;
 	currency: string;
 	disk_bytes?: number | null;
 }
+
+export interface AcceptedOffer {
+	offer: string;
+	model: string | null;
+	price_per_second: number;
+}
+
+export interface OfferReceipt {
+	asked: string;
+	accepted: AcceptedOffer[];
+	offer: string | null;
+	model: string | null;
+	price_per_second: number;
+	currency: string;
+	disk_bytes?: number | null;
+}
+
+export type Receipt = SizeReceipt | OfferReceipt;
 
 export type WorkloadPhase = 'queued' | 'pulling' | 'running' | 'ended';
 
@@ -112,6 +174,7 @@ export interface Order {
 	order: string;
 	cloud: string;
 	size: string | null;
+	asked?: string | null;
 	phase: WorkloadPhase;
 	attempt: number;
 	attempts?: OrderAttempt[];
@@ -155,7 +218,10 @@ export interface UsageJob {
 	order: string | null;
 	cloud: string;
 	peer: string | null;
-	size: string;
+	size: string | null;
+	asked?: string | null;
+	offer?: string | null;
+	model?: string | null;
 	currency: string;
 	started: string;
 	ended: string | null;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Menu, Size } from './apiTypes';
+import type { Filter, Menu, Offer, Size } from './apiTypes';
 import { binOf, binsOf, downloadRate, extraDisk, menuOf, orderableMenu, queueLine, sizeNow, whyNoRoom } from './menu';
 
 const size = (name: string, offered: boolean, available_now: boolean): Size => ({
@@ -21,13 +21,79 @@ describe('the menu on the overview', () => {
 
 	it('counts the sizes that run now', () => {
 		const menu: Menu = { cloud: 'windlet', currency: 'EUR', sizes: [size('small', true, true), size('medium', true, false), size('xlarge', false, false)] };
-		expect(orderableMenu(menu)).toEqual({ menu, now: 1 });
+		expect(orderableMenu(menu)).toEqual({ menu, now: 1, offersNow: 0 });
 	});
 
 	it('shows no menu when nothing is published, priced or served', () => {
 		expect(orderableMenu(null)).toBeNull();
 		expect(orderableMenu({ cloud: 'windlet', currency: null, sizes: [size('small', true, true)] })).toBeNull();
 		expect(orderableMenu({ cloud: 'windlet', currency: 'EUR', sizes: [] })).toBeNull();
+	});
+
+	it('orders from the catalogue when the menu has offers and no size, and counts the offers that run now', () => {
+		const menu: Menu = { cloud: 'windlet', currency: 'EUR', sizes: [], offers: [OFFER, { ...OFFER, id: 'rtx-3090', available_now: false }] };
+		expect(orderableMenu(menu)).toEqual({ menu, now: 0, offersNow: 1 });
+	});
+});
+
+const OFFER: Offer = {
+	id: 'rtx-5090',
+	model: 'RTX 5090',
+	title: 'RTX 5090 · 32 GB · CUDA 12.8',
+	description: null,
+	memory_bytes: 32 * 1024 ** 3,
+	compute: { api: 'cuda', version: '12.8' },
+	host_memory_bytes: null,
+	disk_bytes: 100 * 1024 ** 3,
+	price_per_second: 0.00019,
+	price_per_hour: 0.684,
+	offered: true,
+	available_now: true,
+	free_share: 1,
+	short_of: []
+};
+
+const FILTER: Filter = {
+	id: 'cuda-32gb',
+	description: null,
+	memory_bytes: 32 * 1024 ** 3,
+	compute: { api: 'cuda', version: null },
+	offers: ['rtx-5090'],
+	price_per_second: { low: 0.00019, high: 0.00019 },
+	price_per_hour: { low: 0.684, high: 0.684 },
+	offered: true,
+	available_now: true,
+	free_share: null,
+	short_of: [],
+	devices: 2,
+	devices_free: 1
+};
+
+describe('the catalogue on the menu', () => {
+	const sized = { cloud: 'windlet', currency: 'EUR', sizes: [size('small', true, false)] };
+
+	it('keeps the offers and filters get-menu and the stream tell, as served', () => {
+		const menu = { ...sized, offers: [OFFER], filters: [FILTER] };
+		expect(menuOf(menu)).toEqual(menu);
+	});
+
+	it('still reads a menu with no catalogue, as an older one is', () => {
+		expect(menuOf(sized)).toEqual(sized);
+	});
+
+	it('drops a catalogue list it cannot read whole and keeps the rest of the menu, the filters with the offers they name', () => {
+		const { model: _model, ...noModel } = OFFER;
+		expect(menuOf({ ...sized, offers: [OFFER, noModel], filters: [FILTER] })).toEqual(sized);
+		expect(menuOf({ ...sized, offers: [OFFER], filters: [{ ...FILTER, offers: 'rtx-5090' }] })).toEqual({ ...sized, offers: [OFFER] });
+		expect(menuOf({ ...sized, offers: [OFFER], filters: [{ ...FILTER, price_per_hour: { low: '0.68' } }] })).toEqual({ ...sized, offers: [OFFER] });
+		expect(menuOf({ ...sized, offers: [{ ...OFFER, short_of: undefined }] })).toEqual(sized);
+		expect(menuOf({ ...sized, offers: [{ ...OFFER, compute: { api: 'cuda', version: 12 } }] })).toEqual(sized);
+		expect(menuOf({ ...sized, offers: 'rtx-5090' })).toEqual(sized);
+	});
+
+	it('reads a filter with no price, as one that accepts no offer is told', () => {
+		const empty = { ...FILTER, offers: [], price_per_second: null, price_per_hour: null };
+		expect(menuOf({ ...sized, offers: [OFFER], filters: [empty] })?.filters).toEqual([empty]);
 	});
 });
 

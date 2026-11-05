@@ -12,7 +12,7 @@
 		<thead>
 			<tr>
 				<th>Order</th>
-				<th>Size</th>
+				<th>Ran as</th>
 				<th>Started</th>
 				<th>Ended</th>
 				<th class="right">Elapsed</th>
@@ -25,7 +25,7 @@
 				{@const note = endNote(j)}
 				<tr>
 					<td data-label="Order" class="mono">{j.order ?? j.job}</td>
-					<td data-label="Size" class="mono">{j.size}</td>
+					<td data-label="Ran as" class="mono">{j.model ?? j.size ?? j.asked ?? '—'}</td>
 					<td data-label="Started" class="num">{formatTime(j.started)}</td>
 					<td data-label="Ended" class="num">
 						{#if j.running}<span class="status-line success"><span class="status-dot success live"></span>running</span>{:else}{formatTime(j.ended)}{#if note} <span class="chip warning" title={note.title}>{note.label}</span>{/if}{/if}

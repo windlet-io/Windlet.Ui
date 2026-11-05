@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import type { OfferReceipt } from './apiTypes';
+import { orderedAs, receiptOf, receiptView, sizeOfReceipt } from './receipt';
+
+const ACCEPTED = [
+	{ offer: 'rtx-3090', model: 'RTX 3090', price_per_second: 0.00009 },
+	{ offer: 'rtx-5090', model: 'RTX 5090', price_per_second: 0.00019 }
+];
+const QUEUED = { asked: 'cuda-24gb', accepted: ACCEPTED, offer: null, model: null, price_per_second: 0.00019, currency: 'GBP', disk_bytes: null };
+const PLACED = { ...QUEUED, offer: 'rtx-3090', model: 'RTX 3090', price_per_second: 0.00009 };
+
+describe('receiptOf', () => {
+	it('reads an order by size as it always was', () => {
+		expect(receiptOf({ size: 'medium', price_per_second: 0.00011, currency: 'GBP' })).toEqual({ size: 'medium', price_per_second: 0.00011, currency: 'GBP' });
+		expect(receiptOf({ size: 'medium', price_per_second: 0.00011, currency: 'GBP', disk_bytes: 5 })).toEqual({ size: 'medium', price_per_second: 0.00011, currency: 'GBP', disk_bytes: 5 });
+	});
+
+	it('reads an order by an offer or a filter: what it asked, what it takes, and once placed the offer and model', () => {
+		expect(receiptOf(QUEUED)).toEqual({ asked: 'cuda-24gb', accepted: ACCEPTED, offer: null, model: null, price_per_second: 0.00019, currency: 'GBP' });
+		expect(receiptOf(PLACED)).toMatchObject({ asked: 'cuda-24gb', offer: 'rtx-3090', model: 'RTX 3090', price_per_second: 0.00009 });
+	});
+
+	it('drops an accepted entry it cannot read and keeps the receipt', () => {
+		expect(receiptOf({ ...QUEUED, accepted: [...ACCEPTED, { offer: 'x' }, null] })).toMatchObject({ accepted: ACCEPTED });
+		expect(receiptOf({ ...QUEUED, accepted: undefined })).toMatchObject({ asked: 'cuda-24gb', accepted: [] });
+	});
+
+	it('is none without a price, a currency, or a size or what it asked', () => {
+		expect(receiptOf(null)).toBeNull();
+		expect(receiptOf({ price_per_second: 0.1, currency: 'GBP' })).toBeNull();
+		expect(receiptOf({ ...QUEUED, currency: null })).toBeNull();
+		expect(receiptOf({ ...QUEUED, price_per_second: '0.1' })).toBeNull();
+	});
+
+	it('gives the size only of an order by size', () => {
+		expect(sizeOfReceipt(receiptOf({ size: 'medium', price_per_second: 0.00011, currency: 'GBP' }))).toBe('medium');
+		expect(sizeOfReceipt(receiptOf(PLACED))).toBeNull();
+		expect(sizeOfReceipt(null)).toBeNull();
+	});
+});
+
+describe('receiptView', () => {
+	it('shows an order by size by its size and price per second', () => {
+		expect(receiptView({ size: 'medium', price_per_second: 0.00011, currency: 'GBP' })).toEqual({ kind: 'size', size: 'medium', perSecond: 0.00011, currency: 'GBP' });
+	});
+
+	it('shows a placed order by the model it runs on and its price per hour', () => {
+		const view = receiptView(receiptOf(PLACED)!);
+		expect(view).toMatchObject({ kind: 'placed', asked: 'cuda-24gb', model: 'RTX 3090', perSecond: 0.00009 });
+		expect(view.kind === 'placed' && view.perHour).toBeCloseTo(0.324, 10);
+	});
+
+	it('takes the model from what it accepted when the receipt names only the offer', () => {
+		expect(receiptView({ ...(receiptOf(PLACED) as OfferReceipt), model: null })).toMatchObject({ kind: 'placed', model: 'RTX 3090' });
+	});
+
+	it('shows a queued order by what it takes and the most it may pay', () => {
+		const view = receiptView(receiptOf(QUEUED)!);
+		expect(view).toMatchObject({ kind: 'waiting', asked: 'cuda-24gb', models: ['RTX 3090', 'RTX 5090'], mostPerSecond: 0.00019 });
+		expect(view.kind === 'waiting' && view.mostPerHour).toBeCloseTo(0.684, 10);
+	});
+});
+
+describe('orderedAs', () => {
+	it('is the size an order named, or what it asked', () => {
+		expect(orderedAs({ size: 'medium', asked: null, receipt: null })).toBe('medium');
+		expect(orderedAs({ size: null, asked: 'rtx-5090', receipt: null })).toBe('rtx-5090');
+		expect(orderedAs({ size: null, receipt: receiptOf(QUEUED) })).toBe('cuda-24gb');
+		expect(orderedAs({ size: null, receipt: null })).toBeNull();
+	});
+});

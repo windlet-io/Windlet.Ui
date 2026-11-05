@@ -1,4 +1,4 @@
-import type { Menu, Size } from './apiTypes';
+import type { Filter, Menu, Offer, Size } from './apiTypes';
 import { perHour } from './numbers';
 
 export type SizeNow = 'now' | 'queue' | 'not-offered';
@@ -15,6 +15,10 @@ export function menuOf(data: Record<string, unknown>): Menu | null {
 	const menu: Menu = { cloud, currency, sizes };
 	if (typeof max_disk_bytes === 'number') menu.max_disk_bytes = max_disk_bytes;
 	if (typeof extra_disk_price_per_gib_second === 'number') menu.extra_disk_price_per_gib_second = extra_disk_price_per_gib_second;
+	if (Array.isArray(data.offers) && data.offers.every(isOffer)) {
+		menu.offers = data.offers;
+		if (Array.isArray(data.filters) && data.filters.every(isFilter)) menu.filters = data.filters;
+	}
 	return menu;
 }
 
@@ -36,6 +40,48 @@ export function extraDisk(menu: Pick<Menu, 'max_disk_bytes' | 'extra_disk_price_
 }
 
 const optional = (v: unknown, type: 'string' | 'number') => v === undefined || typeof v === type;
+const nullable = (v: unknown, type: 'string' | 'number') => v === null || optional(v, type);
+const strings = (v: unknown) => Array.isArray(v) && v.every((r) => typeof r === 'string');
+
+function isCompute(v: unknown): boolean {
+	if (!v || typeof v !== 'object') return false;
+	const c = v as Record<string, unknown>;
+	return typeof c.api === 'string' && nullable(c.version, 'string');
+}
+
+function isRange(v: unknown): boolean {
+	if (v === null) return true;
+	if (!v || typeof v !== 'object') return false;
+	const r = v as Record<string, unknown>;
+	return typeof r.low === 'number' && typeof r.high === 'number';
+}
+
+function hasRoom(o: Record<string, unknown>): boolean {
+	return (
+		typeof o.offered === 'boolean' &&
+		typeof o.available_now === 'boolean' &&
+		nullable(o.free_share, 'number') &&
+		strings(o.short_of) &&
+		optional(o.devices, 'number') &&
+		optional(o.devices_free, 'number')
+	);
+}
+
+function hasFloors(o: Record<string, unknown>): boolean {
+	return typeof o.id === 'string' && typeof o.memory_bytes === 'number' && isCompute(o.compute) && nullable(o.description, 'string') && nullable(o.host_memory_bytes, 'number') && nullable(o.disk_bytes, 'number');
+}
+
+function isOffer(v: unknown): v is Offer {
+	if (!v || typeof v !== 'object') return false;
+	const o = v as Record<string, unknown>;
+	return hasFloors(o) && hasRoom(o) && typeof o.model === 'string' && typeof o.title === 'string' && typeof o.price_per_second === 'number' && typeof o.price_per_hour === 'number';
+}
+
+function isFilter(v: unknown): v is Filter {
+	if (!v || typeof v !== 'object') return false;
+	const f = v as Record<string, unknown>;
+	return hasFloors(f) && hasRoom(f) && strings(f.offers) && isRange(f.price_per_second) && isRange(f.price_per_hour);
+}
 
 function isSize(v: unknown): v is Size {
 	if (!v || typeof v !== 'object') return false;
@@ -63,11 +109,16 @@ function isSize(v: unknown): v is Size {
 export interface OrderableMenu {
 	menu: Menu & { currency: string };
 	now: number;
+	offersNow: number;
 }
 
 export function orderableMenu(menu: Menu | null): OrderableMenu | null {
-	if (!menu?.currency || menu.sizes.length === 0) return null;
-	return { menu: { ...menu, currency: menu.currency }, now: menu.sizes.filter((s) => sizeNow(s) === 'now').length };
+	if (!menu?.currency || (menu.sizes.length === 0 && !menu.offers?.length)) return null;
+	return {
+		menu: { ...menu, currency: menu.currency },
+		now: menu.sizes.filter((s) => sizeNow(s) === 'now').length,
+		offersNow: (menu.offers ?? []).filter((o) => sizeNow(o) === 'now').length
+	};
 }
 
 const SHORT_OF: Record<string, string> = {

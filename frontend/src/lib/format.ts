@@ -84,7 +84,7 @@ export function formatReading(value: number | null | undefined, unit: string, lo
 	return value === null || value === undefined ? '—' : `${formatNumber(value, 1, locale)}${unit}`;
 }
 
-export function formatCompute(c: { api: string; version?: string }, floor = false): string {
+export function formatCompute(c: { api: string; version?: string | null }, floor = false): string {
 	const api = c.api === 'cuda' ? 'CUDA' : c.api === 'rocm' ? 'ROCm' : c.api === 'cpu' ? 'CPU' : c.api;
 	return c.version ? `${api} ${c.version}${floor ? '+' : ''}` : api;
 }

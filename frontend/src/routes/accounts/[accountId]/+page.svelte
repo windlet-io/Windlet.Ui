@@ -9,6 +9,7 @@
 	import { formatDate, formatMoney } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
+	import type { OrderPick } from '#lib/catalogue.js';
 	import { factsSince, foldOrders } from '#lib/liveFold.js';
 	import { liveUsage, sumByCurrency } from '#lib/numbers.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
@@ -17,7 +18,7 @@
 
 	const res = new OwnResource<AccountOverview>();
 	const accountId = $derived(page.params.accountId ?? '');
-	let picked = $state<string | null>(null);
+	let picked = $state<OrderPick | null>(null);
 
 	onMount(() => {
 		void res.load();
@@ -62,18 +63,17 @@
 			menu={live.menu ?? res.data.menu}
 			templates={res.data.templates}
 			{picked}
-			onpick={(size) => (picked = size)}
+			onpick={(pick) => (picked = pick)}
 			onplaced={() => void res.refresh()}
 		/>
 
 		<MenuCard
 			menu={live.menu ?? res.data.menu}
-			subtitle="Each size shows its device memory and its price per hour. You pay per second while a workload runs. Now: it can start at once. Queue: it waits for room, and says why when a booking is not the whole of it. Not offered: no device can take this size at the moment."
 			floors={false}
 			unavailable={res.data.menuUnavailable}
 			unavailableText="Your orders are current; the menu shows again on the next reading."
 			emptyTitle="Nothing is on the menu yet"
-			onpick={(size) => (picked = size)}
+			onpick={(pick) => (picked = pick)}
 		/>
 	</div>
 {/if}

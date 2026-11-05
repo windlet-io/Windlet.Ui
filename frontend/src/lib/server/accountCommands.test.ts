@@ -73,6 +73,36 @@ describe("the Overview's order", () => {
 		expect(String(command?.data.CorrelationId)).toMatch(UUID);
 	});
 
+	it('orders an offer or a filter in place of a size, with the most a second may cost when one is given', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
+		const { size: _size, ...bySomething } = ORDER;
+		await sendAccountCommand(postFor(asFetch(fetchFn), { ...bySomething, offer: 'a100-80gb-3g.40gb' }));
+		await sendAccountCommand(postFor(asFetch(fetchFn), { ...bySomething, filter: 'cuda-24gb', maxPricePerSecond: 0.00015 }));
+		const [byOffer, byFilter] = sent(fetchFn);
+		expect(byOffer?.data).toMatchObject({ Offer: 'a100-80gb-3g.40gb', Image: 'busybox' });
+		expect(Object.keys(byOffer?.data ?? {})).not.toContain('Size');
+		expect(Object.keys(byOffer?.data ?? {})).not.toContain('MaxPricePerSecond');
+		expect(byFilter?.data).toMatchObject({ Filter: 'cuda-24gb', MaxPricePerSecond: 0.00015 });
+		expect(Object.keys(byFilter?.data ?? {})).not.toContain('Offer');
+	});
+
+	it.each([
+		['Size', { offer: 'rtx-5090' }],
+		['Size', { size: null }],
+		['Offer', { size: undefined, offer: 'RTX 5090' }],
+		['Filter', { size: undefined, filter: 7 }],
+		['MaxPricePerSecond', { size: undefined, filter: 'cuda-24gb', maxPricePerSecond: -1 }],
+		['MaxPricePerSecond', { size: undefined, filter: 'cuda-24gb', maxPricePerSecond: '0.1' }]
+	])('refuses an order naming %s wrongly, or more or fewer than one thing to run on, and sends nothing', async (field, bad) => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, {});
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { ...ORDER, ...bad }));
+		expect(res.status).toBe(400);
+		expect(((await res.json()) as { error: string }).error).toContain(field);
+		expect(sent(fetchFn)).toEqual([]);
+	});
+
 	it('leaves Args out when the command is empty, so the image runs as it is', async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });

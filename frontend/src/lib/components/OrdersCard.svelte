@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import type { Menu, Order, OrderTemplate } from '#lib/apiTypes.js';
+	import { pickOfDrag, targetOf, type OrderPick } from '#lib/catalogue.js';
 	import { orderableMenu } from '#lib/menu.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { pickable, SIZE_DRAG_TYPE } from '#lib/orderForm.js';
@@ -19,8 +20,8 @@
 		ended: Order[];
 		menu: Menu | null;
 		templates: OrderTemplate[];
-		picked: string | null;
-		onpick: (size: string | null) => void;
+		picked: OrderPick | null;
+		onpick: (pick: OrderPick | null) => void;
 		onplaced: () => void;
 	}
 
@@ -40,8 +41,8 @@
 		endedPaging.page = endedShown.page;
 	});
 	const orderable = $derived(orderableMenu(menu));
-	const size = $derived(picked ? (orderable?.menu.sizes.find((s) => s.name === picked) ?? null) : null);
-	const anyOffered = $derived(orderable?.menu.sizes.some(pickable) ?? false);
+	const target = $derived(picked && orderable ? targetOf(orderable.menu, picked) : null);
+	const anyOffered = $derived(!!orderable && [...orderable.menu.sizes, ...(orderable.menu.offers ?? [])].some(pickable));
 
 	$effect(() => {
 		if (!picked) return;
@@ -56,12 +57,12 @@
 	}
 
 	function drop(e: DragEvent) {
-		const name = e.dataTransfer?.getData(SIZE_DRAG_TYPE);
+		const pick = pickOfDrag(e.dataTransfer?.getData(SIZE_DRAG_TYPE));
 		over = false;
 		sizeDrag.name = null;
-		if (!name) return;
+		if (!pick) return;
 		e.preventDefault();
-		onpick(name);
+		onpick(pick);
 	}
 </script>
 
@@ -70,7 +71,7 @@
 	class:target={sizeDrag.name !== null}
 	class:over
 	role="region"
-	aria-label="Orders: drop a size from the menu here"
+	aria-label="Orders: drop a row of the menu here"
 	bind:this={dropZone}
 	ondragenter={dragOver}
 	ondragover={dragOver}
@@ -83,15 +84,15 @@
 	title="Orders"
 	info
 	collapsible
-	open={size !== null || sizeDrag.name !== null}
+	open={target !== null || sizeDrag.name !== null}
 	subtitle={tab === 'live' ? 'Orders that have not ended. Open one for its logs and cost.' : 'Orders that finished, failed, stopped or were lost. Open one for its logs, cost and output.'}
 	actions={toggle}
 >
 	<div class="panel">
-		{#if size && orderable}
-			{#key size.name}
+		{#if target && orderable}
+			{#key `${picked?.kind}:${picked?.id}`}
 				<OrderPicker
-					{size}
+					{target}
 					menu={orderable.menu}
 					{templates}
 					path={accountHref(accountId)}
@@ -105,7 +106,7 @@
 				/>
 			{/key}
 		{:else if tab === 'live' && live.length === 0}
-			<EmptyState title="No order running" description={anyOffered ? 'Drag a size from the menu here, or tap one.' : 'No size is on offer right now. When one is, drag it here from the menu, or tap it.'} />
+			<EmptyState title="No order running" description={anyOffered ? 'Drag a row of the menu here, or tap its Order.' : 'Nothing is on offer right now. When something is, drag it here from the menu, or tap its Order.'} />
 		{:else}
 			{#if tab === 'live'}
 				<OrderTable orders={liveShown.items} showStop hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />

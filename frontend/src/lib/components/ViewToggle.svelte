@@ -6,7 +6,7 @@
 	interface View {
 		id: string;
 		label: string;
-		icon?: 'bars' | 'rows';
+		icon?: 'groups' | 'bars' | 'rows';
 		count?: number | null;
 		pending?: boolean;
 	}
@@ -43,6 +43,11 @@
 						<rect x="1.5" y="3" width="3.5" height="11" rx="1" />
 						<rect x="6.25" y="6" width="3.5" height="8" rx="1" />
 						<rect x="11" y="9" width="3.5" height="5" rx="1" />
+					{:else if v.icon === 'groups'}
+						<rect x="1.5" y="2" width="13" height="2.5" rx="0.75" />
+						<rect x="4" y="6" width="10.5" height="2" rx="0.75" />
+						<rect x="1.5" y="9.5" width="13" height="2.5" rx="0.75" />
+						<rect x="4" y="13.5" width="10.5" height="1.5" rx="0.75" />
 					{:else}
 						<rect x="1.5" y="2.5" width="13" height="2.5" rx="0.75" />
 						<rect x="1.5" y="6.75" width="13" height="2.5" rx="0.75" />

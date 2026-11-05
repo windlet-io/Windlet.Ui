@@ -1,4 +1,5 @@
-import type { BestFact, Order, OrderAttempt, OrderBilled, Receipt, Workload, WorkloadOutcome, WorkloadPhase } from './apiTypes';
+import type { BestFact, Order, OrderAttempt, OrderBilled, Workload, WorkloadOutcome, WorkloadPhase } from './apiTypes';
+import { receiptOf, sizeOfReceipt } from './receipt';
 
 const PHASE_OF: Record<string, WorkloadPhase> = {
 	JobQueued: 'queued',
@@ -87,15 +88,6 @@ export function exitNotice(order: Pick<Order, 'exit_code'>): string | null {
 const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
 const int = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-function receiptOf(v: unknown): Receipt | null {
-	if (!v || typeof v !== 'object') return null;
-	const r = v as Record<string, unknown>;
-	const size = str(r.size);
-	const price = int(r.price_per_second);
-	const currency = str(r.currency);
-	return size !== null && price !== null && currency !== null ? { size, price_per_second: price, currency } : null;
-}
-
 function blank(order: string, fact: BestFact): Workload {
 	return {
 		job: null,
@@ -173,6 +165,7 @@ export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Work
 				...(base ?? blank(order, fact)),
 				cloud: str(d.cloud) ?? base?.cloud ?? '',
 				size: sizeName(d.size) ?? base?.size ?? null,
+				...(str(d.asked) ? { asked: str(d.asked) } : {}),
 				holder: str(d.holder) ?? base?.holder ?? 'self',
 				deadline_seconds: int(d.deadline_seconds) ?? base?.deadline_seconds ?? null,
 				receipt: receiptOf(d.receipt) ?? base?.receipt ?? null,
@@ -210,7 +203,7 @@ export function foldWorkloads(facts: BestFact[], initial: Workload[] = []): Work
 				device: str(d.device) ?? w.device,
 				holder: str(d.holder) ?? w.holder,
 				receipt: receiptOf(d.receipt) ?? w.receipt,
-				size: receiptOf(d.receipt)?.size ?? w.size,
+				size: sizeOfReceipt(receiptOf(d.receipt)) ?? w.size,
 				started_at: w.started_at ?? fact.time
 			};
 			if (job) byJob.set(job, key);

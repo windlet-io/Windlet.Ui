@@ -20,6 +20,7 @@ const ARGS_MAX = 64;
 const ARG_MAX = 1024;
 const DEADLINE_MAX = 604800;
 const SIZE_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const MENU_ID = /^[a-z0-9][a-z0-9.-]{0,63}$/;
 const NOT_A_NODE_NAME = 'A node name is one word of lowercase letters, digits and hyphens, such as lab-a.';
 const NO_KEY = 'The Windlet API answered without the key. Try again.';
 const MODEL_KEY_MIN = 20;
@@ -59,8 +60,18 @@ type Command =
 	| { action: 'set-setting'; name: string; value: string }
 	| { action: 'set-model-key'; key: string }
 	| { action: 'clear-model-key' }
-	| { action: 'run-job'; size: string; image: string; args: string[]; deadlineSeconds: number }
+	| { action: 'run-job'; on: RunOn; image: string; args: string[]; deadlineSeconds: number; maxPricePerSecond: number | null }
 	| { action: 'submit-feedback'; feedbackId: string; message: string; page: string | null; context: Record<string, string>; trail: string[] };
+
+type RunOn = { Size: string } | { Offer: string } | { Filter: string };
+
+function runOnOf(size: unknown, offer: unknown, filter: unknown): RunOn | string {
+	const named = [size, offer, filter].filter((v) => v !== undefined && v !== null).length;
+	if (named !== 1) return 'Name one of Size, Offer or Filter from the menu.';
+	if (size !== undefined && size !== null) return typeof size === 'string' && SIZE_NAME.test(size) ? { Size: size } : 'Size is a name from the menu.';
+	if (offer !== undefined && offer !== null) return typeof offer === 'string' && MENU_ID.test(offer) ? { Offer: offer } : "Offer is an offer's id from the menu.";
+	return typeof filter === 'string' && MENU_ID.test(filter) ? { Filter: filter } : "Filter is a filter's id from the menu.";
+}
 
 function isAction(value: unknown): value is AccountAction {
 	return typeof value === 'string' && Object.hasOwn(COMMANDS, value);
@@ -101,14 +112,18 @@ function feedbackOf(feedbackId: unknown, message: unknown, page: unknown, contex
 	return { action: 'submit-feedback', feedbackId, message: words, page: path || null, context: contextOf(context), trail: trailOf(trail) };
 }
 
-function runJobOf(size: unknown, image: unknown, args: unknown, deadlineSeconds: unknown): Command | string {
-	if (typeof size !== 'string' || !SIZE_NAME.test(size)) return 'Size is a name from the menu.';
+function runJobOf(body: Record<string, unknown>): Command | string {
+	const { size, offer, filter, image, args, deadlineSeconds, maxPricePerSecond } = body;
+	const on = runOnOf(size, offer, filter);
+	if (typeof on === 'string') return on;
 	if (typeof image !== 'string' || image.length > IMAGE_MAX) return `Image is a reference of at most ${IMAGE_MAX} characters.`;
 	if (!Array.isArray(args) || args.length > ARGS_MAX || !args.every((a) => typeof a === 'string' && a.length <= ARG_MAX && a.isWellFormed())) return `Args are at most ${ARGS_MAX} arguments of at most ${ARG_MAX} characters each.`;
 	if (typeof deadlineSeconds !== 'number' || !Number.isInteger(deadlineSeconds) || deadlineSeconds < 1 || deadlineSeconds > DEADLINE_MAX) return `DeadlineSeconds is a whole number from 1 to ${DEADLINE_MAX}.`;
+	const most = maxPricePerSecond ?? null;
+	if (most !== null && (typeof most !== 'number' || !Number.isFinite(most) || most < 0)) return 'MaxPricePerSecond is a price per second, 0 or more.';
 	try {
 		const clean = sanitiseText(image, IMAGE_MAX);
-		return clean ? { action: 'run-job', size, image: clean, args: args as string[], deadlineSeconds } : 'Image is a reference such as busybox.';
+		return clean ? { action: 'run-job', on, image: clean, args: args as string[], deadlineSeconds, maxPricePerSecond: most } : 'Image is a reference such as busybox.';
 	} catch (err) {
 		if (err instanceof UnencodableInputError) return err.message;
 		throw err;
@@ -117,7 +132,7 @@ function runJobOf(size: unknown, image: unknown, args: unknown, deadlineSeconds:
 
 function commandOf(body: unknown): Command | string {
 	if (!body || typeof body !== 'object' || Array.isArray(body)) return NOT_A_COMMAND;
-	const { action, keyId, label, node, name, value, size, image, args, deadlineSeconds, key, feedbackId, message, page, context, trail } = body as Record<string, unknown>;
+	const { action, keyId, label, node, name, value, key, feedbackId, message, page, context, trail } = body as Record<string, unknown>;
 	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, revoke-node-key, set-setting, set-model-key, clear-model-key, run-job or submit-feedback.';
 	if (action === 'clear-model-key') return { action };
 	if (action === 'submit-feedback') return feedbackOf(feedbackId, message, page, context, trail);
@@ -125,7 +140,7 @@ function commandOf(body: unknown): Command | string {
 		const trimmed = typeof key === 'string' ? key.trim() : '';
 		return trimmed.length >= MODEL_KEY_MIN && trimmed.length <= MODEL_KEY_MAX && !/\s/.test(trimmed) ? { action, key: trimmed } : NOT_A_MODEL_KEY;
 	}
-	if (action === 'run-job') return runJobOf(size, image, args, deadlineSeconds);
+	if (action === 'run-job') return runJobOf(body as Record<string, unknown>);
 	if (action === 'revoke-key') return typeof keyId === 'string' && KEY_ID.test(keyId) ? { action, keyId } : 'keyId is the id of one of the keys the account page lists.';
 	if (action === 'set-setting') {
 		if (typeof name !== 'string' || name.length > 64 || !SETTING_NAME.test(name)) return 'name is a setting the account page lists, such as node.upgrades.';
@@ -171,10 +186,11 @@ function payloadOf(command: Command, accountId: string, correlationId: string): 
 			return {
 				CorrelationId: correlationId,
 				TenantId: accountId,
-				Size: command.size,
+				...command.on,
 				Image: command.image,
 				...(command.args.length > 0 ? { Args: command.args } : {}),
-				DeadlineSeconds: command.deadlineSeconds
+				DeadlineSeconds: command.deadlineSeconds,
+				...(command.maxPricePerSecond !== null ? { MaxPricePerSecond: command.maxPricePerSecond } : {})
 			};
 		case 'submit-feedback':
 			return {

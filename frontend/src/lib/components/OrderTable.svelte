@@ -1,11 +1,13 @@
 <script lang="ts">
 	import type { Order } from '#lib/apiTypes.js';
 	import { fitTable } from '#lib/fitTable.js';
-	import { formatDuration, formatMoney, formatPrice, formatTime } from '#lib/format.js';
+	import { formatDuration, formatMoney, formatTime } from '#lib/format.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
+	import { orderedAs } from '#lib/receipt.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import MockAction from './MockAction.svelte';
 	import PhaseChip from './PhaseChip.svelte';
+	import ReceiptLine from './ReceiptLine.svelte';
 
 	let { orders, showStop = false, hrefOf }: { orders: Order[]; showStop?: boolean; hrefOf?: (o: Order) => string } = $props();
 </script>
@@ -15,7 +17,7 @@
 		<thead>
 			<tr>
 				<th>Order</th>
-				<th>Size</th>
+				<th>Ordered</th>
 				<th>Phase</th>
 				<th>Queued</th>
 				<th>Started</th>
@@ -29,13 +31,13 @@
 			{#each orders as o (o.order)}
 				<tr>
 					<td data-label="Order" class="mono">{#if hrefOf}<a href={hrefOf(o)}>{o.order}</a>{:else}{o.order}{/if}{#if o.attempt > 1} <span class="chip warning">attempt {o.attempt}</span>{/if}</td>
-					<td data-label="Size" class="mono">{o.size ?? '—'}</td>
+					<td data-label="Ordered" class="mono">{orderedAs(o) ?? '—'}</td>
 					<td data-label="Phase"><PhaseChip phase={o.phase} outcome={o.outcome} /></td>
 					<td data-label="Queued" class="num">{formatTime(o.queued_at)}</td>
 					<td data-label="Started" class="num">{formatTime(o.started_at)}</td>
 					<td data-label="Running time" class="num right">{o.started_at ? formatDuration(liveSeconds(o.started_at, o.ended_at, clock.now)) : '—'}</td>
 					<td data-label="Receipt" class="num">
-						{#if o.receipt}<span class="mono">{o.receipt.size}</span> at {formatPrice(o.receipt.price_per_second, o.receipt.currency)}/s{:else}<span class="muted">when placed</span>{/if}
+						{#if o.receipt}<ReceiptLine receipt={o.receipt} />{:else}<span class="muted">when placed</span>{/if}
 					</td>
 					<td data-label="Cost" class="num right">{o.receipt ? formatMoney(o.billed ? o.billed.cost : costSoFar(o.receipt, o.started_at, o.ended_at, clock.now), o.receipt.currency) : '—'}</td>
 					{#if showStop}<td data-label="" class="action"><MockAction label="Stop" command={`stop-job naming ${o.order}`} /></td>{/if}
