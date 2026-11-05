@@ -82,7 +82,6 @@ export interface Node {
 	observed_at: string | null;
 	devices: Device[];
 	host_memory_bytes?: number | null;
-	smallest_size?: string | null;
 	sizes?: DeviceSizes[];
 	build?: string | null;
 	draining?: boolean;

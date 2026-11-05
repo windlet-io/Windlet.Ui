@@ -211,7 +211,6 @@ export function mockNode(now = Date.now()): Node {
 		observed_at: iso(now - HOUR),
 		devices: [mockRtx5090(), mockHostCpu()],
 		host_memory_bytes: 32 * GIB,
-		smallest_size: null,
 		sizes: [
 			{
 				device: 'gpu-0',

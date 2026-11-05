@@ -71,7 +71,7 @@
 
 		{#if deviceSizes(n).length > 0}
 			{@const sizes = deviceSizes(n)}
-			<ContentCard title="Sizes" subtitle={n.smallest_size ? `What each device sells as, from ${n.smallest_size} up (WINDLET_SMALLEST_SIZE)` : 'What each device sells as, and what the next size needs'}>
+			<ContentCard title="Sizes" subtitle="What each device sells as, and what the next size needs">
 				<ul class="sizes">
 					{#each sizes as s (s.device)}
 						<li>
