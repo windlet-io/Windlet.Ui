@@ -36,7 +36,7 @@
 
 <div class="toggle" role="group" aria-label={label}>
 	{#each views as v (v.id)}
-		<button type="button" class:on={active === v.id} aria-pressed={active === v.id} onclick={() => select(v.id)}>
+		<button type="button" class:on={active === v.id} aria-pressed={active === v.id} title={v.icon ? v.label : undefined} onclick={() => select(v.id)}>
 			{#if v.icon}
 				<svg viewBox="0 0 16 16" aria-hidden="true">
 					{#if v.icon === 'bars'}
@@ -55,7 +55,7 @@
 					{/if}
 				</svg>
 			{/if}
-			{v.label}
+			<span class:iconic={!!v.icon}>{v.label}</span>
 			{#if v.count !== undefined && v.count !== null}<span class="count num">{v.count}</span>{/if}
 			{#if v.pending}<span class="status-dot warning live" title="In progress"></span>{/if}
 		</button>
@@ -122,6 +122,17 @@
 
 	button.on .count {
 		background: var(--color-surface-tint);
+	}
+
+	@media (max-width: 640px) {
+		.iconic {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {

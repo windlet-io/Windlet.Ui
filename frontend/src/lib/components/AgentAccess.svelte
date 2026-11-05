@@ -1,5 +1,5 @@
 <p class="access">
-	Approving lets the agent do on your account what you can do on Windlet's BEST surface: order workloads by size and stop them, and read your orders,
+	Approving lets the agent do on your account what you can do on Windlet's BEST surface: order workloads and stop them, and read your orders,
 	workloads and usage, and the nodes you host if you host any. It cannot approve another agent, mint a key or register a node to host; only you do that, signed in.
 </p>
 <p class="access">
