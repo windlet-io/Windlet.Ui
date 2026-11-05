@@ -95,8 +95,10 @@ export function mostPerSecondFor(perHour: string, prices: CapPrice[]): number | 
 	return prices.reduce((m, p) => (p.price_per_hour <= hour ? Math.max(m, p.price_per_second) : m), most);
 }
 
-export function cheapestPerHour(prices: CapPrice[]): number | null {
-	return prices.length ? Math.min(...prices.map((p) => p.price_per_hour)) : null;
+export function cheapestAbove(perHour: string, prices: CapPrice[]): number | null {
+	if (!prices.length || mostPerSecondOf(perHour) === null) return null;
+	const cheapest = Math.min(...prices.map((p) => p.price_per_hour));
+	return cheapest > Number(perHour.trim().replace(',', '.')) ? cheapest : null;
 }
 
 export function checkMost(perHour: string): OwnErrors {

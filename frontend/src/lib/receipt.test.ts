@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OfferReceipt } from './apiTypes';
-import { orderedAs, receiptOf, receiptView, sizeOfReceipt } from './receipt';
+import { orderedAs, rateNow, receiptOf, receiptView, sizeOfReceipt } from './receipt';
 
 const ACCEPTED = [
 	{ offer: 'rtx-3090', model: 'RTX 3090', price_per_second: 0.00009 },
@@ -58,6 +58,15 @@ describe('receiptView', () => {
 		const view = receiptView(receiptOf(QUEUED)!);
 		expect(view).toMatchObject({ kind: 'waiting', asked: 'cuda-24gb', models: ['RTX 3090', 'RTX 5090'], mostPerSecond: 0.00019 });
 		expect(view.kind === 'waiting' && view.mostPerHour).toBeCloseTo(0.684, 10);
+	});
+});
+
+describe('rateNow', () => {
+	it('gives a waiting order the most it may cost, set when placed, and a placed or sized one its price', () => {
+		expect(rateNow(QUEUED, false)).toMatch(/^at most .*0\.00019\/s, set when placed$/);
+		expect(rateNow(PLACED, true)).toMatch(/^at .*0\.00009\/s$/);
+		expect(rateNow(PLACED, false)).toMatch(/^from its start, at .*0\.00009\/s$/);
+		expect(rateNow({ size: 'small', price_per_second: 0.00011, currency: 'GBP' }, true)).toMatch(/^at .*0\.00011\/s$/);
 	});
 });
 

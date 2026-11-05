@@ -1,4 +1,5 @@
 import type { AcceptedOffer, Order, Receipt } from './apiTypes';
+import { formatPrice } from './format';
 import { perHour } from './numbers';
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
@@ -50,6 +51,12 @@ export function receiptView(r: Receipt): ReceiptView {
 		mostPerSecond: r.price_per_second,
 		currency: r.currency
 	};
+}
+
+export function rateNow(r: Receipt, started: boolean): string {
+	const price = `${formatPrice(r.price_per_second, r.currency)}/s`;
+	if (receiptView(r).kind === 'waiting') return `at most ${price}, set when placed`;
+	return `${started ? 'at' : 'from its start, at'} ${price}`;
 }
 
 export function orderedAs(o: Pick<Order, 'size' | 'asked' | 'receipt'>): string | null {

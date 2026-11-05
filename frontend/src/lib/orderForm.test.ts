@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Filter, Offer, Size } from './apiTypes';
 import type { PickTarget } from './catalogue';
-import { capPrices, cheapestPerHour, checkMost, checkOwn, deadlineFor, fieldOfRefusal, highestPrice, mostItCosts, mostPerSecondFor, mostPerSecondOf, pickable, runJobBody, splitCommand, templateFits, templateFitsTarget } from './orderForm';
+import { capPrices, cheapestAbove, checkMost, checkOwn, deadlineFor, fieldOfRefusal, highestPrice, mostItCosts, mostPerSecondFor, mostPerSecondOf, pickable, runJobBody, splitCommand, templateFits, templateFitsTarget } from './orderForm';
 
 describe('splitCommand', () => {
 	it('splits on spaces as a shell would', () => {
@@ -120,6 +120,19 @@ describe('the most per hour', () => {
 		for (const bad of ['-1', 'abc', '1e3', '£0.50', '1.2.3', 'Infinity']) expect(checkMost(bad).most).toContain('Most per hour');
 	});
 
+	it('names the cheapest card a refused cap missed only when that card is dearer than the cap typed', () => {
+		const prices = [
+			{ price_per_second: 0.0001, price_per_hour: 0.36 },
+			{ price_per_second: 0.00008, price_per_hour: 0.288 }
+		];
+		expect(cheapestAbove('0.10', prices)).toBe(0.288);
+		expect(cheapestAbove('0,2', prices)).toBe(0.288);
+		expect(cheapestAbove('0.288', prices)).toBeNull();
+		expect(cheapestAbove('0.30', prices)).toBeNull();
+		expect(cheapestAbove('abc', prices)).toBeNull();
+		expect(cheapestAbove('0.10', [])).toBeNull();
+	});
+
 	it('caps what an order may cost at the highest price it may pay', () => {
 		expect(highestPrice(bySize, null)).toBe(0.00011);
 		expect(highestPrice(byOffer, null)).toBe(0.00013);
@@ -164,7 +177,6 @@ describe('the most per hour against the prices a pick takes', () => {
 			{ id: 'rtx-3090', ...at(0.00008) }
 		] as unknown as Offer[];
 		expect(capPrices(filter, offers).map((o) => (o as Offer).id)).toEqual(['rtx-4090', 'rtx-3090']);
-		expect(cheapestPerHour(capPrices(filter, offers))).toBe(0.288);
-		expect(cheapestPerHour([])).toBeNull();
+		expect(cheapestAbove('0.1', capPrices(filter, offers))).toBe(0.288);
 	});
 });

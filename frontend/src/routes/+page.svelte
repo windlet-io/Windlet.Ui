@@ -12,7 +12,7 @@
 
 	let { data }: PageProps = $props();
 
-	const description = `${BRAND} sells GPU workloads by the second: sizes from a menu with a price per second, ordered by agents through the BEST protocol.`;
+	const description = `${BRAND} sells GPU workloads by the second: GPU models from a catalogue, each with a price per second, ordered by agents through the BEST protocol.`;
 	const dashboardHref = $derived(session.state === 'authenticated' && session.user ? accountHref(session.user.accountId) : null);
 
 	onMount(() => {

@@ -17,10 +17,10 @@
 	import { beforeStart, earlierAttempts, exitNotice, fetchingNotice } from '#lib/phases.js';
 	import { landedOf } from '#lib/liveFold.js';
 	import { live as stream } from '#lib/state/live.svelte.js';
-	import { formatBytes, formatClock, formatDuration, formatMoney, formatNumber, formatPrice, formatTime } from '#lib/format.js';
+	import { formatBytes, formatClock, formatDuration, formatMoney, formatNumber, formatTime } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
-	import { orderedAs, receiptView } from '#lib/receipt.js';
+	import { orderedAs, rateNow } from '#lib/receipt.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
 
@@ -99,7 +99,7 @@
 			<StatTile
 				label={live ? 'Cost so far' : 'Cost'}
 				value={formatMoney(cost, stats.currency)}
-				sub={!order.receipt ? 'when placed' : live && receiptView(order.receipt).kind === 'waiting' ? `at most ${formatPrice(order.receipt.price_per_second, order.receipt.currency)}/s, set when placed` : live ? `${order.started_at ? 'at' : 'from its start, at'} ${formatPrice(order.receipt.price_per_second, order.receipt.currency)}/s` : `${formatNumber(stats.billed_seconds, 0)} s billed`}
+				sub={!order.receipt ? 'when placed' : live ? rateNow(order.receipt, !!order.started_at) : `${formatNumber(stats.billed_seconds, 0)} s billed`}
 			/>
 			<StatTile label="Utilisation" value={some(s.utilisation_pct.avg, pct)} sub={s.utilisation_pct.max !== null ? `average, ${pct(s.utilisation_pct.max)} at most` : before ? 'none before the start' : 'not read'} />
 			<StatTile label="Memory" value={some(s.memory_used_bytes.max, formatBytes)} sub={s.memory_total_bytes ? `at most, of ${formatBytes(s.memory_total_bytes)}` : 'at most'} />

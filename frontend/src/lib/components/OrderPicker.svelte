@@ -16,7 +16,7 @@
 		mostItCosts,
 		mostPerSecondFor,
 		capPrices,
-		cheapestPerHour,
+		cheapestAbove,
 		runJobBody,
 		splitCommand,
 		templateFitsTarget,
@@ -85,7 +85,7 @@
 			const message = err instanceof OwnFetchError ? err.message : 'The order could not be sent. Check your connection and try again.';
 			const field = fieldOfRefusal(message);
 			const shown = field === 'most' ? (priced ? field : null) : own ? field : null;
-			const cheapest = cheapestPerHour(prices);
+			const cheapest = cheapestAbove(most, prices);
 			if (shown === 'most') errors = { most: cheapest !== null ? `No card it takes is offered at or under that: the cheapest is ${formatPrice(cheapest, menu.currency)} per hour.` : message };
 			else if (shown) errors = { [shown]: message };
 			else refusal = message;

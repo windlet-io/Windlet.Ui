@@ -91,6 +91,8 @@ describe("the Overview's order", () => {
 		['Size', { offer: 'rtx-5090' }],
 		['Size', { size: null }],
 		['Offer', { size: undefined, offer: 'RTX 5090' }],
+		['Offer', { size: undefined, offer: 'a100-80gb-3g.40gb' }],
+		['Filter', { size: undefined, filter: 'cuda.24gb' }],
 		['Filter', { size: undefined, filter: 7 }],
 		['MaxPricePerSecond', { size: undefined, filter: 'cuda-24gb', maxPricePerSecond: -1 }],
 		['MaxPricePerSecond', { size: undefined, filter: 'cuda-24gb', maxPricePerSecond: '0.1' }]
