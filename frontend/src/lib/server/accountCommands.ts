@@ -20,7 +20,6 @@ const ARGS_MAX = 64;
 const ARG_MAX = 1024;
 const DEADLINE_MAX = 604800;
 const SIZE_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const MENU_ID = /^[a-z0-9][a-z0-9.-]{0,63}$/;
 const NOT_A_NODE_NAME = 'A node name is one word of lowercase letters, digits and hyphens, such as lab-a.';
 const NO_KEY = 'The Windlet API answered without the key. Try again.';
 const MODEL_KEY_MIN = 20;
@@ -69,8 +68,8 @@ function runOnOf(size: unknown, offer: unknown, filter: unknown): RunOn | string
 	const named = [size, offer, filter].filter((v) => v !== undefined && v !== null).length;
 	if (named !== 1) return 'Name one of Size, Offer or Filter from the menu.';
 	if (size !== undefined && size !== null) return typeof size === 'string' && SIZE_NAME.test(size) ? { Size: size } : 'Size is a name from the menu.';
-	if (offer !== undefined && offer !== null) return typeof offer === 'string' && MENU_ID.test(offer) ? { Offer: offer } : "Offer is an offer's id from the menu.";
-	return typeof filter === 'string' && MENU_ID.test(filter) ? { Filter: filter } : "Filter is a filter's id from the menu.";
+	if (offer !== undefined && offer !== null) return typeof offer === 'string' && SIZE_NAME.test(offer) ? { Offer: offer } : "Offer is an offer's id from the menu.";
+	return typeof filter === 'string' && SIZE_NAME.test(filter) ? { Filter: filter } : "Filter is a filter's id from the menu.";
 }
 
 function isAction(value: unknown): value is AccountAction {

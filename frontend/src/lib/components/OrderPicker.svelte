@@ -14,7 +14,9 @@
 		fieldOfRefusal,
 		highestPrice,
 		mostItCosts,
-		mostPerSecondOf,
+		mostPerSecondFor,
+		capPrices,
+		cheapestPerHour,
 		runJobBody,
 		splitCommand,
 		templateFitsTarget,
@@ -51,7 +53,8 @@
 
 	const template = $derived(fitting.find((t) => t.name === choice) ?? null);
 	const own = $derived(template === null);
-	const mostPerSecond = $derived(priced ? mostPerSecondOf(most) : null);
+	const prices = $derived(capPrices(target, menu.offers ?? []));
+	const mostPerSecond = $derived(priced ? mostPerSecondFor(most, prices) : null);
 	const atMost = $derived(highestPrice(target, mostPerSecond));
 
 	function choose(name: string, seconds?: number) {
@@ -82,7 +85,9 @@
 			const message = err instanceof OwnFetchError ? err.message : 'The order could not be sent. Check your connection and try again.';
 			const field = fieldOfRefusal(message);
 			const shown = field === 'most' ? (priced ? field : null) : own ? field : null;
-			if (shown) errors = { [shown]: message };
+			const cheapest = cheapestPerHour(prices);
+			if (shown === 'most') errors = { most: cheapest !== null ? `No card it takes is offered at or under that: the cheapest is ${formatPrice(cheapest, menu.currency)} per hour.` : message };
+			else if (shown) errors = { [shown]: message };
 			else refusal = message;
 		} finally {
 			sending = false;
@@ -170,7 +175,7 @@
 	{#if priced}
 		<div class="field most">
 			<label for="order-most">Most per hour <span class="muted">(optional, {menu.currency})</span></label>
-			<input id="order-most" inputmode="decimal" autocomplete="off" placeholder={target.kind === 'filter' && target.filter.price_per_hour ? target.filter.price_per_hour.high.toFixed(2) : ''} bind:value={most} />
+			<input id="order-most" inputmode="decimal" autocomplete="off" placeholder={target.kind === 'filter' && target.filter.price_per_hour ? String(target.filter.price_per_hour.high) : ''} bind:value={most} />
 			<p class="hint muted">Cards dearer than this are left out; with none left, the order is refused.</p>
 			{#if errors.most}<p class="error" role="alert">{errors.most}</p>{/if}
 		</div>

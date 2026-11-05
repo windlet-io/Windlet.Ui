@@ -1,4 +1,4 @@
-import type { OrderTemplate, Size } from './apiTypes';
+import type { Offer, OrderTemplate, Size } from './apiTypes';
 import type { OrderPick, PickTarget } from './catalogue';
 import { sizeNow } from './menu';
 
@@ -78,6 +78,25 @@ export function mostPerSecondOf(perHour: string): number | null {
 	if (!PRICE.test(text)) return null;
 	const hour = Number(text);
 	return Number.isFinite(hour) ? Number((hour / 3600).toPrecision(12)) : null;
+}
+
+export type CapPrice = Pick<Offer, 'price_per_second' | 'price_per_hour'>;
+
+export function capPrices(target: PickTarget, offers: Offer[]): CapPrice[] {
+	if (target.kind === 'offer') return [target.offer];
+	if (target.kind === 'filter') return offers.filter((o) => target.filter.offers.includes(o.id));
+	return [];
+}
+
+export function mostPerSecondFor(perHour: string, prices: CapPrice[]): number | null {
+	const most = mostPerSecondOf(perHour);
+	if (most === null) return null;
+	const hour = Number(perHour.trim().replace(',', '.'));
+	return prices.reduce((m, p) => (p.price_per_hour <= hour ? Math.max(m, p.price_per_second) : m), most);
+}
+
+export function cheapestPerHour(prices: CapPrice[]): number | null {
+	return prices.length ? Math.min(...prices.map((p) => p.price_per_hour)) : null;
 }
 
 export function checkMost(perHour: string): OwnErrors {

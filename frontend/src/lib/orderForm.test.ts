@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Filter, Offer, Size } from './apiTypes';
 import type { PickTarget } from './catalogue';
-import { checkMost, checkOwn, deadlineFor, fieldOfRefusal, highestPrice, mostItCosts, mostPerSecondOf, pickable, runJobBody, splitCommand, templateFits, templateFitsTarget } from './orderForm';
+import { capPrices, cheapestPerHour, checkMost, checkOwn, deadlineFor, fieldOfRefusal, highestPrice, mostItCosts, mostPerSecondFor, mostPerSecondOf, pickable, runJobBody, splitCommand, templateFits, templateFitsTarget } from './orderForm';
 
 describe('splitCommand', () => {
 	it('splits on spaces as a shell would', () => {
@@ -138,5 +138,33 @@ describe('templateFitsTarget', () => {
 		expect(templateFitsTarget({ size: 'gone' }, byOffer, SIZES)).toBe(false);
 		expect(templateFitsTarget({ size: 'medium' }, { kind: 'offer', offer: { ...OFFER, compute: { api: 'rocm' } } }, SIZES)).toBe(false);
 		expect(templateFitsTarget({ size: 'large' }, bySize, SIZES)).toBe(false);
+	});
+});
+
+describe('the most per hour against the prices a pick takes', () => {
+	const at = (pps: number) => ({ price_per_second: pps, price_per_hour: Math.round(pps * 3600 * 1e6) / 1e6 });
+	const odd = at(0.00012345678);
+
+	it('takes an offer at the hourly price shown for it, though that rounds under its price a second', () => {
+		const typed = String(odd.price_per_hour);
+		expect(mostPerSecondOf(typed)!).toBeLessThan(odd.price_per_second);
+		expect(mostPerSecondFor(typed, [odd])).toBe(odd.price_per_second);
+	});
+
+	it('leaves out an offer dearer than the most, and reads nothing that is not a price', () => {
+		expect(mostPerSecondFor('0.30', [at(0.0002)])).toBe(mostPerSecondOf('0.30'));
+		expect(mostPerSecondFor('cheap', [odd])).toBeNull();
+	});
+
+	it("names a filter's offers from the menu and the cheapest of them an hour", () => {
+		const filter = { kind: 'filter', filter: { offers: ['rtx-3090', 'rtx-4090'] } } as unknown as PickTarget;
+		const offers = [
+			{ id: 'rtx-4090', ...at(0.00011) },
+			{ id: 'rtx-5090', ...at(0.00019) },
+			{ id: 'rtx-3090', ...at(0.00008) }
+		] as unknown as Offer[];
+		expect(capPrices(filter, offers).map((o) => (o as Offer).id)).toEqual(['rtx-4090', 'rtx-3090']);
+		expect(cheapestPerHour(capPrices(filter, offers))).toBe(0.288);
+		expect(cheapestPerHour([])).toBeNull();
 	});
 });

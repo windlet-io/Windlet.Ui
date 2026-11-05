@@ -77,10 +77,10 @@ describe("the Overview's order", () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
 		const { size: _size, ...bySomething } = ORDER;
-		await sendAccountCommand(postFor(asFetch(fetchFn), { ...bySomething, offer: 'a100-80gb-3g.40gb' }));
+		await sendAccountCommand(postFor(asFetch(fetchFn), { ...bySomething, offer: 'a100-80gb' }));
 		await sendAccountCommand(postFor(asFetch(fetchFn), { ...bySomething, filter: 'cuda-24gb', maxPricePerSecond: 0.00015 }));
 		const [byOffer, byFilter] = sent(fetchFn);
-		expect(byOffer?.data).toMatchObject({ Offer: 'a100-80gb-3g.40gb', Image: 'busybox' });
+		expect(byOffer?.data).toMatchObject({ Offer: 'a100-80gb', Image: 'busybox' });
 		expect(Object.keys(byOffer?.data ?? {})).not.toContain('Size');
 		expect(Object.keys(byOffer?.data ?? {})).not.toContain('MaxPricePerSecond');
 		expect(byFilter?.data).toMatchObject({ Filter: 'cuda-24gb', MaxPricePerSecond: 0.00015 });
