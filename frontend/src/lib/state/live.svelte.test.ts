@@ -151,6 +151,20 @@ describe('the live stream', () => {
 		expect(live.account).toBeNull();
 	});
 
+	it('notes a change to a node the stream tells and lets it go on a disconnect (spec#246)', async () => {
+		vi.stubGlobal('window', {});
+		vi.stubGlobal('document', {});
+		const registered = formatSseFrame({ id: '9', type: 'NodeChanged', time: '2026-11-06T01:00:00.000Z', data: { node: 'lab-a', event: 'NodeRegistered' } });
+		vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(stream(registered))));
+
+		connectLive('acc');
+		await vi.waitFor(() => expect(live.nodeChanged).toBe('9'));
+		expect(live.account).toBeNull();
+
+		disconnectLive();
+		expect(live.nodeChanged).toBeNull();
+	});
+
 	it('keeps the menu the stream tells, keeps it over a menu it cannot read, and lets it go when the stream is lost and on a disconnect', async () => {
 		vi.useFakeTimers();
 		let release!: () => void;

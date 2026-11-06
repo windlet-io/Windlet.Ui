@@ -66,6 +66,18 @@ function ownFollowingTheAccount(): InstanceType<typeof OwnResource<{ n: number }
 	return res;
 }
 
+function ownFollowingTheNodes(): InstanceType<typeof OwnResource<{ n: number }>> {
+	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
+	roots.push(
+		$effect.root(() => {
+			res = new OwnResource<{ n: number }>();
+			res.rereadOnNodeChanges();
+		})
+	);
+	flushSync();
+	return res;
+}
+
 function told(type: string): void {
 	live.facts = [...live.facts, { type, time: '2026-10-23T10:00:00Z', data: {} }];
 	flushSync();
@@ -88,6 +100,7 @@ afterEach(() => {
 	live.seq = 0;
 	live.facts = [];
 	live.account = null;
+	live.nodeChanged = null;
 });
 
 describe('OwnResource', () => {
@@ -284,6 +297,24 @@ describe('OwnResource', () => {
 		live.account = null;
 		flushSync();
 		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(2);
+	});
+
+	it('re-reads once for each change to a node told after it began following, and not for a change to the account (spec#246)', async () => {
+		live.nodeChanged = 'n-1';
+		const res = ownFollowingTheNodes();
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load();
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(1);
+		live.account = 'e-1';
+		flushSync();
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(1);
+		answers.next = () => Promise.resolve({ n: 2 });
+		live.nodeChanged = 'n-2';
+		flushSync();
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
 		expect(calls.fetchOwn).toHaveLength(2);
 	});
 

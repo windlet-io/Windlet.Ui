@@ -18,6 +18,7 @@
 
 	const res = new OwnResource<NodeDetail>();
 	res.rereadOnRunEdges();
+	res.rereadOnNodeChanges();
 
 	onMount(() => {
 		void res.load();

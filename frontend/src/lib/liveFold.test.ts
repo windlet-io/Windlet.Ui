@@ -63,6 +63,19 @@ describe('a change to the account', () => {
 	});
 });
 
+describe('a change to a node', () => {
+	it('says only that a node moved, once, apart from its state and from the account', () => {
+		const registered = ev(1, 'NodeChanged', { node: 'lab-a', event: 'NodeRegistered' });
+		const revoked = ev(2, 'NodeChanged', { node: 'lab-a', event: 'NodeKeyRevoked' });
+		const s = play([registered, revoked, registered]);
+		expect(s.nodeChanged).toBe(revoked.id);
+		expect(s.nodes).toEqual({});
+		expect(s.account).toBeNull();
+		expect(s.facts).toEqual([]);
+		expect(play([ev(1, 'NodeStateChanged', { node: 'lab-a', state: 'up' })]).nodeChanged).toBeNull();
+	});
+});
+
 describe('a word on the support thread', () => {
 	it('says only that there is one to read, once', () => {
 		const said = ev(1, 'SupportReplyPosted', { message_id: 'm-1', author: 'support' });

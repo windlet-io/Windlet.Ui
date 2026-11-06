@@ -10,10 +10,11 @@ export interface LiveState {
 	cash: CashFact | null;
 	support: string | null;
 	account: string | null;
+	nodeChanged: string | null;
 	seq: number;
 }
 
-export const EMPTY_LIVE: LiveState = { ids: new Set(), facts: [], nodes: {}, cash: null, support: null, account: null, seq: 0 };
+export const EMPTY_LIVE: LiveState = { ids: new Set(), facts: [], nodes: {}, cash: null, support: null, account: null, nodeChanged: null, seq: 0 };
 
 const NODE_STATES: NodeState[] = ['registered', 'up', 'lost'];
 
@@ -33,6 +34,7 @@ export function applyEnvelope(state: LiveState, envelope: CloudEventEnvelope): L
 	}
 	if (envelope.type === 'FeedbackSubmitted' || envelope.type === 'SupportReplyPosted') return { ...state, ids: new Set(state.ids).add(envelope.id), support: envelope.id };
 	if (envelope.type === 'AccountChanged') return { ...state, ids: new Set(state.ids).add(envelope.id), account: envelope.id };
+	if (envelope.type === 'NodeChanged') return { ...state, ids: new Set(state.ids).add(envelope.id), nodeChanged: envelope.id };
 	const cash = cashFactOf(envelope.type, envelope.time, envelope.data);
 	if (cash) return { ...state, ids: new Set(state.ids).add(envelope.id), cash };
 	if (envelope.type === 'NodeStateChanged') {

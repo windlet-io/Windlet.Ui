@@ -51,9 +51,17 @@ export class OwnResource<T> {
 	}
 
 	rereadOnAccountChanges(): void {
-		let seen = untrack(() => live.account);
+		this.rereadOnEachChange(() => live.account);
+	}
+
+	rereadOnNodeChanges(): void {
+		this.rereadOnEachChange(() => live.nodeChanged);
+	}
+
+	private rereadOnEachChange(last: () => string | null): void {
+		let seen = untrack(last);
 		$effect(() => {
-			const told = live.account;
+			const told = last();
 			if (told === null || told === seen) return;
 			seen = told;
 			untrack(() => void this.refresh());

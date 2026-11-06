@@ -32,6 +32,7 @@
 	const NOT_A_NODE_NAME = 'A node name is one word of lowercase letters, digits and hyphens, such as lab-a.';
 
 	const res = new OwnResource<AccountView>();
+	res.rereadOnNodeChanges();
 	const keys = $derived(splitKeys(res.data?.keys ?? []));
 	const nodeKeyPaging = new Paging('node-keys');
 	const nodeKeysShown = $derived(nodeKeyPaging.of(keys.nodes));

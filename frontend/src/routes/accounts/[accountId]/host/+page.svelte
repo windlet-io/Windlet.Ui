@@ -14,6 +14,7 @@
 	import { Paging } from '#lib/state/paging.svelte.js';
 
 	const res = new OwnResource<AccountNodes>();
+	res.rereadOnNodeChanges();
 	const accountId = $derived(page.params.accountId ?? '');
 
 	onMount(() => {
