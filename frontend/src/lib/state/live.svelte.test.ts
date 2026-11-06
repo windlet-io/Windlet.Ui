@@ -139,11 +139,12 @@ describe('the live stream', () => {
 	it('notes a change to the account the stream tells and lets it go on a disconnect, so the next account never starts with it (spec#246)', async () => {
 		vi.stubGlobal('window', {});
 		vi.stubGlobal('document', {});
-		const fact = formatSseFrame({ id: '7', type: 'AccountChanged', time: '2026-11-06T01:00:00.000Z', data: { event: 'ApiKeyGenerated' } });
-		vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(stream(fact))));
+		const minted = formatSseFrame({ id: '7', type: 'AccountChanged', time: '2026-11-06T01:00:00.000Z', data: { event: 'ApiKeyGenerated' } });
+		const set = formatSseFrame({ id: '8', type: 'AccountChanged', time: '2026-11-06T01:00:01.000Z', data: { event: 'TenantSettingSet' } });
+		vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(stream(minted + set))));
 
 		connectLive('acc');
-		await vi.waitFor(() => expect(live.account).not.toBeNull());
+		await vi.waitFor(() => expect(live.account).toBe('8'));
 		expect(live.facts).toEqual([]);
 
 		disconnectLive();
