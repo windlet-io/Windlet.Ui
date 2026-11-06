@@ -136,6 +136,20 @@ describe('the live stream', () => {
 		expect(live.cash).toBeNull();
 	});
 
+	it('notes a change to the account the stream tells and lets it go on a disconnect, so the next account never starts with it (spec#246)', async () => {
+		vi.stubGlobal('window', {});
+		vi.stubGlobal('document', {});
+		const fact = formatSseFrame({ id: '7', type: 'AccountChanged', time: '2026-11-06T01:00:00.000Z', data: { event: 'ApiKeyGenerated' } });
+		vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(stream(fact))));
+
+		connectLive('acc');
+		await vi.waitFor(() => expect(live.account).not.toBeNull());
+		expect(live.facts).toEqual([]);
+
+		disconnectLive();
+		expect(live.account).toBeNull();
+	});
+
 	it('keeps the menu the stream tells, keeps it over a menu it cannot read, and lets it go when the stream is lost and on a disconnect', async () => {
 		vi.useFakeTimers();
 		let release!: () => void;
