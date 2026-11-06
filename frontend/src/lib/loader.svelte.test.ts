@@ -54,6 +54,18 @@ function ownFollowingRuns(): InstanceType<typeof OwnResource<{ n: number }>> {
 	return res;
 }
 
+function ownFollowingTheAccount(): InstanceType<typeof OwnResource<{ n: number }>> {
+	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
+	roots.push(
+		$effect.root(() => {
+			res = new OwnResource<{ n: number }>();
+			res.rereadOnAccountChanges();
+		})
+	);
+	flushSync();
+	return res;
+}
+
 function told(type: string): void {
 	live.facts = [...live.facts, { type, time: '2026-10-23T10:00:00Z', data: {} }];
 	flushSync();
@@ -75,6 +87,7 @@ afterEach(() => {
 	live.opened = 0;
 	live.seq = 0;
 	live.facts = [];
+	live.account = null;
 });
 
 describe('OwnResource', () => {
@@ -255,6 +268,23 @@ describe('OwnResource', () => {
 		await rereading;
 		await vi.waitFor(() => expect(res.data).toEqual({ n: 4 }));
 		expect(calls.fetchOwn).toHaveLength(4);
+	});
+
+	it('re-reads once for each change to the account told after it began following, and not for one told before (spec#246)', async () => {
+		live.account = 'e-1';
+		const res = ownFollowingTheAccount();
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load();
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(1);
+		answers.next = () => Promise.resolve({ n: 2 });
+		live.account = 'e-2';
+		flushSync();
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
+		live.account = null;
+		flushSync();
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(2);
 	});
 
 	it('does not re-read on an open once disposed', async () => {

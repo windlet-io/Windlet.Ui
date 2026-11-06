@@ -51,6 +51,18 @@ describe('what an order has landed', () => {
 	});
 });
 
+describe('a change to the account', () => {
+	it('says only that the account moved, once, and holds no fact of it', () => {
+		const minted = ev(1, 'AccountChanged', { event: 'ApiKeyGenerated' });
+		const set = ev(2, 'AccountChanged', { event: 'TenantSettingSet' });
+		const s = play([minted, set, minted]);
+		expect(s.account).toBe(set.id);
+		expect(s.facts).toEqual([]);
+		expect(s.support).toBeNull();
+		expect(play([ev(1, 'SupportReplyPosted', { message_id: 'm-1', author: 'support' })]).account).toBeNull();
+	});
+});
+
 describe('a word on the support thread', () => {
 	it('says only that there is one to read, once', () => {
 		const said = ev(1, 'SupportReplyPosted', { message_id: 'm-1', author: 'support' });

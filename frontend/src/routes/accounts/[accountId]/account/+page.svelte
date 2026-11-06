@@ -32,6 +32,7 @@
 	const REVOKE_WARNING = 'That key stops working at once and cannot be recovered, and the agent holding it is signed out. The other keys keep working.';
 
 	const res = new OwnResource<AccountView>();
+	res.rereadOnAccountChanges();
 	const keys = $derived(splitKeys(res.data?.keys ?? []));
 	const agentPaging = new Paging('agent-keys');
 	const agentShown = $derived(agentPaging.of(keys.agent));

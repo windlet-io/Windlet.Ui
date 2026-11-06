@@ -50,6 +50,16 @@ export class OwnResource<T> {
 		});
 	}
 
+	rereadOnAccountChanges(): void {
+		let seen = untrack(() => live.account);
+		$effect(() => {
+			const told = live.account;
+			if (told === null || told === seen) return;
+			seen = told;
+			untrack(() => void this.refresh());
+		});
+	}
+
 	private reopened(opened: number): void {
 		if (this.seenOpen === null || opened <= this.seenOpen) return;
 		this.seenOpen = opened;
