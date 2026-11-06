@@ -83,15 +83,14 @@ describe('minutesLeft', () => {
 });
 
 describe('collectedBy', () => {
-	const claimed = { id: 'e-2', status: 'claimed', agent: 'laptop' };
-	it('holds once the approved agent claimed its key after the decision was sent (spec#246)', () => {
-		expect(collectedBy(claimed, 'laptop', 'e-1')).toBe(true);
-		expect(collectedBy(claimed, 'laptop', null)).toBe(true);
+	const claimed = { id: 'e-2', status: 'claimed' };
+	it("holds once the approved agent's claim is told after the decision was sent (spec#246)", () => {
+		expect(collectedBy(claimed, 'e-1')).toBe(true);
+		expect(collectedBy(claimed, null)).toBe(true);
 	});
-	it('does not hold for another agent, a status short of claimed, or what was told before the decision', () => {
-		expect(collectedBy(claimed, 'desktop', null)).toBe(false);
-		expect(collectedBy({ ...claimed, status: 'approved' }, 'laptop', null)).toBe(false);
-		expect(collectedBy(claimed, 'laptop', 'e-2')).toBe(false);
-		expect(collectedBy(null, 'laptop', null)).toBe(false);
+	it('does not hold for a status short of claimed, what was told before the decision, or nothing told', () => {
+		expect(collectedBy({ ...claimed, status: 'approved' }, null)).toBe(false);
+		expect(collectedBy(claimed, 'e-2')).toBe(false);
+		expect(collectedBy(undefined, null)).toBe(false);
 	});
 });

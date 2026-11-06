@@ -34,7 +34,7 @@
 
 	const left = $derived(registration ? minutesLeft(registration.expiresAt, clock.now) : 0);
 	const expired = $derived(registration !== null && left === 0);
-	const collected = $derived(decided === 'approve' && registration !== null && collectedBy(live.registration, registration.agentLabel, toldBefore));
+	const collected = $derived(decided === 'approve' && registration !== null && collectedBy(live.registrations[registration.agentLabel], toldBefore));
 
 	async function lookup() {
 		lookupError = '';
@@ -62,7 +62,7 @@
 		confirming = false;
 		sending = true;
 		decisionError = '';
-		toldBefore = live.registration?.id ?? null;
+		toldBefore = live.registrations[registration.agentLabel]?.id ?? null;
 		try {
 			const res = await fetch(page.url.pathname, {
 				method: 'POST',

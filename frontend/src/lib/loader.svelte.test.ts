@@ -113,7 +113,7 @@ afterEach(() => {
 	live.facts = [];
 	live.account = null;
 	live.nodeChanged = null;
-	live.orderChanged = null;
+	live.orderChanged = {};
 });
 
 describe('OwnResource', () => {
@@ -331,19 +331,19 @@ describe('OwnResource', () => {
 		expect(calls.fetchOwn).toHaveLength(2);
 	});
 
-	it('re-reads once for each change told of its own order, and not for another order (spec#246)', async () => {
-		live.orderChanged = { id: 'c-1', order: 'o-1' };
+	it('re-reads once for each change told of its own order, and not for another order, though both are told at once (spec#246)', async () => {
+		live.orderChanged = { 'o-1': 'c-1' };
 		const res = ownFollowingTheOrder('o-1');
 		answers.next = () => Promise.resolve({ n: 1 });
 		await res.load();
 		await Promise.resolve();
 		expect(calls.fetchOwn).toHaveLength(1);
-		live.orderChanged = { id: 'c-2', order: 'o-2' };
+		live.orderChanged = { 'o-1': 'c-1', 'o-2': 'c-2' };
 		flushSync();
 		await Promise.resolve();
 		expect(calls.fetchOwn).toHaveLength(1);
 		answers.next = () => Promise.resolve({ n: 2 });
-		live.orderChanged = { id: 'c-3', order: 'o-1' };
+		live.orderChanged = { 'o-1': 'c-3', 'o-2': 'c-4' };
 		flushSync();
 		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
 		expect(calls.fetchOwn).toHaveLength(2);

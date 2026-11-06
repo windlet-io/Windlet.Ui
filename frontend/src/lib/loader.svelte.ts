@@ -60,8 +60,8 @@ export class OwnResource<T> {
 
 	rereadOnOrderChanges(order: () => string | null): void {
 		this.rereadOnEachChange(() => {
-			const told = live.orderChanged;
-			return told !== null && told.order === order() ? told.id : null;
+			const mine = order();
+			return mine === null ? null : (live.orderChanged[mine] ?? null);
 		});
 	}
 

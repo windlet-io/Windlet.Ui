@@ -77,24 +77,27 @@ describe('a change to a node', () => {
 });
 
 describe('an order changed with no fact of its own', () => {
-	it('says which order moved, once, by its correlation (spec#246)', () => {
+	it('keeps the last change told of each order, once, by its correlation, so one told beside another is not lost (spec#246)', () => {
 		const resolved = ev(1, 'OrderChanged', { order: 'o-1', event: 'InputsResolved' }, 'o-1');
 		const listed = ev(2, 'OrderChanged', { order: 'o-2', event: 'OutputListed' }, 'o-2');
+		const again = ev(3, 'OrderChanged', { order: 'o-1', event: 'OutputListed' }, 'o-1');
 		const s = play([resolved, listed, resolved]);
-		expect(s.orderChanged).toEqual({ id: listed.id, order: 'o-2' });
+		expect(s.orderChanged).toEqual({ 'o-1': resolved.id, 'o-2': listed.id });
+		expect(play([again], s).orderChanged).toEqual({ 'o-1': again.id, 'o-2': listed.id });
 		expect(s.facts).toEqual([]);
 		expect(s.account).toBeNull();
-		expect(play([ev(1, 'OrderChanged', { event: 'InputsResolved' })]).orderChanged).toBeNull();
+		expect(play([ev(1, 'OrderChanged', { event: 'InputsResolved' })]).orderChanged).toEqual({});
 	});
 });
 
 describe("an agent's registration", () => {
-	it('says its status and the label it gave itself, once (spec#246)', () => {
+	it("keeps the last status told of each agent by the label it gave itself, once, so another agent's does not hide it (spec#246)", () => {
 		const approved = ev(1, 'RegistrationChanged', { status: 'approved', agent: 'laptop', event: 'RegistrationApproved' });
 		const claimed = ev(2, 'RegistrationChanged', { status: 'claimed', agent: 'laptop', event: 'RegistrationClaimed' });
-		const s = play([approved, claimed, approved]);
-		expect(s.registration).toEqual({ id: claimed.id, status: 'claimed', agent: 'laptop' });
-		expect(play([ev(1, 'RegistrationChanged', { status: 'claimed' })]).registration).toBeNull();
+		const other = ev(3, 'RegistrationChanged', { status: 'approved', agent: 'desktop', event: 'RegistrationApproved' });
+		const s = play([approved, claimed, other, approved]);
+		expect(s.registrations).toEqual({ laptop: { id: claimed.id, status: 'claimed' }, desktop: { id: other.id, status: 'approved' } });
+		expect(play([ev(1, 'RegistrationChanged', { status: 'claimed' })]).registrations).toEqual({});
 		expect(play([ev(1, 'StorageChanged', { event: 'ObjectStored' })])).toEqual(EMPTY_LIVE);
 	});
 });

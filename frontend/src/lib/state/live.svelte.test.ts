@@ -174,13 +174,13 @@ describe('the live stream', () => {
 		vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(stream(resolved + listed + claimed))));
 
 		connectLive('acc');
-		await vi.waitFor(() => expect(live.registration).toEqual({ id: '12', status: 'claimed', agent: 'laptop' }));
-		expect(live.orderChanged).toEqual({ id: '11', order: 'o-2' });
+		await vi.waitFor(() => expect(live.registrations).toEqual({ laptop: { id: '12', status: 'claimed' } }));
+		expect(live.orderChanged).toEqual({ 'o-1': '10', 'o-2': '11' });
 		expect(live.facts).toEqual([]);
 
 		disconnectLive();
-		expect(live.orderChanged).toBeNull();
-		expect(live.registration).toBeNull();
+		expect(live.orderChanged).toEqual({});
+		expect(live.registrations).toEqual({});
 	});
 
 	it('keeps the menu the stream tells, keeps it over a menu it cannot read, and lets it go when the stream is lost and on a disconnect', async () => {
