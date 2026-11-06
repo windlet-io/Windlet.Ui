@@ -38,6 +38,10 @@ export function signInDestination(returnTo: string): string {
 	return LANDING_PATTERN.test(returnTo) ? returnTo : '/accounts';
 }
 
+export function collectedBy(told: { id: string; status: string; agent: string } | null, agentLabel: string, toldBefore: string | null): boolean {
+	return told !== null && told.id !== toldBefore && told.status === 'claimed' && told.agent === agentLabel;
+}
+
 export function minutesLeft(expiresAt: string, now: number): number {
 	const left = Date.parse(expiresAt) - now;
 	return Number.isFinite(left) && left > 0 ? Math.ceil(left / 60_000) : 0;

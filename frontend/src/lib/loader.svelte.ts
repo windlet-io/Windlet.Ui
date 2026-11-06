@@ -58,6 +58,13 @@ export class OwnResource<T> {
 		this.rereadOnEachChange(() => live.nodeChanged);
 	}
 
+	rereadOnOrderChanges(order: () => string | null): void {
+		this.rereadOnEachChange(() => {
+			const told = live.orderChanged;
+			return told !== null && told.order === order() ? told.id : null;
+		});
+	}
+
 	private rereadOnEachChange(last: () => string | null): void {
 		let seen = untrack(last);
 		$effect(() => {

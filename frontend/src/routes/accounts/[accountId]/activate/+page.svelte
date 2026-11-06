@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { Registration } from '#lib/apiTypes.js';
-	import { activationHref, formatUserCode, landingHref, minutesLeft, normaliseUserCode } from '#lib/activation.js';
+	import { activationHref, collectedBy, formatUserCode, landingHref, minutesLeft, normaliseUserCode } from '#lib/activation.js';
 	import AgentAccess from '#lib/components/AgentAccess.svelte';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import ContentCard from '#lib/components/ContentCard.svelte';
@@ -12,6 +12,7 @@
 	import { formatTime } from '#lib/format.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { clock } from '#lib/state/clock.svelte.js';
+	import { live } from '#lib/state/live.svelte.js';
 	import { whenSessionResolved } from '#lib/state/session.svelte.js';
 
 	type Action = 'approve' | 'deny';
@@ -29,9 +30,11 @@
 	let sending = $state(false);
 	let decided = $state<Action | null>(null);
 	let decisionError = $state('');
+	let toldBefore = $state<string | null>(null);
 
 	const left = $derived(registration ? minutesLeft(registration.expiresAt, clock.now) : 0);
 	const expired = $derived(registration !== null && left === 0);
+	const collected = $derived(decided === 'approve' && registration !== null && collectedBy(live.registration, registration.agentLabel, toldBefore));
 
 	async function lookup() {
 		lookupError = '';
@@ -59,6 +62,7 @@
 		confirming = false;
 		sending = true;
 		decisionError = '';
+		toldBefore = live.registration?.id ?? null;
 		try {
 			const res = await fetch(page.url.pathname, {
 				method: 'POST',
@@ -94,8 +98,13 @@
 		{#if decided === 'approve'}
 			<ContentCard title="Approved" badge="Agent access">
 				<div class="done" aria-live="polite">
-					<p>The agent receives its key the next time it polls; until then nothing on your account has changed.</p>
-					<p>Once it has collected the key, it shows on your account page by its label, beside the others, which keep working.</p>
+					{#if collected}
+						<p>The agent has collected its key.</p>
+						<p>It shows on your account page by its label, beside the others, which keep working.</p>
+					{:else}
+						<p>The agent receives its key the next time it polls; until then nothing on your account has changed.</p>
+						<p>Once it has collected the key, it shows on your account page by its label, beside the others, which keep working.</p>
+					{/if}
 					<a class="btn-secondary" href={accountHref(accountId, 'account')}>Go to your account</a>
 				</div>
 			</ContentCard>

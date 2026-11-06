@@ -76,6 +76,29 @@ describe('a change to a node', () => {
 	});
 });
 
+describe('an order changed with no fact of its own', () => {
+	it('says which order moved, once, by its correlation (spec#246)', () => {
+		const resolved = ev(1, 'OrderChanged', { order: 'o-1', event: 'InputsResolved' }, 'o-1');
+		const listed = ev(2, 'OrderChanged', { order: 'o-2', event: 'OutputListed' }, 'o-2');
+		const s = play([resolved, listed, resolved]);
+		expect(s.orderChanged).toEqual({ id: listed.id, order: 'o-2' });
+		expect(s.facts).toEqual([]);
+		expect(s.account).toBeNull();
+		expect(play([ev(1, 'OrderChanged', { event: 'InputsResolved' })]).orderChanged).toBeNull();
+	});
+});
+
+describe("an agent's registration", () => {
+	it('says its status and the label it gave itself, once (spec#246)', () => {
+		const approved = ev(1, 'RegistrationChanged', { status: 'approved', agent: 'laptop', event: 'RegistrationApproved' });
+		const claimed = ev(2, 'RegistrationChanged', { status: 'claimed', agent: 'laptop', event: 'RegistrationClaimed' });
+		const s = play([approved, claimed, approved]);
+		expect(s.registration).toEqual({ id: claimed.id, status: 'claimed', agent: 'laptop' });
+		expect(play([ev(1, 'RegistrationChanged', { status: 'claimed' })]).registration).toBeNull();
+		expect(play([ev(1, 'StorageChanged', { event: 'ObjectStored' })])).toEqual(EMPTY_LIVE);
+	});
+});
+
 describe('a word on the support thread', () => {
 	it('says only that there is one to read, once', () => {
 		const said = ev(1, 'SupportReplyPosted', { message_id: 'm-1', author: 'support' });

@@ -66,6 +66,18 @@ function ownFollowingTheAccount(): InstanceType<typeof OwnResource<{ n: number }
 	return res;
 }
 
+function ownFollowingTheOrder(order: string): InstanceType<typeof OwnResource<{ n: number }>> {
+	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
+	roots.push(
+		$effect.root(() => {
+			res = new OwnResource<{ n: number }>();
+			res.rereadOnOrderChanges(() => order);
+		})
+	);
+	flushSync();
+	return res;
+}
+
 function ownFollowingTheNodes(): InstanceType<typeof OwnResource<{ n: number }>> {
 	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
 	roots.push(
@@ -101,6 +113,7 @@ afterEach(() => {
 	live.facts = [];
 	live.account = null;
 	live.nodeChanged = null;
+	live.orderChanged = null;
 });
 
 describe('OwnResource', () => {
@@ -313,6 +326,24 @@ describe('OwnResource', () => {
 		expect(calls.fetchOwn).toHaveLength(1);
 		answers.next = () => Promise.resolve({ n: 2 });
 		live.nodeChanged = 'n-2';
+		flushSync();
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
+		expect(calls.fetchOwn).toHaveLength(2);
+	});
+
+	it('re-reads once for each change told of its own order, and not for another order (spec#246)', async () => {
+		live.orderChanged = { id: 'c-1', order: 'o-1' };
+		const res = ownFollowingTheOrder('o-1');
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load();
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(1);
+		live.orderChanged = { id: 'c-2', order: 'o-2' };
+		flushSync();
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(1);
+		answers.next = () => Promise.resolve({ n: 2 });
+		live.orderChanged = { id: 'c-3', order: 'o-1' };
 		flushSync();
 		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
 		expect(calls.fetchOwn).toHaveLength(2);

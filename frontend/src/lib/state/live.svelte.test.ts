@@ -165,6 +165,24 @@ describe('the live stream', () => {
 		expect(live.nodeChanged).toBeNull();
 	});
 
+	it("notes an order's change and an agent's registration the stream tells, and lets both go on a disconnect (spec#246)", async () => {
+		vi.stubGlobal('window', {});
+		vi.stubGlobal('document', {});
+		const resolved = formatSseFrame({ id: '10', type: 'OrderChanged', time: '2026-11-06T01:00:00.000Z', data: { order: 'o-1', event: 'InputsResolved' } });
+		const listed = formatSseFrame({ id: '11', type: 'OrderChanged', time: '2026-11-06T01:00:01.000Z', data: { order: 'o-2', event: 'OutputListed' } });
+		const claimed = formatSseFrame({ id: '12', type: 'RegistrationChanged', time: '2026-11-06T01:00:02.000Z', data: { status: 'claimed', agent: 'laptop', event: 'RegistrationClaimed' } });
+		vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(stream(resolved + listed + claimed))));
+
+		connectLive('acc');
+		await vi.waitFor(() => expect(live.registration).toEqual({ id: '12', status: 'claimed', agent: 'laptop' }));
+		expect(live.orderChanged).toEqual({ id: '11', order: 'o-2' });
+		expect(live.facts).toEqual([]);
+
+		disconnectLive();
+		expect(live.orderChanged).toBeNull();
+		expect(live.registration).toBeNull();
+	});
+
 	it('keeps the menu the stream tells, keeps it over a menu it cannot read, and lets it go when the stream is lost and on a disconnect', async () => {
 		vi.useFakeTimers();
 		let release!: () => void;

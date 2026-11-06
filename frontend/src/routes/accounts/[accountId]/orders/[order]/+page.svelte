@@ -26,6 +26,7 @@
 
 	const res = new OwnResource<JobStats>();
 	res.rereadOnRunEdges();
+	res.rereadOnOrderChanges(() => page.params.order ?? null);
 
 	let tab = $state('logs');
 

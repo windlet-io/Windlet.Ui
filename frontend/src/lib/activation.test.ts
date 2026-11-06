@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activationHref, formatUserCode, isRegistrationId, landingHref, landingTarget, minutesLeft, normaliseUserCode, signInDestination } from './activation';
+import { activationHref, collectedBy, formatUserCode, isRegistrationId, landingHref, landingTarget, minutesLeft, normaliseUserCode, signInDestination } from './activation';
 
 const ME = '00000000-0000-4000-8000-000000000001';
 
@@ -79,5 +79,19 @@ describe('minutesLeft', () => {
 		expect(minutesLeft('2026-10-23T10:00:30Z', now)).toBe(1);
 		expect(minutesLeft('2026-10-23T09:59:00Z', now)).toBe(0);
 		expect(minutesLeft('not a time', now)).toBe(0);
+	});
+});
+
+describe('collectedBy', () => {
+	const claimed = { id: 'e-2', status: 'claimed', agent: 'laptop' };
+	it('holds once the approved agent claimed its key after the decision was sent (spec#246)', () => {
+		expect(collectedBy(claimed, 'laptop', 'e-1')).toBe(true);
+		expect(collectedBy(claimed, 'laptop', null)).toBe(true);
+	});
+	it('does not hold for another agent, a status short of claimed, or what was told before the decision', () => {
+		expect(collectedBy(claimed, 'desktop', null)).toBe(false);
+		expect(collectedBy({ ...claimed, status: 'approved' }, 'laptop', null)).toBe(false);
+		expect(collectedBy(claimed, 'laptop', 'e-2')).toBe(false);
+		expect(collectedBy(null, 'laptop', null)).toBe(false);
 	});
 });

@@ -1,6 +1,6 @@
 import type { BestFact, CloudEventEnvelope, Menu } from '#lib/apiTypes.js';
 import type { CashFact } from '#lib/cash.js';
-import { applyEnvelope, EMPTY_LIVE, type LiveState } from '#lib/liveFold.js';
+import { applyEnvelope, EMPTY_LIVE, type LiveState, type OrderTold, type RegistrationTold } from '#lib/liveFold.js';
 import { accountHref } from '#lib/navItems.js';
 import type { NodeChange } from '#lib/nodes.js';
 import { menuOf } from '#lib/menu.js';
@@ -22,6 +22,8 @@ class Live {
 	support = $state<string | null>(null);
 	account = $state<string | null>(null);
 	nodeChanged = $state<string | null>(null);
+	orderChanged = $state.raw<OrderTold | null>(null);
+	registration = $state.raw<RegistrationTold | null>(null);
 	opened = $state(0);
 	seq = $state(0);
 }
@@ -43,6 +45,8 @@ export function receive(envelope: CloudEventEnvelope): void {
 	live.support = next.support;
 	live.account = next.account;
 	live.nodeChanged = next.nodeChanged;
+	live.orderChanged = next.orderChanged;
+	live.registration = next.registration;
 	live.seq = next.seq;
 }
 
@@ -142,6 +146,8 @@ export function disconnectLive(): void {
 	live.support = null;
 	live.account = null;
 	live.nodeChanged = null;
+	live.orderChanged = null;
+	live.registration = null;
 	live.menu = null;
 	live.fetching = {};
 }
