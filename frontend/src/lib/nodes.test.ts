@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Node } from './apiTypes';
 import { mockHostCpu, mockRtx5090 } from './mockFixtures';
-import { applyNodeState, deviceSizes, DRAINING, HELD, nodeBadge, retiredLast, shortBuild, stopText } from './nodes';
+import { applyNodeState, deviceSizes, DRAINING, floorRows, floorsMissed, floorsShown, HELD, nodeBadge, retiredLast, shortBuild, stopText } from './nodes';
 
 const node: Node = {
 	name: 'node-a1',
@@ -123,5 +123,46 @@ describe('deviceSizes', () => {
 		expect(stopText({ floor: 'host_memory', needs_bytes: null, has_bytes: 16 * GIB })).toBe('more host memory for its jobs, 16 GiB given (WINDLET_JOB_MEMORY)');
 		expect(stopText({ floor: 'disk', needs_bytes: 200 * GIB, has_bytes: 116 * GIB })).toBe('200 GiB of free disk for its jobs, 116 GiB free');
 		expect(stopText({ floor: 'disk', needs_bytes: null, has_bytes: null })).toBe('more free disk for its jobs');
+	});
+});
+
+describe('floorRows', () => {
+	const GiB = 1024 ** 3;
+	const node = {
+		floors: [
+			{ size: 'small', met: true, floors: [{ floor: 'host_memory' as const, needs: 16 * GiB, has: 64 * GiB, met: true }] },
+			{
+				size: 'large',
+				met: false,
+				floors: [
+					{ floor: 'host_memory' as const, needs: 28 * GiB, has: 64 * GiB, met: true },
+					{ floor: 'image_room' as const, needs: 50 * GiB, has: 5 * GiB, met: false },
+					{ floor: 'download' as const, needs: 15_000_000, has: null, met: false }
+				]
+			}
+		]
+	};
+
+	it('lays each size out with what the node has of what it needs, and names only the floors some size has', () => {
+		const rows = floorRows(node);
+		expect(rows.map((r) => [r.size, r.met])).toEqual([
+			['small', true],
+			['large', false]
+		]);
+		expect(rows[1]!.cells.image_room).toEqual({ floor: 'image_room', met: false, text: '5 GiB of 50 GiB' });
+		expect(rows[1]!.cells.download?.text).toBe('not said of 14 MiB/s');
+		expect(rows[0]!.cells.image_room).toBeUndefined();
+		expect(floorsShown(rows)).toEqual(['host_memory', 'image_room', 'download']);
+		expect(floorsMissed(rows)).toEqual(['image_room', 'download']);
+	});
+
+	it('is nothing for a node read before floors were served', () => {
+		expect(floorRows({})).toEqual([]);
+		expect(floorsShown([])).toEqual([]);
+	});
+
+	it('words the new stops with what raises them', () => {
+		expect(stopText({ floor: 'image_room', needs_bytes: 50 * GiB, has_bytes: 5 * GiB })).toContain('WINDLET_IMAGE_BOUND');
+		expect(stopText({ floor: 'download', needs_bytes: 15_000_000, has_bytes: null })).toBe('a link of 14 MiB/s; the node measured none');
 	});
 });

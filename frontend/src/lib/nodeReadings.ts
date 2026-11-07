@@ -1,6 +1,9 @@
-import type { Device, DeviceSizes, Node } from './apiTypes';
+import type { Device, DeviceSizes, Node, SizeFloors } from './apiTypes';
 
-export type NodeReadingsFields = Pick<Node, 'driver' | 'devices' | 'host_memory_bytes' | 'sizes' | 'build' | 'draining' | 'contract' | 'held' | 'failed_build'>;
+export type NodeReadingsFields = Pick<
+	Node,
+	'driver' | 'devices' | 'host_memory_bytes' | 'sizes' | 'floors' | 'image_bound_bytes' | 'image_room_bytes' | 'download_bytes_per_second' | 'download_measured_at' | 'build' | 'draining' | 'contract' | 'held' | 'failed_build'
+>;
 
 export interface NodeReadingsTold extends Partial<NodeReadingsFields> {
 	node: string;
@@ -20,6 +23,11 @@ export function nodeReadingsOf(data: unknown, heard: number): NodeReadingsTold |
 	if ('driver' in d) told.driver = str(d.driver);
 	if ('host_memory_bytes' in d) told.host_memory_bytes = num(d.host_memory_bytes);
 	if (Array.isArray(d.sizes)) told.sizes = d.sizes as DeviceSizes[];
+	if (Array.isArray(d.floors)) told.floors = d.floors as SizeFloors[];
+	if ('image_bound_bytes' in d) told.image_bound_bytes = num(d.image_bound_bytes);
+	if ('image_room_bytes' in d) told.image_room_bytes = num(d.image_room_bytes);
+	if ('download_bytes_per_second' in d) told.download_bytes_per_second = num(d.download_bytes_per_second);
+	if ('download_measured_at' in d) told.download_measured_at = str(d.download_measured_at);
 	if ('build' in d) told.build = str(d.build);
 	if (typeof d.draining === 'boolean') told.draining = d.draining;
 	if ('contract' in d) told.contract = num(d.contract);

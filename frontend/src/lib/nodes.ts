@@ -1,4 +1,4 @@
-import type { Node, NodeState, NodeStatus, SizeStop } from './apiTypes';
+import type { Node, NodeFloorName, NodeState, NodeStatus, SizeStop } from './apiTypes';
 import { formatBytes } from './format';
 
 export interface NodeChange {
@@ -96,6 +96,16 @@ export function stopText(stop: SizeStop): string {
 			const needs = stop.needs_bytes == null ? 'more free disk for its jobs' : `${formatBytes(stop.needs_bytes)} of free disk for its jobs`;
 			return stop.has_bytes == null ? needs : `${needs}, ${formatBytes(stop.has_bytes)} free`;
 		}
+		case 'image_room': {
+			const needs = stop.needs_bytes == null ? 'room to pull a larger image' : `room to pull an image of ${formatBytes(stop.needs_bytes)}`;
+			return stop.has_bytes == null
+				? `${needs}; the node does not say what it pulls`
+				: `${needs}, ${formatBytes(stop.has_bytes)} now (WINDLET_IMAGE_BOUND, and free disk where its engine keeps images past WINDLET_DISK_FLOOR)`;
+		}
+		case 'download': {
+			const needs = stop.needs_bytes == null ? 'a faster link' : `a link of ${formatBytes(stop.needs_bytes)}/s`;
+			return stop.has_bytes == null ? `${needs}; the node measured none` : `${needs}, ${formatBytes(stop.has_bytes)}/s measured`;
+		}
 		case 'compute':
 			return stop.has_compute ? `${stop.needs_compute}, the device has ${stop.has_compute}` : `${stop.needs_compute}, which the device lacks`;
 	}
@@ -108,4 +118,56 @@ export function deviceSizes(node: Pick<Node, 'devices' | 'sizes'>): DeviceSizeLi
 		if (device === undefined || !device.compute.some((c) => c.api !== 'cpu')) return [];
 		return [{ device: s.device, name: device.name, sellsAs: s.sells_as.at(-1) ?? null, next: s.next?.size ?? null, stops: (s.next?.stopped_by ?? []).map(stopText) }];
 	});
+}
+
+export interface FloorCell {
+	floor: NodeFloorName;
+	text: string;
+	met: boolean;
+}
+
+export interface FloorRow {
+	size: string;
+	met: boolean;
+	cells: Partial<Record<NodeFloorName, FloorCell>>;
+}
+
+export const FLOOR_NAMES: NodeFloorName[] = ['host_memory', 'image_room', 'download'];
+
+export const FLOOR_LABELS: Record<NodeFloorName, string> = {
+	host_memory: 'Host memory',
+	image_room: 'Image room',
+	download: 'Link'
+};
+
+export const FLOOR_FIXES: Record<NodeFloorName, string> = {
+	host_memory: "Give its jobs more of the machine's memory: WINDLET_JOB_MEMORY in the node's settings.",
+	image_room:
+		"Let it pull larger images: raise WINDLET_IMAGE_BOUND, and give the disk where its container engine keeps images more free room past WINDLET_DISK_FLOOR (move Docker's data root to a larger disk, or lower the floor).",
+	download: 'Give it a faster connection to the internet; the node measures its link when it starts, so restart it after.'
+};
+
+function floorAmount(floor: NodeFloorName, bytes: number): string {
+	return floor === 'download' ? `${formatBytes(bytes)}/s` : formatBytes(bytes);
+}
+
+export function floorRows(node: Pick<Node, 'floors'>): FloorRow[] {
+	return (node.floors ?? []).map((s) => ({
+		size: s.size,
+		met: s.met,
+		cells: Object.fromEntries(
+			s.floors.map((f) => [
+				f.floor,
+				{ floor: f.floor, met: f.met, text: `${f.has == null ? 'not said' : floorAmount(f.floor, f.has)} of ${floorAmount(f.floor, f.needs)}` }
+			])
+		)
+	}));
+}
+
+export function floorsShown(rows: FloorRow[]): NodeFloorName[] {
+	return FLOOR_NAMES.filter((name) => rows.some((r) => r.cells[name]));
+}
+
+export function floorsMissed(rows: FloorRow[]): NodeFloorName[] {
+	return FLOOR_NAMES.filter((name) => rows.some((r) => r.cells[name] && !r.cells[name]!.met));
 }

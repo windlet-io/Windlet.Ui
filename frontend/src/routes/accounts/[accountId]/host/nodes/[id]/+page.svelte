@@ -4,6 +4,7 @@
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import DeviceTable from '#lib/components/DeviceTable.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import { fitTable } from '#lib/fitTable.js';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import Pager from '#lib/components/Pager.svelte';
 	import StatTile from '#lib/components/StatTile.svelte';
@@ -12,7 +13,8 @@
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { factsSince, foldNodeWorkloads, layNodeStates } from '#lib/liveFold.js';
 	import { layNodeReadings } from '#lib/nodeReadings.js';
-	import { deviceSizes, nodeBadge, shortBuild } from '#lib/nodes.js';
+	import { deviceSizes, FLOOR_FIXES, FLOOR_LABELS, floorRows, floorsMissed, floorsShown, nodeBadge, shortBuild } from '#lib/nodes.js';
+	import { formatBytes } from '#lib/format.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { live as liveFacts } from '#lib/state/live.svelte.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
@@ -33,6 +35,9 @@
 	const workloadsShown = $derived(workloadPaging.of([...live, ...ended]));
 	const gpus = $derived((node?.devices ?? []).filter((d) => d.compute.some((c) => c.api !== 'cpu')));
 	const free = $derived(gpus.filter((d) => d.availability?.state !== 'busy').length);
+	const floors = $derived(node ? floorRows(node) : []);
+	const floorColumns = $derived(floorsShown(floors));
+	const missed = $derived(floorsMissed(floors));
 </script>
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} />
@@ -85,6 +90,51 @@
 			</ContentCard>
 		{/if}
 
+		{#if floors.length > 0 && floorColumns.length > 0}
+			<ContentCard title="Floors" subtitle="What each size asks of this node, against what it has now. A size it misses is not offered here until it meets it.">
+				<p class="figures">
+					Pulls images up to <strong>{n.image_bound_bytes == null ? 'no bound said' : formatBytes(n.image_bound_bytes)}</strong> (WINDLET_IMAGE_BOUND) with
+					<strong>{n.image_room_bytes == null ? 'no room said' : formatBytes(n.image_room_bytes)}</strong> free for them;
+					link <strong>{n.download_bytes_per_second == null ? 'not measured' : `${formatBytes(n.download_bytes_per_second)}/s`}</strong>{#if n.download_measured_at}, measured {formatTime(n.download_measured_at)}{/if}.
+				</p>
+				<div class="table-scroll" {@attach fitTable}>
+					<table class="data-table">
+						<thead>
+							<tr>
+								<th>Size</th>
+								{#each floorColumns as f (f)}<th>{FLOOR_LABELS[f]}</th>{/each}
+								<th>Offered</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each floors as row (row.size)}
+								<tr>
+									<td data-label="Size"><strong>{row.size}</strong></td>
+									{#each floorColumns as f (f)}
+										{@const cell = row.cells[f]}
+										<td data-label={FLOOR_LABELS[f]} class="num">
+											{#if cell}
+												<span class="status-line {cell.met ? 'success' : 'danger'}"><span class="status-dot {cell.met ? 'success' : 'danger'}"></span>{cell.text}</span>
+											{:else}
+												<span class="muted">no floor</span>
+											{/if}
+										</td>
+									{/each}
+									<td data-label="Offered">{row.met ? 'Yes' : 'No'}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+				{#if missed.length > 0}
+					<ul class="fixes">
+						{#each missed as f (f)}<li><strong>{FLOOR_LABELS[f]}.</strong> {FLOOR_FIXES[f]}</li>{/each}
+					</ul>
+				{/if}
+				<p class="hint">The floors are the platform's, the same for every host. Your agent reads them with get-node (floors); a running workload's image is not counted against the room it fills.</p>
+			</ContentCard>
+		{/if}
+
 		<ContentCard title="Workloads on this node" subtitle="Live first, as the platform places them">
 			{#if live.length === 0 && ended.length === 0}
 				<EmptyState title="Nothing has run here" description="A workload placed on this node shows up here, from queued to ended." />
@@ -126,6 +176,28 @@
 		margin: 0;
 		font-size: 0.85rem;
 		color: var(--color-text-med);
+		overflow-wrap: anywhere;
+	}
+
+	.figures,
+	.hint {
+		margin: 0 0 10px;
+		font-size: 0.85rem;
+		color: var(--color-text-med);
+		overflow-wrap: anywhere;
+	}
+
+	.hint {
+		margin: 10px 0 0;
+	}
+
+	.fixes {
+		margin: 10px 0 0;
+		padding-left: 18px;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		font-size: 0.85rem;
 		overflow-wrap: anywhere;
 	}
 

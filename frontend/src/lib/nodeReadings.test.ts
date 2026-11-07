@@ -37,6 +37,15 @@ describe('nodeReadingsOf', () => {
 		expect(nodeReadingsOf({ node: 'lab-a', observed_at: 'soon', devices: [] }, 1)).toBeNull();
 		expect(nodeReadingsOf(null, 1)).toBeNull();
 	});
+
+	it("reads a node's floors and the figures they are held to, live as its readings come", () => {
+		const floors = [{ size: 'large', met: false, floors: [{ floor: 'image_room', needs: 50, has: 5, met: false }] }];
+		const t = nodeReadingsOf(
+			{ node: 'lab-a', observed_at: '2026-11-07T00:00:06Z', devices: [], floors, image_bound_bytes: 80, image_room_bytes: 5, download_bytes_per_second: null, download_measured_at: '2026-11-07T00:00:00Z' },
+			1
+		);
+		expect(t).toMatchObject({ floors, image_bound_bytes: 80, image_room_bytes: 5, download_bytes_per_second: null, download_measured_at: '2026-11-07T00:00:00Z' });
+	});
 });
 
 describe('keepNodeReadings', () => {
