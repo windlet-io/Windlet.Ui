@@ -134,6 +134,14 @@ describe('the live stream', () => {
 		expect(live.readings).toEqual({});
 	});
 
+	it("keeps each agent key's latest use told and lets them go on a disconnect (spec#284)", () => {
+		hear({ type: 'KeyUsed', time: '2026-11-07T00:00:00Z', data: { key: 'k-1', last_used_at: '2026-11-07T10:00:00Z' } });
+		hear({ type: 'KeyUsed', time: '2026-11-07T00:00:00Z', data: { key: 'k-1' } });
+		expect(live.keyUses).toEqual({ 'k-1': '2026-11-07T10:00:00Z' });
+		disconnectLive();
+		expect(live.keyUses).toEqual({});
+	});
+
 	it("keeps each order's log lines told and lets them go on a disconnect (spec#281)", () => {
 		const told = (data: Record<string, unknown>) => ({ type: 'OrderLogs', time: '2026-11-07T00:00:00Z', data });
 		hear(told({ order: 'o-1', lines: [{ seq: 0, stream: 'out', at: '2026-11-07T00:00:00Z', text: 'a\n' }], dropped_bytes: 0, last: false }));

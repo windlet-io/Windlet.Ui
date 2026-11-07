@@ -13,9 +13,10 @@
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatDate, formatTime } from '#lib/format.js';
-	import { issueBlocked, splitKeys, lastUsedShown } from '#lib/keys.js';
+	import { issueBlocked, keyLastUsed, splitKeys, lastUsedShown } from '#lib/keys.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { settingLine, valueLabel } from '#lib/settings.js';
+	import { live } from '#lib/state/live.svelte.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
 	import { recheckSession, session } from '#lib/state/session.svelte.js';
 
@@ -179,7 +180,7 @@
 										<tr>
 											<td data-label="Label" class="mono">{k.label}</td>
 											<td data-label="Created" class="num">{formatDate(k.created_at)}</td>
-											<td data-label="Last used" class="num">{lastUsedShown(k.last_used_at, res.data?.last_use_known, formatTime)}</td>
+											<td data-label="Last used" class="num">{lastUsedShown(keyLastUsed(k, live.keyUses, live.nodeReadings), res.data?.last_use_known, formatTime)}</td>
 											<td data-label="" class="action">
 												<button type="button" class="btn-secondary small" disabled={sending} onclick={() => revokeAgent(k)}>Revoke</button>
 											</td>

@@ -5,6 +5,7 @@ import { accountHref } from '#lib/navItems.js';
 import type { NodeChange } from '#lib/nodes.js';
 import { menuOf } from '#lib/menu.js';
 import { keepLogs, orderLogsOf, type HeardLogs } from '#lib/jobLogs.js';
+import { keepKeyUse, keyUsedOf } from '#lib/keys.js';
 import { keepNodeReadings, nodeReadingsOf, type NodeReadingsTold } from '#lib/nodeReadings.js';
 import { keepReading, orderReadingOf, type HeardReadings } from '#lib/orderReadings.js';
 import { FETCHING_HEARD_WITHIN_MS, inputsFetchingOf, type InputsFetching } from '#lib/phases.js';
@@ -24,6 +25,7 @@ class Live {
 	fetching = $state.raw<Record<string, InputsFetching>>({});
 	readings = $state.raw<Record<string, HeardReadings>>({});
 	nodeReadings = $state.raw<Record<string, NodeReadingsTold>>({});
+	keyUses = $state.raw<Record<string, string>>({});
 	orderLogs = $state.raw<Record<string, HeardLogs>>({});
 	told = $state(0);
 	cash = $state.raw<CashFact | null>(null);
@@ -63,6 +65,10 @@ export function hear(telemetry: Telemetry): void {
 	if (telemetry.type === 'OrderReadings') {
 		const heard = orderReadingOf(telemetry.data);
 		if (heard) live.readings = keepReading(live.readings, heard, Date.now());
+	}
+	if (telemetry.type === 'KeyUsed') {
+		const told = keyUsedOf(telemetry.data);
+		if (told) live.keyUses = keepKeyUse(live.keyUses, told);
 	}
 	if (telemetry.type === 'NodeReadings') {
 		const heard = nodeReadingsOf(telemetry.data, live.told + 1);
@@ -162,5 +168,6 @@ export function disconnectLive(): void {
 	live.fetching = {};
 	live.readings = {};
 	live.nodeReadings = {};
+	live.keyUses = {};
 	live.orderLogs = {};
 }

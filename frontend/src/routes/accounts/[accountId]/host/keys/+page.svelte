@@ -13,9 +13,10 @@
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatDate, formatTime } from '#lib/format.js';
-	import { issueBlocked, nodeNameOf, splitKeys } from '#lib/keys.js';
+	import { issueBlocked, keyLastUsed, nodeNameOf, splitKeys } from '#lib/keys.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { NODE_INSTALL_COMMAND } from '#lib/nodeInstall.js';
+	import { live } from '#lib/state/live.svelte.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 
@@ -133,7 +134,7 @@
 									<td data-label="Node" class="mono">{k.node ?? '—'}</td>
 									<td data-label="Label" class="mono">{k.label}</td>
 									<td data-label="Created" class="num">{formatDate(k.created_at)}</td>
-									<td data-label="Last used" class="num">{formatTime(k.last_used_at)}</td>
+									<td data-label="Last used" class="num">{formatTime(keyLastUsed(k, live.keyUses, live.nodeReadings))}</td>
 									<td data-label="" class="action">
 										{#if k.node}
 											{@const node = k.node}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AccountKey } from './apiTypes';
-import { issueBlocked, keyUse, lastUsedShown, nodeNameOf, splitKeys } from './keys';
+import { issueBlocked, keepKeyUse, keyLastUsed, keyUse, keyUsedOf, lastUsedShown, nodeNameOf, splitKeys } from './keys';
 import { KEY_MINTED, NODE_REGISTERED } from './server/testAnswers';
 
 const key = (label: string, kind: AccountKey['kind'], node?: string): AccountKey => ({ label, kind, ...(node ? { node } : {}), created_at: null, last_used_at: null });
@@ -66,5 +66,31 @@ describe('issueBlocked', () => {
 		expect(issueBlocked('mint-key', { agent: false, node: true })).toBeNull();
 		expect(issueBlocked('revoke-key', { agent: true, node: true })).toBeNull();
 		expect(issueBlocked('revoke-node-key', { agent: true, node: true })).toBeNull();
+	});
+});
+
+describe("a key's last use followed on the stream (spec#284)", () => {
+	it('reads a KeyUsed telling, and nothing without a key or a time', () => {
+		expect(keyUsedOf({ key: 'k-1', last_used_at: '2026-11-07T10:00:00Z' })).toEqual({ key: 'k-1', last_used_at: '2026-11-07T10:00:00Z' });
+		expect(keyUsedOf({ key: '', last_used_at: '2026-11-07T10:00:00Z' })).toBeNull();
+		expect(keyUsedOf({ key: 'k-1', last_used_at: 'soon' })).toBeNull();
+		expect(keyUsedOf(null)).toBeNull();
+	});
+
+	it('keeps each key its latest use told', () => {
+		let kept = keepKeyUse({}, { key: 'k-1', last_used_at: '2026-11-07T10:01:00Z' });
+		kept = keepKeyUse(kept, { key: 'k-1', last_used_at: '2026-11-07T10:00:00Z' });
+		expect(kept).toEqual({ 'k-1': '2026-11-07T10:01:00Z' });
+	});
+
+	it("shows an agent key's later of read and told, and a node key's its node's readings once past the key's issue", () => {
+		const agent = { id: 'k-1', label: 'laptop', kind: 'agent' as const, created_at: '2026-11-01T00:00:00Z', last_used_at: '2026-11-07T09:00:00Z' };
+		expect(keyLastUsed(agent, { 'k-1': '2026-11-07T10:00:00Z' }, {})).toBe('2026-11-07T10:00:00Z');
+		expect(keyLastUsed(agent, { 'k-1': '2026-11-07T08:00:00Z' }, {})).toBe('2026-11-07T09:00:00Z');
+		expect(keyLastUsed({ ...agent, id: 'k-2' }, { 'k-1': '2026-11-07T10:00:00Z' }, {})).toBe('2026-11-07T09:00:00Z');
+		const node = { label: 'lab-a', kind: 'node' as const, node: 'lab-a', created_at: '2026-11-07T00:00:00Z', last_used_at: null };
+		expect(keyLastUsed(node, {}, { 'lab-a': { observed_at: '2026-11-07T10:00:00Z' } })).toBe('2026-11-07T10:00:00Z');
+		expect(keyLastUsed(node, {}, { 'lab-a': { observed_at: '2026-11-06T10:00:00Z' } })).toBeNull();
+		expect(keyLastUsed(node, { 'lab-a': '2026-11-07T10:00:00Z' }, {})).toBeNull();
 	});
 });

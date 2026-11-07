@@ -5,6 +5,36 @@ export function splitKeys(keys: AccountKey[]): { agent: AccountKey[]; nodes: Acc
 	return { agent: keys.filter((k) => k.kind === 'agent'), nodes: keys.filter((k) => k.kind === 'node') };
 }
 
+export interface KeyUsedTold {
+	key: string;
+	last_used_at: string;
+}
+
+export function keyUsedOf(data: unknown): KeyUsedTold | null {
+	if (!data || typeof data !== 'object') return null;
+	const d = data as Record<string, unknown>;
+	if (typeof d.key !== 'string' || d.key === '' || typeof d.last_used_at !== 'string' || Number.isNaN(Date.parse(d.last_used_at))) return null;
+	return { key: d.key, last_used_at: d.last_used_at };
+}
+
+export function keepKeyUse(kept: Record<string, string>, told: KeyUsedTold): Record<string, string> {
+	const was = kept[told.key];
+	return was && Date.parse(was) >= Date.parse(told.last_used_at) ? kept : { ...kept, [told.key]: told.last_used_at };
+}
+
+function later(a: string | null, b: string | null | undefined): string | null {
+	if (!b) return a;
+	if (!a) return b;
+	return Date.parse(b) > Date.parse(a) ? b : a;
+}
+
+export function keyLastUsed(key: AccountKey, uses: Record<string, string>, readings: Record<string, { observed_at: string }>): string | null {
+	if (key.kind === 'agent') return later(key.last_used_at, key.id ? uses[key.id] : undefined);
+	const seen = key.node ? readings[key.node]?.observed_at : undefined;
+	if (!seen || (key.created_at && Date.parse(seen) < Date.parse(key.created_at))) return key.last_used_at;
+	return later(key.last_used_at, seen);
+}
+
 export function lastUsedShown(lastUsedAt: string | null, known: boolean | undefined, format: (iso: string | null) => string): string {
 	return known === false && !lastUsedAt ? 'not known' : format(lastUsedAt);
 }
