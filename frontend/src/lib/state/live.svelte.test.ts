@@ -122,6 +122,18 @@ describe('the live stream', () => {
 		}
 	});
 
+	it("keeps each order's readings heard, drops a point it cannot read, and lets them go on a disconnect", () => {
+		const told = (data: Record<string, unknown>) => ({ type: 'OrderReadings', time: '2026-11-07T00:00:00Z', data });
+		const point = { order: 'o-1', at: '2026-11-07T00:00:01Z', utilisation_pct: 90, memory_used_bytes: 6, memory_total_bytes: 10, power_w: null, temperature_c: 60 };
+		hear(told(point));
+		hear(told({ ...point, at: '2026-11-07T00:00:02Z', utilisation_pct: 91 }));
+		hear(told({ at: '2026-11-07T00:00:03Z' }));
+		expect(live.readings['o-1']?.points.map((p) => p.utilisation_pct)).toEqual([90, 91]);
+		expect(Object.keys(live.readings)).toEqual(['o-1']);
+		disconnectLive();
+		expect(live.readings).toEqual({});
+	});
+
 	it('holds the cash a fact tells and lets it go on a disconnect, so the next account never starts with it', async () => {
 		vi.stubGlobal('window', {});
 		vi.stubGlobal('document', {});

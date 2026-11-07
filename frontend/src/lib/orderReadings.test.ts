@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { JobStats } from './apiTypes';
-import { heardSince, keepReading, liveStats, ORDER_HEARD_WITHIN_MS, orderReadingOf, READINGS_HEARD_KEPT, type OrderReading } from './orderReadings';
+import { heardSince, keepReading, liveStats, ORDER_HEARD_WITHIN_MS, orderReadingOf, READINGS_HEARD_KEPT, REBASE_AFTER, rebaseDue, type OrderReading } from './orderReadings';
 import { GET_JOB_STATS } from './server/testAnswers';
 
 const running: JobStats = {
@@ -49,36 +49,34 @@ describe('order readings', () => {
 		expect(orderReadingOf(null)).toBeNull();
 	});
 
-	it('keeps the points heard of each order, the latest ones only, forgetting an order not heard of for ten minutes', () => {
+	it('keeps the points heard of each order, the latest ones only, forgetting an order not heard of for ten minutes by the browser, whatever its points say', () => {
 		const now = Date.parse('2026-10-25T15:00:00Z');
-		let kept = keepReading(
-			{},
-			{
-				...point(new Date(now - ORDER_HEARD_WITHIN_MS - 1).toISOString()),
-				order: 'o-old'
-			},
-			now - ORDER_HEARD_WITHIN_MS - 1
-		);
+		const ahead = new Date(now + 3_600_000).toISOString();
+		let kept = keepReading({}, { ...point(ahead), order: 'o-old' }, now - ORDER_HEARD_WITHIN_MS - 1);
+		kept = keepReading(kept, { ...point(new Date(now - 3_600_000).toISOString()), order: 'o-skewed' }, now - 1000);
 		for (let i = 0; i < READINGS_HEARD_KEPT + 5; i++) kept = keepReading(kept, point(new Date(now - 1000 + i).toISOString()), now);
-		expect(Object.keys(kept)).toEqual([running.order.order]);
-		expect(kept[running.order.order]).toHaveLength(READINGS_HEARD_KEPT);
-		expect(kept[running.order.order]?.at(-1)?.at).toBe(new Date(now - 1000 + READINGS_HEARD_KEPT + 4).toISOString());
+		expect(Object.keys(kept).sort()).toEqual(['o-skewed', running.order.order].sort());
+		expect(kept[running.order.order]?.heard_at).toBe(now);
+		expect(kept[running.order.order]?.points).toHaveLength(READINGS_HEARD_KEPT);
+		expect(kept[running.order.order]?.points.at(-1)?.at).toBe(new Date(now - 1000 + READINGS_HEARD_KEPT + 4).toISOString());
 	});
 
-	it('takes only the points heard after the last one read, of a running order', () => {
-		const heard = [point('2026-10-25T14:02:15Z'), point('2026-10-25T14:02:20Z'), point('2026-10-25T14:02:25Z')];
+	it('takes only the points heard past the last bucket read, whose mean already holds those inside it, of a running order', () => {
+		const heard = [point('2026-10-25T14:02:15Z'), point('2026-10-25T14:02:17Z'), point('2026-10-25T14:02:20Z'), point('2026-10-25T14:02:25Z')];
 		expect(heardSince(running, heard).map((p) => p.at)).toEqual(['2026-10-25T14:02:20Z', '2026-10-25T14:02:25Z']);
-		expect(heardSince({ ...running, series: [] }, heard)).toHaveLength(3);
-		expect(
-			heardSince(
-				{
-					...running,
-					order: { ...running.order, ended_at: '2026-10-25T14:03:00Z' }
-				},
-				heard
-			)
-		).toEqual([]);
+		expect(heardSince({ ...running, interval_seconds: 30 }, heard)).toEqual([]);
+		expect(heardSince({ ...running, series: [] }, heard)).toHaveLength(4);
+		expect(heardSince({ ...running, order: { ...running.order, ended_at: '2026-10-25T14:03:00Z' } }, heard)).toEqual([]);
 		expect(heardSince(running, undefined)).toEqual([]);
+	});
+
+	it('reads the series again once enough points are heard since, once for each last point read', () => {
+		expect(rebaseDue(REBASE_AFTER - 1, '2026-10-25T14:02:15Z', undefined)).toBe(false);
+		expect(rebaseDue(REBASE_AFTER, '2026-10-25T14:02:15Z', undefined)).toBe(true);
+		expect(rebaseDue(REBASE_AFTER + 5, '2026-10-25T14:02:15Z', '2026-10-25T14:02:15Z')).toBe(false);
+		expect(rebaseDue(REBASE_AFTER, null, undefined)).toBe(true);
+		expect(rebaseDue(REBASE_AFTER, null, null)).toBe(false);
+		expect(rebaseDue(REBASE_AFTER, '2026-10-25T14:12:15Z', '2026-10-25T14:02:15Z')).toBe(true);
 	});
 
 	it('adds the points heard to the series and folds them into the summary, a null value leaving its figure as read', () => {

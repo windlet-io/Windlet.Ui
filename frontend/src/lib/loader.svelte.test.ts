@@ -66,7 +66,7 @@ function ownFollowingFacts(types: ReadonlySet<string>): InstanceType<typeof OwnR
 	return res;
 }
 
-const following = { order: 'o-1' as string | null };
+const following = $state({ order: 'o-1' as string | null });
 
 function ownFollowingTheMoves(): InstanceType<typeof OwnResource<{ n: number }>> {
 	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
@@ -145,6 +145,7 @@ afterEach(() => {
 	live.account = null;
 	live.nodeChanged = null;
 	live.orderChanged = {};
+	following.order = 'o-1';
 });
 
 describe('OwnResource', () => {
@@ -165,6 +166,24 @@ describe('OwnResource', () => {
 		toldOf('JobListening', 'o-1');
 		await vi.waitFor(() => expect(res.data).toEqual({ n: 3 }));
 		expect(calls.fetchOwn).toHaveLength(3);
+	});
+
+	it('following another order, takes its moves so far as seen and reads again only on its next one', async () => {
+		toldOf('JobPlaced', 'o-2');
+		const res = ownFollowingTheMoves();
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load();
+		await Promise.resolve();
+		calls.fetchOwn.length = 0;
+		following.order = 'o-2';
+		flushSync();
+		toldOf('ImagePulled', 'o-1');
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(0);
+		answers.next = () => Promise.resolve({ n: 2 });
+		toldOf('JobStarted', 'o-2');
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
+		expect(calls.fetchOwn).toHaveLength(1);
 	});
 
 	it('reads again on each fact of the types it follows, and on no other', async () => {

@@ -5,6 +5,11 @@ export interface OrderReading extends JobStatsPoint {
 	memory_total_bytes: number | null;
 }
 
+export interface HeardReadings {
+	heard_at: number;
+	points: OrderReading[];
+}
+
 export const READINGS_HEARD_KEPT = 1000;
 export const ORDER_HEARD_WITHIN_MS = 10 * 60_000;
 export const REBASE_AFTER = 120;
@@ -26,17 +31,22 @@ export function orderReadingOf(data: unknown): OrderReading | null {
 	};
 }
 
-export function keepReading(kept: Record<string, OrderReading[]>, reading: OrderReading, now: number): Record<string, OrderReading[]> {
-	const recent = Object.entries(kept).filter(([order, points]) => order === reading.order || now - Date.parse(points.at(-1)?.at ?? '') <= ORDER_HEARD_WITHIN_MS);
-	const mine = [...(kept[reading.order] ?? []), reading].slice(-READINGS_HEARD_KEPT);
-	return { ...Object.fromEntries(recent), [reading.order]: mine };
+export function keepReading(kept: Record<string, HeardReadings>, reading: OrderReading, now: number): Record<string, HeardReadings> {
+	const recent = Object.entries(kept).filter(([order, heard]) => order === reading.order || now - heard.heard_at <= ORDER_HEARD_WITHIN_MS);
+	const points = [...(kept[reading.order]?.points ?? []), reading].slice(-READINGS_HEARD_KEPT);
+	return { ...Object.fromEntries(recent), [reading.order]: { heard_at: now, points } };
 }
 
 export function heardSince(stats: JobStats, heard: OrderReading[] | undefined): OrderReading[] {
 	const order = stats.order;
 	if (!heard || heard.length === 0 || order.ended_at !== null || !order.started_at) return [];
-	const after = Date.parse(stats.series.at(-1)?.at ?? order.started_at);
-	return heard.filter((p) => Date.parse(p.at) > after);
+	const last = stats.series.at(-1);
+	const after = last ? Date.parse(last.at) + (stats.interval_seconds ?? 0) * 1000 : Date.parse(order.started_at);
+	return heard.filter((p) => Date.parse(p.at) >= after);
+}
+
+export function rebaseDue(heard: number, last: string | null, rebasedOn: string | null | undefined): boolean {
+	return heard >= REBASE_AFTER && last !== rebasedOn;
 }
 
 type SpreadKey = 'utilisation_pct' | 'memory_used_bytes' | 'power_w';

@@ -20,7 +20,7 @@
 	import { formatBytes, formatClock, formatDuration, formatMoney, formatNumber, formatTime } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
-	import { heardSince, liveStats, REBASE_AFTER } from '#lib/orderReadings.js';
+	import { heardSince, liveStats, rebaseDue } from '#lib/orderReadings.js';
 	import { orderedAs, rateNow } from '#lib/receipt.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
@@ -36,7 +36,7 @@
 		return () => res.dispose();
 	});
 
-	const fresh = $derived(res.data ? heardSince(res.data, stream.readings[res.data.order.order]) : []);
+	const fresh = $derived(res.data ? heardSince(res.data, stream.readings[res.data.order.order]?.points) : []);
 	const stats = $derived(res.data ? liveStats(res.data, fresh) : null);
 	const readingPaging = new Paging('order-readings');
 	const readingsShown = $derived(readingPaging.of(stats?.series ?? []));
@@ -54,7 +54,7 @@
 	let rebasedOn: string | null | undefined;
 	$effect(() => {
 		const last = res.data?.series.at(-1)?.at ?? null;
-		if (fresh.length < REBASE_AFTER || last === rebasedOn) return;
+		if (!rebaseDue(fresh.length, last, rebasedOn)) return;
 		rebasedOn = last;
 		untrack(() => void res.refresh());
 	});
