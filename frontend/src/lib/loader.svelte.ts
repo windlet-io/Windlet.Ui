@@ -63,17 +63,8 @@ export class OwnResource<T> {
 
 	rereadOnOrderMoves(order: () => string | null): void {
 		let seen = untrack(() => movesOf(live.facts, order()));
-		let following = untrack(order);
 		$effect(() => {
-			const mine = order();
-			const n = movesOf(live.facts, mine);
-			if (mine !== following) {
-				following = mine;
-				seen = n;
-				untrack(() => void this.load());
-				return;
-			}
-			const next = newRunEdges(seen, n);
+			const next = newRunEdges(seen, movesOf(live.facts, order()));
 			if (next !== null) {
 				seen = next;
 				untrack(() => void this.refresh());

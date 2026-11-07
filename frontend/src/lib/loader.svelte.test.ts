@@ -5,8 +5,7 @@ import { OwnFetchError } from './fetchOwn';
 const calls = vi.hoisted(() => ({ fetchOwn: [] as string[], recheck: 0, toasted: [] as string[] }));
 const answers = vi.hoisted(() => ({ next: (): Promise<unknown> => Promise.resolve({}) }));
 
-const shown = vi.hoisted(() => ({ page: { url: { pathname: '/accounts/me/bill' } } }));
-vi.mock('$app/state', () => ({ page: shown.page }));
+vi.mock('$app/state', () => ({ page: { url: { pathname: '/accounts/me/bill' } } }));
 vi.mock('./fetchOwn', async (orig) => ({
 	...(await orig<typeof import('./fetchOwn')>()),
 	fetchOwn: (path: string) => {
@@ -67,7 +66,7 @@ function ownFollowingFacts(types: ReadonlySet<string>): InstanceType<typeof OwnR
 	return res;
 }
 
-const following = $state({ order: 'o-1' as string | null });
+const following = { order: 'o-1' };
 
 function ownFollowingTheMoves(): InstanceType<typeof OwnResource<{ n: number }>> {
 	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
@@ -146,8 +145,6 @@ afterEach(() => {
 	live.account = null;
 	live.nodeChanged = null;
 	live.orderChanged = {};
-	following.order = 'o-1';
-	shown.page.url.pathname = '/accounts/me/bill';
 });
 
 describe('OwnResource', () => {
@@ -168,28 +165,6 @@ describe('OwnResource', () => {
 		toldOf('JobListening', 'o-1');
 		await vi.waitFor(() => expect(res.data).toEqual({ n: 3 }));
 		expect(calls.fetchOwn).toHaveLength(3);
-	});
-
-	it("following another order, loads that order's own path at once, takes its moves so far as seen and reads again on its next one alone", async () => {
-		toldOf('JobPlaced', 'o-2');
-		const res = ownFollowingTheMoves();
-		answers.next = () => Promise.resolve({ n: 1 });
-		await res.load();
-		await Promise.resolve();
-		calls.fetchOwn.length = 0;
-		answers.next = () => Promise.resolve({ n: 2 });
-		shown.page.url.pathname = '/accounts/me/orders/o-2';
-		following.order = 'o-2';
-		flushSync();
-		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
-		expect(calls.fetchOwn).toEqual(['/accounts/me/orders/o-2']);
-		toldOf('ImagePulled', 'o-1');
-		await Promise.resolve();
-		expect(calls.fetchOwn).toHaveLength(1);
-		answers.next = () => Promise.resolve({ n: 3 });
-		toldOf('JobStarted', 'o-2');
-		await vi.waitFor(() => expect(res.data).toEqual({ n: 3 }));
-		expect(calls.fetchOwn).toEqual(['/accounts/me/orders/o-2', '/accounts/me/orders/o-2']);
 	});
 
 	it('reads again on each fact of the types it follows, and on no other', async () => {
