@@ -95,8 +95,8 @@ export function readMenuWithin(fetchFn: typeof fetch, ms: number): Promise<MenuR
 	return Promise.race([readMenu(fetchFn), late]).finally(() => clearTimeout(timer));
 }
 
-export async function publicMenuUrls(fetchFn: typeof fetch, bestEndpoint: string): Promise<PublicMenuUrls | null> {
-	if (isMockMode()) return null;
+export async function publicMenuUrls(fetchFn: typeof fetch, publicOrigin: string): Promise<PublicMenuUrls | null> {
+	if (isMockMode() || !publicOrigin) return null;
 	const origin = getApiOrigin();
 	if (!origin) return null;
 	try {
@@ -104,7 +104,7 @@ export async function publicMenuUrls(fetchFn: typeof fetch, bestEndpoint: string
 		if (!surface.events) return null;
 		const onEndpoint = (at: string) => {
 			const url = new URL(at);
-			return new URL(`${url.pathname}${url.search}`, `${bestEndpoint}/`).href;
+			return new URL(`${url.pathname}${url.search}`, publicOrigin).href;
 		};
 		return { stream: onEndpoint(surface.events), menu: onEndpoint(surface.query('get-menu')) };
 	} catch (err) {

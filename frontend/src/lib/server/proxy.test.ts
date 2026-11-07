@@ -192,6 +192,13 @@ describe('publicMenuUrls', () => {
 		expect((await publicMenuUrls(asFetch(servingApi(API, ME)), 'http://localhost:5180'))?.stream).toBe('http://localhost:5180/api/best/public/events/stream');
 	});
 
+	it('names none without a public origin, so a site left on the placeholder keeps the menu it served rather than telling it unavailable', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = vi.fn();
+		expect(await publicMenuUrls(fetchFn, '')).toBeNull();
+		expect(fetchFn).not.toHaveBeenCalled();
+	});
+
 	it('names none in MOCK_MODE or when the API cannot be read, so the page keeps the menu it was served', async () => {
 		env.WINDLET_API_URL = API;
 		vi.spyOn(console, 'error').mockImplementation(() => {});
