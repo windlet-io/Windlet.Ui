@@ -79,7 +79,7 @@ describe('prices', () => {
 		expect(liveUsage({ ...running, running: false }, Date.parse(at(5)))).toEqual({ ...running, running: false });
 	});
 
-	it('moves what a running order has cost since the read from held to spent, so the cap card ticks with the usage', () => {
+	it('ticks the cap with the usage: what a running order costs is spent, and comes out of held only as far as that order holds', () => {
 		const running = job({
 			job: 'r',
 			seconds: 60,
@@ -87,16 +87,22 @@ describe('prices', () => {
 			currency: 'GBP',
 			running: true,
 			ended: null,
+			held: 0.1,
 			intervals: [{ from: at(0), to: at(0, 1), seconds: 60, price_per_second: 0.0002, factor: 1, cost: 0.012 }]
 		});
-		const ended = job({ job: 'e', seconds: 60, cost: 0.5, currency: 'GBP', running: false, ended: at(0, 1), intervals: [] });
+		const ended = job({ job: 'e', seconds: 60, cost: 0.5, currency: 'GBP', running: false, ended: at(0, 1), held: 0, intervals: [] });
 		const cap = { amount: 10, currency: 'GBP', spent: 0.512, held: 0.1 };
 		const later = liveCap(cap, [running, ended], Date.parse(at(0, 2)));
 		expect(later.spent).toBeCloseTo(0.524, 6);
 		expect(later.held).toBeCloseTo(0.088, 6);
 		expect(later.spent + later.held).toBeCloseTo(cap.spent + cap.held, 6);
+		const unbounded = liveCap(cap, [{ ...running, job: 'u', held: 0 }], Date.parse(at(0, 2)));
+		expect(unbounded.spent).toBeCloseTo(0.524, 6);
+		expect(unbounded.held).toBe(0.1);
+		const nearlyDone = liveCap(cap, [{ ...running, held: 0.005 }], Date.parse(at(0, 2)));
+		expect(nearlyDone.spent).toBeCloseTo(0.524, 6);
+		expect(nearlyDone.held).toBeCloseTo(0.095, 6);
 		expect(liveCap(cap, [running], Date.parse(at(0, 1)))).toBe(cap);
 		expect(liveCap(cap, [{ ...running, currency: 'EUR' }], Date.parse(at(0, 2)))).toBe(cap);
-		expect(liveCap({ ...cap, held: 0.005 }, [running], Date.parse(at(0, 2))).held).toBe(0);
 	});
 });

@@ -44,9 +44,16 @@ export function costSoFar(receipt: Receipt | null, startedAt: string | null, end
 }
 
 export function liveCap(cap: SpendingCap, read: UsageJob[], now: number): SpendingCap {
-	const moved = read.reduce((n, j) => (j.running && j.currency === cap.currency ? n + liveUsage(j, now).cost - j.cost : n), 0);
-	if (moved <= 0) return cap;
-	return { ...cap, spent: round(cap.spent + moved, 6), held: round(Math.max(0, cap.held - moved), 6) };
+	let spent = 0;
+	let released = 0;
+	for (const j of read) {
+		if (!j.running || j.currency !== cap.currency) continue;
+		const cost = liveUsage(j, now).cost - j.cost;
+		spent += cost;
+		released += Math.min(cost, j.held ?? 0);
+	}
+	if (spent <= 0) return cap;
+	return { ...cap, spent: round(cap.spent + spent, 6), held: round(Math.max(0, cap.held - released), 6) };
 }
 
 export function liveUsage<T extends UsageJob>(job: T, now: number): T {
