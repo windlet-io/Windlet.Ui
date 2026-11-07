@@ -5,7 +5,7 @@ import type { PublicMenuUrls } from '#lib/state/publicMenu.js';
 import { fetchRemoteApiWithAuth, fetchTyped, FetchError } from './fetchTyped';
 import { mockMenu } from './mockData';
 import { accountSurface, publicSurface, type QueryParams } from './surface';
-import { getApiOrigin, isMockMode, json } from './utils';
+import { getApiOrigin, getPublicOrigin, isMockMode, json } from './utils';
 
 export const ACCOUNT_BOUND = Symbol('account-bound');
 
@@ -95,7 +95,8 @@ export function readMenuWithin(fetchFn: typeof fetch, ms: number): Promise<MenuR
 	return Promise.race([readMenu(fetchFn), late]).finally(() => clearTimeout(timer));
 }
 
-export async function publicMenuUrls(fetchFn: typeof fetch, publicOrigin: string): Promise<PublicMenuUrls | null> {
+export async function publicMenuUrls(fetchFn: typeof fetch): Promise<PublicMenuUrls | null> {
+	const publicOrigin = getPublicOrigin();
 	if (isMockMode() || !publicOrigin) return null;
 	const origin = getApiOrigin();
 	if (!origin) return null;

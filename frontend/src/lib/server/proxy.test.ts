@@ -5,7 +5,7 @@ import { ACCOUNT_BOUND, apiErrorText, proxyRead, publicMenuUrls, readMenu, readM
 import { forgetSurfaces } from './surface';
 import { accountManifest, answer, asFetch, serving, servingApi } from './testApi';
 
-const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '' }));
+const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '', SITE_URL: '', BEST_ENDPOINT: '' }));
 
 vi.mock('$app/env/private', () => ({
 	get MOCK_MODE() {
@@ -14,8 +14,12 @@ vi.mock('$app/env/private', () => ({
 	get WINDLET_API_URL() {
 		return env.WINDLET_API_URL;
 	},
-	SITE_URL: '',
-	BEST_ENDPOINT: '',
+	get SITE_URL() {
+		return env.SITE_URL;
+	},
+	get BEST_ENDPOINT() {
+		return env.BEST_ENDPOINT;
+	},
 	HANKO_API_URL: ''
 }));
 
@@ -36,6 +40,8 @@ afterEach(() => {
 	forgetSurfaces();
 	env.MOCK_MODE = '';
 	env.WINDLET_API_URL = '';
+	env.SITE_URL = '';
+	env.BEST_ENDPOINT = '';
 	vi.restoreAllMocks();
 });
 
@@ -183,29 +189,38 @@ describe('publicMenuUrls', () => {
 	const API = 'http://windlet-api.windlet.svc.cluster.local:8080';
 
 	it('names the public stream and the public get-menu on the platform origin the browser reaches the API at, never the API origin the server reads', async () => {
-		expect(await publicMenuUrls(vi.fn(), 'https://windlet.io')).toBeNull();
+		env.BEST_ENDPOINT = 'https://windlet.io';
+		expect(await publicMenuUrls(vi.fn())).toBeNull();
 		env.WINDLET_API_URL = API;
-		expect(await publicMenuUrls(asFetch(servingApi(API, ME)), 'https://windlet.io')).toEqual({
+		expect(await publicMenuUrls(asFetch(servingApi(API, ME)))).toEqual({
 			stream: 'https://windlet.io/api/best/public/events/stream',
 			menu: 'https://windlet.io/api/best/public/queries/get-menu'
 		});
-		expect((await publicMenuUrls(asFetch(servingApi(API, ME)), 'http://localhost:5180'))?.stream).toBe('http://localhost:5180/api/best/public/events/stream');
+		env.BEST_ENDPOINT = 'http://localhost:5180';
+		expect((await publicMenuUrls(asFetch(servingApi(API, ME))))?.stream).toBe('http://localhost:5180/api/best/public/events/stream');
+		env.BEST_ENDPOINT = '';
+		env.SITE_URL = 'https://windlet.io';
+		expect((await publicMenuUrls(asFetch(servingApi(API, ME))))?.stream).toBe('https://windlet.io/api/best/public/events/stream');
 	});
 
 	it('names none without a public origin, so a site left on the placeholder keeps the menu it served rather than telling it unavailable', async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = vi.fn();
-		expect(await publicMenuUrls(fetchFn, '')).toBeNull();
+		expect(await publicMenuUrls(fetchFn)).toBeNull();
+		env.SITE_URL = 'https://windlet.example';
+		env.BEST_ENDPOINT = 'https://windlet.example';
+		expect(await publicMenuUrls(fetchFn)).toBeNull();
 		expect(fetchFn).not.toHaveBeenCalled();
 	});
 
 	it('names none in MOCK_MODE or when the API cannot be read, so the page keeps the menu it was served', async () => {
 		env.WINDLET_API_URL = API;
 		vi.spyOn(console, 'error').mockImplementation(() => {});
-		expect(await publicMenuUrls(asFetch(serving({ [`${API}/.well-known/best`]: () => answer(503, {}) })), 'https://windlet.io')).toBeNull();
+		env.BEST_ENDPOINT = 'https://windlet.io';
+		expect(await publicMenuUrls(asFetch(serving({ [`${API}/.well-known/best`]: () => answer(503, {}) })))).toBeNull();
 		env.MOCK_MODE = 'true';
 		const fetchFn = vi.fn();
-		expect(await publicMenuUrls(fetchFn, 'https://windlet.io')).toBeNull();
+		expect(await publicMenuUrls(fetchFn)).toBeNull();
 		expect(fetchFn).not.toHaveBeenCalled();
 	});
 });
