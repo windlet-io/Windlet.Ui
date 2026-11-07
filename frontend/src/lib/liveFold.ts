@@ -100,6 +100,12 @@ export function layNodeStates(nodes: Node[], changes: Record<string, NodeChange>
 	return Object.values(changes).reduce((acc, change) => applyNodeState(acc, change), nodes);
 }
 
+export const QUEUED_OR_PLACED: ReadonlySet<string> = new Set(['JobQueued', 'JobPlaced']);
+
+export function factsOf(facts: BestFact[], types: ReadonlySet<string>): number {
+	return facts.reduce((n, f) => (types.has(f.type) ? n + 1 : n), 0);
+}
+
 export function startsAndEnds(facts: BestFact[]): number {
-	return facts.reduce((n, f) => (ENDS_OR_STARTS.has(f.type) ? n + 1 : n), 0);
+	return factsOf(facts, ENDS_OR_STARTS);
 }

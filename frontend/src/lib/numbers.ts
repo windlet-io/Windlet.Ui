@@ -1,4 +1,4 @@
-import type { Receipt, UsageJob, UsageTotal } from './apiTypes';
+import type { Receipt, SpendingCap, UsageJob, UsageTotal } from './apiTypes';
 
 const ms = (iso: string): number => Date.parse(iso);
 
@@ -41,6 +41,12 @@ export function liveSeconds(startedAt: string | null, endedAt: string | null, no
 export function costSoFar(receipt: Receipt | null, startedAt: string | null, endedAt: string | null, now: number): number {
 	if (!receipt) return 0;
 	return round(liveSeconds(startedAt, endedAt, now) * receipt.price_per_second, 6);
+}
+
+export function liveCap(cap: SpendingCap, read: UsageJob[], now: number): SpendingCap {
+	const moved = read.reduce((n, j) => (j.running && j.currency === cap.currency ? n + liveUsage(j, now).cost - j.cost : n), 0);
+	if (moved <= 0) return cap;
+	return { ...cap, spent: round(cap.spent + moved, 6), held: round(Math.max(0, cap.held - moved), 6) };
 }
 
 export function liveUsage<T extends UsageJob>(job: T, now: number): T {

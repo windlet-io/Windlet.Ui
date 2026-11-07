@@ -54,6 +54,18 @@ function ownFollowingRuns(): InstanceType<typeof OwnResource<{ n: number }>> {
 	return res;
 }
 
+function ownFollowingFacts(types: ReadonlySet<string>): InstanceType<typeof OwnResource<{ n: number }>> {
+	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
+	roots.push(
+		$effect.root(() => {
+			res = new OwnResource<{ n: number }>();
+			res.rereadOnFacts(types);
+		})
+	);
+	flushSync();
+	return res;
+}
+
 function ownFollowingTheAccount(): InstanceType<typeof OwnResource<{ n: number }>> {
 	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
 	roots.push(
@@ -117,6 +129,24 @@ afterEach(() => {
 });
 
 describe('OwnResource', () => {
+	it('reads again on each fact of the types it follows, and on no other', async () => {
+		const res = ownFollowingFacts(new Set(['JobQueued', 'JobPlaced']));
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load();
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(1);
+		told('ImagePulling');
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(1);
+		answers.next = () => Promise.resolve({ n: 2 });
+		told('JobQueued');
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
+		answers.next = () => Promise.resolve({ n: 3 });
+		told('JobPlaced');
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 3 }));
+		expect(calls.fetchOwn).toHaveLength(3);
+	});
+
 	it('loads the page path and rechecks the session when a refresh is refused with 401', async () => {
 		const res = own();
 		answers.next = () => Promise.resolve({ n: 1 });

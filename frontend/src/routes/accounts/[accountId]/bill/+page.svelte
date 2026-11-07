@@ -10,7 +10,8 @@
 	import UsageTable from '#lib/components/UsageTable.svelte';
 	import { formatDate, formatHours, formatMoney, formatPercent } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { liveUsage, sumByCurrency } from '#lib/numbers.js';
+	import { QUEUED_OR_PLACED } from '#lib/liveFold.js';
+	import { liveCap, liveUsage, sumByCurrency } from '#lib/numbers.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import { live } from '#lib/state/live.svelte.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
@@ -24,12 +25,13 @@
 	});
 
 	res.rereadOnRunEdges();
+	res.rereadOnFacts(QUEUED_OR_PLACED);
 
 	const view = $derived.by(() => {
 		const d = res.data;
 		if (!d) return null;
 		const jobs = d.jobs.map((j) => liveUsage(j, clock.now));
-		return { jobs: [...jobs].sort((a, b) => b.started.localeCompare(a.started)), totals: sumByCurrency(jobs), cap: d.cap ?? null };
+		return { jobs: [...jobs].sort((a, b) => b.started.localeCompare(a.started)), totals: sumByCurrency(jobs), cap: d.cap ? liveCap(d.cap, d.jobs, clock.now) : null };
 	});
 	const usageShown = $derived(usagePaging.of(view?.jobs ?? []));
 </script>

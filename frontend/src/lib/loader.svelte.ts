@@ -2,7 +2,7 @@ import { untrack } from 'svelte';
 import { page } from '$app/state';
 import { fetchOwn, OwnFetchError } from './fetchOwn';
 import { handlePromiseError } from './handlePromiseError';
-import { startsAndEnds } from './liveFold';
+import { factsOf, startsAndEnds } from './liveFold';
 import { newRunEdges, Reread } from './reread';
 import { live } from './state/live.svelte';
 import { recheckSession, whenSessionResolved } from './state/session.svelte';
@@ -43,6 +43,17 @@ export class OwnResource<T> {
 		let seen = untrack(() => startsAndEnds(live.facts));
 		$effect(() => {
 			const n = newRunEdges(seen, startsAndEnds(live.facts));
+			if (n !== null) {
+				seen = n;
+				untrack(() => void this.refresh());
+			}
+		});
+	}
+
+	rereadOnFacts(types: ReadonlySet<string>): void {
+		let seen = untrack(() => factsOf(live.facts, types));
+		$effect(() => {
+			const n = newRunEdges(seen, factsOf(live.facts, types));
 			if (n !== null) {
 				seen = n;
 				untrack(() => void this.refresh());
