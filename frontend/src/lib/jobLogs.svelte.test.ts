@@ -134,6 +134,15 @@ describe("an order's logs followed", () => {
 		expect(logs.complete).toBe(true);
 	});
 
+	it("is complete once a catch-up reaches the run's last line heard, though the query does not say so yet", async () => {
+		const logs = follower();
+		answers.queue.push(answer(page([0, 1, 2, 3], false)), answer(page([4, 5, 6], false)));
+		await logs.start();
+		logs.hear(heard([5, 6], true));
+		await vi.waitFor(() => expect(logs.complete).toBe(true));
+		expect(calls.fetchOwn).toEqual([TAIL, WAIT(3)]);
+	});
+
 	it('hear the same telling once, however often it is handed over', async () => {
 		const logs = follower();
 		answers.queue.push(answer(page([0], false)), answer(page([], false)));

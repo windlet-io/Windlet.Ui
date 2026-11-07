@@ -101,6 +101,7 @@ export class LogsFollower {
 					if (!waiting || page.lines.length === 0 || this.complete || this.#want <= this.next) break;
 				}
 			} while (this.#catchAgain && this.#alive && !this.stopped);
+			this.#lastTaken();
 		} finally {
 			this.#catching = false;
 			this.#want = -1;
@@ -121,6 +122,13 @@ export class LogsFollower {
 
 	all(): Promise<JobLogLine[]> {
 		return readAll(this.page);
+	}
+
+	#lastTaken() {
+		const held = this.#heard;
+		if (!held?.last) return;
+		const top = Math.max(held.lines.at(-1)?.seq ?? -1, held.missedThrough);
+		if (top >= 0 && this.next >= top) this.complete = true;
 	}
 
 	#take(page: JobLogs, tail = false) {
