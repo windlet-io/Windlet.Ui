@@ -153,20 +153,30 @@ function floorAmount(floor: NodeFloorName, bytes: number): string {
 	return floor === 'download' ? `${formatBytes(bytes)}/s` : formatBytes(bytes);
 }
 
+/** The amount formatBytes's words stand for: its unit is chosen before it rounds, so 1 GiB less a little reads as 1,024 MiB. */
+function shownBytes(bytes: number): number {
+	const gib = bytes / 1024 ** 3;
+	if (gib >= 1) {
+		const digits = gib >= 10 ? 0 : 1;
+		return (Math.round(gib * 10 ** digits) / 10 ** digits) * 1024 ** 3;
+	}
+	if (bytes >= 1024 ** 2) return Math.round(bytes / 1024 ** 2) * 1024 ** 2;
+	if (bytes >= 1024) return Math.round(bytes / 1024) * 1024;
+	return bytes;
+}
+
 /**
- * What a node has and what a floor needs, worded so two figures that differ never read the same: rounded as everywhere,
- * or, where rounding would make them equal, both with as many decimals as tell them apart, down to the byte.
+ * What a node has and what a floor needs, worded so two figures that differ never read the same, nor the lower as the higher:
+ * rounded as everywhere while the rounded amounts keep their order; else both in the need's unit, with as many decimals as tell them apart.
  */
 function apart(floor: NodeFloorName, has: number, needs: number): [string, string] {
-	const rounded: [string, string] = [floorAmount(floor, has), floorAmount(floor, needs)];
-	if (has === needs || rounded[0] !== rounded[1]) return rounded;
-	const [unit, suffix] = floor === 'download' ? [1024 ** 2, ' MiB/s'] : [1024 ** 3, ' GiB'];
-	for (let digits = 2; digits <= 12; digits++) {
-		const exact: [string, string] = [`${formatNumber(has / unit, digits)}${suffix}`, `${formatNumber(needs / unit, digits)}${suffix}`];
-		if (exact[0] !== exact[1]) return exact;
-	}
-	const bytes = floor === 'download' ? ' B/s' : ' B';
-	return [`${formatNumber(has, 0)}${bytes}`, `${formatNumber(needs, 0)}${bytes}`];
+	if (Math.sign(shownBytes(has) - shownBytes(needs)) === Math.sign(has - needs)) return [floorAmount(floor, has), floorAmount(floor, needs)];
+	const [unit, name] = needs >= 1024 ** 3 ? [1024 ** 3, 'GiB'] : needs >= 1024 ** 2 ? [1024 ** 2, 'MiB'] : needs >= 1024 ? [1024, 'KiB'] : [1, 'B'];
+	const suffix = floor === 'download' ? ` ${name}/s` : ` ${name}`;
+	let exact: [string, string] = [`${formatNumber(has / unit, 0)}${suffix}`, `${formatNumber(needs / unit, 0)}${suffix}`];
+	for (let digits = 1; digits <= 12 && exact[0] === exact[1]; digits++)
+		exact = [`${formatNumber(has / unit, digits)}${suffix}`, `${formatNumber(needs / unit, digits)}${suffix}`];
+	return exact;
 }
 
 function floorText(f: NodeFloor): string {
