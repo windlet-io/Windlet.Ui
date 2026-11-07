@@ -13,7 +13,6 @@ export class OwnResource<T> {
 	anonymous = $state(false);
 	error = $state('');
 	readAt = $state(0);
-	/** How many node readings the stream had told when the data shown was asked for (live.told): what is told after is newer. */
 	askedTold = $state(0);
 	private path = '';
 	private pending = false;

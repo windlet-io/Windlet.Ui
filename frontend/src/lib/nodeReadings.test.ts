@@ -18,9 +18,19 @@ const told = (observed_at: string, heard: number, build = 'told'): NodeReadingsT
 	nodeReadingsOf({ node: 'lab-a', observed_at, driver: '580.95', devices: [], build, sizes: [{ device: 'gpu-0', sells_as: ['medium'], next: null }], contract: 2, held: null }, heard)!;
 
 describe('nodeReadingsOf', () => {
+	it("keeps the read's value of a key the readings leave out, rather than inventing one", () => {
+		const partial = nodeReadingsOf({ node: 'lab-a', observed_at: '2026-11-07T00:00:06Z', devices: [] }, 2)!;
+		expect(partial).not.toHaveProperty('sizes');
+		expect(partial).not.toHaveProperty('draining');
+		const [laid] = layNodeReadings([{ ...node, draining: true }], { 'lab-a': partial }, 1);
+		expect(laid?.sizes?.[0]?.sells_as).toEqual(['small']);
+		expect(laid?.draining).toBe(true);
+		expect(laid?.observed_at).toBe('2026-11-07T00:00:06Z');
+	});
+
 	it('reads what readings give of get-node\'s node, and nothing it cannot place', () => {
 		const t = told('2026-11-07T00:00:06Z', 3);
-		expect(t).toMatchObject({ node: 'lab-a', heard: 3, build: 'told', contract: 2, held: null, draining: false, failed_build: null });
+		expect(t).toMatchObject({ node: 'lab-a', heard: 3, build: 'told', contract: 2, held: null });
 		expect(t).not.toHaveProperty('state');
 		expect(nodeReadingsOf({ node: 'lab-a', devices: [] }, 1)).toBeNull();
 		expect(nodeReadingsOf({ observed_at: '2026-11-07T00:00:06Z', devices: [] }, 1)).toBeNull();

@@ -141,6 +141,7 @@ afterEach(() => {
 	for (const stop of roots.splice(0)) stop();
 	live.opened = 0;
 	live.seq = 0;
+	live.told = 0;
 	live.facts = [];
 	live.account = null;
 	live.nodeChanged = null;
@@ -317,6 +318,27 @@ describe('OwnResource', () => {
 		expect(res.error).toBe('');
 		expect(calls.fetchOwn).toEqual(['/accounts/me/bill', '/accounts/me/bill']);
 		expect(calls.toasted).toEqual([]);
+	});
+
+	it('records how many node readings were told when each read was asked for, never when it landed, on a load and on a re-read (spec#280)', async () => {
+		const res = own();
+		live.told = 4;
+		let release!: (v: { n: number }) => void;
+		answers.next = () => new Promise((r) => (release = r));
+		const loading = res.load();
+		await vi.waitFor(() => expect(calls.fetchOwn).toHaveLength(1));
+		live.told = 5;
+		release({ n: 1 });
+		await loading;
+		expect(res.askedTold).toBe(4);
+		answers.next = () => new Promise((r) => (release = r));
+		const rereading = res.refresh();
+		await vi.waitFor(() => expect(calls.fetchOwn).toHaveLength(2));
+		live.told = 6;
+		release({ n: 2 });
+		await rereading;
+		expect(res.data).toEqual({ n: 2 });
+		expect(res.askedTold).toBe(5);
 	});
 
 	it('drops a re-read that lands while a later load is in flight, since the load brings the newer reading', async () => {
