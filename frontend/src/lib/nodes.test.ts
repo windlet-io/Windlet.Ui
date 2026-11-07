@@ -160,7 +160,15 @@ describe('floorRows', () => {
 		const [row] = floorRows({ floors: [{ size: 'xlarge', met: false, floors: [{ floor: 'image_room', needs: 50 * GiB, has: 49.6 * GiB, met: false }, { floor: 'download', needs: 13_000_000, has: 12_530_000, met: false }] }] });
 		expect(row!.cells.image_room?.text).toBe('49.6 GiB of 50 GiB');
 		expect(row!.cells.download?.text).toBe('11.95 MiB/s of 12.4 MiB/s');
-		expect(stopText({ floor: 'image_room', needs_bytes: 50 * GiB, has_bytes: 49.6 * GiB })).toContain(', 49.6 GiB now');
+		expect(stopText({ floor: 'image_room', needs_bytes: 50 * GiB, has_bytes: 49.6 * GiB })).toContain('of 50 GiB, 49.6 GiB now');
+	});
+
+	it('never reads a missed floor as its need or above it, however close', () => {
+		const [row] = floorRows({ floors: [{ size: 'xlarge', met: false, floors: [{ floor: 'image_room', needs: 50 * GiB, has: 50 * GiB - 2 * 1024 ** 2, met: false }] }] });
+		expect(row!.cells.image_room?.text).toBe('49.998 GiB of 50 GiB');
+		expect(stopText({ floor: 'download', needs_bytes: 13_000_000, has_bytes: 12_600_000 })).toBe('a link of 12.4 MiB/s, 12.02 MiB/s measured');
+		expect(stopText({ floor: 'image_room', needs_bytes: 50.4 * GiB, has_bytes: 50.2 * GiB })).toContain('an image of 50.4 GiB, 50.2 GiB now');
+		expect(stopText({ floor: 'image_room', needs_bytes: 50 * GiB, has_bytes: 50 * GiB - 1 })).toContain('of 50 GiB, 49.999999999 GiB now');
 	});
 
 	it('is nothing for a node read before floors were served', () => {

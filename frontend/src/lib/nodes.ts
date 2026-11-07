@@ -97,14 +97,16 @@ export function stopText(stop: SizeStop): string {
 			return stop.has_bytes == null ? needs : `${needs}, ${formatBytes(stop.has_bytes)} free`;
 		}
 		case 'image_room': {
-			const needs = stop.needs_bytes == null ? 'room to pull a larger image' : `room to pull an image of ${formatBytes(stop.needs_bytes)}`;
-			return stop.has_bytes == null
-				? `${needs}; the node does not say what it pulls`
-				: `${needs}, ${apart('image_room', stop.has_bytes, stop.needs_bytes)} now (WINDLET_IMAGE_BOUND, and free disk where its engine keeps images past WINDLET_DISK_FLOOR)`;
+			if (stop.needs_bytes == null) return stop.has_bytes == null ? 'room to pull a larger image; the node does not say what it pulls' : `room to pull a larger image, ${formatBytes(stop.has_bytes)} now`;
+			if (stop.has_bytes == null) return `room to pull an image of ${formatBytes(stop.needs_bytes)}; the node does not say what it pulls`;
+			const [has, needs] = apart('image_room', stop.has_bytes, stop.needs_bytes);
+			return `room to pull an image of ${needs}, ${has} now (WINDLET_IMAGE_BOUND, and free disk where its engine keeps images past WINDLET_DISK_FLOOR)`;
 		}
 		case 'download': {
-			const needs = stop.needs_bytes == null ? 'a faster link' : `a link of ${formatBytes(stop.needs_bytes)}/s`;
-			return stop.has_bytes == null ? `${needs}; the node measured none` : `${needs}, ${apart('download', stop.has_bytes, stop.needs_bytes)} measured`;
+			if (stop.needs_bytes == null) return stop.has_bytes == null ? 'a faster link; the node measured none' : `a faster link, ${formatBytes(stop.has_bytes)}/s measured`;
+			if (stop.has_bytes == null) return `a link of ${formatBytes(stop.needs_bytes)}/s; the node measured none`;
+			const [has, needs] = apart('download', stop.has_bytes, stop.needs_bytes);
+			return `a link of ${needs}, ${has} measured`;
 		}
 		case 'compute':
 			return stop.has_compute ? `${stop.needs_compute}, the device has ${stop.has_compute}` : `${stop.needs_compute}, which the device lacks`;
@@ -151,18 +153,26 @@ function floorAmount(floor: NodeFloorName, bytes: number): string {
 	return floor === 'download' ? `${formatBytes(bytes)}/s` : formatBytes(bytes);
 }
 
-function exactAmount(floor: NodeFloorName, bytes: number): string {
-	return floor === 'download' ? `${formatNumber(bytes / 1024 ** 2, 2)} MiB/s` : `${formatNumber(bytes / 1024 ** 3, 2)} GiB`;
-}
-
-function apart(floor: NodeFloorName, has: number, needs: number | null | undefined): string {
-	return needs != null && has !== needs && floorAmount(floor, has) === floorAmount(floor, needs) ? exactAmount(floor, has) : floorAmount(floor, has);
+/**
+ * What a node has and what a floor needs, worded so two figures that differ never read the same: rounded as everywhere,
+ * or, where rounding would make them equal, both with as many decimals as tell them apart, down to the byte.
+ */
+function apart(floor: NodeFloorName, has: number, needs: number): [string, string] {
+	const rounded: [string, string] = [floorAmount(floor, has), floorAmount(floor, needs)];
+	if (has === needs || rounded[0] !== rounded[1]) return rounded;
+	const [unit, suffix] = floor === 'download' ? [1024 ** 2, ' MiB/s'] : [1024 ** 3, ' GiB'];
+	for (let digits = 2; digits <= 12; digits++) {
+		const exact: [string, string] = [`${formatNumber(has / unit, digits)}${suffix}`, `${formatNumber(needs / unit, digits)}${suffix}`];
+		if (exact[0] !== exact[1]) return exact;
+	}
+	const bytes = floor === 'download' ? ' B/s' : ' B';
+	return [`${formatNumber(has, 0)}${bytes}`, `${formatNumber(needs, 0)}${bytes}`];
 }
 
 function floorText(f: NodeFloor): string {
 	if (f.has == null) return `not said of ${floorAmount(f.floor, f.needs)}`;
-	const [has, needs] = [floorAmount(f.floor, f.has), floorAmount(f.floor, f.needs)];
-	return has === needs && f.has !== f.needs ? `${exactAmount(f.floor, f.has)} of ${exactAmount(f.floor, f.needs)}` : `${has} of ${needs}`;
+	const [has, needs] = apart(f.floor, f.has, f.needs);
+	return `${has} of ${needs}`;
 }
 
 export function floorRows(node: Pick<Node, 'floors'>): FloorRow[] {
