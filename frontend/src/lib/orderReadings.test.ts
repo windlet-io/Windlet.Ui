@@ -71,13 +71,24 @@ describe('order readings', () => {
 		expect(heardSince(running, undefined)).toEqual([]);
 	});
 
-	it('reads the series again once enough points are heard since, once for each last point read', () => {
-		expect(rebaseDue(REBASE_AFTER - 1, '2026-10-25T14:02:15Z', undefined)).toBe(false);
-		expect(rebaseDue(REBASE_AFTER, '2026-10-25T14:02:15Z', undefined)).toBe(true);
-		expect(rebaseDue(REBASE_AFTER + 5, '2026-10-25T14:02:15Z', '2026-10-25T14:02:15Z')).toBe(false);
+	it('reads the series again once enough points are heard since, once for each last point read, and again after as many more when that read changed nothing', () => {
+		const at = '2026-10-25T14:02:15Z';
+		expect(rebaseDue(REBASE_AFTER - 1, at, undefined)).toBe(false);
+		expect(rebaseDue(REBASE_AFTER, at, undefined)).toBe(true);
+		expect(rebaseDue(REBASE_AFTER + 5, at, { last: at, heard: REBASE_AFTER })).toBe(false);
+		expect(rebaseDue(2 * REBASE_AFTER, at, { last: at, heard: REBASE_AFTER })).toBe(true);
 		expect(rebaseDue(REBASE_AFTER, null, undefined)).toBe(true);
-		expect(rebaseDue(REBASE_AFTER, null, null)).toBe(false);
-		expect(rebaseDue(REBASE_AFTER, '2026-10-25T14:12:15Z', '2026-10-25T14:02:15Z')).toBe(true);
+		expect(rebaseDue(REBASE_AFTER, null, { last: null, heard: REBASE_AFTER })).toBe(false);
+		expect(rebaseDue(REBASE_AFTER, '2026-10-25T14:12:15Z', { last: at, heard: 3 * REBASE_AFTER })).toBe(true);
+	});
+
+	it('keeps a reading heard twice, or out of order, once', () => {
+		const now = Date.parse('2026-10-25T15:00:00Z');
+		let kept = keepReading({}, point('2026-10-25T14:02:20Z'), now);
+		kept = keepReading(kept, point('2026-10-25T14:02:20Z'), now);
+		kept = keepReading(kept, point('2026-10-25T14:02:19Z'), now);
+		kept = keepReading(kept, point('2026-10-25T14:02:25Z'), now);
+		expect(kept[running.order.order]?.points.map((p) => p.at)).toEqual(['2026-10-25T14:02:20Z', '2026-10-25T14:02:25Z']);
 	});
 
 	it('adds the points heard to the series and folds them into the summary, a null value leaving its figure as read', () => {

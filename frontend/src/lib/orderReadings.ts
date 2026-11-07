@@ -33,7 +33,10 @@ export function orderReadingOf(data: unknown): OrderReading | null {
 
 export function keepReading(kept: Record<string, HeardReadings>, reading: OrderReading, now: number): Record<string, HeardReadings> {
 	const recent = Object.entries(kept).filter(([order, heard]) => order === reading.order || now - heard.heard_at <= ORDER_HEARD_WITHIN_MS);
-	const points = [...(kept[reading.order]?.points ?? []), reading].slice(-READINGS_HEARD_KEPT);
+	const before = kept[reading.order]?.points ?? [];
+	const last = before.at(-1);
+	if (last && Date.parse(reading.at) <= Date.parse(last.at)) return kept;
+	const points = [...before, reading].slice(-READINGS_HEARD_KEPT);
 	return { ...Object.fromEntries(recent), [reading.order]: { heard_at: now, points } };
 }
 
@@ -44,8 +47,14 @@ export function heardSince(stats: JobStats, heard: OrderReading[] | undefined): 
 	return heard.filter((p) => Date.parse(p.at) > readAt);
 }
 
-export function rebaseDue(heard: number, last: string | null, rebasedOn: string | null | undefined): boolean {
-	return heard >= REBASE_AFTER && last !== rebasedOn;
+export interface Rebased {
+	last: string | null;
+	heard: number;
+}
+
+export function rebaseDue(heard: number, last: string | null, rebased: Rebased | undefined): boolean {
+	if (heard < REBASE_AFTER) return false;
+	return !rebased || last !== rebased.last || heard >= rebased.heard + REBASE_AFTER;
 }
 
 type SpreadKey = 'utilisation_pct' | 'memory_used_bytes' | 'power_w';
