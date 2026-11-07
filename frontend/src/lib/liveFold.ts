@@ -106,6 +106,13 @@ export function factsOf(facts: BestFact[], types: ReadonlySet<string>): number {
 	return facts.reduce((n, f) => (types.has(f.type) ? n + 1 : n), 0);
 }
 
+const ORDER_MOVES = new Set([...ENDS_OR_STARTS, 'JobQueued', 'JobPlaced', 'ImagePulled', 'InputsFetched', 'JobListening', 'OutputsStored', 'JobStopping']);
+
+export function movesOf(facts: BestFact[], order: string | null): number {
+	if (order === null) return 0;
+	return facts.reduce((n, f) => (f.correlationid === order && ORDER_MOVES.has(f.type) ? n + 1 : n), 0);
+}
+
 export function startsAndEnds(facts: BestFact[]): number {
 	return factsOf(facts, ENDS_OR_STARTS);
 }

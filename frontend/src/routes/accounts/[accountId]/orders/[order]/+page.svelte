@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import type { JobStats, JobStatsPoint } from '#lib/apiTypes.js';
 	import { niceCeil, type SeriesPoint } from '#lib/charts.js';
@@ -20,12 +20,13 @@
 	import { formatBytes, formatClock, formatDuration, formatMoney, formatNumber, formatTime } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
+	import { heardSince, liveStats, REBASE_AFTER } from '#lib/orderReadings.js';
 	import { orderedAs, rateNow } from '#lib/receipt.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
 
 	const res = new OwnResource<JobStats>();
-	res.rereadOnRunEdges();
+	res.rereadOnOrderMoves(() => page.params.order ?? null);
 	res.rereadOnOrderChanges(() => page.params.order ?? null);
 
 	let tab = $state('logs');
@@ -35,7 +36,8 @@
 		return () => res.dispose();
 	});
 
-	const stats = $derived(res.data);
+	const fresh = $derived(res.data ? heardSince(res.data, stream.readings[res.data.order.order]) : []);
+	const stats = $derived(res.data ? liveStats(res.data, fresh) : null);
 	const readingPaging = new Paging('order-readings');
 	const readingsShown = $derived(readingPaging.of(stats?.series ?? []));
 	const order = $derived(stats?.order ?? null);
@@ -49,10 +51,12 @@
 	const exited = $derived(order ? exitNotice(order) : null);
 	const landed = $derived(order?.land ? landedOf(order, stream.facts) : null);
 
+	let rebasedOn: string | null | undefined;
 	$effect(() => {
-		if (!live) return;
-		const every = setInterval(() => void res.refresh(), 5000);
-		return () => clearInterval(every);
+		const last = res.data?.series.at(-1)?.at ?? null;
+		if (fresh.length < REBASE_AFTER || last === rebasedOn) return;
+		rebasedOn = last;
+		untrack(() => void res.refresh());
 	});
 
 	const seconds = $derived(order?.started_at ? liveSeconds(order.started_at, order.ended_at, clock.now) : 0);
@@ -116,7 +120,7 @@
 			</div>
 		{:else}
 			<div id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" class="page">
-				<ContentCard title="Device" subtitle={stats.readings_kept > 0 ? `${stats.readings_kept} readings${stats.interval_seconds ? `, each point ${stats.interval_seconds} s` : ''}${live ? ', read again every 5 s' : ''}` : 'Read every 5 seconds while the workload runs'}>
+				<ContentCard title="Device" subtitle={stats.readings_kept > 0 ? `${stats.readings_kept} readings${stats.interval_seconds ? `, each point ${stats.interval_seconds} s` : ''}${live ? ', live' : ''}` : 'Read every 5 seconds while the workload runs'}>
 					{#if stats.series.length === 0}
 						<EmptyState title="No readings" description={before?.readings ?? 'A reading comes every 5 seconds; a workload that ran for less may have none.'} />
 					{:else}

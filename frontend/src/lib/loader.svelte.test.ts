@@ -66,6 +66,20 @@ function ownFollowingFacts(types: ReadonlySet<string>): InstanceType<typeof OwnR
 	return res;
 }
 
+const following = { order: 'o-1' as string | null };
+
+function ownFollowingTheMoves(): InstanceType<typeof OwnResource<{ n: number }>> {
+	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
+	roots.push(
+		$effect.root(() => {
+			res = new OwnResource<{ n: number }>();
+			res.rereadOnOrderMoves(() => following.order);
+		})
+	);
+	flushSync();
+	return res;
+}
+
 function ownFollowingTheAccount(): InstanceType<typeof OwnResource<{ n: number }>> {
 	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
 	roots.push(
@@ -107,6 +121,11 @@ function told(type: string): void {
 	flushSync();
 }
 
+function toldOf(type: string, correlationid: string): void {
+	live.facts = [...live.facts, { type, time: '2026-10-23T10:00:00Z', data: {}, correlationid }];
+	flushSync();
+}
+
 function open(): void {
 	live.opened += 1;
 	flushSync();
@@ -129,6 +148,25 @@ afterEach(() => {
 });
 
 describe('OwnResource', () => {
+	it("reads again on each move of the order it follows, never on its pull's progress nor another order's facts", async () => {
+		const res = ownFollowingTheMoves();
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load();
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(1);
+		toldOf('ImagePulling', 'o-1');
+		toldOf('JobPlaced', 'o-2');
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(1);
+		answers.next = () => Promise.resolve({ n: 2 });
+		toldOf('JobPlaced', 'o-1');
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
+		answers.next = () => Promise.resolve({ n: 3 });
+		toldOf('JobListening', 'o-1');
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 3 }));
+		expect(calls.fetchOwn).toHaveLength(3);
+	});
+
 	it('reads again on each fact of the types it follows, and on no other', async () => {
 		const res = ownFollowingFacts(new Set(['JobQueued', 'JobPlaced']));
 		answers.next = () => Promise.resolve({ n: 1 });

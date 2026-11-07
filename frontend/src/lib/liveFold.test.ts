@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CloudEventEnvelope, Node, Order, Workload } from './apiTypes';
-import { applyEnvelope, EMPTY_LIVE, factsSince, foldNodeWorkloads, foldOrders, isJobFact, landedOf, layNodeStates, startsAndEnds, type LiveState } from './liveFold';
+import { applyEnvelope, EMPTY_LIVE, factsSince, foldNodeWorkloads, foldOrders, isJobFact, landedOf, layNodeStates, movesOf, startsAndEnds, type LiveState } from './liveFold';
 
 const t = (s: number) => new Date(Date.UTC(2026, 9, 22, 10, 0, s)).toISOString();
 let n = 0;
@@ -251,6 +251,28 @@ describe('folding the stream onto what the query returned', () => {
 		const after = play([ev(12, 'JobPlaced', { job: 'o-1', peer: 'node-a1', device: 'gpu-0', receipt }, 'o-1')], before);
 		expect(foldOrders([reread], factsSince(after.facts, readAt))[0]).toMatchObject({ phase: 'pulling', attempt: 2, outcome: null, ended_at: null, receipt });
 		expect(foldOrders([reread], after.facts)[0]).toMatchObject({ phase: 'ended', outcome: 'failed' });
+	});
+
+	it("counts one order's moves, its pull's progress and every other order's facts left out", () => {
+		const f = (type: string, correlationid?: string) => ({ type, time: t(1), data: {}, correlationid });
+		const facts = [
+			f('JobQueued', 'o-1'),
+			f('JobPlaced', 'o-1'),
+			f('ImagePulling', 'o-1'),
+			f('ImagePulling', 'o-1'),
+			f('ImagePulled', 'o-1'),
+			f('InputsFetched', 'o-1'),
+			f('JobStarted', 'o-1'),
+			f('JobListening', 'o-1'),
+			f('JobStarted', 'o-2'),
+			f('PeerLost'),
+			f('JobStopping', 'o-1'),
+			f('JobStopped', 'o-1'),
+			f('RunMetered', 'o-1')
+		];
+		expect(movesOf(facts, 'o-1')).toBe(9);
+		expect(movesOf(facts, 'o-2')).toBe(1);
+		expect(movesOf(facts, null)).toBe(0);
 	});
 
 	it('counts the facts that start or end a workload', () => {

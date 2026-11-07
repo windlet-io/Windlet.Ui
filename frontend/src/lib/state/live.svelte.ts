@@ -4,6 +4,7 @@ import { applyEnvelope, EMPTY_LIVE, type LiveState, type RegistrationTold } from
 import { accountHref } from '#lib/navItems.js';
 import type { NodeChange } from '#lib/nodes.js';
 import { menuOf } from '#lib/menu.js';
+import { keepReading, orderReadingOf, type OrderReading } from '#lib/orderReadings.js';
 import { FETCHING_HEARD_WITHIN_MS, inputsFetchingOf, type InputsFetching } from '#lib/phases.js';
 import { createSseParser, toEnvelope, toTelemetry, type Telemetry } from '#lib/sse.js';
 import { wait } from '#lib/wait.js';
@@ -19,6 +20,7 @@ class Live {
 	nodes = $state.raw<Record<string, NodeChange>>({});
 	menu = $state.raw<Menu | null>(null);
 	fetching = $state.raw<Record<string, InputsFetching>>({});
+	readings = $state.raw<Record<string, OrderReading[]>>({});
 	cash = $state.raw<CashFact | null>(null);
 	support = $state<string | null>(null);
 	account = $state<string | null>(null);
@@ -53,6 +55,10 @@ export function receive(envelope: CloudEventEnvelope): void {
 
 export function hear(telemetry: Telemetry): void {
 	if (telemetry.type === 'Menu') live.menu = menuOf(telemetry.data) ?? live.menu;
+	if (telemetry.type === 'OrderReadings') {
+		const heard = orderReadingOf(telemetry.data);
+		if (heard) live.readings = keepReading(live.readings, heard, Date.now());
+	}
 	if (telemetry.type === 'InputsFetching') {
 		const heard = inputsFetchingOf(telemetry.data, Date.now());
 		if (heard) {
@@ -137,4 +143,5 @@ export function disconnectLive(): void {
 	live.registrations = {};
 	live.menu = null;
 	live.fetching = {};
+	live.readings = {};
 }
