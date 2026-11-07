@@ -50,7 +50,7 @@ export function liveCap(cap: SpendingCap, read: UsageJob[], now: number): Spendi
 		if (!j.running || j.currency !== cap.currency) continue;
 		const cost = liveUsage(j, now).cost - j.cost;
 		spent += cost;
-		released += Math.min(cost, j.held ?? 0);
+		released += Math.min(cost, j.held);
 	}
 	if (spent <= 0) return cap;
 	return { ...cap, spent: round(cap.spent + spent, 6), held: round(Math.max(0, cap.held - released), 6) };

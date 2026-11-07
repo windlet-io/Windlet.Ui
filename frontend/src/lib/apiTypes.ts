@@ -231,7 +231,7 @@ export interface UsageJob {
 	seconds: number;
 	factor: number;
 	cost: number;
-	held?: number;
+	held: number;
 	intervals: UsageInterval[];
 }
 

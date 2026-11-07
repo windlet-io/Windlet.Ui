@@ -54,6 +54,7 @@ export const GET_USAGE = {
 			seconds: 2.0068624,
 			factor: 1,
 			cost: 0.00008,
+			held: 0,
 			intervals: [
 				{
 					from: '2026-10-23T09:13:17.1362331Z',

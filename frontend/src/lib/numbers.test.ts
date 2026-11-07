@@ -16,6 +16,7 @@ function job(partial: Partial<UsageJob> & Pick<UsageJob, 'job' | 'seconds' | 'co
 		end_inferred: false,
 		cause: null,
 		factor: 1,
+		held: 0,
 		intervals: [],
 		...partial
 	};

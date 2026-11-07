@@ -80,6 +80,8 @@ interface Run {
 	priceCut?: { at: number; price: number };
 }
 
+const MOCK_DEADLINE_SECONDS = 4 * 3600;
+
 const REASON: Record<Outcome, string | null> = {
 	finished: null,
 	failed: 'the container exited with code 137: out of host memory',
@@ -145,7 +147,7 @@ function orderOf(run: Run): Order {
 		ended_at: run.to === null ? null : iso(run.to),
 		outcome: run.outcome,
 		reason: run.outcome === 'lost' ? `${REASON.lost}; ${NOT_BILLED}` : run.outcome ? REASON[run.outcome] : null,
-		deadline_seconds: run.holder === 'self' ? 4 * 3600 : null,
+		deadline_seconds: run.holder === 'self' ? MOCK_DEADLINE_SECONDS : null,
 		receipt: { size: run.size, price_per_second: mockSizePrice(run.size), currency: MOCK_CURRENCY },
 		billed: billedOf(run)
 	};
@@ -175,6 +177,8 @@ function usageJobOf(run: Run, now: number): UsageJob {
 		const seconds = notBilled ? 0 : (c.to - c.from) / 1000;
 		return { from: iso(c.from), to: iso(c.to), seconds, price_per_second: c.price, factor: 1, cost: round(seconds * c.price, 6) };
 	});
+	const seconds = intervals.reduce((s, i) => s + i.seconds, 0);
+	const last = cuts[cuts.length - 1]!;
 	return {
 		job: run.job,
 		order: run.order,
@@ -187,12 +191,13 @@ function usageJobOf(run: Run, now: number): UsageJob {
 		running: run.to === null,
 		end_inferred: run.outcome === 'lost',
 		cause: run.to === null ? null : notBilled ? 'node' : run.outcome === 'stopped' ? 'client' : 'job',
-		seconds: intervals.reduce((s, i) => s + i.seconds, 0),
+		seconds,
 		factor: 1,
 		cost: round(
 			intervals.reduce((s, i) => s + i.cost, 0),
 			6
 		),
+		held: run.to === null ? round(Math.max(0, MOCK_DEADLINE_SECONDS - seconds) * last.price, 6) : 0,
 		intervals
 	};
 }
@@ -318,7 +323,15 @@ export function mockBill(now = Date.now()): Usage {
 		to: iso(now),
 		jobs,
 		totals: sumByCurrency(jobs),
-		cap: { amount: 50, currency: MOCK_CURRENCY, spent, held: 1.2 }
+		cap: {
+			amount: 50,
+			currency: MOCK_CURRENCY,
+			spent,
+			held: round(
+				jobs.reduce((s, j) => s + j.held, 0),
+				6
+			)
+		}
 	};
 }
 
