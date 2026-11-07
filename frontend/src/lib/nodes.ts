@@ -1,5 +1,5 @@
-import type { Node, NodeFloorName, NodeState, NodeStatus, SizeStop } from './apiTypes';
-import { formatBytes } from './format';
+import type { Node, NodeFloor, NodeFloorName, NodeState, NodeStatus, SizeStop } from './apiTypes';
+import { formatBytes, formatNumber } from './format';
 
 export interface NodeChange {
 	name: string;
@@ -100,11 +100,11 @@ export function stopText(stop: SizeStop): string {
 			const needs = stop.needs_bytes == null ? 'room to pull a larger image' : `room to pull an image of ${formatBytes(stop.needs_bytes)}`;
 			return stop.has_bytes == null
 				? `${needs}; the node does not say what it pulls`
-				: `${needs}, ${formatBytes(stop.has_bytes)} now (WINDLET_IMAGE_BOUND, and free disk where its engine keeps images past WINDLET_DISK_FLOOR)`;
+				: `${needs}, ${apart('image_room', stop.has_bytes, stop.needs_bytes)} now (WINDLET_IMAGE_BOUND, and free disk where its engine keeps images past WINDLET_DISK_FLOOR)`;
 		}
 		case 'download': {
 			const needs = stop.needs_bytes == null ? 'a faster link' : `a link of ${formatBytes(stop.needs_bytes)}/s`;
-			return stop.has_bytes == null ? `${needs}; the node measured none` : `${needs}, ${formatBytes(stop.has_bytes)}/s measured`;
+			return stop.has_bytes == null ? `${needs}; the node measured none` : `${needs}, ${apart('download', stop.has_bytes, stop.needs_bytes)} measured`;
 		}
 		case 'compute':
 			return stop.has_compute ? `${stop.needs_compute}, the device has ${stop.has_compute}` : `${stop.needs_compute}, which the device lacks`;
@@ -151,6 +151,20 @@ function floorAmount(floor: NodeFloorName, bytes: number): string {
 	return floor === 'download' ? `${formatBytes(bytes)}/s` : formatBytes(bytes);
 }
 
+function exactAmount(floor: NodeFloorName, bytes: number): string {
+	return floor === 'download' ? `${formatNumber(bytes / 1024 ** 2, 2)} MiB/s` : `${formatNumber(bytes / 1024 ** 3, 2)} GiB`;
+}
+
+function apart(floor: NodeFloorName, has: number, needs: number | null | undefined): string {
+	return needs != null && has !== needs && floorAmount(floor, has) === floorAmount(floor, needs) ? exactAmount(floor, has) : floorAmount(floor, has);
+}
+
+function floorText(f: NodeFloor): string {
+	if (f.has == null) return `not said of ${floorAmount(f.floor, f.needs)}`;
+	const [has, needs] = [floorAmount(f.floor, f.has), floorAmount(f.floor, f.needs)];
+	return has === needs && f.has !== f.needs ? `${exactAmount(f.floor, f.has)} of ${exactAmount(f.floor, f.needs)}` : `${has} of ${needs}`;
+}
+
 export function floorRows(node: Pick<Node, 'floors'>): FloorRow[] {
 	return (node.floors ?? []).map((s) => ({
 		size: s.size,
@@ -158,7 +172,7 @@ export function floorRows(node: Pick<Node, 'floors'>): FloorRow[] {
 		cells: Object.fromEntries(
 			s.floors.map((f) => [
 				f.floor,
-				{ floor: f.floor, met: f.met, text: `${f.has == null ? 'not said' : floorAmount(f.floor, f.has)} of ${floorAmount(f.floor, f.needs)}` }
+				{ floor: f.floor, met: f.met, text: floorText(f) }
 			])
 		)
 	}));

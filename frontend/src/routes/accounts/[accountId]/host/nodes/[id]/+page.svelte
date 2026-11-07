@@ -103,7 +103,7 @@
 							<tr>
 								<th>Size</th>
 								{#each floorColumns as f (f)}<th>{FLOOR_LABELS[f]}</th>{/each}
-								<th>Offered</th>
+								<th>Floors met</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -120,7 +120,7 @@
 											{/if}
 										</td>
 									{/each}
-									<td data-label="Offered">{row.met ? 'Yes' : 'No'}</td>
+									<td data-label="Floors met">{row.met ? 'Yes' : 'No'}</td>
 								</tr>
 							{/each}
 						</tbody>

@@ -156,6 +156,13 @@ describe('floorRows', () => {
 		expect(floorsMissed(rows)).toEqual(['image_room', 'download']);
 	});
 
+	it('shows a missed floor apart from its need when rounding would make them read the same', () => {
+		const [row] = floorRows({ floors: [{ size: 'xlarge', met: false, floors: [{ floor: 'image_room', needs: 50 * GiB, has: 49.6 * GiB, met: false }, { floor: 'download', needs: 13_000_000, has: 12_530_000, met: false }] }] });
+		expect(row!.cells.image_room?.text).toBe('49.6 GiB of 50 GiB');
+		expect(row!.cells.download?.text).toBe('11.95 MiB/s of 12.4 MiB/s');
+		expect(stopText({ floor: 'image_room', needs_bytes: 50 * GiB, has_bytes: 49.6 * GiB })).toContain(', 49.6 GiB now');
+	});
+
 	it('is nothing for a node read before floors were served', () => {
 		expect(floorRows({})).toEqual([]);
 		expect(floorsShown([])).toEqual([]);
