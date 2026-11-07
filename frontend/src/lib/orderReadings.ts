@@ -40,9 +40,8 @@ export function keepReading(kept: Record<string, HeardReadings>, reading: OrderR
 export function heardSince(stats: JobStats, heard: OrderReading[] | undefined): OrderReading[] {
 	const order = stats.order;
 	if (!heard || heard.length === 0 || order.ended_at !== null || !order.started_at) return [];
-	const last = stats.series.at(-1);
-	const after = last ? Date.parse(last.at) + (stats.interval_seconds ?? 0) * 1000 : Date.parse(order.started_at);
-	return heard.filter((p) => Date.parse(p.at) >= after);
+	const readAt = Date.parse(order.started_at) + stats.run_seconds * 1000;
+	return heard.filter((p) => Date.parse(p.at) > readAt);
 }
 
 export function rebaseDue(heard: number, last: string | null, rebasedOn: string | null | undefined): boolean {

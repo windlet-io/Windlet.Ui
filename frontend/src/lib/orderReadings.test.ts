@@ -5,6 +5,7 @@ import { GET_JOB_STATS } from './server/testAnswers';
 
 const running: JobStats = {
 	...GET_JOB_STATS,
+	run_seconds: 7,
 	order: {
 		...GET_JOB_STATS.order,
 		started_at: '2026-10-25T14:02:10Z',
@@ -61,11 +62,11 @@ describe('order readings', () => {
 		expect(kept[running.order.order]?.points.at(-1)?.at).toBe(new Date(now - 1000 + READINGS_HEARD_KEPT + 4).toISOString());
 	});
 
-	it('takes only the points heard past the last bucket read, whose mean already holds those inside it, of a running order', () => {
-		const heard = [point('2026-10-25T14:02:15Z'), point('2026-10-25T14:02:17Z'), point('2026-10-25T14:02:20Z'), point('2026-10-25T14:02:25Z')];
-		expect(heardSince(running, heard).map((p) => p.at)).toEqual(['2026-10-25T14:02:20Z', '2026-10-25T14:02:25Z']);
-		expect(heardSince({ ...running, interval_seconds: 30 }, heard)).toEqual([]);
-		expect(heardSince({ ...running, series: [] }, heard)).toHaveLength(4);
+	it('takes only the points heard after the API read the series, its start plus the seconds it had run, whatever bucket they fall in, of a running order', () => {
+		const heard = [point('2026-10-25T14:02:15Z'), point('2026-10-25T14:02:17Z'), point('2026-10-25T14:02:18Z'), point('2026-10-25T14:02:25Z')];
+		expect(heardSince(running, heard).map((p) => p.at)).toEqual(['2026-10-25T14:02:18Z', '2026-10-25T14:02:25Z']);
+		expect(heardSince({ ...running, interval_seconds: 30 }, heard).map((p) => p.at)).toEqual(['2026-10-25T14:02:18Z', '2026-10-25T14:02:25Z']);
+		expect(heardSince({ ...running, run_seconds: 0, series: [] }, heard)).toHaveLength(4);
 		expect(heardSince({ ...running, order: { ...running.order, ended_at: '2026-10-25T14:03:00Z' } }, heard)).toEqual([]);
 		expect(heardSince(running, undefined)).toEqual([]);
 	});

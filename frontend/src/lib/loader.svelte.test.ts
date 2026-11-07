@@ -168,22 +168,24 @@ describe('OwnResource', () => {
 		expect(calls.fetchOwn).toHaveLength(3);
 	});
 
-	it('following another order, takes its moves so far as seen and reads again only on its next one', async () => {
+	it('following another order, reads it at once, takes its moves so far as seen and reads again on its next one alone', async () => {
 		toldOf('JobPlaced', 'o-2');
 		const res = ownFollowingTheMoves();
 		answers.next = () => Promise.resolve({ n: 1 });
 		await res.load();
 		await Promise.resolve();
 		calls.fetchOwn.length = 0;
+		answers.next = () => Promise.resolve({ n: 2 });
 		following.order = 'o-2';
 		flushSync();
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
 		toldOf('ImagePulled', 'o-1');
 		await Promise.resolve();
-		expect(calls.fetchOwn).toHaveLength(0);
-		answers.next = () => Promise.resolve({ n: 2 });
-		toldOf('JobStarted', 'o-2');
-		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
 		expect(calls.fetchOwn).toHaveLength(1);
+		answers.next = () => Promise.resolve({ n: 3 });
+		toldOf('JobStarted', 'o-2');
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 3 }));
+		expect(calls.fetchOwn).toHaveLength(2);
 	});
 
 	it('reads again on each fact of the types it follows, and on no other', async () => {
