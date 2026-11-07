@@ -19,7 +19,10 @@ export const rootManifest = (origin: string) => ({
 			'io.windlet.platform': { version: '0.9.19', http: { endpoint: `${origin}/api/best/tenants` } },
 			'io.windlet.public': { version: '0.9.19', authentication: { type: 'none' }, http: { endpoint: `${origin}/api/best/public` } }
 		},
-		capabilities: [queries('io.windlet.public')],
+		capabilities: [
+			queries('io.windlet.public'),
+			{ name: 'io.best.agents.events', version: '0.9.19', service: 'io.windlet.public', endpoints: [{ method: 'GET', path: '/events/stream' }], push: { sse: true } }
+		],
 		tenants: { manifest: `${origin}/.well-known/best/{tenantId}` }
 	}
 });

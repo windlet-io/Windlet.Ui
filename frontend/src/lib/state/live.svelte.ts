@@ -6,6 +6,7 @@ import type { NodeChange } from '#lib/nodes.js';
 import { menuOf } from '#lib/menu.js';
 import { FETCHING_HEARD_WITHIN_MS, inputsFetchingOf, type InputsFetching } from '#lib/phases.js';
 import { createSseParser, toEnvelope, toTelemetry, type Telemetry } from '#lib/sse.js';
+import { wait } from '#lib/wait.js';
 import { reportStreamLost, reportStreamRestored } from './connectivity.svelte';
 import { recheckSession, session, whenSessionRenewed } from './session.svelte';
 
@@ -59,20 +60,6 @@ export function hear(telemetry: Telemetry): void {
 			live.fetching = { ...Object.fromEntries(current), [heard.order]: heard };
 		}
 	}
-}
-
-function wait(ms: number, signal: AbortSignal): Promise<void> {
-	return new Promise((resolve) => {
-		const timer = setTimeout(resolve, ms);
-		signal.addEventListener(
-			'abort',
-			() => {
-				clearTimeout(timer);
-				resolve();
-			},
-			{ once: true }
-		);
-	});
 }
 
 async function run(url: string, signal: AbortSignal): Promise<void> {

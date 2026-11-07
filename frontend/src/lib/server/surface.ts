@@ -13,6 +13,10 @@ export interface PublicSurface {
 	query(name: string, params?: QueryParams): string;
 }
 
+export interface RootSurface extends PublicSurface {
+	events: string | null;
+}
+
 export interface AccountSurface extends PublicSurface {
 	commands: string;
 	events: string;
@@ -44,7 +48,7 @@ const EVENTS = 'io.best.agents.events';
 const MAX_ACCOUNTS = 1000;
 
 interface Root {
-	public: PublicSurface;
+	public: RootSurface;
 	accountManifest: (accountId: string) => string;
 }
 
@@ -117,13 +121,25 @@ function rootOf(fetchFn: typeof fetch, origin: string): Promise<Root> {
 		const template = onOrigin(best.tenants?.manifest, origin, 'account manifest');
 		if (!template.includes('{tenantId}')) throw new SurfaceError('the manifest names no account manifest');
 		return {
-			public: { query: queriesAt(endpointOf(best, origin, PUBLIC_SERVICE, QUERIES, 'GET', '/queries/{schema}')) },
+			public: {
+				query: queriesAt(endpointOf(best, origin, PUBLIC_SERVICE, QUERIES, 'GET', '/queries/{schema}')),
+				events: optionalEndpointOf(best, origin, PUBLIC_SERVICE, EVENTS, 'GET', '/events/stream')
+			},
 			accountManifest: (accountId) => template.replace('{tenantId}', encodeURIComponent(accountId))
 		};
 	});
 }
 
-export async function publicSurface(fetchFn: typeof fetch, origin: string): Promise<PublicSurface> {
+function optionalEndpointOf(best: Best, origin: string, service: string, capability: string, method: string, template: string): string | null {
+	try {
+		return endpointOf(best, origin, service, capability, method, template);
+	} catch (err) {
+		if (err instanceof SurfaceError) return null;
+		throw err;
+	}
+}
+
+export async function publicSurface(fetchFn: typeof fetch, origin: string): Promise<RootSurface> {
 	return (await rootOf(fetchFn, origin)).public;
 }
 

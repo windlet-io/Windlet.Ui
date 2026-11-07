@@ -21,6 +21,17 @@ describe('publicSurface', () => {
 		expect(new Headers(init.headers).get('Accept')).toBe('application/json');
 	});
 
+	it('names the public events stream, and reads a manifest without it as one with no stream yet', async () => {
+		const fetchFn = serving({ [`${ORIGIN}/.well-known/best`]: () => answer(200, ROOT) });
+		expect((await publicSurface(asFetch(fetchFn), ORIGIN)).events).toBe(`${ORIGIN}/api/best/public/events/stream`);
+		forgetSurfaces();
+		const before = { best: { ...ROOT.best, capabilities: ROOT.best.capabilities.filter((c) => c.name !== 'io.best.agents.events') } };
+		const older = serving({ [`${ORIGIN}/.well-known/best`]: () => answer(200, before) });
+		const surface = await publicSurface(asFetch(older), ORIGIN);
+		expect(surface.events).toBeNull();
+		expect(surface.query('get-menu')).toBe(`${ORIGIN}/api/best/public/queries/get-menu`);
+	});
+
 	it('reads the root manifest once per process', async () => {
 		const fetchFn = serving({ [`${ORIGIN}/.well-known/best`]: () => answer(200, ROOT) });
 		await publicSurface(asFetch(fetchFn), ORIGIN);
