@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Header from '#lib/components/Header.svelte';
 	import PublicHead from '#lib/components/PublicHead.svelte';
@@ -21,7 +22,7 @@
 
 	onMount(() => {
 		void ensureUserLoaded();
-		return data.menuStream ? watchPublicMenu(data.menuStream, (told) => (heard = told)) : undefined;
+		return data.menuStream ? watchPublicMenu(data.menuStream, (told) => (heard = told), () => invalidate('windlet:public-menu')) : undefined;
 	});
 </script>
 
