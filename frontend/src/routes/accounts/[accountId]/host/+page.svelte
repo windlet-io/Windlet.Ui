@@ -9,6 +9,7 @@
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { layNodeStates } from '#lib/liveFold.js';
+	import { layNodeReadings } from '#lib/nodeReadings.js';
 	import { retiredLast } from '#lib/nodes.js';
 	import { live } from '#lib/state/live.svelte.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
@@ -21,7 +22,7 @@
 		void res.load();
 	});
 
-	const nodes = $derived(retiredLast(layNodeStates(res.data?.nodes ?? [], live.nodes)));
+	const nodes = $derived(retiredLast(layNodeReadings(layNodeStates(res.data?.nodes ?? [], live.nodes), live.nodeReadings, res.askedTold)));
 	const nodePaging = new Paging('host-nodes');
 	const nodesShown = $derived(nodePaging.of(nodes));
 </script>

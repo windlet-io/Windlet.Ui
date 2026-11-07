@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import type { Node } from './apiTypes';
+import { keepNodeReadings, layNodeReadings, nodeReadingsOf, type NodeReadingsTold } from './nodeReadings';
+
+const node: Node = {
+	name: 'lab-a',
+	state: 'up',
+	status: 'open',
+	driver: '580.95',
+	registered_at: '2026-11-01T00:00:00Z',
+	observed_at: '2026-11-07T00:00:05Z',
+	devices: [],
+	build: 'read',
+	sizes: [{ device: 'gpu-0', sells_as: ['small'], next: null }] as Node['sizes']
+};
+
+const told = (observed_at: string, heard: number, build = 'told'): NodeReadingsTold =>
+	nodeReadingsOf({ node: 'lab-a', observed_at, driver: '580.95', devices: [], build, sizes: [{ device: 'gpu-0', sells_as: ['medium'], next: null }], contract: 2, held: null }, heard)!;
+
+describe('nodeReadingsOf', () => {
+	it('reads what readings give of get-node\'s node, and nothing it cannot place', () => {
+		const t = told('2026-11-07T00:00:06Z', 3);
+		expect(t).toMatchObject({ node: 'lab-a', heard: 3, build: 'told', contract: 2, held: null, draining: false, failed_build: null });
+		expect(t).not.toHaveProperty('state');
+		expect(nodeReadingsOf({ node: 'lab-a', devices: [] }, 1)).toBeNull();
+		expect(nodeReadingsOf({ observed_at: '2026-11-07T00:00:06Z', devices: [] }, 1)).toBeNull();
+		expect(nodeReadingsOf({ node: 'lab-a', observed_at: 'soon', devices: [] }, 1)).toBeNull();
+		expect(nodeReadingsOf(null, 1)).toBeNull();
+	});
+});
+
+describe('keepNodeReadings', () => {
+	it('keeps the latest readings of each node and never older ones', () => {
+		const kept = keepNodeReadings({}, told('2026-11-07T00:00:06Z', 1));
+		expect(keepNodeReadings(kept, told('2026-11-07T00:00:04Z', 2, 'older'))).toBe(kept);
+		expect(keepNodeReadings(kept, told('2026-11-07T00:00:06Z', 3, 'again'))['lab-a']?.build).toBe('again');
+	});
+});
+
+describe('layNodeReadings', () => {
+	it('lays readings observed after the read over the node, keeping its state and status', () => {
+		const [laid] = layNodeReadings([node], { 'lab-a': told('2026-11-07T00:00:06Z', 1) }, 5);
+		expect(laid).toMatchObject({ name: 'lab-a', state: 'up', status: 'open', build: 'told', observed_at: '2026-11-07T00:00:06Z' });
+		expect(laid?.sizes?.[0]?.sells_as).toEqual(['medium']);
+		expect(laid).not.toHaveProperty('heard');
+	});
+
+	it('keeps the read where the readings told are older, or as old and heard before the read was asked for', () => {
+		expect(layNodeReadings([node], { 'lab-a': told('2026-11-07T00:00:04Z', 9) }, 5)[0]).toBe(node);
+		expect(layNodeReadings([node], { 'lab-a': told('2026-11-07T00:00:05Z', 5) }, 5)[0]).toBe(node);
+	});
+
+	it("takes the same readings told again after the read was asked for: a menu that moved the node's sizes", () => {
+		expect(layNodeReadings([node], { 'lab-a': told('2026-11-07T00:00:05Z', 6) }, 5)[0]?.sizes?.[0]?.sells_as).toEqual(['medium']);
+	});
+
+	it('lays readings over a node not heard yet, and leaves other nodes alone', () => {
+		const silent = { ...node, name: 'lab-b', observed_at: null };
+		const other = { ...node, name: 'lab-c' };
+		const laid = layNodeReadings([silent, other], { 'lab-b': { ...told('2026-11-07T00:00:01Z', 1), node: 'lab-b' } }, 0);
+		expect(laid[0]?.observed_at).toBe('2026-11-07T00:00:01Z');
+		expect(laid[1]).toBe(other);
+	});
+});

@@ -11,6 +11,7 @@
 	import { formatDate, formatTime } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { factsSince, foldNodeWorkloads, layNodeStates } from '#lib/liveFold.js';
+	import { layNodeReadings } from '#lib/nodeReadings.js';
 	import { deviceSizes, nodeBadge, shortBuild } from '#lib/nodes.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { live as liveFacts } from '#lib/state/live.svelte.js';
@@ -24,7 +25,7 @@
 		void res.load();
 	});
 
-	const node = $derived(res.data ? (layNodeStates([res.data.node], liveFacts.nodes)[0] ?? res.data.node) : null);
+	const node = $derived(res.data ? (layNodeReadings(layNodeStates([res.data.node], liveFacts.nodes), liveFacts.nodeReadings, res.askedTold)[0] ?? res.data.node) : null);
 	const workloads = $derived(res.data ? foldNodeWorkloads(res.data.workloads, factsSince(liveFacts.facts, res.readAt), res.data.node.name) : []);
 	const live = $derived(workloads.filter(isLive));
 	const ended = $derived(endedNewestFirst(workloads));

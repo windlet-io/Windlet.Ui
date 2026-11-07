@@ -13,17 +13,23 @@ export class OwnResource<T> {
 	anonymous = $state(false);
 	error = $state('');
 	readAt = $state(0);
+	/** How many node readings the stream had told when the data shown was asked for (live.told): what is told after is newer. */
+	askedTold = $state(0);
 	private path = '';
 	private pending = false;
 	private seenOpen: number | null = null;
 	private openedDuringLoad = false;
 	private generation = 0;
-	private readonly reread = new Reread<{ of: number; data: T }>(
-		async () => ({ of: this.generation, data: await fetchOwn<T>(this.path) }),
-		({ of, data }) => {
+	private readonly reread = new Reread<{ of: number; told: number; data: T }>(
+		async () => {
+			const told = live.told;
+			return { of: this.generation, told, data: await fetchOwn<T>(this.path) };
+		},
+		({ of, told, data }) => {
 			if (of !== this.generation) return;
 			this.data = data;
 			this.readAt = live.seq;
+			this.askedTold = told;
 			this.error = '';
 		},
 		(err) => {
@@ -117,10 +123,12 @@ export class OwnResource<T> {
 			return;
 		}
 		try {
+			const told = live.told;
 			const data = await fetchOwn<T>(path);
 			onLoaded?.(data);
 			this.data = data;
 			this.readAt = live.seq;
+			this.askedTold = told;
 		} catch (err) {
 			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
 			this.error =

@@ -134,6 +134,21 @@ describe('the live stream', () => {
 		expect(live.readings).toEqual({});
 	});
 
+	it("keeps each own node's latest readings told, in the order heard, never older ones nor ones it cannot read, and lets them go on a disconnect", () => {
+		const told = (data: Record<string, unknown>) => ({ type: 'NodeReadings', time: '2026-11-07T00:00:00Z', data });
+		const readings = { node: 'lab-a', observed_at: '2026-11-07T00:00:02Z', driver: '580.95', devices: [], sizes: [], build: 'abc', contract: 2, held: null };
+		const before = live.told;
+		hear(told(readings));
+		hear(told({ ...readings, observed_at: '2026-11-07T00:00:01Z', build: 'old' }));
+		hear(told({ node: 'lab-b', devices: [] }));
+		expect(live.nodeReadings['lab-a']?.build).toBe('abc');
+		expect(live.nodeReadings['lab-a']?.heard).toBe(live.told);
+		expect(Object.keys(live.nodeReadings)).toEqual(['lab-a']);
+		expect(live.told).toBeGreaterThan(before);
+		disconnectLive();
+		expect(live.nodeReadings).toEqual({});
+	});
+
 	it('holds the cash a fact tells and lets it go on a disconnect, so the next account never starts with it', async () => {
 		vi.stubGlobal('window', {});
 		vi.stubGlobal('document', {});
