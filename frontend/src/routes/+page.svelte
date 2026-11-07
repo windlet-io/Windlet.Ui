@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Header from '#lib/components/Header.svelte';
 	import PublicHead from '#lib/components/PublicHead.svelte';
@@ -14,7 +13,7 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	let heard = $state.raw<Menu | null>(null);
+	let heard = $state.raw<Menu | null | undefined>(undefined);
 	const shown = $derived(shownMenu(heard, data.menu, data.menuUnavailable));
 
 	const description = `${BRAND} sells GPU workloads by the second: GPU models from a catalogue, each with a price per second, ordered by agents through the BEST protocol.`;
@@ -22,7 +21,7 @@
 
 	onMount(() => {
 		void ensureUserLoaded();
-		return data.menuStream ? watchPublicMenu(data.menuStream, (told) => (heard = told), () => invalidate('windlet:public-menu')) : undefined;
+		return data.menuLive ? watchPublicMenu(data.menuLive, (told) => (heard = told)) : undefined;
 	});
 </script>
 

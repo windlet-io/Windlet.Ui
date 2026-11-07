@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FetchError } from './fetchTyped';
-import { ACCOUNT_BOUND, apiErrorText, proxyRead, publicMenuStream, readMenu, readMenuWithin, refusalOf, refuseAccount } from './proxy';
+import { ACCOUNT_BOUND, apiErrorText, proxyRead, publicMenuUrls, readMenu, readMenuWithin, refusalOf, refuseAccount } from './proxy';
 import { forgetSurfaces } from './surface';
 import { accountManifest, answer, asFetch, serving, servingApi } from './testApi';
 
@@ -179,23 +179,26 @@ describe('readMenu', () => {
 	});
 });
 
-describe('publicMenuStream', () => {
+describe('publicMenuUrls', () => {
 	const API = 'http://windlet-api.windlet.svc.cluster.local:8080';
 
-	it('names the public stream on the platform origin the browser reaches the API at, never the API origin the server reads', async () => {
-		expect(await publicMenuStream(vi.fn(), 'https://windlet.io')).toBeNull();
+	it('names the public stream and the public get-menu on the platform origin the browser reaches the API at, never the API origin the server reads', async () => {
+		expect(await publicMenuUrls(vi.fn(), 'https://windlet.io')).toBeNull();
 		env.WINDLET_API_URL = API;
-		expect(await publicMenuStream(asFetch(servingApi(API, ME)), 'https://windlet.io')).toBe('https://windlet.io/api/best/public/events/stream');
-		expect(await publicMenuStream(asFetch(servingApi(API, ME)), 'http://localhost:5180')).toBe('http://localhost:5180/api/best/public/events/stream');
+		expect(await publicMenuUrls(asFetch(servingApi(API, ME)), 'https://windlet.io')).toEqual({
+			stream: 'https://windlet.io/api/best/public/events/stream',
+			menu: 'https://windlet.io/api/best/public/queries/get-menu'
+		});
+		expect((await publicMenuUrls(asFetch(servingApi(API, ME)), 'http://localhost:5180'))?.stream).toBe('http://localhost:5180/api/best/public/events/stream');
 	});
 
 	it('names none in MOCK_MODE or when the API cannot be read, so the page keeps the menu it was served', async () => {
 		env.WINDLET_API_URL = API;
 		vi.spyOn(console, 'error').mockImplementation(() => {});
-		expect(await publicMenuStream(asFetch(serving({ [`${API}/.well-known/best`]: () => answer(503, {}) })), 'https://windlet.io')).toBeNull();
+		expect(await publicMenuUrls(asFetch(serving({ [`${API}/.well-known/best`]: () => answer(503, {}) })), 'https://windlet.io')).toBeNull();
 		env.MOCK_MODE = 'true';
 		const fetchFn = vi.fn();
-		expect(await publicMenuStream(fetchFn, 'https://windlet.io')).toBeNull();
+		expect(await publicMenuUrls(fetchFn, 'https://windlet.io')).toBeNull();
 		expect(fetchFn).not.toHaveBeenCalled();
 	});
 });

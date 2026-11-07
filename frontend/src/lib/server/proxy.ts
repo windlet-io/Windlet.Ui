@@ -1,6 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Menu } from '#lib/apiTypes.js';
 import { isAccountId } from '#lib/ids.js';
+import type { PublicMenuUrls } from '#lib/state/publicMenu.js';
 import { fetchRemoteApiWithAuth, fetchTyped, FetchError } from './fetchTyped';
 import { mockMenu } from './mockData';
 import { accountSurface, publicSurface, type QueryParams } from './surface';
@@ -94,15 +95,18 @@ export function readMenuWithin(fetchFn: typeof fetch, ms: number): Promise<MenuR
 	return Promise.race([readMenu(fetchFn), late]).finally(() => clearTimeout(timer));
 }
 
-export async function publicMenuStream(fetchFn: typeof fetch, bestEndpoint: string): Promise<string | null> {
+export async function publicMenuUrls(fetchFn: typeof fetch, bestEndpoint: string): Promise<PublicMenuUrls | null> {
 	if (isMockMode()) return null;
 	const origin = getApiOrigin();
 	if (!origin) return null;
 	try {
-		const events = (await publicSurface(fetchFn, origin)).events;
-		if (!events) return null;
-		const url = new URL(events);
-		return new URL(`${url.pathname}${url.search}`, `${bestEndpoint}/`).href;
+		const surface = await publicSurface(fetchFn, origin);
+		if (!surface.events) return null;
+		const onEndpoint = (at: string) => {
+			const url = new URL(at);
+			return new URL(`${url.pathname}${url.search}`, `${bestEndpoint}/`).href;
+		};
+		return { stream: onEndpoint(surface.events), menu: onEndpoint(surface.query('get-menu')) };
 	} catch (err) {
 		console.error(`[proxy] the public stream: ${err instanceof Error ? err.message : String(err)}`);
 		return null;

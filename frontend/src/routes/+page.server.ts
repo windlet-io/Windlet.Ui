@@ -1,10 +1,9 @@
 import type { PageServerLoad } from './$types';
-import { publicMenuStream, readMenu } from '#lib/server/proxy.js';
+import { publicMenuUrls, readMenu } from '#lib/server/proxy.js';
 import { getBestEndpoint, getSiteUrl } from '#lib/server/utils.js';
 
-export const load: PageServerLoad = async ({ fetch, depends }) => {
-	depends('windlet:public-menu');
+export const load: PageServerLoad = async ({ fetch }) => {
 	const bestEndpoint = getBestEndpoint();
-	const [{ menu, unavailable }, menuStream] = await Promise.all([readMenu(fetch), publicMenuStream(fetch, bestEndpoint)]);
-	return { siteUrl: getSiteUrl(), bestEndpoint, menu, menuUnavailable: unavailable, menuStream };
+	const [{ menu, unavailable }, menuLive] = await Promise.all([readMenu(fetch), publicMenuUrls(fetch, bestEndpoint)]);
+	return { siteUrl: getSiteUrl(), bestEndpoint, menu, menuUnavailable: unavailable, menuLive };
 };
