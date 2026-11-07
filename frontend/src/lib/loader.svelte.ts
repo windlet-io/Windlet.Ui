@@ -70,7 +70,7 @@ export class OwnResource<T> {
 			if (mine !== following) {
 				following = mine;
 				seen = n;
-				untrack(() => void this.refresh());
+				untrack(() => void this.load());
 				return;
 			}
 			const next = newRunEdges(seen, n);
