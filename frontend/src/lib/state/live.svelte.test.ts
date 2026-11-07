@@ -134,6 +134,16 @@ describe('the live stream', () => {
 		expect(live.readings).toEqual({});
 	});
 
+	it("keeps each order's log lines told and lets them go on a disconnect (spec#281)", () => {
+		const told = (data: Record<string, unknown>) => ({ type: 'OrderLogs', time: '2026-11-07T00:00:00Z', data });
+		hear(told({ order: 'o-1', lines: [{ seq: 0, stream: 'out', at: '2026-11-07T00:00:00Z', text: 'a\n' }], dropped_bytes: 0, last: false }));
+		hear(told({ order: 'o-1', lines: [{ seq: 'x' }], dropped_bytes: 0, last: true }));
+		expect(live.orderLogs['o-1']?.lines.map((l) => l.text)).toEqual(['a\n']);
+		expect(live.orderLogs['o-1']?.last).toBe(false);
+		disconnectLive();
+		expect(live.orderLogs).toEqual({});
+	});
+
 	it("keeps each own node's latest readings told, in the order heard, never older ones nor ones it cannot read, and lets them go on a disconnect", () => {
 		const told = (data: Record<string, unknown>) => ({ type: 'NodeReadings', time: '2026-11-07T00:00:00Z', data });
 		const readings = { node: 'lab-a', observed_at: '2026-11-07T00:00:02Z', driver: '580.95', devices: [], sizes: [], build: 'abc', contract: 2, held: null };

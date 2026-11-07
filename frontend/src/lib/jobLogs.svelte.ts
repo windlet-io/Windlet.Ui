@@ -1,6 +1,6 @@
 import type { JobLogLine, JobLogs } from './apiTypes';
 import { fetchOwn, OwnFetchError } from './fetchOwn';
-import { caughtUp, FOLLOW_WAIT_SECONDS, LOGS_PAGE, mergeLines, readAll, readEarlier, SHOWN_LINES, whenUnread, type PageReader } from './jobLogs';
+import { caughtUp, followOn, LOGS_PAGE, mergeLines, readAll, readEarlier, SHOWN_LINES, whenUnread, type HeardLogs, type PageReader } from './jobLogs';
 import { recheckSession } from './state/session.svelte';
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -20,7 +20,8 @@ export class LogsFollower {
 	readonly #pause: (ms: number) => Promise<void>;
 	#alive = true;
 	#tailed = false;
-	#following = false;
+	#catching = false;
+	#catchAgain = false;
 
 	constructor(path: () => string, onLines: (tail: boolean) => void = () => {}, pause: (ms: number) => Promise<void> = sleep) {
 		this.#path = path;
@@ -32,16 +33,14 @@ export class LogsFollower {
 
 	async start(): Promise<void> {
 		this.stopped = false;
-		if (!this.#tailed) {
-			this.loading = true;
-			const tail = await this.#read(`${this.#path()}?from=end&limit=${LOGS_PAGE}`);
-			this.loading = false;
-			if (!tail) return;
-			this.#tailed = true;
-			this.#take(tail, true);
-			this.#onLines(true);
-		}
-		await this.#follow();
+		if (this.#tailed) return this.catchUp();
+		this.loading = true;
+		const tail = await this.#read(`${this.#path()}?from=end&limit=${LOGS_PAGE}`);
+		this.loading = false;
+		if (!tail) return;
+		this.#tailed = true;
+		this.#take(tail, true);
+		this.#onLines(true);
 	}
 
 	again(): Promise<void> {
@@ -51,6 +50,42 @@ export class LogsFollower {
 
 	dispose(): void {
 		this.#alive = false;
+	}
+
+	hear(heard: HeardLogs | undefined): void {
+		if (!heard || !this.#tailed || !this.#alive || this.stopped) return;
+		this.dropped = Math.max(this.dropped, heard.dropped);
+		const { taken, gap } = followOn(this.next, heard.lines);
+		if (taken.length > 0) {
+			this.lines = mergeLines(this.lines, taken);
+			this.next = taken[taken.length - 1]!.seq;
+			this.#onLines(false);
+		}
+		if (gap) void this.catchUp();
+		else if (heard.last && heard.lines.length > 0 && this.next >= heard.lines[heard.lines.length - 1]!.seq) this.complete = true;
+	}
+
+	async catchUp(): Promise<void> {
+		if (!this.#tailed || !this.#alive) return;
+		if (this.#catching) {
+			this.#catchAgain = true;
+			return;
+		}
+		this.#catching = true;
+		try {
+			do {
+				this.#catchAgain = false;
+				while (this.#alive && !this.stopped) {
+					const page = await this.#read(`${this.#path()}?after=${this.next}&limit=${LOGS_PAGE}`);
+					if (!page) return;
+					this.#take(page);
+					if (page.lines.length > 0) this.#onLines(false);
+					if (page.lines.length < LOGS_PAGE) break;
+				}
+			} while (this.#catchAgain && this.#alive && !this.stopped);
+		} finally {
+			this.#catching = false;
+		}
 	}
 
 	readEarlier(first: number): Promise<JobLogLine[]> {
@@ -68,8 +103,8 @@ export class LogsFollower {
 	#take(page: JobLogs, tail = false) {
 		this.lines = mergeLines(this.lines, page.lines);
 		if (page.lines.length > 0) this.next = Math.max(this.next, page.next);
-		this.complete = caughtUp(page, LOGS_PAGE, tail);
-		this.dropped = page.dropped_bytes;
+		this.complete = this.complete || caughtUp(page, LOGS_PAGE, tail);
+		this.dropped = Math.max(this.dropped, page.dropped_bytes);
 		this.keptUntil = page.kept_until;
 	}
 
@@ -98,21 +133,5 @@ export class LogsFollower {
 			}
 		}
 		return null;
-	}
-
-	async #follow() {
-		if (this.#following) return;
-		this.#following = true;
-		try {
-			while (this.#alive && !this.complete && !this.stopped) {
-				const page = await this.#read(`${this.#path()}?after=${this.next}&limit=${LOGS_PAGE}&wait=${FOLLOW_WAIT_SECONDS}`);
-				if (!page) return;
-				this.#take(page);
-				if (page.lines.length > 0) this.#onLines(false);
-				if (page.lines.length === 0 && !page.complete) await this.#pause(2000);
-			}
-		} finally {
-			this.#following = false;
-		}
 	}
 }

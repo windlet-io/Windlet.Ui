@@ -4,6 +4,7 @@ import { applyEnvelope, EMPTY_LIVE, type LiveState, type RegistrationTold } from
 import { accountHref } from '#lib/navItems.js';
 import type { NodeChange } from '#lib/nodes.js';
 import { menuOf } from '#lib/menu.js';
+import { keepLogs, orderLogsOf, type HeardLogs } from '#lib/jobLogs.js';
 import { keepNodeReadings, nodeReadingsOf, type NodeReadingsTold } from '#lib/nodeReadings.js';
 import { keepReading, orderReadingOf, type HeardReadings } from '#lib/orderReadings.js';
 import { FETCHING_HEARD_WITHIN_MS, inputsFetchingOf, type InputsFetching } from '#lib/phases.js';
@@ -23,6 +24,7 @@ class Live {
 	fetching = $state.raw<Record<string, InputsFetching>>({});
 	readings = $state.raw<Record<string, HeardReadings>>({});
 	nodeReadings = $state.raw<Record<string, NodeReadingsTold>>({});
+	orderLogs = $state.raw<Record<string, HeardLogs>>({});
 	told = $state(0);
 	cash = $state.raw<CashFact | null>(null);
 	support = $state<string | null>(null);
@@ -69,6 +71,10 @@ export function hear(telemetry: Telemetry): void {
 			live.told = heard.heard;
 			live.nodeReadings = next;
 		}
+	}
+	if (telemetry.type === 'OrderLogs') {
+		const told = orderLogsOf(telemetry.data);
+		if (told) live.orderLogs = keepLogs(live.orderLogs, told, Date.now());
 	}
 	if (telemetry.type === 'InputsFetching') {
 		const heard = inputsFetchingOf(telemetry.data, Date.now());
@@ -156,4 +162,5 @@ export function disconnectLive(): void {
 	live.fetching = {};
 	live.readings = {};
 	live.nodeReadings = {};
+	live.orderLogs = {};
 }

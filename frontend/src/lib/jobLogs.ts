@@ -3,7 +3,8 @@ import type { JobLogLine, JobLogs } from './apiTypes';
 export const LOGS_PAGE = 500;
 export const DOWNLOAD_PAGE = 2000;
 export const SHOWN_LINES = 5000;
-export const FOLLOW_WAIT_SECONDS = 20;
+export const LOGS_HEARD_KEPT = 2000;
+export const LOGS_HEARD_WITHIN_MS = 10 * 60_000;
 
 export interface LogsQuery {
 	after: string;
@@ -38,6 +39,61 @@ export function mergeLines(shown: JobLogLine[], incoming: JobLogLine[], cap = SH
 	for (const line of incoming) if (!bySeq.has(line.seq)) bySeq.set(line.seq, line);
 	const merged = [...bySeq.values()].sort((a, b) => a.seq - b.seq);
 	return merged.length > cap ? merged.slice(merged.length - cap) : merged;
+}
+
+export interface ToldLogs {
+	order: string;
+	lines: JobLogLine[];
+	dropped: number;
+	last: boolean;
+}
+
+export interface HeardLogs {
+	heard_at: number;
+	lines: JobLogLine[];
+	dropped: number;
+	last: boolean;
+}
+
+function logLineOf(v: unknown): JobLogLine | null {
+	if (!v || typeof v !== 'object') return null;
+	const l = v as Record<string, unknown>;
+	if (typeof l.seq !== 'number' || !Number.isSafeInteger(l.seq) || l.seq < 0) return null;
+	if ((l.stream !== 'out' && l.stream !== 'err') || typeof l.at !== 'string' || typeof l.text !== 'string') return null;
+	return { seq: l.seq, stream: l.stream, at: l.at, text: l.text };
+}
+
+export function orderLogsOf(data: unknown): ToldLogs | null {
+	if (!data || typeof data !== 'object') return null;
+	const d = data as Record<string, unknown>;
+	if (typeof d.order !== 'string' || d.order === '' || !Array.isArray(d.lines)) return null;
+	const lines = d.lines.map(logLineOf);
+	if (lines.some((l) => l === null)) return null;
+	return { order: d.order, lines: lines as JobLogLine[], dropped: typeof d.dropped_bytes === 'number' && d.dropped_bytes > 0 ? d.dropped_bytes : 0, last: d.last === true };
+}
+
+export function keepLogs(kept: Record<string, HeardLogs>, told: ToldLogs, now: number): Record<string, HeardLogs> {
+	const recent = Object.entries(kept).filter(([order, heard]) => order === told.order || now - heard.heard_at <= LOGS_HEARD_WITHIN_MS);
+	const was = kept[told.order];
+	return {
+		...Object.fromEntries(recent),
+		[told.order]: {
+			heard_at: now,
+			lines: mergeLines(was?.lines ?? [], told.lines, LOGS_HEARD_KEPT),
+			dropped: Math.max(was?.dropped ?? 0, told.dropped),
+			last: (was?.last ?? false) || told.last
+		}
+	};
+}
+
+export function followOn(next: number, heard: JobLogLine[]): { taken: JobLogLine[]; gap: boolean } {
+	const fresh = heard.filter((l) => l.seq > next);
+	const taken: JobLogLine[] = [];
+	for (const line of fresh) {
+		if (line.seq !== next + 1 + taken.length) break;
+		taken.push(line);
+	}
+	return { taken, gap: taken.length < fresh.length };
 }
 
 export function caughtUp(page: JobLogs, limit: number, tail = false): boolean {

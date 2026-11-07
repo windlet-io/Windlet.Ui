@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { JobLogLine, JobLogs } from './apiTypes';
-import { caughtUp, earlierAfter, logFileText, mergeLines, parseLogsQuery, readAll, readEarlier, SHOWN_LINES, whenUnread } from './jobLogs';
+import { caughtUp, earlierAfter, followOn, keepLogs, LOGS_HEARD_WITHIN_MS, logFileText, mergeLines, orderLogsOf, parseLogsQuery, readAll, readEarlier, SHOWN_LINES, whenUnread } from './jobLogs';
 
 const line = (seq: number, text = `line ${seq}\n`, stream: 'out' | 'err' = 'out'): JobLogLine => ({ seq, stream, at: '2026-10-25T09:00:00Z', text });
 
@@ -86,5 +86,35 @@ describe("a job's logs", () => {
 		const { read, asked } = readerOf([0, 1, 2000, 2001]);
 		expect((await readEarlier(read, 2000, 500)).map((l) => l.seq)).toEqual([0, 1]);
 		expect(asked).toEqual([1499, 999, 499, -1]);
+	});
+});
+
+describe('logs told on the stream (spec#281)', () => {
+	const told = { order: 'o-1', lines: [{ seq: 0, stream: 'out', at: '2026-11-07T00:00:00Z', text: 'a\n' }], dropped_bytes: 8, last: false };
+
+	it('reads an OrderLogs telling, and nothing with a line it cannot place', () => {
+		expect(orderLogsOf(told)).toEqual({ order: 'o-1', lines: told.lines, dropped: 8, last: false });
+		expect(orderLogsOf({ ...told, lines: [{ seq: -1, stream: 'out', at: 'x', text: '' }] })).toBeNull();
+		expect(orderLogsOf({ ...told, lines: [{ seq: 1, stream: 'log', at: 'x', text: '' }] })).toBeNull();
+		expect(orderLogsOf({ lines: [] })).toBeNull();
+		expect(orderLogsOf(null)).toBeNull();
+	});
+
+	it('keeps each order its lines heard, each seq once, with what was dropped and whether the last came, and forgets an order not heard for ten minutes', () => {
+		const line = (seq: number) => ({ seq, stream: 'out' as const, at: '2026-11-07T00:00:00Z', text: `${seq}\n` });
+		let kept = keepLogs({}, { order: 'o-1', lines: [line(1), line(0)], dropped: 8, last: false }, 0);
+		kept = keepLogs(kept, { order: 'o-1', lines: [line(1), line(2)], dropped: 4, last: true }, 1);
+		expect(kept['o-1']?.lines.map((l) => l.seq)).toEqual([0, 1, 2]);
+		expect([kept['o-1']?.dropped, kept['o-1']?.last]).toEqual([8, true]);
+		kept = keepLogs(kept, { order: 'o-2', lines: [line(0)], dropped: 0, last: false }, LOGS_HEARD_WITHIN_MS + 2);
+		expect(Object.keys(kept)).toEqual(['o-2']);
+	});
+
+	it('takes the lines that follow on from the last held, and says when some are skipped', () => {
+		const line = (seq: number) => ({ seq, stream: 'out' as const, at: '2026-11-07T00:00:00Z', text: '' });
+		expect(followOn(1, [line(0), line(1), line(2), line(3)])).toEqual({ taken: [line(2), line(3)], gap: false });
+		expect(followOn(1, [line(2), line(4)])).toEqual({ taken: [line(2)], gap: true });
+		expect(followOn(1, [line(3)])).toEqual({ taken: [], gap: true });
+		expect(followOn(5, [line(3)])).toEqual({ taken: [], gap: false });
 	});
 });

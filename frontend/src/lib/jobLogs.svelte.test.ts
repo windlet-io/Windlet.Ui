@@ -24,11 +24,14 @@ const { LogsFollower } = await import('./jobLogs.svelte');
 
 const PATH = '/accounts/me/orders/o-1/logs';
 const TAIL = `${PATH}?from=end&limit=500`;
-const FOLLOW = (after: number) => `${PATH}?after=${after}&limit=500&wait=20`;
+const CATCH = (after: number) => `${PATH}?after=${after}&limit=500`;
+
+const line = (seq: number) => ({ seq, stream: 'out' as const, at: '2026-10-25T09:00:00Z', text: `line ${seq}\n` });
+const heard = (seqs: number[], last = false, dropped = 0) => ({ heard_at: 0, lines: seqs.map(line), dropped, last });
 
 const page = (seqs: number[], complete: boolean): JobLogs => ({
 	order: 'o-1',
-	lines: seqs.map((seq) => ({ seq, stream: 'out', at: '2026-10-25T09:00:00Z', text: `line ${seq}\n` })),
+	lines: seqs.map(line),
 	next: seqs.at(-1) ?? -1,
 	complete,
 	dropped_bytes: 0,
@@ -47,28 +50,95 @@ beforeEach(() => {
 });
 
 describe("an order's logs followed", () => {
-	it('stop on a refused first read, saying why, and read the tail then follow when tried again', async () => {
+	it('stop on a refused first read, saying why, and read the tail when tried again', async () => {
 		const logs = follower();
 		answers.queue.push(refuse(404, 'Not found.'));
 		await logs.start();
 		expect([logs.stopped, logs.loading, logs.error]).toEqual([true, false, 'Not found.']);
 
-		answers.queue.push(answer(page([0, 1], false)), answer(page([], true)));
+		answers.queue.push(answer(page([0, 1], false)));
 		await logs.again();
-		expect(calls.fetchOwn).toEqual([TAIL, TAIL, FOLLOW(1)]);
-		expect([logs.stopped, logs.complete, logs.error]).toEqual([false, true, '']);
+		expect(calls.fetchOwn).toEqual([TAIL, TAIL]);
+		expect([logs.stopped, logs.complete, logs.error]).toEqual([false, false, '']);
 		expect(logs.lines.map((l) => l.seq)).toEqual([0, 1]);
 	});
 
-	it('stop on a refused follow and, tried again, resume from the last line read without reading the tail again', async () => {
+	it('read nothing more after the tail: new lines come on the stream, with no poll and no timer (spec#281)', async () => {
+		const told: boolean[] = [];
+		const logs = new LogsFollower(() => PATH, (tail) => told.push(tail), () => Promise.resolve());
+		answers.queue.push(answer(page([0], false)));
+		await logs.start();
+		logs.hear(heard([0, 1, 2]));
+		logs.hear(heard([0, 1, 2]));
+		expect(calls.fetchOwn).toEqual([TAIL]);
+		expect(logs.lines.map((l) => l.seq)).toEqual([0, 1, 2]);
+		expect(logs.next).toBe(2);
+		expect(told).toEqual([true, false]);
+	});
+
+	it('read the query once, after the last line held, where the lines heard skip some, and take what it brings', async () => {
+		const logs = follower();
+		answers.queue.push(answer(page([0], false)), answer(page([1, 2, 3], false)));
+		await logs.start();
+		logs.hear(heard([1, 3]));
+		await vi.waitFor(() => expect(logs.lines.map((l) => l.seq)).toEqual([0, 1, 2, 3]));
+		expect(calls.fetchOwn).toEqual([TAIL, CATCH(1)]);
+	});
+
+	it('read what was missed while the stream was away, page after page until a short one', async () => {
+		const logs = follower();
+		const full = Array.from({ length: 500 }, (_, i) => i + 1);
+		answers.queue.push(answer(page([0], false)), answer(page(full, false)), answer(page([501], false)));
+		await logs.start();
+		await logs.catchUp();
+		expect(calls.fetchOwn).toEqual([TAIL, CATCH(0), CATCH(500)]);
+		expect(logs.next).toBe(501);
+	});
+
+	it('read once more when asked again during a read, never two reads at once', async () => {
+		const logs = follower();
+		let release: (p: JobLogs) => void = () => {};
+		answers.queue.push(answer(page([0], false)), () => new Promise((resolve) => (release = resolve)), answer(page([2], false)));
+		await logs.start();
+		const first = logs.catchUp();
+		await logs.catchUp();
+		release(page([1], false));
+		await first;
+		expect(calls.fetchOwn).toEqual([TAIL, CATCH(0), CATCH(1)]);
+		expect(logs.lines.map((l) => l.seq)).toEqual([0, 1, 2]);
+	});
+
+	it("is complete once the run's last line heard is taken, and keeps what its node dropped", () => {
+		const logs = follower();
+		answers.queue.push(answer(page([0], false)));
+		return logs.start().then(() => {
+			logs.hear(heard([1], false, 64));
+			expect([logs.complete, logs.dropped]).toEqual([false, 64]);
+			logs.hear(heard([1, 2], true, 64));
+			expect(logs.complete).toBe(true);
+		});
+	});
+
+	it('hear nothing before the tail is read, nor once stopped', async () => {
+		const logs = follower();
+		logs.hear(heard([0, 1]));
+		expect(logs.lines).toEqual([]);
+		answers.queue.push(refuse(404, 'Not found.'));
+		await logs.start();
+		logs.hear(heard([0, 1]));
+		expect(logs.lines).toEqual([]);
+	});
+
+	it('stop on a refused catch-up and, tried again, resume from the last line read without reading the tail again', async () => {
 		const logs = follower();
 		answers.queue.push(answer(page([0, 1], false)), refuse(400, 'after is the seq of the last line read.'));
 		await logs.start();
+		await logs.catchUp();
 		expect(logs.stopped).toBe(true);
 
 		answers.queue.push(answer(page([2], true)));
 		await logs.again();
-		expect(calls.fetchOwn).toEqual([TAIL, FOLLOW(1), FOLLOW(1)]);
+		expect(calls.fetchOwn).toEqual([TAIL, CATCH(1), CATCH(1)]);
 		expect(logs.lines.map((l) => l.seq)).toEqual([0, 1, 2]);
 		expect([logs.stopped, logs.complete]).toEqual([false, true]);
 	});
@@ -86,15 +156,6 @@ describe("an order's logs followed", () => {
 		await logs.start();
 		expect(calls.fetchOwn).toEqual([TAIL, TAIL]);
 		expect([logs.stopped, logs.complete, logs.error]).toEqual([false, true, '']);
-	});
-
-	it('tell the page of new lines after the tail and after each page that brings some, never after an empty one', async () => {
-		const told: boolean[] = [];
-		const logs = new LogsFollower(() => PATH, (tail) => told.push(tail), () => Promise.resolve());
-		answers.queue.push(answer(page([0], false)), answer(page([], false)), answer(page([1], true)));
-		await logs.start();
-		expect(calls.fetchOwn).toEqual([TAIL, FOLLOW(0), FOLLOW(0)]);
-		expect(told).toEqual([true, false]);
 	});
 
 	it('take nothing and read no more once let go during a read', async () => {
