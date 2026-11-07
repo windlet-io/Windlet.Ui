@@ -20,7 +20,7 @@
 	import { formatBytes, formatClock, formatDuration, formatMoney, formatNumber, formatTime } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
-	import { heardSince, liveStats, rebaseDue, type Rebased } from '#lib/orderReadings.js';
+	import { heardSince, liveStats, rebaseDue } from '#lib/orderReadings.js';
 	import { orderedAs, rateNow } from '#lib/receipt.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
@@ -51,11 +51,10 @@
 	const exited = $derived(order ? exitNotice(order) : null);
 	const landed = $derived(order?.land ? landedOf(order, stream.facts) : null);
 
-	let rebased: Rebased | undefined;
+	let askedAfter: string | undefined;
 	$effect(() => {
-		const last = res.data?.series.at(-1)?.at ?? null;
-		if (!rebaseDue(fresh.length, last, rebased)) return;
-		rebased = { last, heard: fresh.length };
+		if (!rebaseDue(fresh, askedAfter)) return;
+		askedAfter = fresh.at(-1)?.at;
 		untrack(() => void res.refresh());
 	});
 

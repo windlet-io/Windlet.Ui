@@ -71,15 +71,15 @@ describe('order readings', () => {
 		expect(heardSince(running, undefined)).toEqual([]);
 	});
 
-	it('reads the series again once enough points are heard since, once for each last point read, and again after as many more when that read changed nothing', () => {
-		const at = '2026-10-25T14:02:15Z';
-		expect(rebaseDue(REBASE_AFTER - 1, at, undefined)).toBe(false);
-		expect(rebaseDue(REBASE_AFTER, at, undefined)).toBe(true);
-		expect(rebaseDue(REBASE_AFTER + 5, at, { last: at, heard: REBASE_AFTER })).toBe(false);
-		expect(rebaseDue(2 * REBASE_AFTER, at, { last: at, heard: REBASE_AFTER })).toBe(true);
-		expect(rebaseDue(REBASE_AFTER, null, undefined)).toBe(true);
-		expect(rebaseDue(REBASE_AFTER, null, { last: null, heard: REBASE_AFTER })).toBe(false);
-		expect(rebaseDue(REBASE_AFTER, '2026-10-25T14:12:15Z', { last: at, heard: 3 * REBASE_AFTER })).toBe(true);
+	it('reads the series again once enough points are heard after the latest one heard when it last asked, whatever the read did to what is folded', () => {
+		const heard = (n: number, from = 0) => Array.from({ length: n }, (_, i) => point(new Date(Date.parse('2026-10-25T14:02:20Z') + (from + i) * 5000).toISOString()));
+		expect(rebaseDue(heard(REBASE_AFTER - 1), undefined)).toBe(false);
+		expect(rebaseDue(heard(REBASE_AFTER), undefined)).toBe(true);
+		const asked = heard(REBASE_AFTER).at(-1)?.at;
+		expect(rebaseDue(heard(REBASE_AFTER + 5), asked)).toBe(false);
+		expect(rebaseDue(heard(REBASE_AFTER, REBASE_AFTER), asked)).toBe(true);
+		expect(rebaseDue(heard(REBASE_AFTER - 1, REBASE_AFTER), asked)).toBe(false);
+		expect(rebaseDue(heard(READINGS_HEARD_KEPT, 900), heard(1, 900 + READINGS_HEARD_KEPT - REBASE_AFTER - 1)[0]?.at)).toBe(true);
 	});
 
 	it('keeps a reading heard twice, or out of order, once', () => {

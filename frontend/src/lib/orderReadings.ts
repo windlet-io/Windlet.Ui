@@ -47,14 +47,9 @@ export function heardSince(stats: JobStats, heard: OrderReading[] | undefined): 
 	return heard.filter((p) => Date.parse(p.at) > readAt);
 }
 
-export interface Rebased {
-	last: string | null;
-	heard: number;
-}
-
-export function rebaseDue(heard: number, last: string | null, rebased: Rebased | undefined): boolean {
-	if (heard < REBASE_AFTER) return false;
-	return !rebased || last !== rebased.last || heard >= rebased.heard + REBASE_AFTER;
+export function rebaseDue(fresh: OrderReading[], askedAfter: string | undefined): boolean {
+	const after = askedAfter === undefined ? -Infinity : Date.parse(askedAfter);
+	return fresh.filter((p) => Date.parse(p.at) > after).length >= REBASE_AFTER;
 }
 
 type SpreadKey = 'utilisation_pct' | 'memory_used_bytes' | 'power_w';
