@@ -140,7 +140,9 @@ function optionalEndpointOf(best: Best, origin: string, service: string, capabil
 }
 
 export async function publicSurface(fetchFn: typeof fetch, origin: string): Promise<RootSurface> {
-	return (await rootOf(fetchFn, origin)).public;
+	const root = await rootOf(fetchFn, origin);
+	if (!root.public.events) roots.delete(origin);
+	return root.public;
 }
 
 export function accountSurface(fetchFn: typeof fetch, origin: string, accountId: string): Promise<AccountSurface> {

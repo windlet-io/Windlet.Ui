@@ -7,13 +7,22 @@ const DEFAULT_RETRY_MS = 3000;
 const MAX_RETRY_MS = 30_000;
 const REFUSED_RETRY_MS = 60_000;
 
-export function watchPublicMenu(url: string, told: (menu: Menu) => void): () => void {
+export interface ShownMenu {
+	menu: Menu | null;
+	unavailable: boolean;
+}
+
+export function shownMenu(heard: Menu | null, served: Menu | null, unavailable: boolean): ShownMenu {
+	return heard ? { menu: heard, unavailable: false } : { menu: served, unavailable };
+}
+
+export function watchPublicMenu(url: string, told: (menu: Menu | null) => void): () => void {
 	const controller = new AbortController();
 	void run(url, told, controller.signal);
 	return () => controller.abort();
 }
 
-async function run(url: string, told: (menu: Menu) => void, signal: AbortSignal): Promise<void> {
+async function run(url: string, told: (menu: Menu | null) => void, signal: AbortSignal): Promise<void> {
 	let retry = DEFAULT_RETRY_MS;
 	let losses = 0;
 	while (!signal.aborted) {
@@ -22,6 +31,7 @@ async function run(url: string, told: (menu: Menu) => void, signal: AbortSignal)
 			const res = await fetch(url, { headers: { Accept: 'text/event-stream' }, cache: 'no-store', credentials: 'omit', signal });
 			if (res.ok && res.body && (res.headers.get('content-type') ?? '').includes('text/event-stream')) {
 				losses = 0;
+				told(null);
 				const parser = createSseParser();
 				const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
 				for (;;) {
@@ -41,6 +51,7 @@ async function run(url: string, told: (menu: Menu) => void, signal: AbortSignal)
 			if (signal.aborted) return;
 		}
 		if (signal.aborted) return;
+		told(null);
 		await wait(refused ? REFUSED_RETRY_MS : Math.min(Math.max(retry, 1) * 2 ** losses, Math.max(retry, MAX_RETRY_MS)), signal);
 		losses += 1;
 	}

@@ -94,7 +94,7 @@ export function readMenuWithin(fetchFn: typeof fetch, ms: number): Promise<MenuR
 	return Promise.race([readMenu(fetchFn), late]).finally(() => clearTimeout(timer));
 }
 
-export async function publicMenuStream(fetchFn: typeof fetch): Promise<string | null> {
+export async function publicMenuStream(fetchFn: typeof fetch, bestEndpoint: string): Promise<string | null> {
 	if (isMockMode()) return null;
 	const origin = getApiOrigin();
 	if (!origin) return null;
@@ -102,7 +102,7 @@ export async function publicMenuStream(fetchFn: typeof fetch): Promise<string | 
 		const events = (await publicSurface(fetchFn, origin)).events;
 		if (!events) return null;
 		const url = new URL(events);
-		return `${url.pathname}${url.search}`;
+		return new URL(`${url.pathname}${url.search}`, `${bestEndpoint}/`).href;
 	} catch (err) {
 		console.error(`[proxy] the public stream: ${err instanceof Error ? err.message : String(err)}`);
 		return null;

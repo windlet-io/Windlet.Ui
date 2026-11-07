@@ -32,6 +32,16 @@ describe('publicSurface', () => {
 		expect(surface.query('get-menu')).toBe(`${ORIGIN}/api/best/public/queries/get-menu`);
 	});
 
+	it('reads the root manifest again while it names no public stream, so an API deployed later is followed without a restart', async () => {
+		let manifest: unknown = { best: { ...ROOT.best, capabilities: ROOT.best.capabilities.filter((c) => c.name !== 'io.best.agents.events') } };
+		const fetchFn = serving({ [`${ORIGIN}/.well-known/best`]: () => answer(200, manifest) });
+		expect((await publicSurface(asFetch(fetchFn), ORIGIN)).events).toBeNull();
+		manifest = ROOT;
+		expect((await publicSurface(asFetch(fetchFn), ORIGIN)).events).toBe(`${ORIGIN}/api/best/public/events/stream`);
+		await publicSurface(asFetch(fetchFn), ORIGIN);
+		expect(fetchFn).toHaveBeenCalledTimes(2);
+	});
+
 	it('reads the root manifest once per process', async () => {
 		const fetchFn = serving({ [`${ORIGIN}/.well-known/best`]: () => answer(200, ROOT) });
 		await publicSurface(asFetch(fetchFn), ORIGIN);
