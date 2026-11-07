@@ -113,6 +113,12 @@ export function movesOf(facts: BestFact[], order: string | null): number {
 	return facts.reduce((n, f) => (f.correlationid === order && ORDER_MOVES.has(f.type) ? n + 1 : n), 0);
 }
 
+const RUN_ENDS = new Set(['JobFinished', 'JobFailed', 'JobStopped']);
+
+export function endsOf(facts: BestFact[], order: string): number {
+	return facts.reduce((n, f) => (f.correlationid === order && RUN_ENDS.has(f.type) ? n + 1 : n), 0);
+}
+
 export function startsAndEnds(facts: BestFact[]): number {
 	return factsOf(facts, ENDS_OR_STARTS);
 }

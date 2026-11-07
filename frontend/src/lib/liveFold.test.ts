@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CloudEventEnvelope, Node, Order, Workload } from './apiTypes';
-import { applyEnvelope, EMPTY_LIVE, factsSince, foldNodeWorkloads, foldOrders, isJobFact, landedOf, layNodeStates, movesOf, startsAndEnds, type LiveState } from './liveFold';
+import { applyEnvelope, EMPTY_LIVE, endsOf, factsSince, foldNodeWorkloads, foldOrders, isJobFact, landedOf, layNodeStates, movesOf, startsAndEnds, type LiveState } from './liveFold';
 
 const t = (s: number) => new Date(Date.UTC(2026, 9, 22, 10, 0, s)).toISOString();
 let n = 0;
@@ -273,6 +273,11 @@ describe('folding the stream onto what the query returned', () => {
 		expect(movesOf(facts, 'o-1')).toBe(9);
 		expect(movesOf(facts, 'o-2')).toBe(1);
 		expect(movesOf(facts, null)).toBe(0);
+	});
+
+	it("counts the facts that end an order's run, that order's alone (spec#281)", () => {
+		const f = (type: string, correlationid: string) => ({ type, time: t(1), data: {}, correlationid });
+		expect(endsOf([f('JobStarted', 'o-1'), f('JobFinished', 'o-1'), f('JobFailed', 'o-1'), f('JobStopped', 'o-1'), f('RunMetered', 'o-1'), f('JobFinished', 'o-2')], 'o-1')).toBe(3);
 	});
 
 	it('counts the facts that start or end a workload', () => {

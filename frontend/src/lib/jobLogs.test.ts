@@ -93,7 +93,9 @@ describe('logs told on the stream (spec#281)', () => {
 	const told = { order: 'o-1', lines: [{ seq: 0, stream: 'out', at: '2026-11-07T00:00:00Z', text: 'a\n' }], dropped_bytes: 8, last: false };
 
 	it('reads an OrderLogs telling, and nothing with a line it cannot place', () => {
-		expect(orderLogsOf(told)).toEqual({ order: 'o-1', lines: told.lines, dropped: 8, last: false });
+		expect(orderLogsOf(told)).toEqual({ order: 'o-1', lines: told.lines, dropped: 8, last: false, missedThrough: -1 });
+		expect(orderLogsOf({ ...told, lines: [], missed_through: 41 })?.missedThrough).toBe(41);
+		expect(orderLogsOf({ ...told, missed_through: -3 })?.missedThrough).toBe(-1);
 		expect(orderLogsOf({ ...told, lines: [{ seq: -1, stream: 'out', at: 'x', text: '' }] })).toBeNull();
 		expect(orderLogsOf({ ...told, lines: [{ seq: 1, stream: 'log', at: 'x', text: '' }] })).toBeNull();
 		expect(orderLogsOf({ lines: [] })).toBeNull();
@@ -102,11 +104,12 @@ describe('logs told on the stream (spec#281)', () => {
 
 	it('keeps each order its lines heard, each seq once, with what was dropped and whether the last came, and forgets an order not heard for ten minutes', () => {
 		const line = (seq: number) => ({ seq, stream: 'out' as const, at: '2026-11-07T00:00:00Z', text: `${seq}\n` });
-		let kept = keepLogs({}, { order: 'o-1', lines: [line(1), line(0)], dropped: 8, last: false }, 0);
-		kept = keepLogs(kept, { order: 'o-1', lines: [line(1), line(2)], dropped: 4, last: true }, 1);
+		let kept = keepLogs({}, { order: 'o-1', lines: [line(1), line(0)], dropped: 8, last: false, missedThrough: 5 }, 0);
+		kept = keepLogs(kept, { order: 'o-1', lines: [line(1), line(2)], dropped: 4, last: true, missedThrough: -1 }, 1);
+		expect(kept['o-1']?.missedThrough).toBe(5);
 		expect(kept['o-1']?.lines.map((l) => l.seq)).toEqual([0, 1, 2]);
 		expect([kept['o-1']?.dropped, kept['o-1']?.last]).toEqual([8, true]);
-		kept = keepLogs(kept, { order: 'o-2', lines: [line(0)], dropped: 0, last: false }, LOGS_HEARD_WITHIN_MS + 2);
+		kept = keepLogs(kept, { order: 'o-2', lines: [line(0)], dropped: 0, last: false, missedThrough: -1 }, LOGS_HEARD_WITHIN_MS + 2);
 		expect(Object.keys(kept)).toEqual(['o-2']);
 	});
 

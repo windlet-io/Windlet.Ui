@@ -28,7 +28,7 @@ const CATCH = (after: number) => `${PATH}?after=${after}&limit=500`;
 const WAIT = (after: number) => `${CATCH(after)}&wait=10`;
 
 const line = (seq: number) => ({ seq, stream: 'out' as const, at: '2026-10-25T09:00:00Z', text: `line ${seq}\n` });
-const heard = (seqs: number[], last = false, dropped = 0) => ({ heard_at: 0, lines: seqs.map(line), dropped, last });
+const heard = (seqs: number[], last = false, dropped = 0, missedThrough = -1) => ({ heard_at: 0, lines: seqs.map(line), dropped, last, missedThrough });
 
 const page = (seqs: number[], complete: boolean): JobLogs => ({
 	order: 'o-1',
@@ -115,12 +115,47 @@ describe("an order's logs followed", () => {
 		expect(logs.lines.map((l) => l.seq)).toEqual([0, 1, 2]);
 	});
 
-	it("is complete when the run's last telling comes with nothing after the lines held", async () => {
+	it("reads after the last line held on a last telling with no lines, and is complete only as the query says", async () => {
 		const logs = follower();
-		answers.queue.push(answer(page([0, 1], false)));
+		answers.queue.push(answer(page([0, 1], false)), answer(page([], false)));
 		await logs.start();
 		logs.hear(heard([], true));
+		await vi.waitFor(() => expect(calls.fetchOwn).toEqual([TAIL, CATCH(1)]));
+		expect(logs.complete).toBe(false);
+	});
+
+	it('hold a read for the lines a telling says the stream missed, up to the highest seq missed', async () => {
+		const logs = follower();
+		answers.queue.push(answer(page([0], false)), answer(page([1, 2, 3, 4], true)));
+		await logs.start();
+		logs.hear(heard([], true, 0, 4));
+		await vi.waitFor(() => expect(logs.lines.map((l) => l.seq)).toEqual([0, 1, 2, 3, 4]));
+		expect(calls.fetchOwn).toEqual([TAIL, WAIT(0)]);
 		expect(logs.complete).toBe(true);
+	});
+
+	it('hear the same telling once, however often it is handed over', async () => {
+		const logs = follower();
+		answers.queue.push(answer(page([0], false)), answer(page([], false)));
+		await logs.start();
+		const same = heard([2]);
+		logs.hear(same);
+		logs.hear(same);
+		logs.hear(same);
+		await vi.waitFor(() => expect(calls.fetchOwn).toEqual([TAIL, WAIT(0)]));
+		await new Promise((resolve) => setTimeout(resolve));
+		expect(calls.fetchOwn).toEqual([TAIL, WAIT(0)]);
+	});
+
+	it("hold one read for the run's end lines when its end fact comes before they were told, and none once complete", async () => {
+		const logs = follower();
+		answers.queue.push(answer(page([0], false)), answer(page([1], true)));
+		await logs.start();
+		await logs.ended();
+		expect(calls.fetchOwn).toEqual([TAIL, WAIT(0)]);
+		expect(logs.complete).toBe(true);
+		await logs.ended();
+		expect(calls.fetchOwn).toEqual([TAIL, WAIT(0)]);
 	});
 
 	it('read what was missed while the stream was away, page after page until a short one', async () => {

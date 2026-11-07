@@ -23,6 +23,7 @@ export class LogsFollower {
 	#catching = false;
 	#catchAgain = false;
 	#owed = false;
+	#heard: HeardLogs | undefined;
 	#want = -1;
 
 	constructor(path: () => string, onLines: (tail: boolean) => void = () => {}, pause: (ms: number) => Promise<void> = sleep) {
@@ -59,7 +60,8 @@ export class LogsFollower {
 	}
 
 	hear(heard: HeardLogs | undefined): void {
-		if (!heard || !this.#tailed || !this.#alive || this.stopped) return;
+		if (!heard || heard === this.#heard || !this.#tailed || !this.#alive || this.stopped) return;
+		this.#heard = heard;
 		this.dropped = Math.max(this.dropped, heard.dropped);
 		const { taken, gap } = followOn(this.next, heard.lines);
 		if (taken.length > 0) {
@@ -67,9 +69,11 @@ export class LogsFollower {
 			this.next = taken[taken.length - 1]!.seq;
 			this.#onLines(false);
 		}
-		const lastHeard = heard.lines.at(-1)?.seq ?? -1;
-		if (gap) void this.catchUp(lastHeard);
-		else if (heard.last && this.next >= lastHeard) this.complete = true;
+		const lastLine = heard.lines.at(-1)?.seq ?? -1;
+		const lastHeard = Math.max(lastLine, heard.missedThrough) >= 0 ? Math.max(lastLine, heard.missedThrough) : undefined;
+		if (gap || heard.missedThrough > this.next) void this.catchUp(lastHeard);
+		else if (heard.last && lastHeard === undefined) void this.catchUp();
+		else if (heard.last && lastHeard !== undefined && this.next >= lastHeard) this.complete = true;
 	}
 
 	async catchUp(want = -1): Promise<void> {
@@ -101,6 +105,10 @@ export class LogsFollower {
 			this.#catching = false;
 			this.#want = -1;
 		}
+	}
+
+	ended(): Promise<void> {
+		return this.complete ? Promise.resolve() : this.catchUp(this.next + 1);
 	}
 
 	readEarlier(first: number): Promise<JobLogLine[]> {

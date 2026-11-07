@@ -3,6 +3,7 @@
 	import { formatBytes, formatDate } from '#lib/format.js';
 	import { handlePromiseError } from '#lib/handlePromiseError.js';
 	import { LOGS_PAGE, logFileText, SHOWN_LINES } from '#lib/jobLogs.js';
+	import { endsOf } from '#lib/liveFold.js';
 	import { LogsFollower } from '#lib/jobLogs.svelte.js';
 	import { live } from '#lib/state/live.svelte.js';
 	import EmptyState from './EmptyState.svelte';
@@ -41,6 +42,14 @@
 	$effect(() => {
 		const heard = live.orderLogs[order];
 		untrack(() => logs.hear(heard));
+	});
+
+	let seenEnds = untrack(() => endsOf(live.facts, order));
+	$effect(() => {
+		const ends = endsOf(live.facts, order);
+		if (ends <= seenEnds) return;
+		seenEnds = ends;
+		untrack(() => void logs.ended());
 	});
 
 	let seenOpen = untrack(() => live.opened);

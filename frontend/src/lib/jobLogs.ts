@@ -47,6 +47,7 @@ export interface ToldLogs {
 	lines: JobLogLine[];
 	dropped: number;
 	last: boolean;
+	missedThrough: number;
 }
 
 export interface HeardLogs {
@@ -54,6 +55,7 @@ export interface HeardLogs {
 	lines: JobLogLine[];
 	dropped: number;
 	last: boolean;
+	missedThrough: number;
 }
 
 function logLineOf(v: unknown): JobLogLine | null {
@@ -70,7 +72,8 @@ export function orderLogsOf(data: unknown): ToldLogs | null {
 	if (typeof d.order !== 'string' || d.order === '' || !Array.isArray(d.lines)) return null;
 	const lines = d.lines.map(logLineOf);
 	if (lines.some((l) => l === null)) return null;
-	return { order: d.order, lines: lines as JobLogLine[], dropped: typeof d.dropped_bytes === 'number' && d.dropped_bytes > 0 ? d.dropped_bytes : 0, last: d.last === true };
+	const missed = typeof d.missed_through === 'number' && Number.isSafeInteger(d.missed_through) && d.missed_through >= 0 ? d.missed_through : -1;
+	return { order: d.order, lines: lines as JobLogLine[], dropped: typeof d.dropped_bytes === 'number' && d.dropped_bytes > 0 ? d.dropped_bytes : 0, last: d.last === true, missedThrough: missed };
 }
 
 export function keepLogs(kept: Record<string, HeardLogs>, told: ToldLogs, now: number): Record<string, HeardLogs> {
@@ -82,7 +85,8 @@ export function keepLogs(kept: Record<string, HeardLogs>, told: ToldLogs, now: n
 			heard_at: now,
 			lines: mergeLines(was?.lines ?? [], told.lines, LOGS_HEARD_KEPT),
 			dropped: Math.max(was?.dropped ?? 0, told.dropped),
-			last: (was?.last ?? false) || told.last
+			last: (was?.last ?? false) || told.last,
+			missedThrough: Math.max(was?.missedThrough ?? -1, told.missedThrough)
 		}
 	};
 }
