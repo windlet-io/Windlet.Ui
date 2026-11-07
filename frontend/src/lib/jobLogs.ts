@@ -4,6 +4,7 @@ export const LOGS_PAGE = 500;
 export const DOWNLOAD_PAGE = 2000;
 export const SHOWN_LINES = 5000;
 export const LOGS_HEARD_KEPT = 2000;
+export const GAP_WAIT_SECONDS = 10;
 export const LOGS_HEARD_WITHIN_MS = 10 * 60_000;
 
 export interface LogsQuery {

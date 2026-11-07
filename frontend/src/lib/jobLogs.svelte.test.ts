@@ -25,6 +25,7 @@ const { LogsFollower } = await import('./jobLogs.svelte');
 const PATH = '/accounts/me/orders/o-1/logs';
 const TAIL = `${PATH}?from=end&limit=500`;
 const CATCH = (after: number) => `${PATH}?after=${after}&limit=500`;
+const WAIT = (after: number) => `${CATCH(after)}&wait=10`;
 
 const line = (seq: number) => ({ seq, stream: 'out' as const, at: '2026-10-25T09:00:00Z', text: `line ${seq}\n` });
 const heard = (seqs: number[], last = false, dropped = 0) => ({ heard_at: 0, lines: seqs.map(line), dropped, last });
@@ -82,7 +83,44 @@ describe("an order's logs followed", () => {
 		await logs.start();
 		logs.hear(heard([1, 3]));
 		await vi.waitFor(() => expect(logs.lines.map((l) => l.seq)).toEqual([0, 1, 2, 3]));
+		expect(calls.fetchOwn).toEqual([TAIL, WAIT(1)]);
+	});
+
+	it('hold the read for the lines skipped while the query does not have them yet, and stop holding once it answers none', async () => {
+		const logs = follower();
+		answers.queue.push(answer(page([0], false)), answer(page([1], false)), answer(page([2, 3], false)));
+		await logs.start();
+		logs.hear(heard([3]));
+		await vi.waitFor(() => expect(logs.lines.map((l) => l.seq)).toEqual([0, 1, 2, 3]));
+		expect(calls.fetchOwn).toEqual([TAIL, WAIT(0), WAIT(1)]);
+
+		answers.queue.push(answer(page([], false)));
+		logs.hear(heard([5]));
+		await vi.waitFor(() => expect(calls.fetchOwn).toEqual([TAIL, WAIT(0), WAIT(1), WAIT(3)]));
+		await new Promise((resolve) => setTimeout(resolve));
+		answers.queue.push(answer(page([], false)));
+		await logs.catchUp();
+		expect(calls.fetchOwn.at(-1)).toBe(CATCH(3));
+	});
+
+	it('read what was missed once the tail is read, when the stream opened again during that read', async () => {
+		const logs = follower();
+		let release: (p: JobLogs) => void = () => {};
+		answers.queue.push(() => new Promise((resolve) => (release = resolve)), answer(page([2], false)));
+		const started = logs.start();
+		await logs.catchUp();
+		release(page([0, 1], false));
+		await started;
 		expect(calls.fetchOwn).toEqual([TAIL, CATCH(1)]);
+		expect(logs.lines.map((l) => l.seq)).toEqual([0, 1, 2]);
+	});
+
+	it("is complete when the run's last telling comes with nothing after the lines held", async () => {
+		const logs = follower();
+		answers.queue.push(answer(page([0, 1], false)));
+		await logs.start();
+		logs.hear(heard([], true));
+		expect(logs.complete).toBe(true);
 	});
 
 	it('read what was missed while the stream was away, page after page until a short one', async () => {

@@ -1,6 +1,6 @@
 import type { JobLogLine, JobLogs } from './apiTypes';
 import { fetchOwn, OwnFetchError } from './fetchOwn';
-import { caughtUp, followOn, LOGS_PAGE, mergeLines, readAll, readEarlier, SHOWN_LINES, whenUnread, type HeardLogs, type PageReader } from './jobLogs';
+import { caughtUp, followOn, GAP_WAIT_SECONDS, LOGS_PAGE, mergeLines, readAll, readEarlier, SHOWN_LINES, whenUnread, type HeardLogs, type PageReader } from './jobLogs';
 import { recheckSession } from './state/session.svelte';
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -22,6 +22,8 @@ export class LogsFollower {
 	#tailed = false;
 	#catching = false;
 	#catchAgain = false;
+	#owed = false;
+	#want = -1;
 
 	constructor(path: () => string, onLines: (tail: boolean) => void = () => {}, pause: (ms: number) => Promise<void> = sleep) {
 		this.#path = path;
@@ -41,6 +43,10 @@ export class LogsFollower {
 		this.#tailed = true;
 		this.#take(tail, true);
 		this.#onLines(true);
+		if (this.#owed) {
+			this.#owed = false;
+			await this.catchUp();
+		}
 	}
 
 	again(): Promise<void> {
@@ -61,12 +67,18 @@ export class LogsFollower {
 			this.next = taken[taken.length - 1]!.seq;
 			this.#onLines(false);
 		}
-		if (gap) void this.catchUp();
-		else if (heard.last && heard.lines.length > 0 && this.next >= heard.lines[heard.lines.length - 1]!.seq) this.complete = true;
+		const lastHeard = heard.lines.at(-1)?.seq ?? -1;
+		if (gap) void this.catchUp(lastHeard);
+		else if (heard.last && this.next >= lastHeard) this.complete = true;
 	}
 
-	async catchUp(): Promise<void> {
-		if (!this.#tailed || !this.#alive) return;
+	async catchUp(want = -1): Promise<void> {
+		if (!this.#alive) return;
+		if (!this.#tailed) {
+			this.#owed = true;
+			return;
+		}
+		this.#want = Math.max(this.#want, want);
 		if (this.#catching) {
 			this.#catchAgain = true;
 			return;
@@ -76,15 +88,18 @@ export class LogsFollower {
 			do {
 				this.#catchAgain = false;
 				while (this.#alive && !this.stopped) {
-					const page = await this.#read(`${this.#path()}?after=${this.next}&limit=${LOGS_PAGE}`);
+					const waiting = this.#want > this.next && !this.complete;
+					const page = await this.#read(`${this.#path()}?after=${this.next}&limit=${LOGS_PAGE}${waiting ? `&wait=${GAP_WAIT_SECONDS}` : ''}`);
 					if (!page) return;
 					this.#take(page);
 					if (page.lines.length > 0) this.#onLines(false);
-					if (page.lines.length < LOGS_PAGE) break;
+					if (page.lines.length >= LOGS_PAGE) continue;
+					if (!waiting || page.lines.length === 0 || this.complete || this.#want <= this.next) break;
 				}
 			} while (this.#catchAgain && this.#alive && !this.stopped);
 		} finally {
 			this.#catching = false;
+			this.#want = -1;
 		}
 	}
 
