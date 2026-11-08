@@ -193,9 +193,9 @@ describe('the account reads', () => {
 		expect(asked(fetchFn)).toEqual([`${QUERIES}/get-job-stats?order=${order}`, `${QUERIES}/get-order?order=${order}`]);
 	});
 
-	it('serve a queued order its stats, saying nothing of what it waits for, when get-order does not answer', async () => {
+	it('serve a queued order its stats, saying nothing of what it waits for, when get-order does not answer, and log why', async () => {
 		env.WINDLET_API_URL = API;
-		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
 		const order = GET_JOB_STATS.order.order;
 		const queued = { ...GET_JOB_STATS, order: { ...GET_JOB_STATS.order, phase: 'queued', started_at: null, ended_at: null, outcome: null } };
 		const fetchFn = servingApi(API, ME, {
@@ -205,6 +205,7 @@ describe('the account reads', () => {
 		const res = await readJob(eventFor(asFetch(fetchFn), `/orders/${order}`, { order }));
 		expect(res.status).toBe(200);
 		expect(await res.json()).toEqual({ ...queued, order: { ...queued.order, waits_for: null } });
+		expect(logged.mock.calls.some(([line]) => String(line).includes('get-order did not answer'))).toBe(true);
 	});
 
 	it("hold a follow of an order's logs open for its wait and ten seconds more before it gives up", async () => {

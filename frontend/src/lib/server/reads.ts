@@ -60,7 +60,10 @@ export async function readJob(event: RequestEvent): Promise<Response> {
 		read: async (run) => {
 			const stats = await run<JobStats>('get-job-stats', { order });
 			if (stats.order.phase !== 'queued') return stats;
-			const one = await run<{ order: Order }>('get-order', { order }).catch(() => null);
+			const one = await run<{ order: Order }>('get-order', { order }).catch((err: unknown) => {
+				console.error(`[proxy] ${event.url.pathname}: get-order did not answer, so what the queued order waits for is left out: ${err instanceof Error ? err.message : String(err)}`);
+				return null;
+			});
 			return { ...stats, order: { ...stats.order, waits_for: one?.order.waits_for ?? null } };
 		},
 		mock: () => mockJobStats(order),
