@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, JobStats, ModelKey, NodeDetail, OrderTemplate, SupportThread, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, JobStats, ModelKey, NodeDetail, Order, OrderTemplate, SupportThread, Usage } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { emptyUsage } from './empty';
@@ -56,7 +56,16 @@ export async function readNode(event: RequestEvent): Promise<Response> {
 export async function readJob(event: RequestEvent): Promise<Response> {
 	const order = event.params.order;
 	if (!isOrderId(order)) return json({ error: 'Not found.' }, 404);
-	return proxyRead<JobStats>(event, { query: 'get-job-stats', params: { order }, mock: () => mockJobStats(order), anonymous: ACCOUNT_BOUND });
+	return proxyQueries<JobStats>(event, {
+		read: async (run) => {
+			const stats = await run<JobStats>('get-job-stats', { order });
+			if (stats.order.phase !== 'queued') return stats;
+			const one = await run<{ order: Order }>('get-order', { order }).catch(() => null);
+			return { ...stats, order: { ...stats.order, waits_for: one?.order.waits_for ?? null } };
+		},
+		mock: () => mockJobStats(order),
+		anonymous: ACCOUNT_BOUND
+	});
 }
 
 export async function readJobLogs(event: RequestEvent): Promise<Response> {

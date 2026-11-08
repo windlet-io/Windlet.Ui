@@ -181,6 +181,32 @@ describe('the account reads', () => {
 		expect(asked(fetchFn)).toEqual([`${QUERIES}/get-job-stats?order=${order}`, page]);
 	});
 
+	it('lay what a queued order waits for from get-order over its stats, which never tell it, and ask get-order only while it is queued (spec#272)', async () => {
+		env.WINDLET_API_URL = API;
+		const order = GET_JOB_STATS.order.order;
+		const queued = { ...GET_JOB_STATS, order: { ...GET_JOB_STATS.order, phase: 'queued', started_at: null, ended_at: null, outcome: null, waits_for: null } };
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-job-stats?order=${order}`]: () => answer(200, queued),
+			[`${QUERIES}/get-order?order=${order}`]: () => answer(200, { order: { ...queued.order, waits_for: ['port'] } })
+		});
+		expect(await (await readJob(eventFor(asFetch(fetchFn), `/orders/${order}`, { order }))).json()).toEqual({ ...queued, order: { ...queued.order, waits_for: ['port'] } });
+		expect(asked(fetchFn)).toEqual([`${QUERIES}/get-job-stats?order=${order}`, `${QUERIES}/get-order?order=${order}`]);
+	});
+
+	it('serve a queued order its stats, saying nothing of what it waits for, when get-order does not answer', async () => {
+		env.WINDLET_API_URL = API;
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const order = GET_JOB_STATS.order.order;
+		const queued = { ...GET_JOB_STATS, order: { ...GET_JOB_STATS.order, phase: 'queued', started_at: null, ended_at: null, outcome: null } };
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-job-stats?order=${order}`]: () => answer(200, queued),
+			[`${QUERIES}/get-order?order=${order}`]: () => answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } })
+		});
+		const res = await readJob(eventFor(asFetch(fetchFn), `/orders/${order}`, { order }));
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({ ...queued, order: { ...queued.order, waits_for: null } });
+	});
+
 	it("hold a follow of an order's logs open for its wait and ten seconds more before it gives up", async () => {
 		env.WINDLET_API_URL = API;
 		vi.spyOn(console, 'error').mockImplementation(() => {});

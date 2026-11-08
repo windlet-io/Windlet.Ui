@@ -116,6 +116,22 @@ function ownFollowingTheNodes(): InstanceType<typeof OwnResource<{ n: number }>>
 	return res;
 }
 
+const waiting = { now: true };
+
+function ownFollowingMenus(): InstanceType<typeof OwnResource<{ n: number }>> {
+	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
+	roots.push(
+		$effect.root(() => {
+			res = new OwnResource<{ n: number }>();
+			res.rereadOnMenusWhile(() => waiting.now);
+		})
+	);
+	flushSync();
+	return res;
+}
+
+const menu = (n: number) => ({ cloud: 'windlet', currency: 'EUR', sizes: [], n }) as unknown as NonNullable<typeof live.menu>;
+
 function told(type: string): void {
 	live.facts = [...live.facts, { type, time: '2026-10-23T10:00:00Z', data: {} }];
 	flushSync();
@@ -146,6 +162,8 @@ afterEach(() => {
 	live.account = null;
 	live.nodeChanged = null;
 	live.orderChanged = {};
+	live.menu = null;
+	waiting.now = true;
 });
 
 describe('OwnResource', () => {
@@ -437,6 +455,34 @@ describe('OwnResource', () => {
 		flushSync();
 		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
 		expect(calls.fetchOwn).toHaveLength(2);
+	});
+
+	it('re-reads on each menu the stream tells while it waits, never on the menu being let go nor while nothing waits (spec#272)', async () => {
+		live.menu = menu(0);
+		const res = ownFollowingMenus();
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load();
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(1);
+		answers.next = () => Promise.resolve({ n: 2 });
+		live.menu = menu(1);
+		flushSync();
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 2 }));
+		live.menu = null;
+		flushSync();
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(2);
+		waiting.now = false;
+		live.menu = menu(2);
+		flushSync();
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(2);
+		waiting.now = true;
+		answers.next = () => Promise.resolve({ n: 3 });
+		live.menu = menu(3);
+		flushSync();
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 3 }));
+		expect(calls.fetchOwn).toHaveLength(3);
 	});
 
 	it('does not re-read on an open once disposed', async () => {

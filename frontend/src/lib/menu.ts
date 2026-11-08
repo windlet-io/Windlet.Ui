@@ -134,6 +134,10 @@ export function allBooked(shortOf: string[] | undefined): boolean {
 	return !!shortOf?.length && shortOf.every((r) => r === 'booked');
 }
 
+export function shortOfWord(reason: string): string | null {
+	return SHORT_OF[reason] ?? null;
+}
+
 export function whyNoRoom(shortOf: string[] | undefined): string | null {
 	if (!shortOf || allBooked(shortOf)) return null;
 	return shortOf.flatMap((r) => SHORT_OF[r] ?? []).join(', ') || null;

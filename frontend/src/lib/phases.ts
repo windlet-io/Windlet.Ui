@@ -1,4 +1,5 @@
 import type { BestFact, Order, OrderAttempt, OrderBilled, Workload, WorkloadOutcome, WorkloadPhase } from './apiTypes';
+import { allBooked, shortOfWord, whyNoRoom } from './menu';
 import { receiptOf, sizeOfReceipt } from './receipt';
 
 const PHASE_OF: Record<string, WorkloadPhase> = {
@@ -50,6 +51,28 @@ export function beforeStart(order: Pick<Order, 'phase' | 'started_at' | 'ended_a
 		logs: 'What the workload writes shows up here once it starts.',
 		readings: 'Readings come here once it starts.'
 	};
+}
+
+const WAITS_FOR: Record<string, string> = {
+	not_offered: 'nothing on the market serves it',
+	network: 'no node that serves it gives the network it asked for',
+	port: 'no node that serves it gives a port',
+	land: 'no node that serves it lands files in your storage',
+	image: 'no node that serves it can pull its image'
+};
+
+export const UNPLACED_AT_DEADLINE = 'If no node takes it by its deadline, it ends unplaced at no charge.';
+
+export function waitsForNotice(order: Pick<Order, 'phase' | 'started_at' | 'ended_at'> & Partial<Pick<Order, 'waits_for'>>): string | null {
+	if (order.phase !== 'queued' || order.started_at || order.ended_at || !Array.isArray(order.waits_for)) return null;
+	const reasons = order.waits_for;
+	if (reasons.length === 0) return 'A card can take it now: it is placed within moments.';
+	const short = reasons.filter((r) => shortOfWord(r) !== null);
+	const words = [
+		...reasons.filter((r) => shortOfWord(r) === null).map((r) => WAITS_FOR[r] ?? r),
+		...(short.length === 0 ? [] : allBooked(short) ? ['all booked'] : [`no room now: ${whyNoRoom(short)}`])
+	];
+	return `Not placed yet: ${words.join('; ')}. ${UNPLACED_AT_DEADLINE}`;
 }
 
 export type InputsFetching = { order: string; attempt: number; objects: number; objects_fetched: number; bytes: number; total_bytes: number; heard_at: number };

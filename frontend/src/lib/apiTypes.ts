@@ -203,6 +203,7 @@ export interface Order {
 	ended_at: string | null;
 	outcome: WorkloadOutcome | null;
 	reason: string | null;
+	waits_for?: string[] | null;
 	deadline_seconds: number | null;
 	receipt: Receipt | null;
 	land?: boolean;

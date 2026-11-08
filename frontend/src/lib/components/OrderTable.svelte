@@ -3,6 +3,7 @@
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatDuration, formatMoney, formatTime } from '#lib/format.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
+	import { waitsForNotice } from '#lib/phases.js';
 	import { orderedAs } from '#lib/receipt.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import MockAction from './MockAction.svelte';
@@ -42,6 +43,10 @@
 					<td data-label="Cost" class="num right">{o.receipt ? formatMoney(o.billed ? o.billed.cost : costSoFar(o.receipt, o.started_at, o.ended_at, clock.now), o.receipt.currency) : '—'}</td>
 					{#if showStop}<td data-label="" class="action"><MockAction label="Stop" command={`stop-job naming ${o.order}`} /></td>{/if}
 				</tr>
+				{@const waits = waitsForNotice(o)}
+				{#if waits}
+					<tr><td class="wide muted reason" data-label="Waits for" colspan={showStop ? 9 : 8}>{waits}</td></tr>
+				{/if}
 				{#if o.reason && o.outcome !== 'finished'}
 					<tr><td class="wide muted reason" data-label="Why" colspan={showStop ? 9 : 8}>{o.reason}</td></tr>
 				{/if}

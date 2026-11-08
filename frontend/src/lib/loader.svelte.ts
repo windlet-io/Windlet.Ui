@@ -77,6 +77,16 @@ export class OwnResource<T> {
 		});
 	}
 
+	rereadOnMenusWhile(waiting: () => boolean): void {
+		let seen = untrack(() => live.menu);
+		$effect(() => {
+			const menu = live.menu;
+			if (menu === null || menu === seen) return;
+			seen = menu;
+			if (untrack(waiting)) untrack(() => void this.refresh());
+		});
+	}
+
 	rereadOnAccountChanges(): void {
 		this.rereadOnEachChange(() => live.account);
 	}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BestFact, Workload, WorkloadPhase } from './apiTypes';
-import { beforeStart, earlierAttempts, endedNewestFirst, exitNotice, fetchingNotice, foldWorkloads, inputsFetchingOf, phaseOf } from './phases';
+import { beforeStart, earlierAttempts, endedNewestFirst, exitNotice, fetchingNotice, foldWorkloads, inputsFetchingOf, phaseOf, UNPLACED_AT_DEADLINE, waitsForNotice } from './phases';
 
 const t = (s: number) => new Date(Date.UTC(2026, 9, 20, 10, 0, s)).toISOString();
 const f = (s: number, type: string, data: Record<string, unknown>, correlationid = 'c-1'): BestFact => ({ type, time: t(s), correlationid, data });
@@ -264,5 +264,42 @@ describe('beforeStart', () => {
 	it('has nothing to say once the job has started', () => {
 		expect(beforeStart({ phase: 'running', started_at: at, ended_at: null })).toBeNull();
 		expect(beforeStart({ phase: 'ended', started_at: at, ended_at: at })).toBeNull();
+	});
+});
+
+describe('waitsForNotice', () => {
+	const queued = (waits_for: string[] | null | undefined) => ({ phase: 'queued' as const, started_at: null, ended_at: null, waits_for });
+
+	it('says a queued order waits for a node that gives a port, and that it ends unplaced at no charge at its deadline (spec#272)', () => {
+		expect(waitsForNotice(queued(['port']))).toBe(`Not placed yet: no node that serves it gives a port. ${UNPLACED_AT_DEADLINE}`);
+		expect(UNPLACED_AT_DEADLINE).toContain('deadline');
+		expect(UNPLACED_AT_DEADLINE).toContain('unplaced at no charge');
+	});
+
+	it("says each of get-menu's reasons in plain words, the menu's own for short_of's", () => {
+		expect(waitsForNotice(queued(['not_offered']))).toContain('nothing on the market serves it');
+		expect(waitsForNotice(queued(['network']))).toContain('gives the network it asked for');
+		expect(waitsForNotice(queued(['land']))).toContain('lands files in your storage');
+		expect(waitsForNotice(queued(['image']))).toContain('can pull its image');
+		expect(waitsForNotice(queued(['disk']))).toContain('no room now: a node is short of disk');
+		expect(waitsForNotice(queued(['booked']))).toContain('Not placed yet: all booked.');
+		expect(waitsForNotice(queued(['booked', 'disk']))).toContain('no room now: some booked, a node is short of disk');
+		for (const reason of ['owner', 'draining', 'contract', 'down']) expect(waitsForNotice(queued([reason]))).toContain('no room now: ');
+	});
+
+	it('names a reason it has no words for as the API told it, rather than hide it', () => {
+		expect(waitsForNotice(queued(['ports_closed']))).toContain('Not placed yet: ports_closed.');
+	});
+
+	it('says a card can take it now when it waits for nothing, with no word of the deadline', () => {
+		expect(waitsForNotice(queued([]))).toBe('A card can take it now: it is placed within moments.');
+	});
+
+	it('says nothing once it is placed, started or ended, or when the API did not tell it', () => {
+		expect(waitsForNotice({ ...queued(['port']), phase: 'pulling' })).toBeNull();
+		expect(waitsForNotice({ ...queued(['port']), started_at: '2026-11-08T10:00:00Z' })).toBeNull();
+		expect(waitsForNotice({ ...queued(['port']), ended_at: '2026-11-08T10:00:00Z' })).toBeNull();
+		expect(waitsForNotice(queued(null))).toBeNull();
+		expect(waitsForNotice(queued(undefined))).toBeNull();
 	});
 });

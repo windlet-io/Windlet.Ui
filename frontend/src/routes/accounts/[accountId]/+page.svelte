@@ -16,6 +16,7 @@
 	import { clock } from '#lib/state/clock.svelte.js';
 	import { live } from '#lib/state/live.svelte.js';
 
+	const QUEUED: ReadonlySet<string> = new Set(['JobQueued']);
 	const res = new OwnResource<AccountOverview>();
 	const accountId = $derived(page.params.accountId ?? '');
 	let picked = $state<OrderPick | null>(null);
@@ -26,6 +27,8 @@
 	});
 
 	res.rereadOnRunEdges();
+	res.rereadOnFacts(QUEUED);
+	res.rereadOnMenusWhile(() => view?.live.some((o) => o.phase === 'queued') ?? false);
 
 	const view = $derived.by(() => {
 		const d = res.data;
