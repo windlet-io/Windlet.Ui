@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import type { AccountView, CommandAccepted, NodeKeyIssued } from '#lib/apiTypes.js';
+	import BringMachineOn from '#lib/components/BringMachineOn.svelte';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import CopyLine from '#lib/components/CopyLine.svelte';
@@ -109,6 +110,7 @@
 
 {#if res.data}
 	<div class="page">
+		<BringMachineOn onsent={() => void res.refresh()} />
 		<ContentCard title="Node keys" subtitle="One key per node you host, held by the node. A key is shown once, when it is minted, with the steps that install the node.">
 			{#if nodeIssued}
 				<IssuedKey

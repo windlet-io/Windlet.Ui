@@ -43,6 +43,7 @@ const COMMANDS = {
 	'mint-key': { type: 'GenerateApiKey', dataschema: 'generate-api-key/1.0' },
 	'revoke-key': { type: 'RevokeApiKey', dataschema: 'revoke-api-key/1.0' },
 	'register-node': { type: 'RegisterNode', dataschema: 'register-node/1.0' },
+	'onboard-node': { type: 'OnboardNode', dataschema: 'onboard-node/1.0' },
 	'revoke-node-key': { type: 'RevokeNodeKey', dataschema: 'revoke-node-key/1.0' },
 	'set-setting': { type: 'SetSetting', dataschema: 'set-setting/1.0' },
 	'set-node-setting': { type: 'SetNodeSetting', dataschema: 'set-node-setting/1.0' },
@@ -57,7 +58,7 @@ export type AccountAction = keyof typeof COMMANDS;
 type Command =
 	| { action: 'mint-key'; label: string }
 	| { action: 'revoke-key'; keyId: string }
-	| { action: 'register-node' | 'revoke-node-key'; node: string }
+	| { action: 'register-node' | 'onboard-node' | 'revoke-node-key'; node: string }
 	| { action: 'set-setting'; name: string; value: string }
 	| { action: 'set-node-setting'; node: string; name: string; value: number | null }
 	| { action: 'set-model-key'; key: string }
@@ -135,7 +136,7 @@ function runJobOf(body: Record<string, unknown>): Command | string {
 function commandOf(body: unknown): Command | string {
 	if (!body || typeof body !== 'object' || Array.isArray(body)) return NOT_A_COMMAND;
 	const { action, keyId, label, node, name, value, key, feedbackId, message, page, context, trail } = body as Record<string, unknown>;
-	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, revoke-node-key, set-setting, set-node-setting, set-model-key, clear-model-key, run-job or submit-feedback.';
+	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, onboard-node, revoke-node-key, set-setting, set-node-setting, set-model-key, clear-model-key, run-job or submit-feedback.';
 	if (action === 'clear-model-key') return { action };
 	if (action === 'submit-feedback') return feedbackOf(feedbackId, message, page, context, trail);
 	if (action === 'set-model-key') {
@@ -182,6 +183,8 @@ function payloadOf(command: Command, accountId: string, correlationId: string): 
 			return { TenantId: accountId, KeyId: command.keyId };
 		case 'register-node':
 			return { CorrelationId: correlationId, TenantId: accountId, Name: command.node };
+		case 'onboard-node':
+			return { TenantId: accountId, Name: command.node };
 		case 'revoke-node-key':
 			return { TenantId: accountId, Node: command.node };
 		case 'set-setting':
@@ -225,6 +228,8 @@ function mockAnswer(command: Command, accountId: string, correlationId: string):
 			const registered = mockRegisterNode(accountId, command.node, correlationId, origin);
 			return typeof registered === 'string' ? json({ error: registered }, 400) : json(registered, 201);
 		}
+		case 'onboard-node':
+			return json({ error: 'A startup script needs the real platform: mock mode has no machine to claim it.' }, 400);
 		case 'revoke-node-key': {
 			const revoked = mockRevokeNodeKey(command.node);
 			return typeof revoked === 'string' ? json({ error: revoked }, 400) : json(revoked, 201);
@@ -244,7 +249,17 @@ function mockAnswer(command: Command, accountId: string, correlationId: string):
 	}
 }
 
-const answers = (action: AccountAction) => action === 'mint-key' || action === 'register-node';
+const answers = (action: AccountAction) => action === 'mint-key' || action === 'register-node' || action === 'onboard-node';
+
+/** What a 201 of the command must hold: a key, or for onboard-node the machine's script. */
+const answerField = (action: AccountAction) => (action === 'onboard-node' ? 'startup_script' : 'access_token');
+
+/** The script names the platform inside its text, where the swap of whole URLs does not reach, and a machine outside the cluster must reach it. */
+function scriptOnPublicOrigin(answer: object, apiOrigin: string, publicOrigin: string): object {
+	const script = (answer as { startup_script?: unknown }).startup_script;
+	if (typeof script !== 'string' || !apiOrigin || !publicOrigin) return answer;
+	return { ...answer, startup_script: script.replaceAll(`WINDLET_URL=${apiOrigin}\n`, `WINDLET_URL=${publicOrigin}\n`) };
+}
 
 export async function sendAccountCommand(event: RequestEvent): Promise<Response> {
 	const refused = refuseAccount(event);
@@ -277,9 +292,9 @@ export async function sendAccountCommand(event: RequestEvent): Promise<Response>
 	const done = { id: accepted?.id ?? null, correlationId: accepted?.correlationId ?? null };
 	if (!answers(command.action)) return json(done, 201);
 	const answer = accepted?.answer;
-	if (!answer || typeof answer !== 'object' || typeof (answer as { access_token?: unknown }).access_token !== 'string') {
+	if (!answer || typeof answer !== 'object' || typeof (answer as Record<string, unknown>)[answerField(command.action)] !== 'string') {
 		console.error(`[proxy] ${event.url.pathname} ${command.action}: the 201 carried no key`);
 		return json({ error: NO_KEY }, 502);
 	}
-	return json({ ...done, answer: withPublicOrigin(answer, getApiOrigin(), getPublicOrigin()) }, 201);
+	return json({ ...done, answer: withPublicOrigin(scriptOnPublicOrigin(answer, getApiOrigin(), getPublicOrigin()), getApiOrigin(), getPublicOrigin()) }, 201);
 }

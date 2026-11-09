@@ -188,6 +188,28 @@ describe("the account page's commands", () => {
 		expect(second?.data.CorrelationId).not.toBe(first?.data.CorrelationId);
 	});
 
+	it("asks for a machine's startup script with onboard-node, its address the public one a machine can reach", async () => {
+		const internal = 'http://windlet-api.windlet.svc.cluster.local:8080';
+		env.WINDLET_API_URL = internal;
+		env.SITE_URL = 'https://windlet.io/';
+		const startup_script = `#!/bin/sh\ncat <<E\nWINDLET_URL=${internal}\nWINDLET_ACCOUNT=${ME}\nE\n`;
+		const fetchFn = servingApi(internal, ME, { [`${internal}/api/best/tenants/${ME}/commands`]: () => answer(201, { id: 'c', correlationId: 'c', answer: { node: 'lab-a', account: ME, expires_at: '2026-11-09T12:00:00Z', startup_script, note: 'once' } }) });
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'onboard-node', node: 'lab-a' }));
+		expect(res.status).toBe(201);
+		const body = (await res.json()) as { answer: { startup_script: string } };
+		expect(body.answer.startup_script).toContain('WINDLET_URL=https://windlet.io\n');
+		expect(body.answer.startup_script).not.toContain(internal);
+		const first = fetchFn.mock.calls.filter(([url]) => String(url).endsWith('/commands')).map(([, init]) => JSON.parse((init as RequestInit).body as string) as { data: Record<string, unknown> })[0];
+		expect(first).toMatchObject({ type: 'OnboardNode', dataschema: 'onboard-node/1.0', data: { TenantId: ME, Name: 'lab-a' } });
+		expect(Object.keys(first?.data ?? {}).sort()).toEqual(['Name', 'TenantId']);
+	});
+
+	it('says so when onboard-node answers no script', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c', correlationId: 'c', answer: { node: 'lab-a' } }) });
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'onboard-node', node: 'lab-a' }))).status).toBe(502);
+	});
+
 	it("gives the key's URLs on the platform's public origin when the API is reached inside the cluster", async () => {
 		const internal = 'http://windlet-api.windlet.svc.cluster.local:8080';
 		env.WINDLET_API_URL = internal;
@@ -403,6 +425,8 @@ describe("the account page's commands", () => {
 			{ action: 'mint-key', label: 'half a pair \ud800' },
 			{ action: 'register-node' },
 			{ action: 'register-node', node: 'Lab-A' },
+			{ action: 'onboard-node', node: 'Lab-A' },
+			{ action: 'onboard-node' },
 			{ action: 'register-node', node: '-lab' },
 			{ action: 'register-node', node: 'lab a' },
 			{ action: 'register-node', node: 'x'.repeat(65) },

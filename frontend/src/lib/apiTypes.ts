@@ -468,6 +468,14 @@ export interface NodeKeyIssued extends IssuedKey {
 	node: string;
 }
 
+export interface NodeOnboardingScript {
+	node: string;
+	account: string;
+	expires_at: string;
+	startup_script: string;
+	note: string;
+}
+
 export interface CommandAnswered<A extends IssuedKey> extends CommandAccepted {
 	answer: A;
 }
