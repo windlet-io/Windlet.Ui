@@ -1,11 +1,16 @@
 export interface SeriesPoint {
-	at: string;
+	x: number;
 	value: number | null;
 }
 
 export interface Domain {
 	from: number;
 	to: number;
+}
+
+export interface Range {
+	min: number;
+	max: number;
 }
 
 export interface XY {
@@ -20,15 +25,25 @@ export function niceCeil(value: number): number {
 	return 10 * power;
 }
 
-function xOf(at: string, domain: Domain, width: number): number {
+export function axisOf(values: number[]): Range {
+	if (values.length === 0) return { min: 0, max: 1 };
+	const lo = Math.min(...values);
+	const hi = Math.max(...values);
+	if (hi === lo) return { min: lo - 1, max: hi + 1 };
+	const step = niceCeil((hi - lo) / 4);
+	const fix = (n: number) => Number(n.toPrecision(12));
+	return { min: fix(Math.floor(fix(lo / step)) * step), max: fix(Math.ceil(fix(hi / step)) * step) };
+}
+
+function xOf(x: number, domain: Domain, width: number): number {
 	const span = domain.to - domain.from;
 	if (span <= 0) return 0;
-	return Math.min(width, Math.max(0, ((Date.parse(at) - domain.from) / span) * width));
+	return Math.min(width, Math.max(0, ((x - domain.from) / span) * width));
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-export function segmentsOf(points: SeriesPoint[], domain: Domain, max: number, width: number, height: number): XY[][] {
+export function segmentsOf(points: SeriesPoint[], domain: Domain, range: Range, width: number, height: number): XY[][] {
 	const segments: XY[][] = [];
 	let current: XY[] = [];
 	for (const p of points) {
@@ -37,8 +52,9 @@ export function segmentsOf(points: SeriesPoint[], domain: Domain, max: number, w
 			current = [];
 			continue;
 		}
-		const ratio = max > 0 ? Math.min(1, Math.max(0, p.value / max)) : 0;
-		current.push({ x: round(xOf(p.at, domain, width)), y: round(height - ratio * height) });
+		const span = range.max - range.min;
+		const ratio = span > 0 ? Math.min(1, Math.max(0, (p.value - range.min) / span)) : 0;
+		current.push({ x: round(xOf(p.x, domain, width)), y: round(height - ratio * height) });
 	}
 	if (current.length) segments.push(current);
 	return segments;
@@ -53,7 +69,7 @@ export function nearestPoint(points: SeriesPoint[], domain: Domain, width: numbe
 	let distance = Infinity;
 	points.forEach((p, i) => {
 		if (p.value === null) return;
-		const d = Math.abs(xOf(p.at, domain, width) - x);
+		const d = Math.abs(xOf(p.x, domain, width) - x);
 		if (d < distance) {
 			distance = d;
 			best = i;

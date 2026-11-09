@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import type { JobLogLine } from './apiTypes';
+import { bestOf, emptyMetrics, METRIC_LINE_MAX, METRIC_NAMES_MAX, metricChartsOf, metricLineOf, METRICS_PREFIX, takeMetrics } from './metrics';
+
+const AT = '2026-11-09T10:00:00Z';
+const out = (seq: number, text: string): JobLogLine => ({ seq, stream: 'out', at: AT, text });
+const err = (seq: number, text: string): JobLogLine => ({ seq, stream: 'err', at: AT, text });
+const line = (data: unknown) => `${METRICS_PREFIX}${JSON.stringify(data)}\n`;
+
+describe('a metrics line', () => {
+	it('is the prefix, then one JSON object with a step and named numbers', () => {
+		expect(metricLineOf(`${METRICS_PREFIX}{"step": 100, "loss": 2.31, "val_loss": 2.4}`)).toEqual({ step: 100, values: { loss: 2.31, val_loss: 2.4 } });
+	});
+
+	it('takes a line ended by a carriage return as well', () => {
+		expect(metricLineOf(`${METRICS_PREFIX}{"step":1,"loss":1}\r`)).toEqual({ step: 1, values: { loss: 1 } });
+	});
+
+	it('is nothing without the exact prefix at the start of the line', () => {
+		expect(metricLineOf('step 100: loss 2.31')).toBeNull();
+		expect(metricLineOf(` ${METRICS_PREFIX}{"step":1,"loss":1}`)).toBeNull();
+		expect(metricLineOf(`${METRICS_PREFIX.trim()}{"step":1,"loss":1}`)).toBeNull();
+		expect(metricLineOf(`windlet-metrics/2 {"step":1,"loss":1}`)).toBeNull();
+	});
+
+	it('is nothing without a whole step of zero or more', () => {
+		for (const step of [-1, 1.5, '1', null]) expect(metricLineOf(`${METRICS_PREFIX}${JSON.stringify({ step, loss: 1 })}`)).toBeNull();
+		expect(metricLineOf(`${METRICS_PREFIX}{"loss":1}`)).toBeNull();
+	});
+
+	it('is nothing when it is not one JSON object', () => {
+		expect(metricLineOf(`${METRICS_PREFIX}{"step":1,`)).toBeNull();
+		expect(metricLineOf(`${METRICS_PREFIX}[1,2]`)).toBeNull();
+	});
+
+	it('keeps only finite numbers under names of lowercase letters, digits and underscores', () => {
+		expect(metricLineOf(`${METRICS_PREFIX}{"step":3,"loss":1,"lr":3e-4,"note":"warm","Bad":1,"nested":{"a":1},"big":1e400,"x-y":2}`)).toEqual({ step: 3, values: { loss: 1, lr: 0.0003 } });
+	});
+
+	it('is nothing when it names no number at all', () => {
+		expect(metricLineOf(`${METRICS_PREFIX}{"step":3,"note":"warm"}`)).toBeNull();
+	});
+
+	it('is nothing past the longest line read', () => {
+		expect(metricLineOf(`${METRICS_PREFIX}{"step":1,"loss":1,"pad":"${'x'.repeat(METRIC_LINE_MAX)}"}`)).toBeNull();
+	});
+});
+
+describe('the metrics of a run', () => {
+	it('joins the pieces the logs hold into whole lines before reading them', () => {
+		const read = takeMetrics(emptyMetrics(), [out(0, `${METRICS_PREFIX}{"step":1,`), out(1, '"loss":2.5}\nstep 1 done\n'), out(2, line({ step: 2, loss: 2.1 }))]);
+		expect(read.points).toEqual([
+			{ step: 1, values: { loss: 2.5 } },
+			{ step: 2, values: { loss: 2.1 } }
+		]);
+		expect(read.next).toBe(2);
+	});
+
+	it('reads standard output alone, so a piece of standard error never breaks a line in two', () => {
+		const read = takeMetrics(emptyMetrics(), [out(0, `${METRICS_PREFIX}{"step":1,`), err(1, `${METRICS_PREFIX}{"step":9,"loss":9}\n`), out(2, '"loss":2.5}\n')]);
+		expect(read.points).toEqual([{ step: 1, values: { loss: 2.5 } }]);
+	});
+
+	it('waits for the end of a line before reading it', () => {
+		const read = takeMetrics(emptyMetrics(), [out(0, `${METRICS_PREFIX}{"step":1,"loss":2.5}`)]);
+		expect(read.points).toEqual([]);
+		expect(takeMetrics(read, [out(1, '\n')]).points).toEqual([{ step: 1, values: { loss: 2.5 } }]);
+	});
+
+	it('takes each piece once, whatever is handed to it again', () => {
+		const once = takeMetrics(emptyMetrics(), [out(0, line({ step: 1, loss: 2 }))]);
+		expect(takeMetrics(once, [out(0, line({ step: 1, loss: 2 }))])).toBe(once);
+	});
+
+	it('drops the line it was in the middle of when pieces are missing, rather than join two lines that never met', () => {
+		const read = takeMetrics(emptyMetrics(), [out(0, `${METRICS_PREFIX}{"step":1,`), out(5, '"loss":2.5}\n'), out(6, line({ step: 2, loss: 2 }))]);
+		expect(read.points).toEqual([{ step: 2, values: { loss: 2 } }]);
+	});
+
+	it('drops a line that grows past the longest read, and reads the next', () => {
+		const read = takeMetrics(emptyMetrics(), [out(0, `${METRICS_PREFIX}{"step":1,"pad":"`), out(1, 'x'.repeat(METRIC_LINE_MAX)), out(2, '"}\n'), out(3, line({ step: 2, loss: 2 }))]);
+		expect(read.points).toEqual([{ step: 2, values: { loss: 2 } }]);
+		expect(read.partial).toBe('');
+	});
+
+	it('keeps its steps in order, a step told again taking the later values, as a run resumed from a checkpoint tells them', () => {
+		const read = takeMetrics(emptyMetrics(), [out(0, line({ step: 1, loss: 3 })), out(1, line({ step: 3, loss: 2 })), out(2, line({ step: 2, loss: 2.5, val_loss: 2.6 })), out(3, line({ step: 3, val_loss: 2.2 }))]);
+		expect(read.points).toEqual([
+			{ step: 1, values: { loss: 3 } },
+			{ step: 2, values: { loss: 2.5, val_loss: 2.6 } },
+			{ step: 3, values: { loss: 2, val_loss: 2.2 } }
+		]);
+	});
+
+	it(`charts the first ${METRIC_NAMES_MAX} names it reads and no more`, () => {
+		const many = Object.fromEntries(Array.from({ length: METRIC_NAMES_MAX + 2 }, (_, i) => [`m${i}`, i]));
+		const read = takeMetrics(emptyMetrics(), [out(0, line({ step: 1, ...many })), out(1, line({ step: 2, m0: 1, m13: 5 }))]);
+		expect(read.names).toHaveLength(METRIC_NAMES_MAX);
+		expect(read.names).not.toContain('m13');
+		expect(read.points[1]).toEqual({ step: 2, values: { m0: 1 } });
+	});
+});
+
+describe('the charts of a run', () => {
+	const read = takeMetrics(emptyMetrics(), [
+		out(0, line({ step: 0, loss: 4.2, val_loss: 4.3, lr: 0.001 })),
+		out(1, line({ step: 100, loss: 2.1, val_loss: 2.2, lr: 0.001 })),
+		out(2, line({ step: 200, loss: 1.6, val_loss: 1.9 })),
+		out(3, line({ step: 300, loss: 1.2, val_loss: 2.0, val_accuracy: 0.5 }))
+	]);
+
+	it('draws a validation series on the chart of what it validates, and any other name on its own', () => {
+		const charts = metricChartsOf(read);
+		expect(charts.map((c) => [c.name, c.series.map((s) => s.name)])).toEqual([
+			['loss', ['loss', 'val_loss']],
+			['lr', ['lr']],
+			['val_accuracy', ['val_accuracy']]
+		]);
+		expect(charts[0]!.series[1]!.points).toEqual([
+			{ x: 0, value: 4.3 },
+			{ x: 100, value: 2.2 },
+			{ x: 200, value: 1.9 },
+			{ x: 300, value: 2.0 }
+		]);
+		expect(charts[1]!.series[0]!.points.map((p) => p.x)).toEqual([0, 100]);
+	});
+
+	it('names the step of the lowest validation loss as the best, and how far the run went past it', () => {
+		expect(bestOf(read)).toEqual({ step: 200, value: 1.9, past: 100, last: 2.0 });
+	});
+
+	it('names no best for a run that tells no validation loss', () => {
+		expect(bestOf(takeMetrics(emptyMetrics(), [out(0, line({ step: 1, loss: 2 }))]))).toBeNull();
+	});
+});

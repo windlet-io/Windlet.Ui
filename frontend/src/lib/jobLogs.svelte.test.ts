@@ -252,3 +252,28 @@ describe("an order's logs followed", () => {
 		expect([logs.lines.length, told.length, calls.fetchOwn.length]).toEqual([0, 0, 1]);
 	});
 });
+
+describe("an order's logs read from the first line", () => {
+	const FROM = (after: number) => `${PATH}?after=${after}&limit=2000`;
+	const pageOf = (from: number, count: number, complete: boolean) => page(Array.from({ length: count }, (_, i) => from + i), complete);
+
+	it('read every page from the first line rather than the tail, and hand each line on once, in order, then those heard', async () => {
+		const taken: number[] = [];
+		const logs = new LogsFollower(() => PATH, () => {}, () => Promise.resolve(), { fromStart: true, onTaken: (lines) => taken.push(...lines.map((l) => l.seq)) });
+		answers.queue.push(answer(pageOf(0, 2000, false)), answer(pageOf(2000, 3, false)));
+		await logs.start();
+		expect(calls.fetchOwn).toEqual([FROM(-1), FROM(1999)]);
+		expect(logs.loading).toBe(false);
+		expect(taken).toEqual(Array.from({ length: 2003 }, (_, i) => i));
+
+		logs.hear(heard([2001, 2002, 2003, 2004]));
+		expect(taken.slice(-2)).toEqual([2003, 2004]);
+	});
+
+	it('is complete once a page short of its limit says so', async () => {
+		const logs = new LogsFollower(() => PATH, () => {}, () => Promise.resolve(), { fromStart: true });
+		answers.queue.push(answer(pageOf(0, 3, true)));
+		await logs.start();
+		expect(logs.complete).toBe(true);
+	});
+});

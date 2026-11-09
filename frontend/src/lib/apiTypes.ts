@@ -210,7 +210,26 @@ export interface Order {
 	landed_count?: number;
 	exit_code?: number | null;
 	landed_bytes?: number;
+	output_state?: OutputState;
 	billed?: OrderBilled | null;
+}
+
+export type OutputState = 'none' | 'pending' | 'stored' | 'failed' | 'forgotten';
+
+export interface OutputFile {
+	path: string;
+	bytes: number;
+}
+
+export interface JobOutput {
+	order: string;
+	state: OutputState;
+	bytes: number | null;
+	files: OutputFile[];
+	files_truncated: boolean;
+	reason: string | null;
+	url?: string;
+	url_expires_at?: string;
 }
 
 export interface OrderBilled {

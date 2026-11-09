@@ -17,7 +17,13 @@
 	import { beforeStart, earlierAttempts, exitNotice, fetchingNotice, waitsForNotice } from '#lib/phases.js';
 	import { landedOf } from '#lib/liveFold.js';
 	import { live as stream } from '#lib/state/live.svelte.js';
-	import { formatBytes, formatClock, formatDuration, formatMoney, formatNumber, formatTime } from '#lib/format.js';
+	import { formatBytes, formatClock, formatDuration, formatMetric, formatMoney, formatNumber, formatTime } from '#lib/format.js';
+	import { axisOf } from '#lib/charts.js';
+	import { followOrderLogs } from '#lib/followOrderLogs.svelte.js';
+	import { bestOf, BEST_BY, METRICS_PREFIX, metricChartsOf } from '#lib/metrics.js';
+	import { OrderMetrics } from '#lib/metrics.svelte.js';
+	import { showsOutput } from '#lib/output.js';
+	import OutputCard from '#lib/components/OutputCard.svelte';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
 	import { heardSince, liveStats, rebaseDue } from '#lib/orderReadings.js';
@@ -32,6 +38,13 @@
 
 	let tab = $state('logs');
 
+	const metrics = new OrderMetrics(() => `${page.url.pathname}/logs`);
+	followOrderLogs(metrics.logs, () => page.params.order ?? '');
+	const metricCharts = $derived(metricChartsOf(metrics.read));
+	const best = $derived(bestOf(metrics.read));
+	const lastStep = $derived(metrics.read.points.at(-1)?.step ?? null);
+	const stepDomain = $derived({ from: metrics.read.points[0]?.step ?? 0, to: lastStep ?? 0 });
+
 	onMount(() => {
 		void res.load();
 		return () => res.dispose();
@@ -42,6 +55,12 @@
 	const readingPaging = new Paging('order-readings');
 	const readingsShown = $derived(readingPaging.of(stats?.series ?? []));
 	const order = $derived(stats?.order ?? null);
+	const tabs = $derived([
+		{ id: 'logs', label: 'Logs' },
+		...(metricCharts.length > 0 ? [{ id: 'metrics', label: 'Metrics', count: metrics.read.points.length }] : []),
+		{ id: 'stats', label: 'Stats', count: stats?.readings_kept ?? 0 }
+	]);
+	const shownTab = $derived(tabs.some((t) => t.id === tab) ? tab : 'logs');
 	const live = $derived(order !== null && order.ended_at === null);
 	const before = $derived(order ? beforeStart(order) : null);
 	const waits = $derived(order ? waitsForNotice(order) : null);
@@ -68,7 +87,7 @@
 	});
 
 	function seriesOf(key: keyof Omit<JobStatsPoint, 'at'>): SeriesPoint[] {
-		return (stats?.series ?? []).map((p) => ({ at: p.at, value: p[key] }));
+		return (stats?.series ?? []).map((p) => ({ x: Date.parse(p.at), value: p[key] }));
 	}
 
 	const pct = (v: number) => `${formatNumber(v, 0)}%`;
@@ -112,12 +131,39 @@
 			<StatTile label="Memory" value={some(s.memory_used_bytes.max, formatBytes)} sub={s.memory_total_bytes ? `at most, of ${formatBytes(s.memory_total_bytes)}` : 'at most'} />
 		</div>
 
-		<Tabs tabs={[{ id: 'logs', label: 'Logs' }, { id: 'stats', label: 'Stats', count: stats.readings_kept }]} bind:active={tab} label="This order" />
+		{#if showsOutput(order.output_state)}
+			<OutputCard path={`${page.url.pathname}/output`} order={order.order} outputState={order.output_state!} />
+		{/if}
 
-		{#if tab === 'logs'}
+		<Tabs {tabs} bind:active={tab} label="This order" />
+
+		{#if shownTab === 'logs'}
 			<div id="panel-logs" role="tabpanel" aria-labelledby="tab-logs">
 				<ContentCard title="Logs" subtitle="Standard output and error, as the workload wrote them">
 					<JobLogsView path={`${page.url.pathname}/logs`} order={order.order} before={before?.logs ?? null} />
+				</ContentCard>
+			</div>
+		{:else if shownTab === 'metrics'}
+			<div id="panel-metrics" role="tabpanel" aria-labelledby="tab-metrics">
+				<ContentCard title="Metrics" subtitle={`By step, from the ${METRICS_PREFIX.trim()} lines on its standard output${lastStep !== null ? `, to step ${formatNumber(lastStep, 0)}` : ''}${live ? ', live' : ''}`}>
+					{#if best}
+						<p class="reason muted">
+							Lowest {BEST_BY} {formatMetric(best.value)} at step {formatNumber(best.step, 0)}{best.past > 0 ? `; ${formatNumber(best.past, 0)} steps later, at its last, it was ${formatMetric(best.last)}` : ''}.
+						</p>
+					{/if}
+					<div class="charts">
+						{#each metricCharts as chart (chart.name)}
+							<SeriesChart
+								title={chart.name}
+								series={chart.series.map((m, i) => ({ label: m.name, points: m.points, color: i === 0 ? 1 : 2 }))}
+								domain={stepDomain}
+								range={axisOf(chart.series.flatMap((m) => m.points.map((p) => p.value ?? 0)))}
+								format={formatMetric}
+								formatX={(x) => `step ${formatNumber(x, 0)}`}
+								mark={best && chart.series.some((m) => m.name === BEST_BY) ? { x: best.step, label: `best, step ${formatNumber(best.step, 0)}` } : null}
+							/>
+						{/each}
+					</div>
 				</ContentCard>
 			</div>
 		{:else}
@@ -127,10 +173,10 @@
 						<EmptyState title="No readings" description={before?.readings ?? 'A reading comes every 5 seconds; a workload that ran for less may have none.'} />
 					{:else}
 						<div class="charts">
-							<SeriesChart title="Utilisation" points={seriesOf('utilisation_pct')} {domain} max={100} color={1} format={pct} />
-							<SeriesChart title="Memory used" points={seriesOf('memory_used_bytes')} {domain} max={s.memory_total_bytes ?? niceCeil(s.memory_used_bytes.max ?? 0)} color={2} format={formatBytes} />
-							<SeriesChart title="Power" points={seriesOf('power_w')} {domain} max={niceCeil(s.power_w.max ?? 0)} color={3} format={watts} />
-							<SeriesChart title="Temperature" points={seriesOf('temperature_c')} {domain} max={Math.max(100, niceCeil(s.temperature_c.max ?? 0))} color={4} format={celsius} />
+							<SeriesChart title="Utilisation" series={[{ label: 'Utilisation', points: seriesOf('utilisation_pct'), color: 1 }]} {domain} range={{ min: 0, max: 100 }} format={pct} />
+							<SeriesChart title="Memory used" series={[{ label: 'Memory used', points: seriesOf('memory_used_bytes'), color: 2 }]} {domain} range={{ min: 0, max: s.memory_total_bytes ?? niceCeil(s.memory_used_bytes.max ?? 0) }} format={formatBytes} />
+							<SeriesChart title="Power" series={[{ label: 'Power', points: seriesOf('power_w'), color: 3 }]} {domain} range={{ min: 0, max: niceCeil(s.power_w.max ?? 0) }} format={watts} />
+							<SeriesChart title="Temperature" series={[{ label: 'Temperature', points: seriesOf('temperature_c'), color: 4 }]} {domain} range={{ min: 0, max: Math.max(100, niceCeil(s.temperature_c.max ?? 0)) }} format={celsius} />
 						</div>
 					{/if}
 				</ContentCard>

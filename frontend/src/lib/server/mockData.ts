@@ -15,6 +15,8 @@ import type {
 	Menu,
 	JobLogLine,
 	JobLogs,
+	JobOutput,
+	OutputState,
 	JobStats,
 	JobStatsPoint,
 	Node,
@@ -28,6 +30,7 @@ import type {
 	UsageJob,
 	Workload
 } from '#lib/apiTypes.js';
+import { METRICS_PREFIX } from '#lib/metrics.js';
 import { formatUserCode } from '#lib/activation.js';
 import {
 	MOCK_ACCOUNT_ID,
@@ -149,8 +152,16 @@ function orderOf(run: Run): Order {
 		reason: run.outcome === 'lost' ? `${REASON.lost}; ${NOT_BILLED}` : run.outcome ? REASON[run.outcome] : null,
 		deadline_seconds: run.holder === 'self' ? MOCK_DEADLINE_SECONDS : null,
 		receipt: { size: run.size, price_per_second: mockSizePrice(run.size), currency: MOCK_CURRENCY },
+		output_state: outputStateOf(run),
 		billed: billedOf(run)
 	};
+}
+
+const OUTPUT_FAILED = 'The node could not upload the output: the store refused its parts for 30 minutes.';
+
+function outputStateOf(run: Run): OutputState {
+	if (run.holder !== 'self' || run.to === null || run.outcome === null || run.outcome === 'lost') return 'none';
+	return run.order === 'o-0903' ? 'failed' : 'stored';
 }
 
 function billedOf(run: Run): OrderBilled | null {
@@ -336,6 +347,16 @@ export function mockBill(now = Date.now()): Usage {
 }
 
 const LOG_CHUNKS: Record<string, number> = { 'o-0901': 1200, 'o-0902': 3000, 'o-0903': 240 };
+const METRIC_ORDERS = new Set(['o-0901', 'o-0904']);
+const METRIC_EVERY = 20;
+const STEPS_PER_CHUNK = 5;
+
+function metricText(seq: number): string {
+	const step = seq * STEPS_PER_CHUNK;
+	const loss = round(4.2 / (1 + step / 400) + 0.9, 4);
+	const val = round(4.3 / (1 + step / 400) + 1.0 + Math.max(0, (step - 3000) / 6000), 4);
+	return `${METRICS_PREFIX}${JSON.stringify({ step, loss, val_loss: val, lr: round(0.001 * Math.min(1, (step + 100) / 500), 6) })}\n`;
+}
 const LIVE_CHUNKS = 600;
 const LOGS_AFTER_END = 5 * MINUTE;
 const LOGS_DAYS = 7;
@@ -354,7 +375,8 @@ function chunksOf(run: Run, now: number): JobLogLine[] {
 	return Array.from({ length: count }, (_, seq) => {
 		const last = run.outcome === 'finished' && seq === count - 1;
 		const err = !last && seq % 37 === 5;
-		const text = last ? 'done\n' : err ? `warning: step ${seq} took longer than its budget\n` : `step ${seq}: loss ${round(2.4 / (1 + seq / 150), 4)}\n`;
+		const metric = !last && !err && METRIC_ORDERS.has(run.order) && seq % METRIC_EVERY === 0;
+		const text = last ? 'done\n' : err ? `warning: step ${seq} took longer than its budget\n` : metric ? metricText(seq) : `step ${seq}: loss ${round(2.4 / (1 + seq / 150), 4)}\n`;
 		return { seq, stream: err ? 'err' : 'out', at: iso(run.from + seq * step), text };
 	});
 }
@@ -372,6 +394,32 @@ export function mockJobLogs(order: string, page: { after: number; fromEnd: boole
 		complete: (landed || (run.to !== null && now - run.to > LOGS_AFTER_END)) && (page.fromEnd || lines.length < page.limit),
 		dropped_bytes: order === 'o-0902' ? 4096 : 0,
 		kept_until: iso(run.from + LOGS_DAYS * DAY)
+	};
+}
+
+const MOCK_FILES: Record<string, { path: string; bytes: number }[]> = {
+	'o-0901': [
+		{ path: 'checkpoint.pt', bytes: 40_812_211 },
+		{ path: 'losses.json', bytes: 18_442 },
+		{ path: 'sample.txt', bytes: 2_048 }
+	],
+	'o-0902': [{ path: 'model/weights.safetensors', bytes: 1_204_118_528 }, { path: 'model/config.json', bytes: 912 }]
+};
+
+export function mockJobOutput(order: string, now = Date.now()): JobOutput | null {
+	const run = ownRun(order, now);
+	if (!run) return null;
+	const state = outputStateOf(run);
+	const files = state === 'stored' ? (MOCK_FILES[order] ?? []) : [];
+	const bytes = state === 'stored' ? files.reduce((n, f) => n + f.bytes, 0) : null;
+	return {
+		order,
+		state,
+		bytes,
+		files,
+		files_truncated: false,
+		reason: state === 'failed' ? OUTPUT_FAILED : null,
+		...(state === 'stored' ? { url: `data:application/gzip;base64,${btoa('mock output of ' + order)}`, url_expires_at: iso(now + 15 * MINUTE) } : {})
 	};
 }
 

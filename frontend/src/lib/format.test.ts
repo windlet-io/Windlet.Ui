@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FALLBACK_LOCALE, formatBytes, formatCompute, formatDuration, formatLocale, formatMoney, formatNumber, formatPercent, formatPrice, formatClock, formatReading } from './format';
+import { FALLBACK_LOCALE, formatBytes, formatCompute, formatDuration, formatLocale, formatMoney, formatMetric, formatNumber, formatPercent, formatPrice, formatClock, formatReading } from './format';
 
 const GB = 'en-GB';
 
@@ -68,5 +68,14 @@ describe('formatReading', () => {
 		expect(formatReading(53.308998107910156, ' W', GB)).toBe('53.3 W');
 		expect(formatReading(37, ' °C', GB)).toBe('37 °C');
 		expect(formatReading(1234.56, ' W', 'de-DE')).toBe('1.234,6 W');
+	});
+});
+
+describe('a metric', () => {
+	it('keeps four significant digits, so a loss and a learning rate both read', () => {
+		expect(formatMetric(2.312345, GB)).toBe('2.312');
+		expect(formatMetric(0.00030002, GB)).toBe('0.0003');
+		expect(formatMetric(12345.6, GB)).toBe('12,350');
+		expect(formatMetric(-0.5, GB)).toBe('-0.5');
 	});
 });

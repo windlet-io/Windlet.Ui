@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { onDestroy, onMount, tick, untrack } from 'svelte';
+	import { tick } from 'svelte';
 	import { formatBytes, formatDate } from '#lib/format.js';
 	import { handlePromiseError } from '#lib/handlePromiseError.js';
 	import { LOGS_PAGE, logFileText, SHOWN_LINES } from '#lib/jobLogs.js';
-	import { endsOf } from '#lib/liveFold.js';
+	import { followOrderLogs } from '#lib/followOrderLogs.svelte.js';
 	import { LogsFollower } from '#lib/jobLogs.svelte.js';
 	import { live } from '#lib/state/live.svelte.js';
 	import EmptyState from './EmptyState.svelte';
@@ -35,34 +35,7 @@
 		if (box) box.scrollTop = box.scrollHeight;
 	}
 
-	onMount(() => {
-		void logs.start().then(() => logs.hear(live.orderLogs[order]));
-	});
-
-	$effect(() => {
-		const heard = live.orderLogs[order];
-		untrack(() => logs.hear(heard));
-	});
-
-	let seenEnds = untrack(() => endsOf(live.facts, order));
-	$effect(() => {
-		const ends = endsOf(live.facts, order);
-		if (ends <= seenEnds) return;
-		seenEnds = ends;
-		untrack(() => void logs.ended());
-	});
-
-	let seenOpen = untrack(() => live.opened);
-	$effect(() => {
-		const opened = live.opened;
-		if (opened <= seenOpen) return;
-		seenOpen = opened;
-		untrack(() => void logs.catchUp());
-	});
-
-	onDestroy(() => {
-		logs.dispose();
-	});
+	followOrderLogs(logs, () => order);
 
 	function onScroll() {
 		if (box) stuck = box.scrollHeight - box.scrollTop - box.clientHeight < 24;

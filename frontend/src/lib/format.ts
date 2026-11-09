@@ -40,6 +40,10 @@ export function formatNumber(n: number, maxDigits = 1, locale = formatLocale()):
 	return new Intl.NumberFormat(locale, { maximumFractionDigits: maxDigits }).format(n);
 }
 
+export function formatMetric(n: number, locale = formatLocale()): string {
+	return new Intl.NumberFormat(locale, { maximumSignificantDigits: 4 }).format(n);
+}
+
 export function formatDuration(seconds: number): string {
 	const s = Math.max(0, Math.floor(seconds));
 	const d = Math.floor(s / 86400);

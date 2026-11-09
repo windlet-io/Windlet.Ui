@@ -1,9 +1,9 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, JobStats, ModelKey, NodeDetail, Order, OrderTemplate, SupportThread, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, JobOutput, JobStats, ModelKey, NodeDetail, Order, OrderTemplate, SupportThread, Usage } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { emptyUsage } from './empty';
-import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobStats, mockNodeDetail, mockNodes, mockOverview, mockSupportThread } from './mockData';
+import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockNodeDetail, mockNodes, mockOverview, mockSupportThread } from './mockData';
 import { ACCOUNT_BOUND, proxyQueries, proxyRead, readMenuWithin } from './proxy';
 import { json } from './utils';
 
@@ -83,6 +83,12 @@ export async function readJobLogs(event: RequestEvent): Promise<Response> {
 		anonymous: ACCOUNT_BOUND,
 		timeoutMs: (Number(page.wait_seconds) + 10) * 1000
 	});
+}
+
+export async function readJobOutput(event: RequestEvent): Promise<Response> {
+	const order = event.params.order;
+	if (!isOrderId(order)) return json({ error: 'Not found.' }, 404);
+	return proxyRead<JobOutput>(event, { query: 'get-job-output', params: { order }, mock: () => mockJobOutput(order), anonymous: ACCOUNT_BOUND });
 }
 
 export function readAccount(event: RequestEvent): Promise<Response> {
