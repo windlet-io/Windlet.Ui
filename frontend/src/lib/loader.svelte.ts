@@ -32,6 +32,7 @@ export class OwnResource<T> {
 			this.error = '';
 		},
 		(err) => {
+			if (err instanceof OwnFetchError && err.status === 403) return;
 			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
 			else handlePromiseError(err, 'Could not refresh this page.');
 		}

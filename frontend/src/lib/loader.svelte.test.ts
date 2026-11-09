@@ -217,6 +217,17 @@ describe('OwnResource', () => {
 		expect(calls.toasted).toEqual([]);
 	});
 
+	it('says nothing when a refresh is refused because the person is no longer in the workspace', async () => {
+		const res = own();
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load();
+		answers.next = () => Promise.reject(new OwnFetchError(403, 'Not found.'));
+		await res.refresh();
+		expect(res.data).toEqual({ n: 1 });
+		expect(calls.recheck).toBe(0);
+		expect(calls.toasted).toEqual([]);
+	});
+
 	it('reports any other failed refresh and keeps the data it had', async () => {
 		const res = own();
 		answers.next = () => Promise.resolve({ n: 1 });
