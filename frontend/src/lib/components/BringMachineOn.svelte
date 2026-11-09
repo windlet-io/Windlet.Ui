@@ -43,7 +43,14 @@
 		<section class="script" aria-label="The startup script for {issued.node}">
 			<p class="warn">Shown once, and it holds a token that works once, until {formatTime(issued.expires_at)}. Keep it where only you can read it.</p>
 			<CopyLine text={issued.startup_script} label="Copy script" block />
-			<p class="hint">On the machine: Linux on x86_64, its NVIDIA driver, and Docker with the NVIDIA Container Toolkit as its <code>nvidia</code> runtime. {issued.node} shows under Nodes once it has claimed the node.</p>
+			<p class="hint">{issued.note}</p>
+			{#if issued.needs.length > 0}
+				<ul class="needs" aria-label="What the machine needs for each offer">
+					{#each issued.needs as need (need.offer)}
+						<li><span class="mono">{need.model}</span>: {need.disk_gib} GiB disk, {need.memory_gib} GiB memory</li>
+					{/each}
+				</ul>
+			{/if}
 			<button type="button" class="btn-secondary" onclick={() => (issued = null)}>I have it</button>
 		</section>
 	{:else}
@@ -77,9 +84,15 @@
 	}
 
 	.warn,
-	.hint {
+	.hint,
+	.needs {
 		margin: 0;
 		font-size: 0.85rem;
+	}
+
+	.needs {
+		padding-left: 18px;
+		color: var(--color-text-lo);
 	}
 
 	.warn {

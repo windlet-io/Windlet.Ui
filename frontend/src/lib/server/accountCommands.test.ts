@@ -192,12 +192,12 @@ describe("the account page's commands", () => {
 		const internal = 'http://windlet-api.windlet.svc.cluster.local:8080';
 		env.WINDLET_API_URL = internal;
 		env.SITE_URL = 'https://windlet.io/';
-		const startup_script = `#!/bin/sh\ncat <<E\nWINDLET_URL=${internal}\nWINDLET_ACCOUNT=${ME}\nE\n`;
+		const startup_script = `#!/bin/sh\r\ncat <<E\r\nWINDLET_URL=${internal}\r\nWINDLET_ACCOUNT=${ME}\r\nE\r\n`;
 		const fetchFn = servingApi(internal, ME, { [`${internal}/api/best/tenants/${ME}/commands`]: () => answer(201, { id: 'c', correlationId: 'c', answer: { node: 'lab-a', account: ME, expires_at: '2026-11-09T12:00:00Z', startup_script, note: 'once' } }) });
 		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'onboard-node', node: 'lab-a' }));
 		expect(res.status).toBe(201);
 		const body = (await res.json()) as { answer: { startup_script: string } };
-		expect(body.answer.startup_script).toContain('WINDLET_URL=https://windlet.io\n');
+		expect(body.answer.startup_script).toContain('WINDLET_URL=https://windlet.io\r\n');
 		expect(body.answer.startup_script).not.toContain(internal);
 		const first = fetchFn.mock.calls.filter(([url]) => String(url).endsWith('/commands')).map(([, init]) => JSON.parse((init as RequestInit).body as string) as { data: Record<string, unknown> })[0];
 		expect(first).toMatchObject({ type: 'OnboardNode', dataschema: 'onboard-node/1.0', data: { TenantId: ME, Name: 'lab-a' } });
@@ -207,7 +207,9 @@ describe("the account page's commands", () => {
 	it('says so when onboard-node answers no script', async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c', correlationId: 'c', answer: { node: 'lab-a' } }) });
-		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'onboard-node', node: 'lab-a' }))).status).toBe(502);
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'onboard-node', node: 'lab-a' }));
+		expect(res.status).toBe(502);
+		expect(((await res.json()) as { error: string }).error).toMatch(/startup script/);
 	});
 
 	it("gives the key's URLs on the platform's public origin when the API is reached inside the cluster", async () => {

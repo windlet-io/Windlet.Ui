@@ -23,6 +23,7 @@ const DEADLINE_MAX = 604800;
 const SIZE_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const NOT_A_NODE_NAME = 'A node name is one word of lowercase letters, digits and hyphens, such as lab-a.';
 const NO_KEY = 'The Windlet API answered without the key. Try again.';
+const NO_SCRIPT = 'The Windlet API answered without the startup script. Reload Nodes before asking for another: a new script replaces any already issued.';
 const MODEL_KEY_MIN = 20;
 const MODEL_KEY_MAX = 512;
 const MODEL_PROVIDER = 'openai';
@@ -251,14 +252,12 @@ function mockAnswer(command: Command, accountId: string, correlationId: string):
 
 const answers = (action: AccountAction) => action === 'mint-key' || action === 'register-node' || action === 'onboard-node';
 
-/** What a 201 of the command must hold: a key, or for onboard-node the machine's script. */
 const answerField = (action: AccountAction) => (action === 'onboard-node' ? 'startup_script' : 'access_token');
 
-/** The script names the platform inside its text, where the swap of whole URLs does not reach, and a machine outside the cluster must reach it. */
 function scriptOnPublicOrigin(answer: object, apiOrigin: string, publicOrigin: string): object {
 	const script = (answer as { startup_script?: unknown }).startup_script;
 	if (typeof script !== 'string' || !apiOrigin || !publicOrigin) return answer;
-	return { ...answer, startup_script: script.replaceAll(`WINDLET_URL=${apiOrigin}\n`, `WINDLET_URL=${publicOrigin}\n`) };
+	return { ...answer, startup_script: script.replaceAll(apiOrigin, publicOrigin) };
 }
 
 export async function sendAccountCommand(event: RequestEvent): Promise<Response> {
@@ -293,8 +292,9 @@ export async function sendAccountCommand(event: RequestEvent): Promise<Response>
 	if (!answers(command.action)) return json(done, 201);
 	const answer = accepted?.answer;
 	if (!answer || typeof answer !== 'object' || typeof (answer as Record<string, unknown>)[answerField(command.action)] !== 'string') {
-		console.error(`[proxy] ${event.url.pathname} ${command.action}: the 201 carried no key`);
-		return json({ error: NO_KEY }, 502);
+		const script = command.action === 'onboard-node';
+		console.error(`[proxy] ${event.url.pathname} ${command.action}: the 201 carried no ${script ? 'script' : 'key'}`);
+		return json({ error: script ? NO_SCRIPT : NO_KEY }, 502);
 	}
 	return json({ ...done, answer: withPublicOrigin(scriptOnPublicOrigin(answer, getApiOrigin(), getPublicOrigin()), getApiOrigin(), getPublicOrigin()) }, 201);
 }
