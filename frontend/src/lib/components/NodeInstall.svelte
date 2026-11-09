@@ -30,6 +30,7 @@
 			<CopyLine text={NODE_LOG} />
 		</li>
 	</ol>
+	<p class="needs">Once it is up, what it offers and how it behaves are changed under Settings on its page; this file keeps its address, key and registries.</p>
 	<p class="needs">To upgrade it later, run the install command again when it is not rented.</p>
 </section>
 
