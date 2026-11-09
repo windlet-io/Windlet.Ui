@@ -4,7 +4,7 @@ import type { WorkspaceEntry } from '#lib/apiTypes.js';
 import { fetchOwn } from '#lib/fetchOwn.js';
 import { live } from './live.svelte';
 import { setUser } from './session.svelte';
-import { inWorkspace, isShut, loadWorkspaces, rereadWorkspacesOnStream, shownAccount, workspaceNameOf, workspaces } from './workspaces.svelte';
+import { inWorkspace, isShut, loadWorkspaces, recheckWorkspaces, rereadWorkspacesOnStream, shownAccount, workspaceNameOf, workspaces } from './workspaces.svelte';
 
 vi.mock('#lib/fetchOwn.js', () => ({ fetchOwn: vi.fn() }));
 
@@ -101,6 +101,14 @@ describe('loadWorkspaces', () => {
 		expect(fetchOwn).toHaveBeenCalledWith(`/accounts/${ME}/workspaces`);
 		expect(workspaces.list).toEqual([entry]);
 		expect(workspaces.loaded).toBe(true);
+	});
+
+	it("is read again for the signed-in person when a page is refused, so the layout can say they are out", async () => {
+		signedIn(null);
+		vi.mocked(fetchOwn).mockResolvedValue({ workspaces: [], invitations: [] });
+		recheckWorkspaces();
+		await vi.waitFor(() => expect(workspaces.loaded).toBe(true));
+		expect(fetchOwn).toHaveBeenCalledWith(`/accounts/${ME}/workspaces`);
 	});
 
 	it('tries a failed read again, a few times, and stays unread in between', async () => {

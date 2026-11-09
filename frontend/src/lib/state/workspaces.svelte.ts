@@ -30,6 +30,10 @@ export async function loadWorkspaces(own: string, retries = RETRIES): Promise<vo
 	}
 }
 
+export function recheckWorkspaces(): void {
+	if (session.user?.accountId) void loadWorkspaces(session.user.accountId);
+}
+
 export function rereadWorkspacesOnStream(own: () => string | null | undefined): void {
 	$effect(() => {
 		const changed = live.workspaceChanged;

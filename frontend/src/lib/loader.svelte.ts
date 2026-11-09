@@ -6,6 +6,7 @@ import { factsOf, movesOf, startsAndEnds } from './liveFold';
 import { newRunEdges, Reread } from './reread';
 import { live } from './state/live.svelte';
 import { recheckSession, whenSessionResolved } from './state/session.svelte';
+import { recheckWorkspaces } from './state/workspaces.svelte';
 
 export class OwnResource<T> {
 	data = $state<T | null>(null);
@@ -32,8 +33,8 @@ export class OwnResource<T> {
 			this.error = '';
 		},
 		(err) => {
-			if (err instanceof OwnFetchError && err.status === 403) return;
-			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
+			if (err instanceof OwnFetchError && err.status === 403) recheckWorkspaces();
+			else if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
 			else handlePromiseError(err, 'Could not refresh this page.');
 		}
 	);

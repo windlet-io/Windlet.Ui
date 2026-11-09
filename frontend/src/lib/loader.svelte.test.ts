@@ -2,7 +2,7 @@ import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OwnFetchError } from './fetchOwn';
 
-const calls = vi.hoisted(() => ({ fetchOwn: [] as string[], recheck: 0, toasted: [] as string[] }));
+const calls = vi.hoisted(() => ({ fetchOwn: [] as string[], recheck: 0, workspaces: 0, toasted: [] as string[] }));
 const answers = vi.hoisted(() => ({ next: (): Promise<unknown> => Promise.resolve({}) }));
 
 vi.mock('$app/state', () => ({ page: { url: { pathname: '/accounts/me/bill' } } }));
@@ -16,6 +16,11 @@ vi.mock('./fetchOwn', async (orig) => ({
 vi.mock('./handlePromiseError', () => ({
 	handlePromiseError: (err: unknown, context: string) => {
 		calls.toasted.push(`${context} ${(err as Error).message}`);
+	}
+}));
+vi.mock('./state/workspaces.svelte', () => ({
+	recheckWorkspaces: () => {
+		calls.workspaces += 1;
 	}
 }));
 vi.mock('./state/session.svelte', () => ({
@@ -150,6 +155,7 @@ function open(): void {
 beforeEach(() => {
 	calls.fetchOwn.length = 0;
 	calls.recheck = 0;
+	calls.workspaces = 0;
 	calls.toasted.length = 0;
 });
 
@@ -225,6 +231,7 @@ describe('OwnResource', () => {
 		await res.refresh();
 		expect(res.data).toEqual({ n: 1 });
 		expect(calls.recheck).toBe(0);
+		expect(calls.workspaces).toBe(1);
 		expect(calls.toasted).toEqual([]);
 	});
 
