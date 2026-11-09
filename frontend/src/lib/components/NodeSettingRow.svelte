@@ -16,6 +16,7 @@
 	const id = $props.id();
 	let draft = $state<{ text: string; scale: SettingScale } | null>(null);
 	let sent = $state<number | null | undefined>(undefined);
+	let asked = $state<number | null | undefined>(undefined);
 	let sending = $state(false);
 	let error = $state('');
 
@@ -24,7 +25,12 @@
 	const scale = $derived(draft?.scale ?? scaleOf(setting, base));
 	const text = $derived(draft?.text ?? (base === null ? '' : fieldText(base, scale)));
 	const on = $derived((sent ?? base) === 1);
-	const changed = $derived(draft !== null && draft.text.trim() !== '' && draft.text.trim() !== (base === null ? '' : fieldText(base, draft.scale)));
+	const held = $derived(asked === undefined ? base : (asked ?? setting.value));
+	const changed = $derived(draft !== null && draft.text.trim() !== '' && draft.text.trim() !== (held === null ? '' : fieldText(held, draft.scale)));
+
+	$effect(() => {
+		if (asked !== undefined && setting.set === asked) asked = undefined;
+	});
 
 	$effect(() => {
 		if (sent !== undefined && setting.set === sent) {
@@ -46,6 +52,7 @@
 		try {
 			await postOwn<CommandAccepted>(page.url.pathname, { action: 'set-node-setting', node, name: setting.name, value });
 			sent = value;
+			asked = value;
 			if (value === null) draft = null;
 		} catch (err) {
 			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
@@ -64,7 +71,7 @@
 			error = value;
 			return;
 		}
-		if (settingAlreadyAsked(value, setting.set, sent)) {
+		if (settingAlreadyAsked(value, setting.set, asked)) {
 			draft = null;
 			error = '';
 			return;
@@ -74,7 +81,7 @@
 
 	function toggle() {
 		const value = on ? 0 : 1;
-		if (!settingAlreadyAsked(value, setting.set, sent)) void send(value);
+		if (!settingAlreadyAsked(value, setting.set, asked)) void send(value);
 	}
 </script>
 
