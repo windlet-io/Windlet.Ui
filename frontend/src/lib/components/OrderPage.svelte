@@ -62,7 +62,7 @@
 	const order = $derived(stats?.order ?? null);
 	const tabs = $derived([
 		{ id: 'logs', label: 'Logs' },
-		...(metricCharts.length > 0 ? [{ id: 'metrics', label: 'Metrics', count: metrics.read.points.length }] : []),
+		...(metricCharts.length > 0 ? [{ id: 'training', label: 'Training', count: metrics.read.points.length }] : []),
 		{ id: 'stats', label: 'Stats', count: stats?.readings_kept ?? 0 }
 	]);
 	const shownTab = $derived(tabs.some((t) => t.id === tab) ? tab : 'logs');
@@ -151,9 +151,9 @@
 					<JobLogsView path={`${page.url.pathname}/logs`} order={order.order} before={before?.logs ?? null} />
 				</ContentCard>
 			</div>
-		{:else if shownTab === 'metrics'}
-			<div id="panel-metrics" role="tabpanel" aria-labelledby="tab-metrics">
-				<ContentCard title="Metrics" subtitle={`By step, from the ${METRICS_PREFIX.trim()} lines on its standard output${lastStep !== null ? `, to step ${formatNumber(lastStep, 0)}` : ''}${live ? ', live' : ''}`}>
+		{:else if shownTab === 'training'}
+			<div id="panel-training" role="tabpanel" aria-labelledby="tab-training">
+				<ContentCard title="Training" subtitle={`By step, from the ${METRICS_PREFIX.trim()} lines on its standard output${lastStep !== null ? `, to step ${formatNumber(lastStep, 0)}` : ''}${live ? ', live' : ''}`}>
 					{#if metrics.logs.error}
 						<p class="reason muted" role="status">
 							{metrics.logs.error}

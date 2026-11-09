@@ -20,7 +20,7 @@ describe('a metrics line', () => {
 		expect(metricLineOf('step 100: loss 2.31')).toBeNull();
 		expect(metricLineOf(` ${METRICS_PREFIX}{"step":1,"loss":1}`)).toBeNull();
 		expect(metricLineOf(`${METRICS_PREFIX.trim()}{"step":1,"loss":1}`)).toBeNull();
-		expect(metricLineOf(`windlet-metrics/2 {"step":1,"loss":1}`)).toBeNull();
+		expect(metricLineOf(`windlet-training/2 {"step":1,"loss":1}`)).toBeNull();
 	});
 
 	it('is nothing without a whole step of zero or more', () => {

@@ -1,7 +1,7 @@
 import type { JobLogLine } from './apiTypes';
 import type { SeriesPoint } from './charts';
 
-export const METRICS_PREFIX = 'windlet-metrics/1 ';
+export const METRICS_PREFIX = 'windlet-training/1 ';
 export const METRIC_LINE_MAX = 4096;
 export const METRIC_NAMES_MAX = 12;
 export const VALIDATION = 'val_';
