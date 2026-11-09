@@ -16,12 +16,13 @@ export interface LiveState {
 	support: string | null;
 	account: string | null;
 	nodeChanged: string | null;
+	workspaceChanged: string | null;
 	orderChanged: Record<string, string>;
 	registrations: Record<string, RegistrationTold>;
 	seq: number;
 }
 
-export const EMPTY_LIVE: LiveState = { ids: new Set(), facts: [], nodes: {}, cash: null, support: null, account: null, nodeChanged: null, orderChanged: {}, registrations: {}, seq: 0 };
+export const EMPTY_LIVE: LiveState = { ids: new Set(), facts: [], nodes: {}, cash: null, support: null, account: null, nodeChanged: null, workspaceChanged: null, orderChanged: {}, registrations: {}, seq: 0 };
 
 const NODE_STATES: NodeState[] = ['registered', 'up', 'lost'];
 
@@ -41,6 +42,7 @@ export function applyEnvelope(state: LiveState, envelope: CloudEventEnvelope): L
 	}
 	if (envelope.type === 'FeedbackSubmitted' || envelope.type === 'SupportReplyPosted') return { ...state, ids: new Set(state.ids).add(envelope.id), support: envelope.id };
 	if (envelope.type === 'AccountChanged') return { ...state, ids: new Set(state.ids).add(envelope.id), account: envelope.id };
+	if (envelope.type === 'WorkspaceChanged') return { ...state, ids: new Set(state.ids).add(envelope.id), workspaceChanged: envelope.id };
 	if (envelope.type === 'NodeChanged') return { ...state, ids: new Set(state.ids).add(envelope.id), nodeChanged: envelope.id };
 	if (envelope.type === 'OrderChanged') {
 		const order = envelope.correlationid ?? envelope.data.order;

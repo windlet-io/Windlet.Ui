@@ -448,7 +448,6 @@ describe("the account page's commands", () => {
 			[]
 		];
 		for (const body of refused) expect((await sendAccountCommand(postFor(asFetch(fetchFn), body))).status).toBe(400);
-		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'mint-key' }, { accountId: 'someone-else' }))).status).toBe(403);
 		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'mint-key' }, { isAuthenticated: false }))).status).toBe(401);
 		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'mint-key' }, { accountId: 'not an id' }))).status).toBe(404);
 		expect(fetchFn).not.toHaveBeenCalled();

@@ -27,18 +27,28 @@ export interface ProxyRead<T> extends Fallbacks<T> {
 	timeoutMs?: number;
 }
 
+export function routeAccount(event: RequestEvent): string {
+	return event.params.accountId ?? event.locals.accountId;
+}
+
+export function refuseNotOwnAccount(event: RequestEvent): Response | null {
+	const refused = refuseAccount(event);
+	if (refused || !event.locals.isAuthenticated) return refused;
+	return event.params.accountId === event.locals.accountId ? null : json({ error: 'This is not your account.' }, 403);
+}
+
 export function refuseAccount(event: RequestEvent): Response | null {
 	const accountId = event.params.accountId;
 	if (!isAccountId(accountId)) return json({ error: 'Not found.' }, 404);
 	if (!event.locals.isAuthenticated) return null;
-	if (accountId !== event.locals.accountId) return json({ error: 'This is not your account.' }, 403);
+	if (isMockMode() && accountId !== event.locals.accountId) return json({ error: 'This is not your account.' }, 403);
 	return null;
 }
 
 export async function proxyQueries<T>(event: RequestEvent, read: ProxyQueries<T>): Promise<Response> {
 	const refused = refuseAccount(event);
 	if (refused) return refused;
-	const accountId = event.locals.accountId;
+	const accountId = routeAccount(event);
 	if (!event.locals.isAuthenticated) {
 		return read.anonymous === ACCOUNT_BOUND ? json({ error: 'Sign in to see this.' }, 401) : json(read.anonymous);
 	}

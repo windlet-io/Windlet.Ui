@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { FetchError, withSession } from './fetchTyped';
 import { mockEventStream } from './mockStream';
-import { refusalOf, refuseAccount } from './proxy';
+import { refusalOf, refuseAccount, routeAccount } from './proxy';
 import { accountSurface } from './surface';
 import { getApiOrigin, isMockMode, json } from './utils';
 
@@ -26,7 +26,7 @@ export async function proxyEventStream(event: RequestEvent): Promise<Response> {
 	const headers = withSession(event, { Accept: 'text/event-stream' });
 	if (lastEventId) headers.set('Last-Event-ID', lastEventId);
 	try {
-		const surface = await accountSurface(event.fetch, origin, event.locals.accountId);
+		const surface = await accountSurface(event.fetch, origin, routeAccount(event));
 		const upstream = await event.fetch(surface.events, { headers, signal: event.request.signal });
 		if (!upstream.ok || !upstream.body) {
 			console.error(`[stream] ${event.url.pathname}: HTTP ${upstream.status}`);

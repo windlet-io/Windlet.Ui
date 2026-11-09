@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { refuseAccount } from './proxy';
+import { refuseAccount, routeAccount } from './proxy';
 import { getApiOrigin, isMockMode, json } from './utils';
 
 const MAX_BODY = 512 * 1024;
@@ -20,7 +20,7 @@ export async function forwardConsoleTurn(event: RequestEvent): Promise<Response>
 
 	let upstream: Response;
 	try {
-		upstream = await event.fetch(`${origin}/api/console/tenants/${encodeURIComponent(event.locals.accountId)}/turns`, {
+		upstream = await event.fetch(`${origin}/api/console/tenants/${encodeURIComponent(routeAccount(event))}/turns`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', Authorization: `Bearer ${event.cookies.get('hanko') ?? ''}` },
 			body,

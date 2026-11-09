@@ -51,7 +51,12 @@ describe('refuseAccount', () => {
 		expect(res?.status).toBe(404);
 	});
 
-	it("refuses another account's id for a signed-in user", async () => {
+	it("leaves another account's id to the API, which knows who is in a workspace", () => {
+		expect(refuseAccount(eventFor('a-workspace', { isAuthenticated: true, accountId: ME }))).toBeNull();
+	});
+
+	it("refuses another account's id in mock mode, which has no other people", async () => {
+		env.MOCK_MODE = 'true';
 		const res = refuseAccount(eventFor('someone-else', { isAuthenticated: true, accountId: ME }));
 		expect(res?.status).toBe(403);
 		expect(await res?.json()).toEqual({ error: 'This is not your account.' });

@@ -468,6 +468,55 @@ export interface NodeKeyIssued extends IssuedKey {
 	node: string;
 }
 
+export type WorkspaceRole = 'owner' | 'admin' | 'member';
+
+export interface WorkspaceEntry {
+	workspace_id: string;
+	name: string | null;
+	role: WorkspaceRole;
+	joined_at: string | null;
+}
+
+export interface InvitationToMe {
+	invitation_id: string;
+	workspace_id: string;
+	workspace_name: string | null;
+	invited_by_email: string | null;
+	invited_at: string | null;
+	expires_at: string | null;
+}
+
+export interface WorkspaceList {
+	workspaces: WorkspaceEntry[];
+	invitations: InvitationToMe[];
+}
+
+export interface WorkspaceMember {
+	member_id: string;
+	email: string | null;
+	role: WorkspaceRole;
+	joined_at: string | null;
+}
+
+export interface WaitingInvitation {
+	invitation_id: string;
+	email: string;
+	emailed: 'waiting' | 'sent' | 'refused';
+	invited_by_email: string | null;
+	expires_at: string | null;
+}
+
+export interface WorkspacePeople {
+	workspace_id: string;
+	name: string | null;
+	members: WorkspaceMember[];
+	invitations: WaitingInvitation[];
+}
+
+export interface WorkspacePeopleRead extends WorkspacePeople {
+	standing: WorkspaceRole | null;
+}
+
 export interface NodeOnboardingScript {
 	node: string;
 	account: string;

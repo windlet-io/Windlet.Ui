@@ -1,4 +1,4 @@
-export type NavId = 'overview' | 'bill' | 'nodes' | 'keys';
+export type NavId = 'overview' | 'bill' | 'members' | 'nodes' | 'keys';
 
 export interface NavItem {
 	id: NavId;
@@ -22,6 +22,8 @@ export const RENT_NAV: NavItem[] = [
 	{ id: 'bill', label: 'Bill', shortLabel: 'Bill', segment: 'bill', accountBound: true, isActive: under('bill', true) }
 ];
 
+export const MEMBERS_NAV: NavItem = { id: 'members', label: 'Members', shortLabel: 'Members', segment: 'members', accountBound: true, isActive: under('members', true) };
+
 export const HOST_NAV: NavItem[] = [
 	{ id: 'nodes', label: 'Nodes', shortLabel: 'Nodes', segment: 'host', accountBound: true, isActive: (p) => under('host', false)(p) || under('host/nodes', true)(p) },
 	{ id: 'keys', label: 'Node keys', shortLabel: 'Keys', segment: 'host/keys', accountBound: true, isActive: under('host/keys', true) }
@@ -31,8 +33,9 @@ export function isHostSpace(path: string): boolean {
 	return /^\/accounts\/[^/]+\/host(\/|$)/.test(path);
 }
 
-export function navItemsOf(path: string): NavItem[] {
-	return isHostSpace(path) ? HOST_NAV : RENT_NAV;
+export function navItemsOf(path: string, workspace = false): NavItem[] {
+	if (isHostSpace(path)) return HOST_NAV;
+	return workspace ? [...RENT_NAV, MEMBERS_NAV] : RENT_NAV;
 }
 
 export function spaceSwitchOf(path: string, accountId: string): Crumb {
@@ -58,12 +61,14 @@ const NAME_OF: Record<string, string> = {
 	bill: 'Bill',
 	account: 'Account',
 	activate: 'Approve an agent',
+	members: 'Members',
+	workspaces: 'Workspaces',
 	host: 'Nodes',
 	'host/keys': 'Node keys'
 };
 
 export function isHomePage(path: string): boolean {
-	return /^\/accounts\/[^/]+(\/(bill|account|activate|host|host\/keys))?\/?$/.test(path);
+	return /^\/accounts\/[^/]+(\/(bill|account|activate|members|workspaces|host|host\/keys))?\/?$/.test(path);
 }
 
 export function homeTitleOf(path: string): string {

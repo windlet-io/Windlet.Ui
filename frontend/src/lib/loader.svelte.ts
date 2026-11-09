@@ -91,6 +91,10 @@ export class OwnResource<T> {
 		this.rereadOnEachChange(() => live.account);
 	}
 
+	rereadOnWorkspaceChanges(): void {
+		this.rereadOnEachChange(() => live.workspaceChanged);
+	}
+
 	rereadOnNodeChanges(): void {
 		this.rereadOnEachChange(() => live.nodeChanged);
 	}

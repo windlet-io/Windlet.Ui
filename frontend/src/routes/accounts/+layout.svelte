@@ -10,6 +10,8 @@
 	import { startClock } from '#lib/state/clock.svelte.js';
 	import { connectLive } from '#lib/state/live.svelte.js';
 	import { fetchCurrentUser, session, setUser } from '#lib/state/session.svelte.js';
+	import { loadWorkspaces, shownAccount, workspaceNameOf } from '#lib/state/workspaces.svelte.js';
+	import { live } from '#lib/state/live.svelte.js';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -26,12 +28,23 @@
 		try {
 			const user = await fetchCurrentUser();
 			setUser(user);
-			if (user.authenticated) connectLive(user.accountId);
+			if (user.authenticated) await loadWorkspaces(user.accountId);
 		} catch (e) {
 			handlePromiseError(e, 'Loading your account:');
 			error = 'Something went wrong while loading your account. Please try again.';
 		}
 	}
+
+	$effect(() => {
+		const own = session.state === 'authenticated' ? session.user?.accountId : null;
+		if (!own) return;
+		connectLive(shownAccount(path));
+	});
+
+	$effect(() => {
+		const own = session.state === 'authenticated' ? session.user?.accountId : null;
+		if (own && live.workspaceChanged) void loadWorkspaces(own);
+	});
 
 	async function retry() {
 		retrying = true;
@@ -51,7 +64,7 @@
 </svelte:head>
 
 <div class="app">
-	<Header {title} subtitle={home ? (isHostSpace(path) ? `Hosting on ${BRAND}` : BRAND) : ''} breadcrumb={home ? [] : crumbs} />
+	<Header {title} subtitle={home ? (workspaceNameOf(path) ?? (isHostSpace(path) ? `Hosting on ${BRAND}` : BRAND)) : ''} breadcrumb={home ? [] : crumbs} />
 	<ContextNav />
 	<main class="content">
 		{#if error}

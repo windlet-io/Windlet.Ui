@@ -9,6 +9,8 @@ describe('navigation', () => {
 		expect(navItemsOf(A)).toBe(RENT_NAV);
 		expect(navItemsOf(`${A}/bill`)).toBe(RENT_NAV);
 		expect(navItemsOf(`${A}/account`)).toBe(RENT_NAV);
+		expect(navItemsOf(A, true).map((i) => i.id)).toEqual([...RENT_NAV.map((i) => i.id), 'members']);
+		expect(navItemsOf(`${A}/host`, true)).toBe(HOST_NAV);
 	});
 
 	it('lists hosting in a space of its own, its nodes and their keys', () => {

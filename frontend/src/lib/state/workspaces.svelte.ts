@@ -1,0 +1,48 @@
+import type { InvitationToMe, WorkspaceEntry, WorkspaceList } from '#lib/apiTypes.js';
+import { fetchOwn } from '#lib/fetchOwn.js';
+import { accountHref, accountIdOf } from '#lib/navItems.js';
+import { session } from './session.svelte';
+
+class Workspaces {
+	list = $state.raw<WorkspaceEntry[]>([]);
+	invitations = $state.raw<InvitationToMe[]>([]);
+	loaded = $state(false);
+}
+
+export const workspaces = new Workspaces();
+
+let asked = 0;
+
+export async function loadWorkspaces(own: string): Promise<void> {
+	const ticket = ++asked;
+	try {
+		const read = await fetchOwn<WorkspaceList>(`${accountHref(own)}/workspaces`);
+		if (ticket !== asked) return;
+		workspaces.list = read.workspaces;
+		workspaces.invitations = read.invitations;
+		workspaces.loaded = true;
+	} catch {
+		return;
+	}
+}
+
+export function shownAccount(path: string): string {
+	const own = session.user?.accountId ?? '';
+	const routed = accountIdOf(path) ?? own;
+	return isShut(routed) ? own : routed;
+}
+
+export function inWorkspace(path: string): boolean {
+	const own = session.user?.accountId;
+	return !!own && shownAccount(path) !== own;
+}
+
+export function workspaceNameOf(path: string): string | null {
+	if (!inWorkspace(path)) return null;
+	return workspaces.list.find((w) => w.workspace_id === shownAccount(path))?.name ?? null;
+}
+
+export function isShut(accountId: string): boolean {
+	if (!session.user?.accountId || accountId === session.user.accountId || !workspaces.loaded) return false;
+	return !workspaces.list.some((w) => w.workspace_id === accountId);
+}

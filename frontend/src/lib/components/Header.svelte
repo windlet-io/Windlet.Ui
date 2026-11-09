@@ -7,9 +7,11 @@
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
 	import { openSupport, support } from '#lib/state/support.svelte.js';
 	import { theme, toggleTheme } from '#lib/state/theme.svelte.js';
+	import { shownAccount } from '#lib/state/workspaces.svelte.js';
 	import CashBalance from './CashBalance.svelte';
 	import PrimaryNav from './PrimaryNav.svelte';
 	import UserMenu from './UserMenu.svelte';
+	import WorkspaceSwitcher from './WorkspaceSwitcher.svelte';
 
 	interface Props {
 		title?: string;
@@ -20,7 +22,7 @@
 
 	let { title = BRAND, subtitle = '', breadcrumb = [], titleAs = 'h1' }: Props = $props();
 
-	const toSpace = $derived(session.state === 'authenticated' && session.user ? spaceSwitchOf(page.url.pathname, session.user.accountId) : null);
+	const toSpace = $derived(session.state === 'authenticated' && session.user ? spaceSwitchOf(page.url.pathname, shownAccount(page.url.pathname)) : null);
 	const consoleOpen = $derived(session.state === 'authenticated' && consoleView.open);
 
 	async function onConsoleClick() {
@@ -62,7 +64,8 @@
 				<span class="chip warning" title="MOCK_MODE: fixtures and a scripted live run, no backend">Mock</span>
 			{/if}
 			{#if session.state === 'authenticated' && session.user}
-				<CashBalance accountId={session.user.accountId} />
+				<div class="wide-only"><WorkspaceSwitcher /></div>
+				<CashBalance accountId={shownAccount(page.url.pathname)} />
 			{/if}
 			{#if toSpace}
 				<a class="space-switch" href={toSpace.href}>{toSpace.label}</a>
@@ -196,6 +199,11 @@
 		flex-shrink: 0;
 	}
 
+	.wide-only {
+		display: none;
+		min-width: 0;
+	}
+
 	.zone-right {
 		display: flex;
 		align-items: center;
@@ -309,6 +317,10 @@
 	}
 
 	@media (min-width: 768px) {
+		.wide-only {
+			display: block;
+		}
+
 		.header-content {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);

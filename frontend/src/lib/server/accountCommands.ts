@@ -4,7 +4,7 @@ import { isNodeName } from '#lib/ids.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
 import { FetchError } from './fetchTyped';
 import { mockClearModelKey, mockMintKey, mockRegisterNode, mockRevokeKey, mockRevokeNodeKey, mockSetModelKey, mockSetSetting } from './mockData';
-import { refusalOf, refuseAccount } from './proxy';
+import { refusalOf, refuseAccount, routeAccount } from './proxy';
 import { sanitiseText, UnencodableInputError } from './sanitise';
 import { sendCloudEventCommand } from './sendCloudEventCommand';
 import { SurfaceError } from './surface';
@@ -272,7 +272,7 @@ export async function sendAccountCommand(event: RequestEvent): Promise<Response>
 	}
 	const command = commandOf(body);
 	if (typeof command === 'string') return json({ error: command }, 400);
-	const accountId = event.locals.accountId;
+	const accountId = routeAccount(event);
 	const correlationId = crypto.randomUUID();
 	if (isMockMode()) return mockAnswer(command, accountId, correlationId);
 	if (!getApiOrigin()) return json({ error: 'The Windlet API is not configured.' }, 503);

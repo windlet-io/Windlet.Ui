@@ -43,9 +43,16 @@ afterEach(() => {
 });
 
 describe('proxyEventStream', () => {
-	it("refuses an anonymous visitor and another account's stream", async () => {
+	it('refuses an anonymous visitor', async () => {
 		expect((await proxyEventStream(eventFor(ME, {}))).status).toBe(401);
-		expect((await proxyEventStream(eventFor('other', { isAuthenticated: true, accountId: ME }))).status).toBe(403);
+	});
+
+	it("opens a workspace's stream for its member, and maps the API's refusal", async () => {
+		env.WINDLET_API_URL = API;
+		const SPACE = '00000000-0000-4000-8000-000000000002';
+		const fetchFn = servingApi(API, SPACE, { [`${API}/api/best/tenants/${SPACE}/events/stream`]: () => new Response('{}', { status: 403 }) });
+		expect((await proxyEventStream(eventFor(SPACE, { isAuthenticated: true, accountId: ME }, asFetch(fetchFn)))).status).toBe(403);
+		expect(fetchFn.mock.calls.some(([url]) => String(url).endsWith(`/tenants/${SPACE}/events/stream`))).toBe(true);
 	});
 
 	it("relays the account's stream, found in its manifest, with the session and the resume point", async () => {

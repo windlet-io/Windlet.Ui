@@ -4,6 +4,7 @@
 	import { accountHref, accountIdOf, navItemsOf, type NavItem } from '#lib/navItems.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
+	import { inWorkspace } from '#lib/state/workspaces.svelte.js';
 	import NavIcon from './NavIcon.svelte';
 
 	const path = $derived(page.url.pathname);
@@ -26,7 +27,7 @@
 </script>
 
 <nav class="pnav" aria-label="Primary">
-	{#each navItemsOf(path) as item (item.id)}
+	{#each navItemsOf(path, inWorkspace(path)) as item (item.id)}
 		<a
 			class="pnav-item"
 			class:active={item.isActive(path)}

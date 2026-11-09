@@ -17,6 +17,7 @@
 	import { SHOW_BETA_BAR } from '#lib/config.js';
 	import { consoleView } from '#lib/state/console.svelte.js';
 	import { session } from '#lib/state/session.svelte.js';
+	import { shownAccount } from '#lib/state/workspaces.svelte.js';
 	import { initTheme } from '#lib/state/theme.svelte.js';
 	import { recordAction } from '#lib/support.js';
 
@@ -35,7 +36,7 @@
 <ConnectivityBanner />
 <SessionExpiredBanner />
 {#if consoleView.open && session.state === 'authenticated' && session.user}
-	<ConsolePanel accountId={session.user.accountId} />
+	<ConsolePanel accountId={shownAccount(page.url.pathname)} />
 {/if}
 <div class="site">
 	{@render children()}

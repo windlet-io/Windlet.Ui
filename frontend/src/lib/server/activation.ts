@@ -4,7 +4,7 @@ import { formatUserCode, isRegistrationId, normaliseUserCode } from '#lib/activa
 import { createCloudEvent } from '#lib/cloudEvent.js';
 import { fetchRemoteApiWithAuth, FetchError } from './fetchTyped';
 import { mockDecide, mockRegistration, NO_PENDING_REGISTRATION } from './mockData';
-import { apiErrorText, refusalOf, refuseAccount } from './proxy';
+import { apiErrorText, refusalOf, refuseNotOwnAccount } from './proxy';
 import { sanitiseText, UnencodableInputError } from './sanitise';
 import { sendCloudEventCommand } from './sendCloudEventCommand';
 import { accountSurface } from './surface';
@@ -22,7 +22,7 @@ const DECISIONS = {
 type Action = keyof typeof DECISIONS;
 
 function refuse(event: RequestEvent): Response | null {
-	const refused = refuseAccount(event);
+	const refused = refuseNotOwnAccount(event);
 	if (refused) return refused;
 	if (!event.locals.isAuthenticated) return json({ error: 'Sign in to see this.' }, 401);
 	return null;

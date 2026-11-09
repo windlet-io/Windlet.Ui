@@ -49,9 +49,15 @@ describe('forwardConsoleTurn', () => {
 		expect(new Headers(init.headers).get('authorization')).toBe('Bearer jwt-1');
 	});
 
-	it('asks nothing of the API for another account, nobody signed in, or mock mode', async () => {
+	it('talks about the workspace the page is on, and leaves to the API who is in it', async () => {
+		const fetchFn = vi.fn(async () => new Response('event: done\ndata: {}\n\n', { status: 200 }));
+		await forwardConsoleTurn(eventFor(fetchFn, { accountId: OTHER }));
+		const [url] = fetchFn.mock.calls[0] as unknown as [string];
+		expect(url).toBe(`https://api.example/api/console/tenants/${OTHER}/turns`);
+	});
+
+	it('asks nothing of the API for nobody signed in, or mock mode', async () => {
 		const fetchFn = vi.fn();
-		expect((await forwardConsoleTurn(eventFor(fetchFn, { accountId: OTHER }))).status).toBe(403);
 		expect((await forwardConsoleTurn(eventFor(fetchFn, { signedIn: false }))).status).toBe(401);
 		env.MOCK_MODE = 'true';
 		expect((await forwardConsoleTurn(eventFor(fetchFn))).status).toBe(503);

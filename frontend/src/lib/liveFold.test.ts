@@ -64,6 +64,14 @@ describe('a change to the account', () => {
 });
 
 describe('a change to a node', () => {
+	it('says only that a workspace moved', () => {
+		const changed = ev(1, 'WorkspaceChanged', { workspace: 'w-1', event: 'MemberJoined' });
+		const s = play([changed]);
+		expect(s.workspaceChanged).toBe(changed.id);
+		expect(s.nodeChanged).toBeNull();
+		expect(s.account).toBeNull();
+	});
+
 	it('says only that a node moved, once, apart from its state and from the account', () => {
 		const registered = ev(1, 'NodeChanged', { node: 'lab-a', event: 'NodeRegistered' });
 		const revoked = ev(2, 'NodeChanged', { node: 'lab-a', event: 'NodeKeyRevoked' });
