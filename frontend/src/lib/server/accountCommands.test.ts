@@ -519,6 +519,12 @@ describe("the account page's commands in MOCK_MODE", () => {
 		expect(agentKeys().map((k) => k.label)).toEqual(['account page']);
 	});
 
+	it('refuses onboard-node in words, having no machine to claim it', async () => {
+		const res = await send({ action: 'onboard-node', node: 'lab-a' });
+		expect(res.status).toBe(400);
+		expect(((await res.json()) as { error: string }).error).toMatch(/mock mode/);
+	});
+
 	it('registering adds a node that has not been heard, with a key, to the account and the nodes, never to the overview', async () => {
 		env.MOCK_MODE = 'true';
 		const res = await send({ action: 'register-node', node: 'lab-a' });
