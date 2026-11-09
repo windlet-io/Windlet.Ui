@@ -1,6 +1,7 @@
 import type { InvitationToMe, WorkspaceEntry, WorkspaceList } from '#lib/apiTypes.js';
 import { fetchOwn } from '#lib/fetchOwn.js';
 import { accountHref, accountIdOf } from '#lib/navItems.js';
+import { live } from './live.svelte';
 import { session } from './session.svelte';
 
 class Workspaces {
@@ -27,6 +28,15 @@ export async function loadWorkspaces(own: string, retries = RETRIES): Promise<vo
 	} catch {
 		if (ticket === asked && retries > 0) setTimeout(() => void loadWorkspaces(own, retries - 1), RETRY_MS);
 	}
+}
+
+export function rereadWorkspacesOnStream(own: () => string | null | undefined): void {
+	$effect(() => {
+		const changed = live.workspaceChanged;
+		const opened = live.opened;
+		const id = own();
+		if (id && (changed || opened)) void loadWorkspaces(id);
+	});
 }
 
 export function shownAccount(path: string): string {

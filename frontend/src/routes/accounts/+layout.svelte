@@ -10,8 +10,7 @@
 	import { startClock } from '#lib/state/clock.svelte.js';
 	import { connectLive } from '#lib/state/live.svelte.js';
 	import { fetchCurrentUser, session, setUser } from '#lib/state/session.svelte.js';
-	import { loadWorkspaces, shownAccount, workspaceNameOf } from '#lib/state/workspaces.svelte.js';
-	import { live } from '#lib/state/live.svelte.js';
+	import { loadWorkspaces, rereadWorkspacesOnStream, shownAccount, workspaceNameOf } from '#lib/state/workspaces.svelte.js';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -41,10 +40,7 @@
 		connectLive(shownAccount(path));
 	});
 
-	$effect(() => {
-		const own = session.state === 'authenticated' ? session.user?.accountId : null;
-		if (own && (live.workspaceChanged || live.opened)) void loadWorkspaces(own);
-	});
+	rereadWorkspacesOnStream(() => (session.state === 'authenticated' ? session.user?.accountId : null));
 
 	async function retry() {
 		retrying = true;

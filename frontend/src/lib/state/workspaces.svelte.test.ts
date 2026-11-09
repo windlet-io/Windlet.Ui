@@ -1,8 +1,10 @@
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WorkspaceEntry } from '#lib/apiTypes.js';
 import { fetchOwn } from '#lib/fetchOwn.js';
+import { live } from './live.svelte';
 import { setUser } from './session.svelte';
-import { inWorkspace, isShut, loadWorkspaces, shownAccount, workspaceNameOf, workspaces } from './workspaces.svelte';
+import { inWorkspace, isShut, loadWorkspaces, rereadWorkspacesOnStream, shownAccount, workspaceNameOf, workspaces } from './workspaces.svelte';
 
 vi.mock('#lib/fetchOwn.js', () => ({ fetchOwn: vi.fn() }));
 
@@ -60,6 +62,34 @@ describe('which account a page is showing', () => {
 	it('is the route alone for nobody signed in', () => {
 		expect(isShut(SPACE)).toBe(false);
 		expect(inWorkspace(`/accounts/${SPACE}`)).toBe(false);
+	});
+});
+
+describe('rereadWorkspacesOnStream', () => {
+	it('reads the list on a change, and on a stream that opens after a change was heard', () => {
+		vi.mocked(fetchOwn).mockResolvedValue({ workspaces: [], invitations: [] });
+		const stop = $effect.root(() => rereadWorkspacesOnStream(() => ME));
+		flushSync();
+		const before = vi.mocked(fetchOwn).mock.calls.length;
+
+		live.workspaceChanged = 'w-1';
+		flushSync();
+		expect(vi.mocked(fetchOwn).mock.calls.length).toBe(before + 1);
+
+		live.opened += 1;
+		flushSync();
+		expect(vi.mocked(fetchOwn).mock.calls.length).toBe(before + 2);
+
+		stop();
+		live.workspaceChanged = null;
+	});
+
+	it('reads nothing for nobody signed in', () => {
+		const stop = $effect.root(() => rereadWorkspacesOnStream(() => null));
+		live.opened += 1;
+		flushSync();
+		expect(fetchOwn).not.toHaveBeenCalled();
+		stop();
 	});
 });
 
