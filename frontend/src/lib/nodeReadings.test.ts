@@ -48,6 +48,35 @@ describe('nodeReadingsOf', () => {
 	});
 });
 
+describe("nodeReadingsOf: what a node says of its settings", () => {
+	const observed_at = '2026-11-07T00:00:06Z';
+	const said = { values: { job_network: 1 }, pinned: ['cpus'], refused: { job_memory_bytes: 'past what the host can give' }, waiting: true };
+
+	it('reads settings_said as the readings tell it, and lays it over the node', () => {
+		const t = nodeReadingsOf({ node: 'lab-a', observed_at, devices: [], settings_said: said }, 1)!;
+		expect(t.settings_said).toEqual(said);
+		expect(layNodeReadings([node], { 'lab-a': t }, 0)[0]?.settings_said).toEqual(said);
+	});
+
+	it('reads null as a build that takes none', () => {
+		expect(nodeReadingsOf({ node: 'lab-a', observed_at, devices: [], settings_said: null }, 1)).toMatchObject({ settings_said: null });
+	});
+
+	it("keeps the read's over readings that leave it out or tell it in a shape it cannot place", () => {
+		const read = { ...node, settings_said: said };
+		for (const bad of [undefined, 'yes', [], { values: {}, pinned: [], refused: {} }, { values: 1, pinned: [], refused: {}, waiting: false }]) {
+			const t = nodeReadingsOf({ node: 'lab-a', observed_at, devices: [], ...(bad === undefined ? {} : { settings_said: bad }) }, 1)!;
+			expect(t).not.toHaveProperty('settings_said');
+			expect(layNodeReadings([read], { 'lab-a': t }, 0)[0]?.settings_said).toEqual(said);
+		}
+	});
+
+	it('drops an entry it cannot read and keeps the rest', () => {
+		const t = nodeReadingsOf({ node: 'lab-a', observed_at, devices: [], settings_said: { values: { cpus: 8, busy: 'on' }, pinned: ['cpus', 3], refused: { cpus: 'no', busy: 1 }, waiting: false } }, 1)!;
+		expect(t.settings_said).toEqual({ values: { cpus: 8 }, pinned: ['cpus'], refused: { cpus: 'no' }, waiting: false });
+	});
+});
+
 describe('keepNodeReadings', () => {
 	it('keeps the latest readings of each node and never older ones', () => {
 		const kept = keepNodeReadings({}, told('2026-11-07T00:00:06Z', 1));

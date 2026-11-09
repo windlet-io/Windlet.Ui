@@ -1,8 +1,8 @@
-import type { Device, DeviceSizes, Node, SizeFloors } from './apiTypes';
+import type { Device, DeviceSizes, Node, NodeSettingsSaid, SizeFloors } from './apiTypes';
 
 export type NodeReadingsFields = Pick<
 	Node,
-	'driver' | 'devices' | 'host_memory_bytes' | 'sizes' | 'floors' | 'image_bound_bytes' | 'image_room_bytes' | 'download_bytes_per_second' | 'download_measured_at' | 'build' | 'draining' | 'contract' | 'held' | 'failed_build'
+	'driver' | 'devices' | 'host_memory_bytes' | 'sizes' | 'floors' | 'image_bound_bytes' | 'image_room_bytes' | 'download_bytes_per_second' | 'download_measured_at' | 'build' | 'draining' | 'contract' | 'held' | 'failed_build' | 'settings_said'
 >;
 
 export interface NodeReadingsTold extends Partial<NodeReadingsFields> {
@@ -14,6 +14,19 @@ export interface NodeReadingsTold extends Partial<NodeReadingsFields> {
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+
+function settingsSaidOf(v: unknown): NodeSettingsSaid | null | undefined {
+	if (v === null) return null;
+	if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+	const { values, pinned, refused, waiting } = v as Record<string, unknown>;
+	if (!values || typeof values !== 'object' || !Array.isArray(pinned) || !refused || typeof refused !== 'object' || typeof waiting !== 'boolean') return undefined;
+	return {
+		values: Object.fromEntries(Object.entries(values).filter((e): e is [string, number] => num(e[1]) !== null)),
+		pinned: pinned.filter((p): p is string => typeof p === 'string'),
+		refused: Object.fromEntries(Object.entries(refused).filter((e): e is [string, string] => typeof e[1] === 'string')),
+		waiting
+	};
+}
 
 export function nodeReadingsOf(data: unknown, heard: number): NodeReadingsTold | null {
 	if (!data || typeof data !== 'object') return null;
@@ -33,6 +46,8 @@ export function nodeReadingsOf(data: unknown, heard: number): NodeReadingsTold |
 	if ('contract' in d) told.contract = num(d.contract);
 	if ('held' in d) told.held = str(d.held);
 	if ('failed_build' in d) told.failed_build = str(d.failed_build);
+	const said = settingsSaidOf(d.settings_said);
+	if (said !== undefined) told.settings_said = said;
 	return told;
 }
 

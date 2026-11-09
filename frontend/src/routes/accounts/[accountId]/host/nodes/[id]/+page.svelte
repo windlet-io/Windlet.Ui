@@ -6,6 +6,7 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import { fitTable } from '#lib/fitTable.js';
 	import LoadState from '#lib/components/LoadState.svelte';
+	import NodeSettingsCard from '#lib/components/NodeSettingsCard.svelte';
 	import Pager from '#lib/components/Pager.svelte';
 	import StatTile from '#lib/components/StatTile.svelte';
 	import WorkloadTable from '#lib/components/WorkloadTable.svelte';
@@ -133,6 +134,10 @@
 				{/if}
 				<p class="hint">The floors are the platform's, the same for every host. Your agent reads them with get-node (floors); a running workload's image is not counted against the room it fills.</p>
 			</ContentCard>
+		{/if}
+
+		{#if n.status !== 'retired'}
+			<NodeSettingsCard settings={res.data.settings ?? null} said={n.settings_said} node={n.name} onchanged={() => res.refresh()} />
 		{/if}
 
 		<ContentCard title="Workloads on this node" subtitle="Live first, as the platform places them">

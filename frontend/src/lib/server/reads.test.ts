@@ -2,7 +2,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readNode, readNodes, readOverview } from './reads';
 import { forgetSurfaces } from './surface';
-import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_MENU, GET_NODE, GET_NODES, GET_ORDERS, GET_SETTINGS, GET_USAGE } from './testAnswers';
+import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_MENU, GET_NODE, GET_NODE_SETTINGS, GET_NODES, GET_ORDERS, GET_SETTINGS, GET_USAGE } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
 
 const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '' }));
@@ -159,13 +159,28 @@ describe('the account reads', () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, {
 			[`${QUERIES}/get-node?node=fake-node-1`]: () => answer(200, GET_NODE),
-			[`${QUERIES}/get-node?node=node-b9`]: () => answer(404, { error: { code: 'NODE_NOT_FOUND', message: "No node 'node-b9' on this account." } })
+			[`${QUERIES}/get-node-settings?node=fake-node-1`]: () => answer(200, GET_NODE_SETTINGS),
+			[`${QUERIES}/get-node?node=node-b9`]: () => answer(404, { error: { code: 'NODE_NOT_FOUND', message: "No node 'node-b9' on this account." } }),
+			[`${QUERIES}/get-node-settings?node=node-b9`]: () => answer(404, { error: { code: 'NODE_NOT_FOUND', message: "No node 'node-b9' on this account." } })
 		});
-		expect(await (await readNode(eventFor(asFetch(fetchFn), '/nodes/fake-node-1', { id: 'fake-node-1' }))).json()).toEqual(GET_NODE);
+		expect(await (await readNode(eventFor(asFetch(fetchFn), '/nodes/fake-node-1', { id: 'fake-node-1' }))).json()).toEqual({ ...GET_NODE, settings: GET_NODE_SETTINGS });
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		expect((await readNode(eventFor(asFetch(fetchFn), '/nodes/node-b9', { id: 'node-b9' }))).status).toBe(404);
 		expect((await readNode(eventFor(asFetch(fetchFn), '/nodes/x', { id: '../x' }))).status).toBe(404);
-		expect(asked(fetchFn)).toEqual([`${QUERIES}/get-node?node=fake-node-1`, `${QUERIES}/get-node?node=node-b9`]);
+		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-node-settings?node=fake-node-1`, `${QUERIES}/get-node-settings?node=node-b9`, `${QUERIES}/get-node?node=fake-node-1`, `${QUERIES}/get-node?node=node-b9`].sort());
+	});
+
+	it('serve the node with its settings unread, never refused, when get-node-settings does not answer, and leave a trace of why', async () => {
+		env.WINDLET_API_URL = API;
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-node?node=fake-node-1`]: () => answer(200, GET_NODE),
+			[`${QUERIES}/get-node-settings?node=fake-node-1`]: () => answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } })
+		});
+		const res = await readNode(eventFor(asFetch(fetchFn), '/nodes/fake-node-1', { id: 'fake-node-1' }));
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({ ...GET_NODE, settings: null });
+		expect(logged.mock.calls.flat().join(' ')).toContain('get-node-settings did not answer');
 	});
 
 	it("read an order's stats and its logs by the order, the logs' page passed on as get-job-logs takes it", async () => {

@@ -152,6 +152,36 @@ export interface Node {
 	contract?: number | null;
 	held?: string | null;
 	failed_build?: string | null;
+	settings_said?: NodeSettingsSaid | null;
+}
+
+export interface NodeSettingsSaid {
+	values: Record<string, number>;
+	pinned: string[];
+	refused: Record<string, string>;
+	waiting: boolean;
+}
+
+export interface NodeSetting {
+	name: string;
+	group: string;
+	label: string;
+	description: string;
+	unit: string;
+	minimum: number;
+	maximum: number;
+	value: number | null;
+	set: number | null;
+	pinned: boolean;
+	refused: string | null;
+}
+
+export interface NodeSettings {
+	node: string;
+	takes_settings: boolean;
+	waiting: boolean;
+	groups: string[];
+	settings: NodeSetting[];
 }
 
 export interface SizeReceipt {
@@ -346,6 +376,7 @@ export interface AccountNodes {
 export interface NodeDetail {
 	node: Node;
 	workloads: Workload[];
+	settings?: NodeSettings | null;
 }
 
 export type KeyKind = 'agent' | 'node';

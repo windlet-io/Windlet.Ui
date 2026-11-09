@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, JobOutput, JobStats, ModelKey, NodeDetail, Order, OrderTemplate, SupportThread, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, JobOutput, JobStats, ModelKey, NodeDetail, NodeSettings, Order, OrderTemplate, SupportThread, Usage } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { emptyUsage } from './empty';
@@ -50,7 +50,20 @@ export function readNodes(event: RequestEvent): Promise<Response> {
 export async function readNode(event: RequestEvent): Promise<Response> {
 	const name = event.params.id;
 	if (!isNodeName(name)) return json({ error: 'Not found.' }, 404);
-	return proxyRead<NodeDetail>(event, { query: 'get-node', params: { node: name }, mock: () => mockNodeDetail(name), anonymous: ACCOUNT_BOUND });
+	return proxyQueries<NodeDetail>(event, {
+		read: async (run) => {
+			const [detail, settings] = await Promise.all([
+				run<NodeDetail>('get-node', { node: name }),
+				run<NodeSettings>('get-node-settings', { node: name }).catch((err: unknown) => {
+					console.error(`[proxy] ${event.url.pathname}: get-node-settings did not answer, so the node's settings are left out: ${err instanceof Error ? err.message : String(err)}`);
+					return null;
+				})
+			]);
+			return { ...detail, settings };
+		},
+		mock: () => mockNodeDetail(name),
+		anonymous: ACCOUNT_BOUND
+	});
 }
 
 export async function readJob(event: RequestEvent): Promise<Response> {

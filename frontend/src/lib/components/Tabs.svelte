@@ -13,9 +13,10 @@
 		tabs: Tab[];
 		active: string;
 		label?: string;
+		wrap?: boolean;
 	}
 
-	let { tabs, active = $bindable(), label = 'Sections' }: Props = $props();
+	let { tabs, active = $bindable(), label = 'Sections', wrap = false }: Props = $props();
 
 	let strip: HTMLDivElement | undefined = $state();
 
@@ -48,7 +49,7 @@
 	}
 </script>
 
-<div class="tabs" role="tablist" tabindex="-1" aria-label={label} bind:this={strip} onkeydown={onKey}>
+<div class="tabs" class:wrap role="tablist" tabindex="-1" aria-label={label} bind:this={strip} onkeydown={onKey}>
 	{#each tabs as t (t.id)}
 		<button
 			class="tab"
@@ -81,6 +82,11 @@
 
 	.tabs::-webkit-scrollbar {
 		display: none;
+	}
+
+	.tabs.wrap {
+		flex-wrap: wrap;
+		overflow-x: visible;
 	}
 
 	.tab {

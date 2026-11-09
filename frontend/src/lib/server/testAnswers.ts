@@ -386,6 +386,17 @@ export const GET_SETTINGS = {
 	]
 };
 
+export const GET_NODE_SETTINGS = {
+	node: 'fake-node-1',
+	takes_settings: true,
+	waiting: false,
+	groups: ['Network and link', 'Images'],
+	settings: [
+		{ name: 'job_network', group: 'Network and link', label: 'Networks and ports for jobs', description: '1 offers orders a network.', unit: 'flag', minimum: 0, maximum: 1, value: 0, set: null, pinned: false, refused: null },
+		{ name: 'image_bound_bytes', group: 'Images', label: 'Largest image', description: 'The most an image may take.', unit: 'bytes', minimum: 0, maximum: 1125899906842624, value: 21474836480, set: 21474836480, pinned: false, refused: null }
+	]
+};
+
 export const SETTING_SET = { id: '7d0c5f39-2f4e-4c55-9d1e-0c64b3b1b0a1', correlationId: null };
 
 export const NOT_A_VALUE = { error: { code: 'VALIDATION_FAILED', message: "Value: node.upgrades takes manual or automatic, not 'sometimes'." } };

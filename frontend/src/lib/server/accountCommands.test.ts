@@ -308,6 +308,63 @@ describe("the account page's commands", () => {
 		expect(authorisation(fetchFn)).toEqual(['Bearer jwt-1']);
 	});
 
+	it("sets one of a node's settings with set-node-setting, naming the node, the setting and its value in the setting's unit", async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, SETTING_SET) });
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-node-setting', node: 'lab-a', name: 'image_bound_bytes', value: 34359738368 }));
+		expect(res.status).toBe(201);
+		expect(await res.json()).toEqual(SETTING_SET);
+		expect(sent(fetchFn)).toEqual([
+			expect.objectContaining({ type: 'SetNodeSetting', dataschema: 'set-node-setting/1.0', data: { TenantId: ME, Node: 'lab-a', Name: 'image_bound_bytes', Value: 34359738368 } })
+		]);
+		expect(authorisation(fetchFn)).toEqual(['Bearer jwt-1']);
+	});
+
+	it("sends a null Value to put a node's setting back to the machine's own, and 0 as 0", async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, SETTING_SET) });
+		await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-node-setting', node: 'lab-a', name: 'busy', value: null }));
+		await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-node-setting', node: 'lab-a', name: 'busy', value: 0 }));
+		const [back, off] = sent(fetchFn);
+		expect(back?.data).toEqual({ TenantId: ME, Node: 'lab-a', Name: 'busy', Value: null });
+		expect(off?.data).toEqual({ TenantId: ME, Node: 'lab-a', Name: 'busy', Value: 0 });
+	});
+
+	it.each([
+		[{ action: 'set-node-setting', name: 'busy', value: 1 }],
+		[{ action: 'set-node-setting', node: 'Lab A', name: 'busy', value: 1 }],
+		[{ action: 'set-node-setting', node: 'lab-a', value: 1 }],
+		[{ action: 'set-node-setting', node: 'lab-a', name: 'Busy Now', value: 1 }],
+		[{ action: 'set-node-setting', node: 'lab-a', name: 'x'.repeat(65), value: 1 }],
+		[{ action: 'set-node-setting', node: 'lab-a', name: 'busy' }],
+		[{ action: 'set-node-setting', node: 'lab-a', name: 'busy', value: '1' }],
+		[{ action: 'set-node-setting', node: 'lab-a', name: 'busy', value: 1.5 }],
+		[{ action: 'set-node-setting', node: 'lab-a', name: 'busy', value: -1 }],
+		[{ action: 'set-node-setting', node: 'lab-a', name: 'busy', value: 2 ** 53 }]
+	])('refuses %j before sending anything', async (body) => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, SETTING_SET) });
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), body));
+		expect(res.status).toBe(400);
+		expect(sent(fetchFn)).toEqual([]);
+	});
+
+	it("shows the API's own words when it refuses a node's setting", async () => {
+		env.WINDLET_API_URL = API;
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const words = "Value: job_memory_bytes takes 1073741824 to 1125899906842624 bytes, or null to put it back to the machine's own.";
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(400, { error: { code: 'VALIDATION_FAILED', message: words } }) });
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-node-setting', node: 'lab-a', name: 'job_memory_bytes', value: 1 }));
+		expect(res.status).toBe(400);
+		expect(await res.json()).toEqual({ error: words });
+	});
+
+	it('answers the acceptance in mock mode without asking the API', async () => {
+		env.MOCK_MODE = 'true';
+		const res = await sendAccountCommand(postFor(asFetch(vi.fn()), { action: 'set-node-setting', node: MOCK_NODE, name: 'busy', value: 1 }, { accountId: MOCK_ACCOUNT_ID }));
+		expect(res.status).toBe(201);
+	});
+
 	it("sends a setting's value cleaned of controls and spaces, as every text the page sends", async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, SETTING_SET) });

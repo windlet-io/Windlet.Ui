@@ -14,6 +14,7 @@ import { getApiOrigin, getBestEndpoint, getPublicOrigin, isMockMode, json } from
 const LABEL_MAX = 80;
 const VALUE_MAX = 256;
 const SETTING_NAME = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$/;
+const NODE_SETTING_NAME = /^[a-z][a-z0-9_]{0,63}$/;
 const NOT_A_COMMAND = 'The request is not a command of the account page.';
 const IMAGE_MAX = 512;
 const ARGS_MAX = 64;
@@ -44,6 +45,7 @@ const COMMANDS = {
 	'register-node': { type: 'RegisterNode', dataschema: 'register-node/1.0' },
 	'revoke-node-key': { type: 'RevokeNodeKey', dataschema: 'revoke-node-key/1.0' },
 	'set-setting': { type: 'SetSetting', dataschema: 'set-setting/1.0' },
+	'set-node-setting': { type: 'SetNodeSetting', dataschema: 'set-node-setting/1.0' },
 	'set-model-key': { type: 'SetModelProviderKey', dataschema: 'set-model-provider-key/1.0' },
 	'clear-model-key': { type: 'ClearModelProviderKey', dataschema: 'clear-model-provider-key/1.0' },
 	'run-job': { type: 'RunJob', dataschema: 'run-job/1.0' },
@@ -57,6 +59,7 @@ type Command =
 	| { action: 'revoke-key'; keyId: string }
 	| { action: 'register-node' | 'revoke-node-key'; node: string }
 	| { action: 'set-setting'; name: string; value: string }
+	| { action: 'set-node-setting'; node: string; name: string; value: number | null }
 	| { action: 'set-model-key'; key: string }
 	| { action: 'clear-model-key' }
 	| { action: 'run-job'; on: RunOn; image: string; args: string[]; deadlineSeconds: number; maxPricePerSecond: number | null }
@@ -132,7 +135,7 @@ function runJobOf(body: Record<string, unknown>): Command | string {
 function commandOf(body: unknown): Command | string {
 	if (!body || typeof body !== 'object' || Array.isArray(body)) return NOT_A_COMMAND;
 	const { action, keyId, label, node, name, value, key, feedbackId, message, page, context, trail } = body as Record<string, unknown>;
-	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, revoke-node-key, set-setting, set-model-key, clear-model-key, run-job or submit-feedback.';
+	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, revoke-node-key, set-setting, set-node-setting, set-model-key, clear-model-key, run-job or submit-feedback.';
 	if (action === 'clear-model-key') return { action };
 	if (action === 'submit-feedback') return feedbackOf(feedbackId, message, page, context, trail);
 	if (action === 'set-model-key') {
@@ -151,6 +154,12 @@ function commandOf(body: unknown): Command | string {
 			if (err instanceof UnencodableInputError) return err.message;
 			throw err;
 		}
+	}
+	if (action === 'set-node-setting') {
+		if (!isNodeName(node)) return NOT_A_NODE_NAME;
+		if (typeof name !== 'string' || !NODE_SETTING_NAME.test(name)) return 'name is one of the settings get-node-settings lists, such as image_bound_bytes.';
+		if (value !== null && (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)) return "value is a whole number in the setting's unit, or null to put it back to the machine's own.";
+		return { action, node, name, value };
 	}
 	if (action === 'mint-key') {
 		if (label !== undefined && label !== null && typeof label !== 'string') return 'label is text.';
@@ -177,6 +186,8 @@ function payloadOf(command: Command, accountId: string, correlationId: string): 
 			return { TenantId: accountId, Node: command.node };
 		case 'set-setting':
 			return { TenantId: accountId, Name: command.name, Value: command.value };
+		case 'set-node-setting':
+			return { TenantId: accountId, Node: command.node, Name: command.name, Value: command.value };
 		case 'set-model-key':
 			return { TenantId: accountId, Provider: MODEL_PROVIDER, ProviderKey: command.key };
 		case 'clear-model-key':
@@ -228,6 +239,7 @@ function mockAnswer(command: Command, accountId: string, correlationId: string):
 			return json(mockClearModelKey(), 201);
 		case 'run-job':
 		case 'submit-feedback':
+		case 'set-node-setting':
 			return json({ id: correlationId, correlationId }, 201);
 	}
 }
