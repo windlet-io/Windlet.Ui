@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import type { CommandAccepted, NodeSetting } from '#lib/apiTypes.js';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
-	import { fieldText, parseSetting, scaleOf, settingAlreadyAsked, settingNow, type SettingScale } from '#lib/nodeSettings.js';
+	import { draftDiffers, fieldText, parseSetting, scaleOf, settingAlreadyAsked, settingNow, type SettingScale } from '#lib/nodeSettings.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 
 	interface Props {
@@ -25,8 +25,7 @@
 	const scale = $derived(draft?.scale ?? scaleOf(setting, base));
 	const text = $derived(draft?.text ?? (base === null ? '' : fieldText(base, scale)));
 	const on = $derived((sent ?? base) === 1);
-	const held = $derived(asked === undefined ? base : (asked ?? setting.value));
-	const changed = $derived(draft !== null && draft.text.trim() !== '' && draft.text.trim() !== (held === null ? '' : fieldText(held, draft.scale)));
+	const changed = $derived(draft !== null && draftDiffers(draft.text, base === null ? '' : fieldText(base, draft.scale), asked));
 
 	$effect(() => {
 		if (asked !== undefined && setting.set === asked) asked = undefined;

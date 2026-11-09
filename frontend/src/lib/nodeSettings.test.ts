@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NodeSetting, NodeSettings } from './apiTypes';
-import { boundsText, fieldText, groupId, parseSetting, scaleOf, settingAlreadyAsked, settingNow, settingsNow, settingsOfGroup } from './nodeSettings';
+import { boundsText, draftDiffers, fieldText, groupId, parseSetting, scaleOf, settingAlreadyAsked, settingNow, settingsNow, settingsOfGroup } from './nodeSettings';
 
 const GIB = 1024 ** 3;
 const MOST_BYTES = 2 ** 50;
@@ -178,6 +178,23 @@ describe('the groups', () => {
 
 	it('lists a group by what it holds', () => {
 		expect(settingsOfGroup([bytes, setting({ name: 'busy', group: 'Sharing with your own use' })], 'Images')).toEqual([bytes]);
+	});
+});
+
+describe('draftDiffers', () => {
+	it('is a change when it differs from what is recorded', () => {
+		expect(draftDiffers('8', '4', undefined)).toBe(true);
+		expect(draftDiffers(' 4 ', '4', undefined)).toBe(false);
+	});
+
+	it('never takes an empty field', () => {
+		expect(draftDiffers('  ', '4', undefined)).toBe(false);
+		expect(draftDiffers('', '4', 8)).toBe(false);
+	});
+
+	it('takes any number while a change is on its way, a reset included, since what it leaves is not known yet', () => {
+		expect(draftDiffers('4', '4', 8)).toBe(true);
+		expect(draftDiffers('8', '8', null)).toBe(true);
 	});
 });
 
