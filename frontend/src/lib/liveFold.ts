@@ -106,7 +106,7 @@ export function factsOf(facts: BestFact[], types: ReadonlySet<string>): number {
 	return facts.reduce((n, f) => (types.has(f.type) ? n + 1 : n), 0);
 }
 
-const ORDER_MOVES = new Set([...ENDS_OR_STARTS, 'JobQueued', 'JobPlaced', 'ImagePulled', 'InputsFetched', 'JobListening', 'OutputsStored', 'OutputFailed', 'JobStopping']);
+const ORDER_MOVES = new Set([...ENDS_OR_STARTS, 'JobQueued', 'JobPlaced', 'ImagePulled', 'InputsFetched', 'JobListening', 'OutputsStored', 'OutputFailed', 'OutputForgotten', 'JobStopping']);
 
 export function movesOf(facts: BestFact[], order: string | null): number {
 	if (order === null) return 0;

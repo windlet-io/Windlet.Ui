@@ -40,6 +40,11 @@
 
 	const metrics = new OrderMetrics(() => `${page.url.pathname}/logs`);
 	followOrderLogs(metrics.logs, () => page.params.order ?? '');
+	$effect(() => {
+		void res.data;
+		void stream.opened;
+		untrack(() => void metrics.resume(stream.orderLogs[page.params.order ?? '']));
+	});
 	const metricCharts = $derived(metricChartsOf(metrics.read));
 	const best = $derived(bestOf(metrics.read));
 	const lastStep = $derived(metrics.read.points.at(-1)?.step ?? null);
@@ -146,6 +151,12 @@
 		{:else if shownTab === 'metrics'}
 			<div id="panel-metrics" role="tabpanel" aria-labelledby="tab-metrics">
 				<ContentCard title="Metrics" subtitle={`By step, from the ${METRICS_PREFIX.trim()} lines on its standard output${lastStep !== null ? `, to step ${formatNumber(lastStep, 0)}` : ''}${live ? ', live' : ''}`}>
+					{#if metrics.logs.error}
+						<p class="reason muted" role="status">
+							{metrics.logs.error}
+							{#if metrics.logs.stopped}<button class="btn-secondary small" type="button" onclick={() => void metrics.resume(stream.orderLogs[order.order])}>Try again</button>{/if}
+						</p>
+					{/if}
 					{#if best}
 						<p class="reason muted">
 							Lowest {BEST_BY} {formatMetric(best.value)} at step {formatNumber(best.step, 0)}{best.past > 0 ? `; ${formatNumber(best.past, 0)} steps later, at its last, it was ${formatMetric(best.last)}` : ''}.
@@ -227,6 +238,12 @@
 	.reason {
 		margin: 0;
 		font-size: 0.82rem;
+	}
+
+	.small {
+		margin-left: 8px;
+		padding: 3px 8px;
+		font-size: 0.75rem;
 	}
 
 	.charts {

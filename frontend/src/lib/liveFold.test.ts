@@ -270,9 +270,10 @@ describe('folding the stream onto what the query returned', () => {
 			f('JobStopped', 'o-1'),
 			f('RunMetered', 'o-1'),
 			f('OutputsStored', 'o-1'),
-			f('OutputFailed', 'o-1')
+			f('OutputFailed', 'o-1'),
+			f('OutputForgotten', 'o-1')
 		];
-		expect(movesOf(facts, 'o-1')).toBe(11);
+		expect(movesOf(facts, 'o-1')).toBe(12);
 		expect(movesOf(facts, 'o-2')).toBe(1);
 		expect(movesOf(facts, null)).toBe(0);
 	});

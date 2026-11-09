@@ -48,4 +48,9 @@ describe('a series chart', () => {
 		expect(axisOf([3, 3])).toEqual({ min: 2, max: 4 });
 		expect(axisOf([])).toEqual({ min: 0, max: 1 });
 	});
+
+	it('fits its axis to a run of hundreds of thousands of values without running out of stack', () => {
+		const values = Array.from({ length: 300_000 }, (_, i) => 1 + (i % 7));
+		expect(axisOf(values)).toEqual({ min: 0, max: 8 });
+	});
 });

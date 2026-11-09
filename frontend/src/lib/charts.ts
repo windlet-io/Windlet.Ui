@@ -27,8 +27,12 @@ export function niceCeil(value: number): number {
 
 export function axisOf(values: number[]): Range {
 	if (values.length === 0) return { min: 0, max: 1 };
-	const lo = Math.min(...values);
-	const hi = Math.max(...values);
+	let lo = Infinity;
+	let hi = -Infinity;
+	for (const v of values) {
+		if (v < lo) lo = v;
+		if (v > hi) hi = v;
+	}
 	if (hi === lo) return { min: lo - 1, max: hi + 1 };
 	const step = niceCeil((hi - lo) / 4);
 	const fix = (n: number) => Number(n.toPrecision(12));
