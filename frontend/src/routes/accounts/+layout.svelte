@@ -8,7 +8,7 @@
 	import { handlePromiseError } from '#lib/handlePromiseError.js';
 	import { breadcrumbOf, homeTitleOf, isHomePage, isHostSpace } from '#lib/navItems.js';
 	import { startClock } from '#lib/state/clock.svelte.js';
-	import { connectLive } from '#lib/state/live.svelte.js';
+	import { connectLive, followOwnWorkspaces } from '#lib/state/live.svelte.js';
 	import { fetchCurrentUser, session, setUser } from '#lib/state/session.svelte.js';
 	import { loadWorkspaces, shownAccount, workspaceNameOf } from '#lib/state/workspaces.svelte.js';
 	import { live } from '#lib/state/live.svelte.js';
@@ -38,12 +38,14 @@
 	$effect(() => {
 		const own = session.state === 'authenticated' ? session.user?.accountId : null;
 		if (!own) return;
-		connectLive(shownAccount(path));
+		const shown = shownAccount(path);
+		connectLive(shown);
+		followOwnWorkspaces(shown === own ? null : own);
 	});
 
 	$effect(() => {
 		const own = session.state === 'authenticated' ? session.user?.accountId : null;
-		if (own && live.workspaceChanged) void loadWorkspaces(own);
+		if (own && (live.workspaceChanged || live.ownWorkspaceChanged)) void loadWorkspaces(own);
 	});
 
 	async function retry() {

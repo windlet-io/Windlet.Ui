@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connectivity } from './connectivity.svelte';
-import { connectLive, disconnectLive, hear, live } from './live.svelte';
+import { connectLive, disconnectLive, followOwnWorkspaces, hear, live } from './live.svelte';
 import { recheckSession, session, setUser } from './session.svelte';
 import { formatSseFrame } from '#lib/sse.js';
 
@@ -46,6 +46,26 @@ afterEach(() => {
 	vi.restoreAllMocks();
 	setUser(null);
 	session.expired = false;
+});
+
+describe("the person's own stream while a workspace is shown", () => {
+	it('hears only that a workspace moved, and stops when told', async () => {
+		vi.useFakeTimers();
+		const told = `id: 9\ndata: ${JSON.stringify({ specversion: '1.0', id: 'w-1', source: 'io.windlet.platform', type: 'WorkspaceChanged', time: '2026-11-09T10:00:00Z', data: { workspace: 'b', event: 'MemberInvited' } })}\n\n`;
+		const fetchFn = vi.fn((_url: string, _init: RequestInit) => (fetchFn.mock.calls.length === 1 ? Promise.resolve(stream(told)) : new Promise<Response>(() => {})));
+		vi.stubGlobal('window', {});
+		vi.stubGlobal('fetch', fetchFn);
+		followOwnWorkspaces('acc');
+		await vi.advanceTimersByTimeAsync(1);
+		expect(fetchFn.mock.calls[0]![0]).toBe('/accounts/acc/events');
+		expect(live.ownWorkspaceChanged).toBe('w-1');
+		expect(live.workspaceChanged).toBeNull();
+		await vi.advanceTimersByTimeAsync(120000);
+		expect(new Headers(fetchFn.mock.calls[1]![1].headers).get('Last-Event-ID')).toBe('9');
+		const signal = fetchFn.mock.calls[1]![1].signal as AbortSignal;
+		followOwnWorkspaces(null);
+		expect(signal.aborted).toBe(true);
+	});
 });
 
 describe('the live stream', () => {

@@ -33,6 +33,7 @@ class Live {
 	account = $state<string | null>(null);
 	nodeChanged = $state<string | null>(null);
 	workspaceChanged = $state<string | null>(null);
+	ownWorkspaceChanged = $state<string | null>(null);
 	orderChanged = $state.raw<Record<string, string>>({});
 	registrations = $state.raw<Record<string, RegistrationTold>>({});
 	opened = $state(0);
@@ -144,6 +145,46 @@ async function run(url: string, signal: AbortSignal): Promise<void> {
 	}
 }
 
+let ownController: AbortController | null = null;
+let ownId: string | null = null;
+
+async function hearOwnWorkspaces(url: string, signal: AbortSignal): Promise<void> {
+	let resume: string | null = null;
+	while (!signal.aborted) {
+		try {
+			const headers: Record<string, string> = { Accept: 'text/event-stream' };
+			if (resume) headers['Last-Event-ID'] = resume;
+			const res = await fetch(url, { headers, cache: 'no-store', credentials: 'include', signal });
+			if (res.ok && res.body && (res.headers.get('content-type') ?? '').includes('text/event-stream')) {
+				const parser = createSseParser();
+				const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+				for (;;) {
+					const { value, done } = await reader.read();
+					if (done) break;
+					for (const frame of parser.push(value)) {
+						if (frame.id !== null) resume = frame.id;
+						const envelope = toEnvelope(frame);
+						if (envelope?.type === 'WorkspaceChanged') live.ownWorkspaceChanged = envelope.id;
+					}
+				}
+			}
+		} catch {
+			if (signal.aborted) return;
+		}
+		await wait(MAX_RETRY_MS, signal);
+	}
+}
+
+export function followOwnWorkspaces(own: string | null): void {
+	if (typeof window === 'undefined' || (own === ownId && (ownController || !own))) return;
+	ownController?.abort();
+	ownController = null;
+	ownId = own;
+	if (!own) return;
+	ownController = new AbortController();
+	void hearOwnWorkspaces(`${accountHref(own)}/events`, ownController.signal);
+}
+
 export function connectLive(id: string): void {
 	if (typeof window === 'undefined' || (accountId === id && controller)) return;
 	disconnectLive();
@@ -153,6 +194,7 @@ export function connectLive(id: string): void {
 }
 
 export function disconnectLive(): void {
+	followOwnWorkspaces(null);
 	controller?.abort();
 	controller = null;
 	accountId = null;
@@ -165,6 +207,7 @@ export function disconnectLive(): void {
 	live.account = null;
 	live.nodeChanged = null;
 	live.workspaceChanged = null;
+	live.ownWorkspaceChanged = null;
 	live.orderChanged = {};
 	live.registrations = {};
 	live.menu = null;

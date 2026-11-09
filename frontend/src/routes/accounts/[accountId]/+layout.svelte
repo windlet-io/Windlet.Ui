@@ -13,5 +13,7 @@
 {#if isShut(accountId) && session.user}
 	<NotInWorkspace home={session.user.accountId} />
 {:else}
-	{@render children()}
+	{#key accountId}
+		{@render children()}
+	{/key}
 {/if}

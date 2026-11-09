@@ -11,9 +11,12 @@ class Workspaces {
 
 export const workspaces = new Workspaces();
 
+const RETRIES = 3;
+const RETRY_MS = 5000;
+
 let asked = 0;
 
-export async function loadWorkspaces(own: string): Promise<void> {
+export async function loadWorkspaces(own: string, retries = RETRIES): Promise<void> {
 	const ticket = ++asked;
 	try {
 		const read = await fetchOwn<WorkspaceList>(`${accountHref(own)}/workspaces`);
@@ -22,7 +25,7 @@ export async function loadWorkspaces(own: string): Promise<void> {
 		workspaces.invitations = read.invitations;
 		workspaces.loaded = true;
 	} catch {
-		return;
+		if (ticket === asked && retries > 0) setTimeout(() => void loadWorkspaces(own, retries - 1), RETRY_MS);
 	}
 }
 

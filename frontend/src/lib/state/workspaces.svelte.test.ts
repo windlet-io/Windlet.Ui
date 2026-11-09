@@ -1,0 +1,92 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { WorkspaceEntry } from '#lib/apiTypes.js';
+import { fetchOwn } from '#lib/fetchOwn.js';
+import { setUser } from './session.svelte';
+import { inWorkspace, isShut, loadWorkspaces, shownAccount, workspaceNameOf, workspaces } from './workspaces.svelte';
+
+vi.mock('#lib/fetchOwn.js', () => ({ fetchOwn: vi.fn() }));
+
+const ME = 'me';
+const SPACE = 'space';
+const ELSEWHERE = 'elsewhere';
+const entry: WorkspaceEntry = { workspace_id: SPACE, name: 'Acme', role: 'member', joined_at: null };
+
+function signedIn(list: WorkspaceEntry[] | null) {
+	setUser({ accountId: ME, email: 'a@example.com', authenticated: true });
+	workspaces.list = list ?? [];
+	workspaces.invitations = [];
+	workspaces.loaded = list !== null;
+}
+
+afterEach(() => {
+	setUser(null);
+	workspaces.list = [];
+	workspaces.invitations = [];
+	workspaces.loaded = false;
+	vi.useRealTimers();
+	vi.mocked(fetchOwn).mockReset();
+});
+
+describe('which account a page is showing', () => {
+	it("is the person's own account, never shut", () => {
+		signedIn([entry]);
+		expect(isShut(ME)).toBe(false);
+		expect(shownAccount(`/accounts/${ME}/bill`)).toBe(ME);
+		expect(inWorkspace(`/accounts/${ME}/bill`)).toBe(false);
+		expect(workspaceNameOf(`/accounts/${ME}`)).toBeNull();
+	});
+
+	it('is a workspace the person is in', () => {
+		signedIn([entry]);
+		expect(isShut(SPACE)).toBe(false);
+		expect(shownAccount(`/accounts/${SPACE}/members`)).toBe(SPACE);
+		expect(inWorkspace(`/accounts/${SPACE}/members`)).toBe(true);
+		expect(workspaceNameOf(`/accounts/${SPACE}`)).toBe('Acme');
+	});
+
+	it("falls back to the person's own for one they are not in", () => {
+		signedIn([entry]);
+		expect(isShut(ELSEWHERE)).toBe(true);
+		expect(shownAccount(`/accounts/${ELSEWHERE}`)).toBe(ME);
+		expect(inWorkspace(`/accounts/${ELSEWHERE}`)).toBe(false);
+	});
+
+	it('shuts nothing before the list is read, which leaves the answer to the API', () => {
+		signedIn(null);
+		expect(isShut(ELSEWHERE)).toBe(false);
+		expect(shownAccount(`/accounts/${ELSEWHERE}`)).toBe(ELSEWHERE);
+	});
+
+	it('is the route alone for nobody signed in', () => {
+		expect(isShut(SPACE)).toBe(false);
+		expect(inWorkspace(`/accounts/${SPACE}`)).toBe(false);
+	});
+});
+
+describe('loadWorkspaces', () => {
+	it('holds the list and the invitations', async () => {
+		signedIn(null);
+		vi.mocked(fetchOwn).mockResolvedValue({ workspaces: [entry], invitations: [] });
+		await loadWorkspaces(ME);
+		expect(fetchOwn).toHaveBeenCalledWith(`/accounts/${ME}/workspaces`);
+		expect(workspaces.list).toEqual([entry]);
+		expect(workspaces.loaded).toBe(true);
+	});
+
+	it('tries a failed read again, a few times, and stays unread in between', async () => {
+		vi.useFakeTimers();
+		signedIn(null);
+		vi.mocked(fetchOwn).mockRejectedValue(new Error('502'));
+		await loadWorkspaces(ME);
+		expect(workspaces.loaded).toBe(false);
+		for (let i = 0; i < 6; i++) await vi.advanceTimersByTimeAsync(5000);
+		expect(vi.mocked(fetchOwn).mock.calls.length).toBe(4);
+
+		vi.mocked(fetchOwn).mockReset();
+		vi.mocked(fetchOwn).mockRejectedValueOnce(new Error('502')).mockResolvedValue({ workspaces: [entry], invitations: [] });
+		await loadWorkspaces(ME);
+		await vi.advanceTimersByTimeAsync(5000);
+		expect(workspaces.loaded).toBe(true);
+		expect(workspaces.list).toEqual([entry]);
+	});
+});
