@@ -37,8 +37,8 @@
 	{:else}
 		{#if shown.waiting}
 			<div class="notice warning" role="status">
-				<strong>A change waits for this node's orders to end.</strong>
-				<p>The node restarts to take it once it runs no order.</p>
+				<strong>A change is on its way to this node.</strong>
+				<p>The node restarts to take it as soon as it runs no order.</p>
 			</div>
 		{/if}
 		<Tabs {tabs} bind:active={() => active, (id) => (picked = id)} label="Groups of settings" wrap />
