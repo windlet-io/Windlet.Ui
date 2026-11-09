@@ -18,7 +18,7 @@
 
 <div class="copy-line" class:block>
 	{#if block}<pre class="line">{text}</pre>{:else}<code class="line">{text}</code>{/if}
-	<button type="button" class="btn-secondary copy" onclick={copy} aria-label="{label}: {text}">{copied ? 'Copied' : label}</button>
+	<button type="button" class="btn-secondary copy" onclick={copy} aria-label={block ? label : `${label}: ${text}`}>{copied ? 'Copied' : label}</button>
 </div>
 
 <style>
