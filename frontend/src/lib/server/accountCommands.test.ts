@@ -520,6 +520,7 @@ describe("the account page's commands in MOCK_MODE", () => {
 	});
 
 	it('refuses onboard-node in words, having no machine to claim it', async () => {
+		env.MOCK_MODE = 'true';
 		const res = await send({ action: 'onboard-node', node: 'lab-a' });
 		expect(res.status).toBe(400);
 		expect(((await res.json()) as { error: string }).error).toMatch(/mock mode/);
