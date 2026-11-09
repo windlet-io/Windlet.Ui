@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import type { CommandAccepted, NodeSetting } from '#lib/apiTypes.js';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
-	import { fieldText, parseSetting, scaleOf, settingNow, type SettingScale } from '#lib/nodeSettings.js';
+	import { fieldText, parseSetting, scaleOf, settingAlreadyAsked, settingNow, type SettingScale } from '#lib/nodeSettings.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 
 	interface Props {
@@ -64,7 +64,7 @@
 			error = value;
 			return;
 		}
-		if (value === setting.set) {
+		if (settingAlreadyAsked(value, setting.set, sent)) {
 			draft = null;
 			error = '';
 			return;
@@ -74,7 +74,7 @@
 
 	function toggle() {
 		const value = on ? 0 : 1;
-		if (value !== setting.set) void send(value);
+		if (!settingAlreadyAsked(value, setting.set, sent)) void send(value);
 	}
 </script>
 

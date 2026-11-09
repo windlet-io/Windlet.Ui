@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NodeSetting, NodeSettings } from './apiTypes';
-import { boundsText, fieldText, groupId, parseSetting, scaleOf, settingNow, settingsNow, settingsOfGroup } from './nodeSettings';
+import { boundsText, fieldText, groupId, parseSetting, scaleOf, settingAlreadyAsked, settingNow, settingsNow, settingsOfGroup } from './nodeSettings';
 
 const GIB = 1024 ** 3;
 const MOST_BYTES = 2 ** 50;
@@ -178,6 +178,19 @@ describe('the groups', () => {
 
 	it('lists a group by what it holds', () => {
 		expect(settingsOfGroup([bytes, setting({ name: 'busy', group: 'Sharing with your own use' })], 'Images')).toEqual([bytes]);
+	});
+});
+
+describe('settingAlreadyAsked', () => {
+	it('compares with what is recorded when nothing is on its way', () => {
+		expect(settingAlreadyAsked(1, 1, undefined)).toBe(true);
+		expect(settingAlreadyAsked(0, 1, undefined)).toBe(false);
+	});
+
+	it('compares with the change on its way, so turning it straight back is sent', () => {
+		expect(settingAlreadyAsked(0, 0, 1)).toBe(false);
+		expect(settingAlreadyAsked(1, 0, 1)).toBe(true);
+		expect(settingAlreadyAsked(1, 1, null)).toBe(false);
 	});
 });
 

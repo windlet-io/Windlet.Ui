@@ -11,10 +11,11 @@
 		settings: NodeSettings | null;
 		said: NodeSettingsSaid | null | undefined;
 		node: string;
+		reporting: boolean;
 		onchanged: () => Promise<void>;
 	}
 
-	let { settings, said, node, onchanged }: Props = $props();
+	let { settings, said, node, reporting, onchanged }: Props = $props();
 
 	const shown = $derived(settings ? settingsNow(settings, said) : null);
 	const tabs = $derived((shown?.groups ?? []).map((g) => ({ id: groupId(g), label: g })));
@@ -25,6 +26,8 @@
 <ContentCard title="Settings" subtitle="What this node offers and how it behaves, changed from here instead of the machine's env file.">
 	{#if !shown}
 		<p class="hint">The settings could not be read just now. Reload the page to try again.</p>
+	{:else if !shown.takes_settings && !reporting}
+		<p class="hint">This node has not reported its settings yet. They show here once it is up and sending its readings.</p>
 	{:else if !shown.takes_settings}
 		<div class="notice warning" role="status">
 			<strong>This node's build takes no settings from the platform.</strong>

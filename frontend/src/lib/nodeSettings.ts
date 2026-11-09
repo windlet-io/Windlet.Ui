@@ -83,6 +83,10 @@ export function settingsOfGroup(settings: NodeSetting[], group: string): NodeSet
 	return settings.filter((s) => s.group === group);
 }
 
+export function settingAlreadyAsked(value: number | null, set: number | null, sent: number | null | undefined): boolean {
+	return value === (sent === undefined ? set : sent);
+}
+
 export function settingsNow(read: NodeSettings, said: NodeSettingsSaid | null | undefined): NodeSettings {
 	if (said === undefined) return read;
 	return {

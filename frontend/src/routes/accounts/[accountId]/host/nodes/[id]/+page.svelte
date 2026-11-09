@@ -137,7 +137,7 @@
 		{/if}
 
 		{#if n.status !== 'retired'}
-			<NodeSettingsCard settings={res.data.settings ?? null} said={n.settings_said} node={n.name} onchanged={() => res.refresh()} />
+			<NodeSettingsCard settings={res.data.settings ?? null} said={n.settings_said} node={n.name} reporting={n.state === 'up' && n.observed_at !== null} onchanged={() => res.refresh()} />
 		{/if}
 
 		<ContentCard title="Workloads on this node" subtitle="Live first, as the platform places them">
