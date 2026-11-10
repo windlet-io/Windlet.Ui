@@ -42,7 +42,7 @@
 	});
 	const orderable = $derived(orderableMenu(menu));
 	const target = $derived(picked && orderable ? targetOf(orderable.menu, picked) : null);
-	const anyOffered = $derived(!!orderable && [...orderable.menu.sizes, ...(orderable.menu.offers ?? [])].some(pickable));
+	const anyOffered = $derived(!!orderable && ([...orderable.menu.sizes, ...(orderable.menu.offers ?? [])].some(pickable) || (orderable.menu.own_models ?? []).some((m) => m.devices > 0)));
 
 	$effect(() => {
 		if (!picked) return;

@@ -1,4 +1,4 @@
-import type { Filter, Menu, Offer, Size } from './apiTypes';
+import type { Filter, Menu, Offer, OwnModel, Size } from './apiTypes';
 import { sizeNow, type SizeNow } from './menu';
 
 export interface CatalogueGroup {
@@ -44,11 +44,15 @@ export function roomOf(x: Pick<Offer, 'offered' | 'available_now' | 'devices' | 
 	return { now, count: x.devices !== undefined && x.devices_free !== undefined ? `${x.devices_free} of ${x.devices}` : null };
 }
 
-export type OrderPick = { kind: 'size'; id: string } | { kind: 'offer'; id: string } | { kind: 'filter'; id: string };
+export type OrderPick = { kind: 'size'; id: string } | { kind: 'offer'; id: string } | { kind: 'filter'; id: string } | { kind: 'model'; id: string };
 
-export type PickTarget = { kind: 'size'; size: Size } | { kind: 'offer'; offer: Offer } | { kind: 'filter'; filter: Filter; accepts: Offer[] };
+export type PickTarget = { kind: 'size'; size: Size } | { kind: 'offer'; offer: Offer } | { kind: 'filter'; filter: Filter; accepts: Offer[] } | { kind: 'model'; model: OwnModel };
 
 export function targetOf(menu: Menu, pick: OrderPick): PickTarget | null {
+	if (pick.kind === 'model') {
+		const model = menu.own_models?.find((m) => m.model === pick.id);
+		return model ? { kind: 'model', model } : null;
+	}
 	if (pick.kind === 'size') {
 		const size = menu.sizes.find((s) => s.name === pick.id);
 		return size ? { kind: 'size', size } : null;
@@ -62,7 +66,7 @@ export function targetOf(menu: Menu, pick: OrderPick): PickTarget | null {
 	return { kind: 'filter', filter, accepts: filter.offers.flatMap((id) => menu.offers?.filter((o) => o.id === id) ?? []) };
 }
 
-const KINDS = ['size', 'offer', 'filter'] as const;
+const KINDS = ['size', 'offer', 'filter', 'model'] as const;
 
 export function pickToDrag(pick: OrderPick): string {
 	return `${pick.kind}:${pick.id}`;

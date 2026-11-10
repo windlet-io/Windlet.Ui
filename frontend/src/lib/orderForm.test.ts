@@ -87,6 +87,7 @@ const FILTER = { id: 'cuda-24gb', memory_bytes: 24 * GB, compute: { api: 'cuda',
 const byOffer: PickTarget = { kind: 'offer', offer: OFFER };
 const byFilter: PickTarget = { kind: 'filter', filter: FILTER, accepts: [] };
 const bySize: PickTarget = { kind: 'size', size: { name: 'medium', price_per_second: 0.00011 } as Size };
+const byModel: PickTarget = { kind: 'model', model: { model: 'NVIDIA H100 80GB HBM3', memory_bytes: 80 * GB, compute: { api: 'cuda' }, disk_bytes: null, devices: 1, devices_free: 1 } };
 
 describe('the run-job an order form sends', () => {
 	const run = { image: 'busybox', args: ['echo', 'hi'], deadlineSeconds: 300 };
@@ -95,12 +96,14 @@ describe('the run-job an order form sends', () => {
 		expect(runJobBody({ kind: 'size', id: 'medium' }, run, null)).toEqual({ action: 'run-job', size: 'medium', ...run });
 		expect(runJobBody({ kind: 'offer', id: 'rtx-4090' }, run, null)).toEqual({ action: 'run-job', offer: 'rtx-4090', ...run });
 		expect(runJobBody({ kind: 'filter', id: 'cuda-24gb' }, run, null)).toEqual({ action: 'run-job', filter: 'cuda-24gb', ...run });
+		expect(runJobBody({ kind: 'model', id: 'NVIDIA H100 80GB HBM3' }, run, null)).toEqual({ action: 'run-job', model: 'NVIDIA H100 80GB HBM3', ...run });
 	});
 
 	it('sends the most per hour as the most a second may cost, for an offer or a filter only', () => {
 		expect(runJobBody({ kind: 'filter', id: 'cuda-24gb' }, run, 0.0002)).toEqual({ action: 'run-job', filter: 'cuda-24gb', ...run, maxPricePerSecond: 0.0002 });
 		expect(runJobBody({ kind: 'offer', id: 'rtx-4090' }, run, 0)).toMatchObject({ maxPricePerSecond: 0 });
 		expect(runJobBody({ kind: 'size', id: 'medium' }, run, 0.0002)).not.toHaveProperty('maxPricePerSecond');
+		expect(runJobBody({ kind: 'model', id: 'NVIDIA H100 80GB HBM3' }, run, 0.0002)).not.toHaveProperty('maxPricePerSecond');
 	});
 });
 
@@ -147,6 +150,8 @@ describe('the most per hour', () => {
 		expect(highestPrice(byFilter, null)).toBe(0.0006);
 		expect(highestPrice(byFilter, 0.0002)).toBe(0.0002);
 		expect(highestPrice(byOffer, 0.0002)).toBe(0.00013);
+		expect(highestPrice(byModel, null)).toBe(0);
+		expect(highestPrice(byModel, 0.0002)).toBe(0);
 	});
 });
 

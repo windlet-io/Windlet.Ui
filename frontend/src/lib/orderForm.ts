@@ -32,7 +32,7 @@ export function templateFitsTarget(template: Pick<OrderTemplate, 'size'>, target
 	if (target.kind === 'size') return templateFits(template, target.size.name, sizes);
 	if (!template.size) return true;
 	const needs = sizes.find((s) => s.name === template.size);
-	const floors = target.kind === 'offer' ? target.offer : target.filter;
+	const floors = target.kind === 'offer' ? target.offer : target.kind === 'model' ? target.model : target.filter;
 	return !!needs && floors.memory_bytes >= needs.memory_bytes && floors.compute.api === needs.compute.api;
 }
 
@@ -68,6 +68,7 @@ export function mostItCosts(size: Pick<Size, 'price_per_second'>, seconds: numbe
 }
 
 export function highestPrice(target: PickTarget, mostPerSecond: number | null): number {
+	if (target.kind === 'model') return 0;
 	const price = target.kind === 'size' ? target.size.price_per_second : target.kind === 'offer' ? target.offer.price_per_second : (target.filter.price_per_second?.high ?? 0);
 	return mostPerSecond === null ? price : Math.min(price, mostPerSecond);
 }
@@ -116,6 +117,7 @@ export interface RunJobBody {
 	size?: string;
 	offer?: string;
 	filter?: string;
+	model?: string;
 	image: string;
 	args: string[];
 	deadlineSeconds: number;
@@ -123,7 +125,7 @@ export interface RunJobBody {
 }
 
 export function runJobBody(pick: OrderPick, run: { image: string; args: string[]; deadlineSeconds: number }, mostPerSecond: number | null): RunJobBody {
-	const most = pick.kind !== 'size' && mostPerSecond !== null ? { maxPricePerSecond: mostPerSecond } : {};
+	const most = (pick.kind === 'offer' || pick.kind === 'filter') && mostPerSecond !== null ? { maxPricePerSecond: mostPerSecond } : {};
 	return { action: 'run-job', [pick.kind]: pick.id, image: run.image, args: run.args, deadlineSeconds: run.deadlineSeconds, ...most };
 }
 

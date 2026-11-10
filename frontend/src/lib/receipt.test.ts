@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OfferReceipt } from './apiTypes';
-import { orderedAs, rateNow, receiptOf, receiptView, sizeOfReceipt } from './receipt';
+import { onOwnMachines, orderedAs, rateNow, receiptOf, receiptView, sizeOfReceipt } from './receipt';
 
 const ACCEPTED = [
 	{ offer: 'rtx-3090', model: 'RTX 3090', price_per_second: 0.00009 },
@@ -67,6 +67,19 @@ describe('rateNow', () => {
 		expect(rateNow(PLACED, true)).toMatch(/^at .*0\.00009\/s$/);
 		expect(rateNow(PLACED, false)).toMatch(/^from its start, at .*0\.00009\/s$/);
 		expect(rateNow({ size: 'small', price_per_second: 0.00011, currency: 'GBP' }, true)).toMatch(/^at .*0\.00011\/s$/);
+	});
+});
+
+describe('an order on its own machines', () => {
+	const OWN = { asked: 'own', accepted: [{ offer: 'own', model: 'NVIDIA GeForce RTX 5090', price_per_second: 0 }], offer: 'own', model: 'NVIDIA GeForce RTX 5090', price_per_second: 0, currency: 'EUR' };
+
+	it('names no price once placed at none, by its model, an offer or a size, and still names the most a waiting order may cost', () => {
+		expect(onOwnMachines(OWN)).toBe(true);
+		expect(onOwnMachines({ ...PLACED, price_per_second: 0 })).toBe(true);
+		expect(onOwnMachines({ size: 'small', price_per_second: 0, currency: 'EUR' })).toBe(true);
+		expect(onOwnMachines(PLACED)).toBe(false);
+		expect(onOwnMachines({ ...QUEUED, price_per_second: 0 })).toBe(false);
+		expect(rateNow(OWN, true)).toBe('at no price: it runs on your own machines');
 	});
 });
 

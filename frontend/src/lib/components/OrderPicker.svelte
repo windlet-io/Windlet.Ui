@@ -4,7 +4,7 @@
 	import type { OrderPick, PickTarget } from '#lib/catalogue.js';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatBytes, formatMoney, formatPrice } from '#lib/format.js';
-	import { sizeNow, whyNoRoom } from '#lib/menu.js';
+	import { ownRoom, sizeNow, whyNoRoom } from '#lib/menu.js';
 	import { perHour } from '#lib/numbers.js';
 	import {
 		checkMost,
@@ -38,9 +38,17 @@
 	const OWN = 'own';
 	const fitting = $derived(templates.filter((t) => templateFitsTarget(t, target, menu.sizes)));
 	const first = untrack(() => templates.find((t) => templateFitsTarget(t, target, menu.sizes)));
-	const pick = $derived<OrderPick>(target.kind === 'size' ? { kind: 'size', id: target.size.name } : target.kind === 'offer' ? { kind: 'offer', id: target.offer.id } : { kind: 'filter', id: target.filter.id });
-	const room = $derived(target.kind === 'size' ? target.size : target.kind === 'offer' ? target.offer : target.filter);
-	const priced = $derived(target.kind !== 'size');
+	const pick = $derived<OrderPick>(
+		target.kind === 'size'
+			? { kind: 'size', id: target.size.name }
+			: target.kind === 'offer'
+				? { kind: 'offer', id: target.offer.id }
+				: target.kind === 'model'
+					? { kind: 'model', id: target.model.model }
+					: { kind: 'filter', id: target.filter.id }
+	);
+	const room = $derived(target.kind === 'size' ? target.size : target.kind === 'offer' ? target.offer : target.kind === 'model' ? { ...ownRoom(target.model), short_of: [] } : target.filter);
+	const priced = $derived(target.kind === 'offer' || target.kind === 'filter');
 
 	let choice = $state(first?.name ?? OWN);
 	let deadline = $state(first ? deadlineFor(first.deadline_seconds) : DEADLINES[0].seconds);
@@ -105,6 +113,9 @@
 		{#if target.kind === 'size'}
 			<span class="mono name">{target.size.name}</span>
 			<span class="muted">{formatBytes(target.size.memory_bytes)} · {formatPrice(perHour(target.size.price_per_second), menu.currency)}/h</span>
+		{:else if target.kind === 'model'}
+			<span class="name">{target.model.model}</span>
+			<span class="muted">{formatBytes(target.model.memory_bytes)} · on your own machines</span>
 		{:else if target.kind === 'offer'}
 			<span class="name">{target.offer.model}</span>
 			<span class="muted">{formatBytes(target.offer.memory_bytes)} · <span title={`${formatPrice(target.offer.price_per_second, menu.currency)}/s`}>{formatPrice(target.offer.price_per_hour, menu.currency)}/h</span></span>
@@ -114,7 +125,7 @@
 				<span class="muted" title={`${formatPrice(target.filter.price_per_second.low, menu.currency)}–${formatPrice(target.filter.price_per_second.high, menu.currency)}/s`}>{formatPrice(target.filter.price_per_hour.low, menu.currency)}–{formatPrice(target.filter.price_per_hour.high, menu.currency)}/h</span>
 			{/if}
 		{/if}
-		{#if sizeNow(room) === 'queue'}<span class="chip warning">{whyNoRoom(room.short_of) ? `Queues: ${whyNoRoom(room.short_of)}` : 'Queues for a device'}</span>{/if}
+		{#if sizeNow(room) === 'queue'}<span class="chip warning">{whyNoRoom(room.short_of) ? `Queues: ${whyNoRoom(room.short_of)}` : target.kind === 'model' ? 'Queues for a card' : 'Queues for a device'}</span>{/if}
 		<button type="button" class="close" aria-label="Close without ordering" disabled={sending} onclick={oncancel}>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
 		</button>
@@ -183,7 +194,11 @@
 	{#if refusal}<p class="error" role="alert">{refusal}</p>{/if}
 
 	<div class="foot">
-		<span class="cost">At most <strong>{formatMoney(mostItCosts({ price_per_second: atMost }, deadline), menu.currency)}</strong></span>
+		{#if target.kind === 'model'}
+			<span class="cost">No price: it runs on your own machines.</span>
+		{:else}
+			<span class="cost">At most <strong>{formatMoney(mostItCosts({ price_per_second: atMost }, deadline), menu.currency)}</strong></span>
+		{/if}
 		<button class="btn-primary" type="submit" disabled={sending}>{sending ? 'Placing…' : 'Place order'}</button>
 	</div>
 </form>

@@ -1,4 +1,4 @@
-import type { Filter, Menu, Offer, Size } from './apiTypes';
+import type { Filter, Menu, Offer, OwnModel, Size } from './apiTypes';
 import { perHour } from './numbers';
 
 export type SizeNow = 'now' | 'queue' | 'not-offered';
@@ -15,6 +15,7 @@ export function menuOf(data: Record<string, unknown>): Menu | null {
 	const menu: Menu = { cloud, currency, sizes };
 	if (typeof max_disk_bytes === 'number') menu.max_disk_bytes = max_disk_bytes;
 	if (typeof extra_disk_price_per_gib_second === 'number') menu.extra_disk_price_per_gib_second = extra_disk_price_per_gib_second;
+	if (Array.isArray(data.own_models) && data.own_models.every(isOwnModel)) menu.own_models = data.own_models;
 	if (Array.isArray(data.offers) && data.offers.every(isOffer)) {
 		menu.offers = data.offers;
 		if (Array.isArray(data.filters) && data.filters.every(isFilter)) menu.filters = data.filters;
@@ -83,6 +84,24 @@ function isFilter(v: unknown): v is Filter {
 	return hasFloors(f) && hasRoom(f) && strings(f.offers) && isRange(f.price_per_second) && isRange(f.price_per_hour);
 }
 
+function isOwnModel(v: unknown): v is OwnModel {
+	if (!v || typeof v !== 'object') return false;
+	const m = v as Record<string, unknown>;
+	return (
+		typeof m.model === 'string' &&
+		m.model.length > 0 &&
+		typeof m.memory_bytes === 'number' &&
+		isCompute(m.compute) &&
+		(m.disk_bytes === null || typeof m.disk_bytes === 'number') &&
+		typeof m.devices === 'number' &&
+		typeof m.devices_free === 'number'
+	);
+}
+
+export function ownRoom(model: Pick<OwnModel, 'devices' | 'devices_free'>): Pick<Size, 'offered' | 'available_now'> {
+	return { offered: model.devices > 0, available_now: model.devices_free > 0 };
+}
+
 function isSize(v: unknown): v is Size {
 	if (!v || typeof v !== 'object') return false;
 	const s = v as Record<string, unknown>;
@@ -110,14 +129,20 @@ export interface OrderableMenu {
 	menu: Menu & { currency: string };
 	now: number;
 	offersNow: number;
+	ownNow: number;
 }
 
 export function orderableMenu(menu: Menu | null): OrderableMenu | null {
-	if (!menu?.currency || (menu.sizes.length === 0 && !menu.offers?.length)) return null;
+	if (!menu) return null;
+	const own = menu.own_models ?? [];
+	const priced = !!menu.currency && (menu.sizes.length > 0 || !!menu.offers?.length);
+	if (!priced && own.length === 0) return null;
+	const shown: Menu & { currency: string } = priced ? { ...menu, currency: menu.currency as string } : { ...menu, currency: '', sizes: [], offers: [], filters: [] };
 	return {
-		menu: { ...menu, currency: menu.currency },
-		now: menu.sizes.filter((s) => sizeNow(s) === 'now').length,
-		offersNow: (menu.offers ?? []).filter((o) => sizeNow(o) === 'now').length
+		menu: shown,
+		now: shown.sizes.filter((s) => sizeNow(s) === 'now').length,
+		offersNow: (shown.offers ?? []).filter((o) => sizeNow(o) === 'now').length,
+		ownNow: own.filter((m) => m.devices_free > 0).length
 	};
 }
 

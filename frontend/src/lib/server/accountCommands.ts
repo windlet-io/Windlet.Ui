@@ -21,6 +21,7 @@ const ARGS_MAX = 64;
 const ARG_MAX = 1024;
 const DEADLINE_MAX = 604800;
 const SIZE_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const MODEL_MAX = 128;
 const NOT_A_NODE_NAME = 'A node name is one word of lowercase letters, digits and hyphens, such as lab-a.';
 const NO_KEY = 'The Windlet API answered without the key. Try again.';
 const NO_SCRIPT = 'The Windlet API answered without the startup script. Reload Nodes before asking for another: a new script replaces any already issued.';
@@ -67,11 +68,24 @@ type Command =
 	| { action: 'run-job'; on: RunOn; image: string; args: string[]; deadlineSeconds: number; maxPricePerSecond: number | null }
 	| { action: 'submit-feedback'; feedbackId: string; message: string; page: string | null; context: Record<string, string>; trail: string[] };
 
-type RunOn = { Size: string } | { Offer: string } | { Filter: string };
+type RunOn = { Size: string } | { Offer: string } | { Filter: string } | { Model: string };
 
-function runOnOf(size: unknown, offer: unknown, filter: unknown): RunOn | string {
-	const named = [size, offer, filter].filter((v) => v !== undefined && v !== null).length;
-	if (named !== 1) return 'Name one of Size, Offer or Filter from the menu.';
+function modelOf(model: unknown): RunOn | string {
+	const refused = `Model is a card's model as the menu lists it under your machines, at most ${MODEL_MAX} characters.`;
+	if (typeof model !== 'string' || model.length > MODEL_MAX) return refused;
+	try {
+		const clean = sanitiseText(model, MODEL_MAX);
+		return clean ? { Model: clean } : refused;
+	} catch (err) {
+		if (err instanceof UnencodableInputError) return refused;
+		throw err;
+	}
+}
+
+function runOnOf(size: unknown, offer: unknown, filter: unknown, model: unknown): RunOn | string {
+	const named = [size, offer, filter, model].filter((v) => v !== undefined && v !== null).length;
+	if (named !== 1) return 'Name one of Model, Size, Offer or Filter from the menu.';
+	if (model !== undefined && model !== null) return modelOf(model);
 	if (size !== undefined && size !== null) return typeof size === 'string' && SIZE_NAME.test(size) ? { Size: size } : 'Size is a name from the menu.';
 	if (offer !== undefined && offer !== null) return typeof offer === 'string' && SIZE_NAME.test(offer) ? { Offer: offer } : "Offer is an offer's id from the menu.";
 	return typeof filter === 'string' && SIZE_NAME.test(filter) ? { Filter: filter } : "Filter is a filter's id from the menu.";
@@ -117,8 +131,8 @@ function feedbackOf(feedbackId: unknown, message: unknown, page: unknown, contex
 }
 
 function runJobOf(body: Record<string, unknown>): Command | string {
-	const { size, offer, filter, image, args, deadlineSeconds, maxPricePerSecond } = body;
-	const on = runOnOf(size, offer, filter);
+	const { size, offer, filter, model, image, args, deadlineSeconds, maxPricePerSecond } = body;
+	const on = runOnOf(size, offer, filter, model);
 	if (typeof on === 'string') return on;
 	if (typeof image !== 'string' || image.length > IMAGE_MAX) return `Image is a reference of at most ${IMAGE_MAX} characters.`;
 	if (!Array.isArray(args) || args.length > ARGS_MAX || !args.every((a) => typeof a === 'string' && a.length <= ARG_MAX && a.isWellFormed())) return `Args are at most ${ARGS_MAX} arguments of at most ${ARG_MAX} characters each.`;

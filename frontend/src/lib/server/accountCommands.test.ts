@@ -87,7 +87,22 @@ describe("the Overview's order", () => {
 		expect(Object.keys(byFilter?.data ?? {})).not.toContain('Offer');
 	});
 
+	it("orders a card of the account's own machines by its model, with no most a second may cost", async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
+		const { size: _size, ...byModel } = ORDER;
+		await sendAccountCommand(postFor(asFetch(fetchFn), { ...byModel, model: 'NVIDIA RTX PRO 6000 Blackwell', maxPricePerSecond: null }));
+		const [order] = sent(fetchFn);
+		expect(order?.data).toMatchObject({ Model: 'NVIDIA RTX PRO 6000 Blackwell', Image: 'busybox' });
+		expect(Object.keys(order?.data ?? {})).not.toContain('Size');
+		expect(Object.keys(order?.data ?? {})).not.toContain('MaxPricePerSecond');
+	});
+
 	it.each([
+		['Model', { size: undefined, model: '' }],
+		['Model', { size: undefined, model: 'x'.repeat(129) }],
+		['Model', { size: undefined, model: 7 }],
+		['Model', { model: 'NVIDIA H100' }],
 		['Size', { offer: 'rtx-5090' }],
 		['Size', { size: null }],
 		['Offer', { size: undefined, offer: 'RTX 5090' }],

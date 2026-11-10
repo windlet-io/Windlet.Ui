@@ -10,6 +10,7 @@
 	import MenuCatalogue from './MenuCatalogue.svelte';
 	import MenuTable from './MenuTable.svelte';
 	import MenuViewToggle from './MenuViewToggle.svelte';
+	import OwnCards from './OwnCards.svelte';
 
 	interface Props {
 		menu: Menu | null;
@@ -29,11 +30,17 @@
 	const SIZES =
 		'Each size shows its device memory and its price per hour. You pay per second while a workload runs. Now: it can start at once. Queue: it waits for room, and says why when a booking is not the whole of it. Not offered: no device can take this size at the moment.';
 
+	const OWN = "The cards on your own machines. An order of one runs only on them, at no price. Free now: how many of its cards could start an order at once.";
+
 	const orderable = $derived(orderableMenu(menu));
+	const own = $derived(orderable?.menu.own_models ?? []);
+	const priced = $derived(!!orderable && (orderable.menu.sizes.length > 0 || !!orderable.menu.offers?.length));
 	const has = $derived({ catalogue: !!orderable?.menu.offers?.length, bins: orderable ? binsOf(orderable.menu) !== null : false });
 	const views = $derived(viewsOf(has));
 	const shown = $derived(shownView(menuView.current, has));
-	const disk = $derived(orderable ? extraDisk(orderable.menu) : null);
+	const disk = $derived(orderable && priced ? extraDisk(orderable.menu) : null);
+	const subtitle = $derived(priced ? `${own.length > 0 ? `${OWN} ` : ''}${shown === 'catalogue' ? CATALOGUE : SIZES}` : OWN);
+	const badge = $derived(orderable ? `${orderable.ownNow + (priced ? (shown === 'catalogue' ? orderable.offersNow : orderable.now) : 0)} now` : undefined);
 	const sizePick = $derived(onpick ? (size: string) => onpick({ kind: 'size', id: size }) : undefined);
 </script>
 
@@ -42,21 +49,28 @@
 	info
 	collapsible
 	{anchor}
-	subtitle={shown === 'catalogue' ? CATALOGUE : SIZES}
-	badge={orderable ? `${shown === 'catalogue' ? orderable.offersNow : orderable.now} now` : undefined}
-	actions={views.length > 1 ? toggle : undefined}
+	{subtitle}
+	{badge}
+	actions={priced && views.length > 1 ? toggle : undefined}
 >
-	{#if orderable && shown === 'catalogue'}
-		<MenuCatalogue menu={orderable.menu} {onpick} />
-	{:else if orderable && shown === 'bins'}
-		<MenuBins menu={orderable.menu} onpick={sizePick} />
-	{:else if orderable && orderable.menu.sizes.length > 0}
-		<MenuTable menu={orderable.menu} {floors} onpick={sizePick} />
-	{:else if orderable}
-		<EmptyState title="No size is on the menu" description="Order from the catalogue instead." />
-	{:else if unavailable}
+	{#if own.length > 0}
+		<OwnCards models={own} {onpick} />
+	{/if}
+	{#if orderable && priced}
+		<div class:after-own={own.length > 0}>
+			{#if shown === 'catalogue'}
+				<MenuCatalogue menu={orderable.menu} {onpick} />
+			{:else if shown === 'bins'}
+				<MenuBins menu={orderable.menu} onpick={sizePick} />
+			{:else if orderable.menu.sizes.length > 0}
+				<MenuTable menu={orderable.menu} {floors} onpick={sizePick} />
+			{:else}
+				<EmptyState title="No size is on the menu" description="Order from the catalogue instead." />
+			{/if}
+		</div>
+	{:else if !orderable && unavailable}
 		<EmptyState title="The menu could not be read" description={unavailableText} />
-	{:else}
+	{:else if !orderable}
 		<EmptyState title={emptyTitle} description={emptyText} />
 	{/if}
 	{#if orderable && disk}
@@ -68,6 +82,10 @@
 	.extra-disk {
 		margin: 12px 0 0;
 		font-size: 0.875rem;
+	}
+
+	.after-own {
+		margin-top: 16px;
 	}
 </style>
 

@@ -65,6 +65,7 @@
 			unavailable={res.data.menuUnavailable}
 			unavailableText="Your orders are current; the menu shows again on the next reading."
 			emptyTitle="Nothing is on the menu yet"
+			emptyText="Bring a machine of yours on under Nodes: its cards show here, and an order of one runs on it at no price."
 			onpick={(pick) => (picked = pick)}
 		/>
 	</div>

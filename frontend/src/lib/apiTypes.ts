@@ -65,10 +65,20 @@ export interface Filter {
 	devices_free?: number;
 }
 
+export interface OwnModel {
+	model: string;
+	memory_bytes: number;
+	compute: Compute;
+	disk_bytes: number | null;
+	devices: number;
+	devices_free: number;
+}
+
 export interface Menu {
 	cloud: string;
 	currency: string | null;
 	sizes: Size[];
+	own_models?: OwnModel[];
 	offers?: Offer[];
 	filters?: Filter[];
 	max_disk_bytes?: number | null;

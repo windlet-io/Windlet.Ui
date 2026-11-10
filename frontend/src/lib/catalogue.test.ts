@@ -87,6 +87,10 @@ describe('a pick', () => {
 		expect(target?.kind === 'filter' && ids(target.accepts)).toEqual(['rtx-5090', 'a100-80gb']);
 		expect(targetOf(menu, { kind: 'size', id: 'medium' })).toBeNull();
 		expect(targetOf(menu, { kind: 'offer', id: 'gone' })).toBeNull();
+		const own = { model: 'NVIDIA H100 80GB HBM3', memory_bytes: 80 * 1024 ** 3, compute: { api: 'cuda' }, disk_bytes: null, devices: 1, devices_free: 0 };
+		expect(targetOf({ ...menu, own_models: [own] }, { kind: 'model', id: own.model })).toEqual({ kind: 'model', model: own });
+		expect(targetOf(menu, { kind: 'model', id: own.model })).toBeNull();
+		expect(pickOfDrag(pickToDrag({ kind: 'model', id: 'NVIDIA H100: 80GB' }))).toEqual({ kind: 'model', id: 'NVIDIA H100: 80GB' });
 	});
 
 	it('travels in a drag and back, a bare name being a size', () => {

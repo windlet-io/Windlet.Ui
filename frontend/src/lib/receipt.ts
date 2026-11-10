@@ -53,7 +53,12 @@ export function receiptView(r: Receipt): ReceiptView {
 	};
 }
 
+export function onOwnMachines(r: Receipt): boolean {
+	return r.price_per_second === 0 && receiptView(r).kind !== 'waiting';
+}
+
 export function rateNow(r: Receipt, started: boolean): string {
+	if (onOwnMachines(r)) return 'at no price: it runs on your own machines';
 	const price = `${formatPrice(r.price_per_second, r.currency)}/s`;
 	if (receiptView(r).kind === 'waiting') return `at most ${price}, set when placed`;
 	return `${started ? 'at' : 'from its start, at'} ${price}`;

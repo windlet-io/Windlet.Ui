@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Filter, Menu, Offer, Size } from './apiTypes';
-import { binOf, binsOf, downloadRate, extraDisk, menuOf, orderableMenu, queueLine, sizeNow, whyNoRoom } from './menu';
+import type { Filter, Menu, Offer, OwnModel, Size } from './apiTypes';
+import { binOf, binsOf, downloadRate, extraDisk, menuOf, orderableMenu, ownRoom, queueLine, sizeNow, whyNoRoom } from './menu';
+
+const OWN: OwnModel = { model: 'NVIDIA RTX PRO 6000 Blackwell', memory_bytes: 96 * 1024 ** 3, compute: { api: 'cuda' }, disk_bytes: 107374182400, devices: 1, devices_free: 1 };
 
 const size = (name: string, offered: boolean, available_now: boolean): Size => ({
 	name,
@@ -21,7 +23,26 @@ describe('the menu on the overview', () => {
 
 	it('counts the sizes that run now', () => {
 		const menu: Menu = { cloud: 'windlet', currency: 'EUR', sizes: [size('small', true, true), size('medium', true, false), size('xlarge', false, false)] };
-		expect(orderableMenu(menu)).toEqual({ menu, now: 1, offersNow: 0 });
+		expect(orderableMenu(menu)).toEqual({ menu, now: 1, offersNow: 0, ownNow: 0 });
+	});
+
+	it("orders on the account's own cards with no price published, showing nothing priced, and counts the cards free now", () => {
+		const own: OwnModel[] = [OWN, { ...OWN, model: 'NVIDIA H100 80GB HBM3', devices_free: 0 }];
+		const menu: Menu = { cloud: 'windlet', currency: null, sizes: [size('small', true, true)], own_models: own };
+		expect(orderableMenu(menu)).toEqual({ menu: { ...menu, currency: '', sizes: [], offers: [], filters: [] }, now: 0, offersNow: 0, ownNow: 1 });
+		expect(orderableMenu({ cloud: 'windlet', currency: null, sizes: [], own_models: [] })).toBeNull();
+	});
+
+	it("reads the account's own cards off the menu, and drops a list it cannot read whole", () => {
+		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [], own_models: [OWN] })?.own_models).toEqual([OWN]);
+		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [], own_models: [OWN, { ...OWN, devices: '1' }] })?.own_models).toBeUndefined();
+		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [], own_models: null })?.own_models).toBeUndefined();
+	});
+
+	it('tells an own card free now from one whose cards are all busy and one with none up', () => {
+		expect(sizeNow(ownRoom(OWN))).toBe('now');
+		expect(sizeNow(ownRoom({ devices: 2, devices_free: 0 }))).toBe('queue');
+		expect(sizeNow(ownRoom({ devices: 0, devices_free: 0 }))).toBe('not-offered');
 	});
 
 	it('shows no menu when nothing is published, priced or served', () => {
@@ -32,7 +53,7 @@ describe('the menu on the overview', () => {
 
 	it('orders from the catalogue when the menu has offers and no size, and counts the offers that run now', () => {
 		const menu: Menu = { cloud: 'windlet', currency: 'EUR', sizes: [], offers: [OFFER, { ...OFFER, id: 'rtx-3090', available_now: false }] };
-		expect(orderableMenu(menu)).toEqual({ menu, now: 0, offersNow: 1 });
+		expect(orderableMenu(menu)).toEqual({ menu, now: 0, offersNow: 1, ownNow: 0 });
 	});
 });
 
