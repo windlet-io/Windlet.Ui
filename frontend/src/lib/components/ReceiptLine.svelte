@@ -1,17 +1,18 @@
 <script lang="ts">
 	import type { Receipt } from '#lib/apiTypes.js';
 	import { formatPrice } from '#lib/format.js';
-	import { atNoPrice, onOwnMachines, receiptView } from '#lib/receipt.js';
+	import { atNoPrice, onOwnMachines, ownCard, receiptView } from '#lib/receipt.js';
 
 	let { receipt }: { receipt: Receipt } = $props();
 
 	const r = $derived(receiptView(receipt));
 	const own = $derived(onOwnMachines(receipt));
+	const card = $derived(ownCard(receipt));
 	const free = $derived(atNoPrice(receipt));
 </script>
 
-{#if own && r.kind === 'placed'}
-	<span class="model">{r.model}</span> on your own machines
+{#if own}
+	{#if card}<span class="model">{card}</span>{' '}{/if}on your own machines
 {:else if free && r.kind === 'size'}
 	<span class="mono">{r.size}</span> at no price
 {:else if free && r.kind === 'placed'}

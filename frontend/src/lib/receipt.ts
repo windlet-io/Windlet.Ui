@@ -59,6 +59,13 @@ export function onOwnMachines(r: Receipt): boolean {
 	return 'asked' in r && r.asked === OWN;
 }
 
+export function ownCard(r: Receipt): string | null {
+	if (!onOwnMachines(r)) return null;
+	const view = receiptView(r);
+	if (view.kind === 'placed') return view.model;
+	return view.kind === 'waiting' ? view.models.join(', ') || null : null;
+}
+
 export function atNoPrice(r: Receipt): boolean {
 	return r.price_per_second === 0 && receiptView(r).kind !== 'waiting';
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OfferReceipt } from './apiTypes';
-import { atNoPrice, onOwnMachines, orderedAs, rateNow, receiptOf, receiptView, sizeOfReceipt } from './receipt';
+import { atNoPrice, onOwnMachines, orderedAs, ownCard, rateNow, receiptOf, receiptView, sizeOfReceipt } from './receipt';
 
 const ACCEPTED = [
 	{ offer: 'rtx-3090', model: 'RTX 3090', price_per_second: 0.00009 },
@@ -78,6 +78,17 @@ describe('an order on its own machines', () => {
 		expect(onOwnMachines({ ...PLACED, price_per_second: 0 })).toBe(false);
 		expect(onOwnMachines({ size: 'small', price_per_second: 0, currency: 'EUR' })).toBe(false);
 		expect(rateNow(OWN, true)).toBe('at no price: it runs on your own machines');
+	});
+
+	it('names the card of an order by model whether it waits or was placed', () => {
+		expect(ownCard(OWN)).toBe('NVIDIA GeForce RTX 5090');
+		const queued = { ...OWN, offer: null, model: null };
+		expect(receiptView(queued).kind).toBe('waiting');
+		expect(onOwnMachines(queued)).toBe(true);
+		expect(ownCard(queued)).toBe('NVIDIA GeForce RTX 5090');
+		expect(ownCard({ ...queued, accepted: [] })).toBeNull();
+		expect(rateNow(queued, false)).toBe('at no price: it runs on your own machines');
+		expect(ownCard(PLACED)).toBeNull();
 	});
 
 	it('names no price for an order placed at none, by an offer or a size, and still names the most a waiting order may cost', () => {
