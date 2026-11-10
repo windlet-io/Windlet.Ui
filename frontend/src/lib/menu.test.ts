@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Filter, Menu, Offer, OwnModel, Size } from './apiTypes';
-import { binOf, binsOf, downloadRate, extraDisk, menuOf, orderableMenu, ownRoom, queueLine, quotesPrices, sizeNow, whyNoRoom } from './menu';
+import { binOf, binsOf, downloadRate, extraDisk, menuBody, menuOf, orderableMenu, ownRoom, queueLine, quotesPrices, sizeNow, whyNoRoom } from './menu';
 
 const OWN: OwnModel = { model: 'NVIDIA RTX PRO 6000 Blackwell', memory_bytes: 96 * 1024 ** 3, compute: { api: 'cuda' }, disk_bytes: 107374182400, devices: 1, devices_free: 1 };
 
@@ -23,6 +23,18 @@ describe('the menu on the overview', () => {
 		expect(quotesPrices({ charged: false })).toBe(false);
 		expect(quotesPrices({})).toBe(false);
 		expect(quotesPrices(null)).toBe(false);
+	});
+
+	it('lists the priced menu only while charged, else the own cards, and says so when there are none', () => {
+		const sized: Menu = { cloud: 'windlet', currency: 'EUR', sizes: [size('small', true, true)] };
+		expect(menuBody({ ...sized, charged: true }, 0, false)).toBe('priced');
+		expect(menuBody({ ...sized, charged: true }, 1, false)).toBe('priced');
+		expect(menuBody({ ...sized, charged: false }, 1, false)).toBe('own');
+		expect(menuBody({ ...sized, charged: false }, 0, false)).toBe('empty');
+		expect(menuBody(sized, 0, false)).toBe('empty');
+		expect(menuBody({ cloud: 'windlet', currency: 'EUR', sizes: [], charged: true }, 1, false)).toBe('own');
+		expect(menuBody(null, 0, true)).toBe('unavailable');
+		expect(menuBody(null, 0, false)).toBe('empty');
 	});
 
 	it('tells a size that runs now from one that queues and one no device holds', () => {

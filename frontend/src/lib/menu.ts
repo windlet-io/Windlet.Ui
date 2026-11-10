@@ -28,6 +28,14 @@ export function quotesPrices(menu: Pick<Menu, 'charged'> | null | undefined): bo
 	return menu?.charged === true;
 }
 
+export type MenuBody = 'priced' | 'own' | 'empty' | 'unavailable';
+
+export function menuBody(menu: Menu | null, ownCount: number, unavailable: boolean): MenuBody {
+	if (!menu) return unavailable ? 'unavailable' : 'empty';
+	if (quotesPrices(menu) && (menu.sizes.length > 0 || !!menu.offers?.length)) return 'priced';
+	return ownCount > 0 ? 'own' : 'empty';
+}
+
 export function downloadRate(size: Pick<Size, 'download_bytes_per_second'>, bytes: (n: number) => string): string {
 	const rate = size.download_bytes_per_second;
 	if (!rate) return 'unknown';

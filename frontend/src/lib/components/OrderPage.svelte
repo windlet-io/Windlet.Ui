@@ -16,8 +16,7 @@
 	import { fitTable } from '#lib/fitTable.js';
 	import { beforeStart, earlierAttempts, exitNotice, fetchingNotice, waitsForNotice } from '#lib/phases.js';
 	import { landedOf } from '#lib/liveFold.js';
-	import { quotesPrices } from '#lib/menu.js';
-	import { live as stream } from '#lib/state/live.svelte.js';
+	import { live as stream, quotedNow } from '#lib/state/live.svelte.js';
 	import { formatBytes, formatClock, formatDuration, formatMetric, formatMoney, formatNumber, formatTime } from '#lib/format.js';
 	import { axisOf } from '#lib/charts.js';
 	import { followOrderLogs } from '#lib/followOrderLogs.svelte.js';
@@ -86,7 +85,7 @@
 	});
 
 	const seconds = $derived(order?.started_at ? liveSeconds(order.started_at, order.ended_at, clock.now) : 0);
-	const quoted = $derived(quotesPrices(stream.menu));
+	const quoted = $derived(quotedNow());
 	const cost = $derived(order && live ? costSoFar(order.receipt, order.started_at, null, clock.now) : (stats?.cost ?? 0));
 	const domain = $derived({
 		from: order?.started_at ? Date.parse(order.started_at) : 0,

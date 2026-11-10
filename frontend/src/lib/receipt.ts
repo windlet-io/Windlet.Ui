@@ -39,6 +39,12 @@ export type ReceiptView =
 	| { kind: 'placed'; asked: string; model: string; perHour: number; perSecond: number; currency: string }
 	| { kind: 'waiting'; asked: string; models: string[]; mostPerHour: number; mostPerSecond: number; currency: string };
 
+export function unpricedName(view: ReceiptView): string {
+	if (view.kind === 'size') return view.size;
+	if (view.kind === 'placed') return view.model;
+	return `any of ${view.models.join(', ')}, when placed`;
+}
+
 export function receiptView(r: Receipt): ReceiptView {
 	if ('size' in r) return { kind: 'size', size: r.size, perSecond: r.price_per_second, currency: r.currency };
 	const model = r.model ?? (r.offer ? (r.accepted.find((a) => a.offer === r.offer)?.model ?? r.offer) : null);

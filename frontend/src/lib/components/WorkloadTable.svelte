@@ -3,15 +3,14 @@
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatDuration, formatPrice, formatTime } from '#lib/format.js';
 	import { liveSeconds } from '#lib/numbers.js';
-	import { quotesPrices } from '#lib/menu.js';
 	import { orderedAs } from '#lib/receipt.js';
-	import { live } from '#lib/state/live.svelte.js';
+	import { quotedNow } from '#lib/state/live.svelte.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import PhaseChip from './PhaseChip.svelte';
 
 	let { workloads }: { workloads: Workload[] } = $props();
 
-	const quoted = $derived(quotesPrices(live.menu));
+	const quoted = $derived(quotedNow());
 </script>
 
 <div class="table-scroll" {@attach fitTable}>

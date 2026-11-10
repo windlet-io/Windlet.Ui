@@ -3,7 +3,7 @@ import type { CashFact } from '#lib/cash.js';
 import { applyEnvelope, EMPTY_LIVE, type LiveState, type RegistrationTold } from '#lib/liveFold.js';
 import { accountHref } from '#lib/navItems.js';
 import type { NodeChange } from '#lib/nodes.js';
-import { menuOf } from '#lib/menu.js';
+import { menuOf, quotesPrices } from '#lib/menu.js';
 import { keepLogs, orderLogsOf, type HeardLogs } from '#lib/jobLogs.js';
 import { keepKeyUse, keyUsedOf } from '#lib/keys.js';
 import { keepNodeReadings, nodeReadingsOf, type NodeReadingsTold } from '#lib/nodeReadings.js';
@@ -22,6 +22,7 @@ class Live {
 	facts = $state.raw<BestFact[]>([]);
 	nodes = $state.raw<Record<string, NodeChange>>({});
 	menu = $state.raw<Menu | null>(null);
+	charged = $state<boolean | null>(null);
 	fetching = $state.raw<Record<string, InputsFetching>>({});
 	readings = $state.raw<Record<string, HeardReadings>>({});
 	nodeReadings = $state.raw<Record<string, NodeReadingsTold>>({});
@@ -62,8 +63,18 @@ export function receive(envelope: CloudEventEnvelope): void {
 	live.seq = next.seq;
 }
 
+export function quotedNow(): boolean {
+	return quotesPrices({ charged: live.charged ?? undefined });
+}
+
 export function hear(telemetry: Telemetry): void {
-	if (telemetry.type === 'Menu') live.menu = menuOf(telemetry.data) ?? live.menu;
+	if (telemetry.type === 'Menu') {
+		const told = menuOf(telemetry.data);
+		if (told) {
+			live.menu = told;
+			live.charged = told.charged ?? null;
+		}
+	}
 	if (telemetry.type === 'OrderReadings') {
 		const heard = orderReadingOf(telemetry.data);
 		if (heard) live.readings = keepReading(live.readings, heard, Date.now());
@@ -168,6 +179,7 @@ export function disconnectLive(): void {
 	live.orderChanged = {};
 	live.registrations = {};
 	live.menu = null;
+	live.charged = null;
 	live.fetching = {};
 	live.readings = {};
 	live.nodeReadings = {};

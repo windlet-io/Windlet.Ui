@@ -2,7 +2,7 @@
 	import type { Menu } from '#lib/apiTypes.js';
 	import type { OrderPick } from '#lib/catalogue.js';
 	import { formatBytes, formatPrice } from '#lib/format.js';
-	import { binsOf, extraDisk, orderableMenu, quotesPrices } from '#lib/menu.js';
+	import { binsOf, extraDisk, menuBody, orderableMenu } from '#lib/menu.js';
 	import { menuView, shownView, viewsOf } from '#lib/state/menuView.svelte.js';
 	import ContentCard from './ContentCard.svelte';
 	import EmptyState from './EmptyState.svelte';
@@ -34,7 +34,8 @@
 
 	const orderable = $derived(orderableMenu(menu));
 	const own = $derived(orderable?.menu.own_models ?? []);
-	const priced = $derived(!!orderable && quotesPrices(orderable.menu) && (orderable.menu.sizes.length > 0 || !!orderable.menu.offers?.length));
+	const body = $derived(menuBody(orderable?.menu ?? null, own.length, unavailable));
+	const priced = $derived(body === 'priced');
 	const has = $derived({ catalogue: !!orderable?.menu.offers?.length, bins: orderable ? binsOf(orderable.menu) !== null : false });
 	const views = $derived(viewsOf(has));
 	const shown = $derived(shownView(menuView.current, has));
@@ -68,9 +69,9 @@
 				<EmptyState title="No size is on the menu" description="Order from the catalogue instead." />
 			{/if}
 		</div>
-	{:else if !orderable && unavailable}
+	{:else if body === 'unavailable'}
 		<EmptyState title="The menu could not be read" description={unavailableText} />
-	{:else if !orderable}
+	{:else if body === 'empty'}
 		<EmptyState title={emptyTitle} description={emptyText} />
 	{/if}
 	{#if orderable && disk}

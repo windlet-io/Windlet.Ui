@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OfferReceipt } from './apiTypes';
-import { atNoPrice, onOwnMachines, orderedAs, ownCard, rateNow, receiptOf, receiptView, sizeOfReceipt } from './receipt';
+import { atNoPrice, onOwnMachines, orderedAs, ownCard, rateNow, receiptOf, receiptView, sizeOfReceipt, unpricedName } from './receipt';
 
 const ACCEPTED = [
 	{ offer: 'rtx-3090', model: 'RTX 3090', price_per_second: 0.00009 },
@@ -36,6 +36,14 @@ describe('receiptOf', () => {
 		expect(sizeOfReceipt(receiptOf({ size: 'medium', price_per_second: 0.00011, currency: 'GBP' }))).toBe('medium');
 		expect(sizeOfReceipt(receiptOf(PLACED))).toBeNull();
 		expect(sizeOfReceipt(null)).toBeNull();
+	});
+});
+
+describe('unpricedName', () => {
+	it('names what an order runs on with no price, while nothing is charged', () => {
+		expect(unpricedName({ kind: 'size', size: 'medium', perSecond: 0.0001, currency: 'EUR' })).toBe('medium');
+		expect(unpricedName({ kind: 'placed', asked: 'offer', model: 'RTX 4090', perHour: 0.4, perSecond: 0.0001, currency: 'EUR' })).toBe('RTX 4090');
+		expect(unpricedName({ kind: 'waiting', asked: 'filter', models: ['RTX 4090', 'L40S'], mostPerHour: 1, mostPerSecond: 0.0003, currency: 'EUR' })).toBe('any of RTX 4090, L40S, when placed');
 	});
 });
 

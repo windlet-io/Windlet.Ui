@@ -4,9 +4,8 @@
 	import { formatDuration, formatMoney, formatTime } from '#lib/format.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
 	import { waitsForNotice } from '#lib/phases.js';
-	import { quotesPrices } from '#lib/menu.js';
 	import { orderedAs } from '#lib/receipt.js';
-	import { live } from '#lib/state/live.svelte.js';
+	import { quotedNow } from '#lib/state/live.svelte.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import MockAction from './MockAction.svelte';
 	import PhaseChip from './PhaseChip.svelte';
@@ -14,7 +13,7 @@
 
 	let { orders, showStop = false, hrefOf }: { orders: Order[]; showStop?: boolean; hrefOf?: (o: Order) => string } = $props();
 
-	const quoted = $derived(quotesPrices(live.menu));
+	const quoted = $derived(quotedNow());
 	const columns = $derived(7 + (quoted ? 1 : 0) + (showStop ? 1 : 0));
 </script>
 

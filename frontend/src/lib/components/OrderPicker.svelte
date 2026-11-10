@@ -198,7 +198,7 @@
 		{#if target.kind === 'model'}
 			<span class="cost">No price: it runs on your own machines.</span>
 		{:else if !quoted}
-			<span class="cost">No price: it runs on your team's own machines.</span>
+			<span class="cost">No price is charged.</span>
 		{:else}
 			<span class="cost">At most <strong>{formatMoney(mostItCosts({ price_per_second: atMost }, deadline), menu.currency)}</strong></span>
 		{/if}

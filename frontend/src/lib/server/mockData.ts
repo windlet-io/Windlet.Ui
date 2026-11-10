@@ -243,6 +243,7 @@ function mockCatalogue(): Pick<Menu, 'offers' | 'filters'> {
 export function mockMenu(): Menu {
 	return {
 		cloud: MOCK_CLOUD,
+		charged: true,
 		currency: MOCK_CURRENCY,
 		sizes: MOCK_SIZES.map((s) => ({ ...s, offered: s.name !== 'xlarge', available_now: s.name === 'small' || s.name === 'medium', short_of: s.name === 'large' ? ['disk'] : [] })),
 		...mockCatalogue()
