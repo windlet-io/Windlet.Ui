@@ -9,7 +9,6 @@
 		<nav aria-labelledby="footer-use">
 			<span class="slate" id="footer-use">Use</span>
 			<ul>
-				<li><a href="/#menu">The menu</a></li>
 				<li><a href="/#connect">Connect your agent</a></li>
 			</ul>
 		</nav>
