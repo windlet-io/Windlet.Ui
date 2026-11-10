@@ -199,7 +199,7 @@
 					<StatTile label="Power" value={some(s.power_w.avg, watts)} sub={s.power_w.max !== null ? `average, ${watts(s.power_w.max)} at most` : before ? 'none before the start' : 'not read by this device'} />
 					<StatTile label="Temperature" value={some(s.temperature_c.max, celsius)} sub="at most" />
 					<StatTile label="Energy" value={some(s.energy_j, energy)} sub="used by the device" />
-					{#if quoted}<StatTile label="Billed" value={`${formatNumber(stats.billed_seconds, 0)} s`} sub={formatMoney(stats.cost, stats.currency)} />{:else}<StatTile label="Metered" value={`${formatNumber(stats.billed_seconds, 0)} s`} sub="no charge" />{/if}
+					{#if quoted}<StatTile label="Billed" value={`${formatNumber(stats.billed_seconds, 0)} s`} sub={formatMoney(stats.cost, stats.currency)} />{:else}<StatTile label="Metered" value={`${formatNumber(stats.billed_seconds, 0)} s`} sub={stream.charged === false ? 'no charge' : 'seconds run'} />{/if}
 				</div>
 
 				{#if stats.series.length > 0}

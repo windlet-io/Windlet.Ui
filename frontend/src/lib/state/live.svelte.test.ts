@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connectivity } from './connectivity.svelte';
-import { connectLive, disconnectLive, hear, live } from './live.svelte';
+import { connectLive, disconnectLive, hear, live, quotedNow } from './live.svelte';
 import { recheckSession, session, setUser } from './session.svelte';
 import { formatSseFrame } from '#lib/sse.js';
 
@@ -49,6 +49,32 @@ afterEach(() => {
 });
 
 describe('the live stream', () => {
+	it("keeps the menu's charged across a lost stream, each Menu telling it anew, and lets it go on a disconnect (spec#315)", async () => {
+		const told = (charged?: boolean) => ({ type: 'Menu', time: '2026-11-10T00:00:00Z', data: { cloud: 'windlet', currency: 'EUR', sizes: [], ...(charged === undefined ? {} : { charged }) } });
+		hear(told(true));
+		expect([live.charged, quotedNow()]).toEqual([true, true]);
+		hear(told(false));
+		expect([live.charged, quotedNow()]).toEqual([false, false]);
+		hear(told());
+		expect([live.charged, quotedNow()]).toEqual([null, false]);
+		disconnectLive();
+
+		vi.useFakeTimers();
+		const frame = `data: ${JSON.stringify({ specversion: '1.0', source: 'io.windlet.platform', type: 'Menu', time: '2026-11-10T00:00:00Z', data: { cloud: 'windlet', currency: 'EUR', sizes: [], charged: true } })}\n\n`;
+		const answers: (() => Promise<Response>)[] = [() => Promise.resolve(stream(`retry: 1\n\n${frame}`)), () => new Promise<Response>(() => {})];
+		const fetch = vi.fn(() => answers[fetch.mock.calls.length - 1]!());
+		vi.stubGlobal('window', {});
+		vi.stubGlobal('fetch', fetch);
+		connectLive('acc');
+		await vi.advanceTimersByTimeAsync(0);
+		await vi.advanceTimersByTimeAsync(2);
+		expect(fetch).toHaveBeenCalledTimes(2);
+		expect(live.menu).toBeNull();
+		expect([live.charged, quotedNow()]).toEqual([true, true]);
+		disconnectLive();
+		expect([live.charged, quotedNow()]).toEqual([null, false]);
+	});
+
 	it('counts each open of the stream, not a failed or non-stream connection, reports the stream lost after those and after an ended stream, and keeps the count when disconnected', async () => {
 		vi.useFakeTimers();
 		const answers: (() => Promise<Response>)[] = [
