@@ -1,4 +1,4 @@
-import type { NodeKeyIssued } from './apiTypes';
+import type { NodeKeyIssued, OnboardingNeed } from './apiTypes';
 
 export const NODE_INSTALL_URL = 'https://erske.upcloudobjects.com/windlet-releases/windlet-node/install.sh';
 export const NODE_INSTALL_COMMAND = `curl -fsSL ${NODE_INSTALL_URL} | sudo sh`;
@@ -27,4 +27,8 @@ export function nodeEnvFile(issued: NodeKeyIssued): string | null {
 		`WINDLET_NODE_KEY=${issued.access_token}`,
 		`WINDLET_DATA=${NODE_DATA}`
 	].join('\n');
+}
+
+export function needLabel(need: OnboardingNeed): string {
+	return need.model ?? 'Any of your own cards, ordered by model';
 }

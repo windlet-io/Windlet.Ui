@@ -4,6 +4,7 @@
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatTime } from '#lib/format.js';
 	import { nodeNameOf } from '#lib/keys.js';
+	import { needLabel } from '#lib/nodeInstall.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 	import ContentCard from './ContentCard.svelte';
 	import CopyLine from './CopyLine.svelte';
@@ -47,7 +48,7 @@
 			{#if issued.needs.length > 0}
 				<ul class="needs" aria-label="What the machine needs for each offer">
 					{#each issued.needs as need (need.offer)}
-						<li><span class="mono">{need.model}</span>: {need.disk_gib} GiB disk, {need.memory_gib} GiB memory</li>
+						<li><span class="mono">{needLabel(need)}</span>: {need.disk_gib} GiB disk, {need.memory_gib} GiB memory</li>
 					{/each}
 				</ul>
 			{/if}

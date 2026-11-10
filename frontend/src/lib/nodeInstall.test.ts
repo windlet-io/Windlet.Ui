@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NODE_ENV_EDIT, NODE_INSTALL_COMMAND, NODE_INSTALL_URL, NODE_LOG, NODE_START, nodeEnvFile } from './nodeInstall';
+import { NODE_ENV_EDIT, NODE_INSTALL_COMMAND, NODE_INSTALL_URL, NODE_LOG, NODE_START, needLabel, nodeEnvFile } from './nodeInstall';
 import { NODE_REGISTERED } from './server/testAnswers';
 
 describe('the node install steps', () => {
@@ -35,5 +35,12 @@ describe('the node install steps', () => {
 		expect(nodeEnvFile({ ...a, endpoint: undefined as unknown as string })).toBeNull();
 		expect(nodeEnvFile({ ...a, tenant_id: '' })).toBeNull();
 		expect(nodeEnvFile({ ...a, node: '' })).toBeNull();
+	});
+});
+
+describe('what onboard-node says a machine needs', () => {
+	it('names an offer by its model and the own cards entry, which has none, in words', () => {
+		expect(needLabel({ offer: 'a100-80gb', model: 'NVIDIA A100 80GB', disk_gib: 280, memory_gib: 56 })).toBe('NVIDIA A100 80GB');
+		expect(needLabel({ offer: 'own', model: null, disk_gib: 125, memory_gib: 8 })).toBe('Any of your own cards, ordered by model');
 	});
 });

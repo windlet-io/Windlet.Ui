@@ -557,7 +557,14 @@ export interface NodeOnboardingScript {
 	expires_at: string;
 	startup_script: string;
 	note: string;
-	needs: { offer: string; model: string; disk_gib: number; memory_gib: number }[];
+	needs: OnboardingNeed[];
+}
+
+export interface OnboardingNeed {
+	offer: string;
+	model: string | null;
+	disk_gib: number;
+	memory_gib: number;
 }
 
 export interface CommandAnswered<A extends IssuedKey> extends CommandAccepted {
