@@ -32,8 +32,9 @@ export function templateFitsTarget(template: Pick<OrderTemplate, 'size'>, target
 	if (target.kind === 'size') return templateFits(template, target.size.name, sizes);
 	if (!template.size) return true;
 	const needs = sizes.find((s) => s.name === template.size);
+	if (!needs) return target.kind === 'model';
 	const floors = target.kind === 'offer' ? target.offer : target.kind === 'model' ? target.model : target.filter;
-	return !!needs && floors.memory_bytes >= needs.memory_bytes && floors.compute.api === needs.compute.api;
+	return floors.memory_bytes >= needs.memory_bytes && floors.compute.api === needs.compute.api;
 }
 
 export function splitCommand(line: string): string[] | null {
