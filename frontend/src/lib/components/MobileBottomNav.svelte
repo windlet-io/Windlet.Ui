@@ -24,7 +24,7 @@
 </script>
 
 <nav class="mbn" aria-label="Primary">
-	{#each navItemsOf(path, inWorkspace(path)) as item (item.id)}
+	{#each navItemsOf(inWorkspace(path)) as item (item.id)}
 		<button
 			type="button"
 			class="mbn-tab"

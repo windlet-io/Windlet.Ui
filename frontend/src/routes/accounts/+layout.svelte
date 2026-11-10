@@ -6,7 +6,7 @@
 	import MobileBottomNav from '#lib/components/MobileBottomNav.svelte';
 	import { BRAND } from '#lib/config.js';
 	import { handlePromiseError } from '#lib/handlePromiseError.js';
-	import { breadcrumbOf, homeTitleOf, isHomePage, isHostSpace } from '#lib/navItems.js';
+	import { breadcrumbOf, homeTitleOf, isHomePage } from '#lib/navItems.js';
 	import { startClock } from '#lib/state/clock.svelte.js';
 	import { connectLive } from '#lib/state/live.svelte.js';
 	import { fetchCurrentUser, session, setUser } from '#lib/state/session.svelte.js';
@@ -60,7 +60,7 @@
 </svelte:head>
 
 <div class="app">
-	<Header {title} subtitle={home ? (workspaceNameOf(path) ?? (isHostSpace(path) ? `Hosting on ${BRAND}` : BRAND)) : ''} breadcrumb={home ? [] : crumbs} />
+	<Header {title} subtitle={home ? (workspaceNameOf(path) ?? BRAND) : ''} breadcrumb={home ? [] : crumbs} />
 	<ContextNav />
 	<main class="content">
 		{#if error}

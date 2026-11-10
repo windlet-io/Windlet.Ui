@@ -1,9 +1,7 @@
 <script lang="ts">
-	import { page } from '$app/state';
-	import { accountHref, spaceSwitchOf } from '#lib/navItems.js';
+	import { accountHref } from '#lib/navItems.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import { session } from '#lib/state/session.svelte.js';
-	import { shownAccount } from '#lib/state/workspaces.svelte.js';
 
 	let open = $state(false);
 
@@ -48,8 +46,6 @@
 			{:else if session.user}
 				<a class="item" role="menuitem" href={accountHref(session.user.accountId, 'account')} onclick={close}>Account</a>
 				<a class="item" role="menuitem" href={accountHref(session.user.accountId, 'workspaces')} onclick={close}>Workspaces</a>
-				{@const toSpace = spaceSwitchOf(page.url.pathname, shownAccount(page.url.pathname))}
-				<a class="item" role="menuitem" href={toSpace.href} onclick={close}>{toSpace.label}</a>
 				<div class="divider"></div>
 				<a class="item danger" role="menuitem" href="/logout" data-sveltekit-reload onclick={close}>Log out</a>
 			{/if}

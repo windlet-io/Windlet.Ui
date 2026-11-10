@@ -1,13 +1,11 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import { BRAND } from '#lib/config.js';
-	import { spaceSwitchOf, type Crumb } from '#lib/navItems.js';
+	import type { Crumb } from '#lib/navItems.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import { consoleView } from '#lib/state/console.svelte.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
 	import { openSupport, support } from '#lib/state/support.svelte.js';
 	import { theme, toggleTheme } from '#lib/state/theme.svelte.js';
-	import { shownAccount } from '#lib/state/workspaces.svelte.js';
 	import PrimaryNav from './PrimaryNav.svelte';
 	import UserMenu from './UserMenu.svelte';
 	import WorkspaceSwitcher from './WorkspaceSwitcher.svelte';
@@ -21,7 +19,6 @@
 
 	let { title = BRAND, subtitle = '', breadcrumb = [], titleAs = 'h1' }: Props = $props();
 
-	const toSpace = $derived(session.state === 'authenticated' && session.user ? spaceSwitchOf(page.url.pathname, shownAccount(page.url.pathname)) : null);
 	const consoleOpen = $derived(session.state === 'authenticated' && consoleView.open);
 
 	async function onConsoleClick() {
@@ -64,9 +61,6 @@
 			{/if}
 			{#if session.state === 'authenticated' && session.user}
 				<div class="wide-only"><WorkspaceSwitcher /></div>
-			{/if}
-			{#if toSpace}
-				<a class="space-switch" href={toSpace.href}>{toSpace.label}</a>
 			{/if}
 			<button
 				type="button"
@@ -207,27 +201,6 @@
 		align-items: center;
 		gap: 8px;
 		flex-shrink: 0;
-	}
-
-	.space-switch {
-		display: none;
-		padding: 7px 12px;
-		border-radius: 999px;
-		font-size: 0.85rem;
-		font-weight: 600;
-		color: var(--color-text-hi);
-		white-space: nowrap;
-	}
-
-	.space-switch:hover,
-	.space-switch:focus-visible {
-		background: var(--color-surface-hover);
-	}
-
-	@container header (min-width: 640px) {
-		.space-switch {
-			display: inline-flex;
-		}
 	}
 
 	.icon-round {

@@ -22,7 +22,7 @@
 	{/if}
 	{#if first}
 		<p class="sells">
-			{#if first.sellsAs}Sells as <strong>{first.sellsAs}</strong>{:else}Sells no size{/if}{#if sizes.length > 1}<span class="muted"> (first of {sizes.length} devices)</span>{/if}
+			{#if first.sellsAs}Runs as <strong>{first.sellsAs}</strong>{:else}Runs no size{/if}{#if sizes.length > 1}<span class="muted"> (first of {sizes.length} devices)</span>{/if}
 		</p>
 		{#if first.next && first.stops.length > 0}
 			<p class="next muted">Not {first.next}: needs {first.stops.join('; ')}</p>

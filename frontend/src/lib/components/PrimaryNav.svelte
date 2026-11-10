@@ -27,7 +27,7 @@
 </script>
 
 <nav class="pnav" aria-label="Primary">
-	{#each navItemsOf(path, inWorkspace(path)) as item (item.id)}
+	{#each navItemsOf(inWorkspace(path)) as item (item.id)}
 		<a
 			class="pnav-item"
 			class:active={item.isActive(path)}

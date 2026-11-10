@@ -1,20 +1,32 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, JobOutput, JobStats, ModelKey, NodeDetail, NodeSettings, Order, OrderTemplate, SupportThread, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, NodeDetail, NodeSettings, Order, OrderTemplate, SupportThread, Usage } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { emptyUsage } from './empty';
 import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockNodeDetail, mockNodes, mockOverview, mockSupportThread } from './mockData';
-import { ACCOUNT_BOUND, proxyQueries, proxyRead, readMenuWithin } from './proxy';
+import { ACCOUNT_BOUND, proxyQueries, proxyRead } from './proxy';
 import { json } from './utils';
 
 export const OVERVIEW_MENU_WAIT_MS = 2000;
+
+function menuWithin(reading: Promise<Menu>, ms: number): Promise<{ menu: Menu | null; unavailable: boolean }> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const late = new Promise<{ menu: null; unavailable: true }>((resolve) => {
+		timer = setTimeout(() => resolve({ menu: null, unavailable: true }), ms);
+	});
+	const read = reading.then(
+		(menu) => ({ menu, unavailable: false }),
+		() => ({ menu: null, unavailable: true })
+	);
+	return Promise.race([read, late]).finally(() => clearTimeout(timer));
+}
 
 export function readOverview(event: RequestEvent): Promise<Response> {
 	return proxyQueries<AccountOverview>(event, {
 		read: async (run) => {
 			const [orders, menu, templates] = await Promise.all([
 				run<AccountOrders>('get-orders'),
-				readMenuWithin(event.fetch, OVERVIEW_MENU_WAIT_MS),
+				menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS),
 				run<{ templates: OrderTemplate[] }>('get-templates').catch(() => ({ templates: [] }))
 			]);
 			return { orders: orders.orders, menu: menu.menu, menuUnavailable: menu.unavailable, templates: templates.templates };

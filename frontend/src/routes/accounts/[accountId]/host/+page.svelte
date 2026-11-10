@@ -27,9 +27,9 @@
 	const nodesShown = $derived(nodePaging.of(nodes));
 </script>
 
-<p class="intro">Hosting is connecting a GPU machine of yours to Windlet: Windlet places other accounts' orders on it by the second. Your machines are your nodes; renting GPUs needs none.</p>
+<p class="intro">A node is a GPU machine of yours connected to Windlet. It runs this account's jobs.</p>
 
-<LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see the nodes you host." />
+<LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see your nodes." />
 
 {#if res.data}
 	{#if nodes.length === 0}

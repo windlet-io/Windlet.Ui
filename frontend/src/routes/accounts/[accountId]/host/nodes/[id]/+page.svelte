@@ -79,12 +79,12 @@
 
 		{#if deviceSizes(n).length > 0}
 			{@const sizes = deviceSizes(n)}
-			<ContentCard title="Sizes" subtitle="What each device sells as, and what the next size needs">
+			<ContentCard title="Sizes" subtitle="What each device runs as, and what the next size needs">
 				<ul class="sizes">
 					{#each sizes as s (s.device)}
 						<li>
 							<span class="mono">{s.device}</span> · {s.name}:
-							{#if s.sellsAs}sells as <strong>{s.sellsAs}</strong>{:else}sells no size{/if}{#if s.next}{#if s.stops.length > 0}; not {s.next}, which needs {s.stops.join('; ')}{/if}{:else}, the largest on the menu{/if}
+							{#if s.sellsAs}runs as <strong>{s.sellsAs}</strong>{:else}runs no size{/if}{#if s.next}{#if s.stops.length > 0}; not {s.next}, which needs {s.stops.join('; ')}{/if}{:else}, the largest on the menu{/if}
 						</li>
 					{/each}
 				</ul>

@@ -17,28 +17,16 @@ function under(segment: string, deep: boolean): (path: string) => boolean {
 	return (p) => re.test(p);
 }
 
-export const RENT_NAV: NavItem[] = [
-	{ id: 'overview', label: 'Overview', shortLabel: 'Overview', segment: '', accountBound: true, isActive: (p) => under('', false)(p) || under('orders', true)(p) }
-];
-
-export const MEMBERS_NAV: NavItem = { id: 'members', label: 'Members', shortLabel: 'Members', segment: 'members', accountBound: true, isActive: under('members', true) };
-
-export const HOST_NAV: NavItem[] = [
+export const ACCOUNT_NAV: NavItem[] = [
+	{ id: 'overview', label: 'Overview', shortLabel: 'Overview', segment: '', accountBound: true, isActive: (p) => under('', false)(p) || under('orders', true)(p) },
 	{ id: 'nodes', label: 'Nodes', shortLabel: 'Nodes', segment: 'host', accountBound: true, isActive: (p) => under('host', false)(p) || under('host/nodes', true)(p) },
 	{ id: 'keys', label: 'Node keys', shortLabel: 'Keys', segment: 'host/keys', accountBound: true, isActive: under('host/keys', true) }
 ];
 
-export function isHostSpace(path: string): boolean {
-	return /^\/accounts\/[^/]+\/host(\/|$)/.test(path);
-}
+export const MEMBERS_NAV: NavItem = { id: 'members', label: 'Members', shortLabel: 'Members', segment: 'members', accountBound: true, isActive: under('members', true) };
 
-export function navItemsOf(path: string, workspace = false): NavItem[] {
-	if (isHostSpace(path)) return HOST_NAV;
-	return workspace ? [...RENT_NAV, MEMBERS_NAV] : RENT_NAV;
-}
-
-export function spaceSwitchOf(path: string, accountId: string): Crumb {
-	return isHostSpace(path) ? { label: 'Switch to renting', href: accountHref(accountId) } : { label: 'Switch to hosting', href: accountHref(accountId, 'host') };
+export function navItemsOf(workspace = false): NavItem[] {
+	return workspace ? [...ACCOUNT_NAV, MEMBERS_NAV] : ACCOUNT_NAV;
 }
 
 export function movedToHost(path: string): string | null {
