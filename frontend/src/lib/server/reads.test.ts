@@ -67,7 +67,7 @@ describe('the account reads', () => {
 		expect((await readSupport(anonymous)).status).toBe(401);
 	});
 
-	it('compose the overview from get-orders and get-usage, asked together, with the public menu beside them, and never ask for the nodes', async () => {
+	it('compose the overview from get-orders and get-templates, asked together, with the public menu beside them, and never ask for usage or the nodes', async () => {
 		env.WINDLET_API_URL = API;
 		const release: (() => void)[] = [];
 		const held = (body: unknown) => () =>
@@ -77,13 +77,12 @@ describe('the account reads', () => {
 			});
 		const fetchFn = servingApi(API, ME, {
 			[`${QUERIES}/get-orders`]: held(GET_ORDERS),
-			[`${QUERIES}/get-usage`]: held(GET_USAGE),
-			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [{ name: 'hello' }] }),
+			[`${QUERIES}/get-templates`]: held({ templates: [{ name: 'hello' }] }),
 			[`${API}/api/best/public/queries/get-menu`]: () => answer(200, GET_MENU)
 		});
 		const res = await readOverview(eventFor(asFetch(fetchFn)));
-		expect(await res.json()).toEqual({ orders: GET_ORDERS.orders, usage: GET_USAGE, menu: GET_MENU, menuUnavailable: false, templates: [{ name: 'hello' }] });
-		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-orders`, `${QUERIES}/get-templates`, `${QUERIES}/get-usage`]);
+		expect(await res.json()).toEqual({ orders: GET_ORDERS.orders, menu: GET_MENU, menuUnavailable: false, templates: [{ name: 'hello' }] });
+		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-orders`, `${QUERIES}/get-templates`]);
 	});
 
 	it('serve the overview when the menu cannot be read, saying so', async () => {
@@ -91,7 +90,6 @@ describe('the account reads', () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		const fetchFn = servingApi(API, ME, {
 			[`${QUERIES}/get-orders`]: () => answer(200, GET_ORDERS),
-			[`${QUERIES}/get-usage`]: () => answer(200, GET_USAGE),
 			[`${API}/api/best/public/queries/get-menu`]: () => answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } })
 		});
 		const res = await readOverview(eventFor(asFetch(fetchFn)));
@@ -99,12 +97,11 @@ describe('the account reads', () => {
 		expect(await res.json()).toMatchObject({ orders: GET_ORDERS.orders, menu: null, menuUnavailable: true });
 	});
 
-	it('refuse the whole overview when one of its queries is refused', async () => {
+	it('refuse the whole overview when get-orders is refused', async () => {
 		env.WINDLET_API_URL = API;
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		const fetchFn = servingApi(API, ME, {
-			[`${QUERIES}/get-orders`]: () => answer(200, GET_ORDERS),
-			[`${QUERIES}/get-usage`]: () => answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } })
+			[`${QUERIES}/get-orders`]: () => answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } })
 		});
 		expect((await readOverview(eventFor(asFetch(fetchFn)))).status).toBe(502);
 	});

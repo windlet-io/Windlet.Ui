@@ -359,7 +359,6 @@ export interface OrderTemplate {
 
 export interface AccountOverview {
 	orders: Order[];
-	usage: Usage;
 	menu: Menu | null;
 	menuUnavailable: boolean;
 	templates: OrderTemplate[];

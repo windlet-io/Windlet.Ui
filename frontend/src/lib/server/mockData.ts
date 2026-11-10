@@ -470,7 +470,7 @@ export function mockJobStats(order: string, now = Date.now()): JobStats | null {
 }
 
 export function mockOverview(now = Date.now()): AccountOverview {
-	return { orders: mockOrders(now).orders, usage: mockBill(now), menu: mockMenu(), menuUnavailable: false, templates: [{ name: 'hello', title: 'Hello test', description: 'Prints hello and ends.', image: 'busybox', args: ['echo', 'hello'], deadline_seconds: 300 }] };
+	return { orders: mockOrders(now).orders, menu: mockMenu(), menuUnavailable: false, templates: [{ name: 'hello', title: 'Hello test', description: 'Prints hello and ends.', image: 'busybox', args: ['echo', 'hello'], deadline_seconds: 300 }] };
 }
 
 export const NO_PENDING_REGISTRATION = 'No pending registration for that code. It may have expired - ask the agent to start again - or the code is not the one it showed you.';
