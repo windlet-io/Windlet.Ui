@@ -20,7 +20,9 @@ const usage: Usage = {
 		}
 	],
 	members: [
-		{ member_id: 'm-1', email: 'maria@example.test', kind: 'agent', seconds: 7200, cost: 0, jobs: 3 },
+		{ member_id: 'm-1', email: 'maria@example.test', kind: 'agent', key: 'k-2', key_label: 'ci runner', seconds: 7200, cost: 0, jobs: 3 },
+		{ member_id: 'm-1', email: 'maria@example.test', kind: 'agent', key: 'default', key_label: '', seconds: 600, cost: 0, jobs: 2 },
+		{ member_id: 'm-1', email: 'maria@example.test', kind: 'agent', key: null, key_label: null, seconds: 300, cost: 0, jobs: 1 },
 		{ member_id: 'm-2', email: null, kind: 'person', seconds: 60, cost: 0, jobs: 1 },
 		{ member_id: null, email: null, kind: null, seconds: 5, cost: 0, jobs: 1 }
 	]
@@ -48,7 +50,9 @@ describe('the team view of the host page', () => {
 
 	it('names each member by email, a page apart from their agent, and says who it cannot name without saying they left', () => {
 		expect(memberRows(usage).map((m) => [m.who, m.how, m.jobs])).toEqual([
-			['maria@example.test', 'Their agent', 3],
+			['maria@example.test', 'Their agent, key ci runner', 3],
+			['maria@example.test', 'Their agent, a key with no label', 2],
+			['maria@example.test', 'Their agent', 1],
 			['Someone not named', 'On a page', 1],
 			['Not recorded', '—', 1]
 		]);

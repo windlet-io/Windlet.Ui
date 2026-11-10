@@ -366,6 +366,8 @@ export interface UsageMember {
 	member_id: string | null;
 	email: string | null;
 	kind: 'person' | 'agent' | null;
+	key?: string | null;
+	key_label?: string | null;
 	seconds: number;
 	cost: number;
 	jobs: number;

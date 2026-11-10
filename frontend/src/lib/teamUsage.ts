@@ -1,4 +1,4 @@
-import type { Usage } from './apiTypes.js';
+import type { Usage, UsageMember } from './apiTypes.js';
 
 export type Period = 'day' | 'week' | 'month';
 
@@ -52,11 +52,16 @@ export interface MemberRow {
 	jobs: number;
 }
 
+function agentOf(m: UsageMember): string {
+	if (!m.key) return 'Their agent';
+	return m.key_label ? `Their agent, key ${m.key_label}` : 'Their agent, a key with no label';
+}
+
 export function memberRows(usage: Usage | null): MemberRow[] {
 	return (usage?.members ?? []).map((m, i) => ({
-		key: `${m.member_id ?? ''}/${m.kind ?? ''}/${i}`,
+		key: `${m.member_id ?? ''}/${m.kind ?? ''}/${m.key ?? ''}/${i}`,
 		who: m.email ?? (m.member_id ? 'Someone not named' : 'Not recorded'),
-		how: m.kind === 'agent' ? 'Their agent' : m.kind === 'person' ? 'On a page' : '—',
+		how: m.kind === 'agent' ? agentOf(m) : m.kind === 'person' ? 'On a page' : '—',
 		seconds: m.seconds,
 		jobs: m.jobs
 	}));
