@@ -12,6 +12,12 @@ describe('a metrics line', () => {
 		expect(metricLineOf(`${METRICS_PREFIX}{"step": 100, "loss": 2.31, "val_loss": 2.4}`)).toEqual({ step: 100, values: { loss: 2.31, val_loss: 2.4 } });
 	});
 
+	it('starts with exactly windlet-training/1 and a space, as the API tells a job to print it', () => {
+		expect(METRICS_PREFIX).toBe('windlet-training/1 ');
+		expect(metricLineOf('windlet-training/1 {"step":1,"loss":1}')).toEqual({ step: 1, values: { loss: 1 } });
+		expect(metricLineOf('windlet-metrics/1 {"step":1,"loss":1}')).toBeNull();
+	});
+
 	it('takes a line ended by a carriage return as well', () => {
 		expect(metricLineOf(`${METRICS_PREFIX}{"step":1,"loss":1}\r`)).toEqual({ step: 1, values: { loss: 1 } });
 	});
