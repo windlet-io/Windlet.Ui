@@ -607,7 +607,7 @@ export function mockStorage(): Storage {
 }
 
 export function mockPlayground(): Playground {
-	return { templates: mockTemplates(), storage: mockStorage(), menu: { ...mockMenu(), charged: false, own_models: [mockOwnModel()] } };
+	return { templates: mockTemplates(), storage: mockStorage(), menu: { ...mockMenu(), charged: false, own_models: [mockOwnModel()] }, menuUnavailable: false };
 }
 
 function mockOwnModel(): OwnModel {

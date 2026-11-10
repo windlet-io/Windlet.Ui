@@ -435,6 +435,7 @@ export interface Playground {
 	templates: OrderTemplate[];
 	storage: Storage | null;
 	menu: Menu | null;
+	menuUnavailable: boolean;
 }
 
 export interface UploadPlan {

@@ -52,10 +52,10 @@ export function readPlayground(event: RequestEvent): Promise<Response> {
 				}),
 				menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS)
 			]);
-			return { templates: templates.templates, storage, menu: menu.menu };
+			return { templates: templates.templates, storage, menu: menu.menu, menuUnavailable: menu.unavailable };
 		},
 		mock: () => mockPlayground(),
-		anonymous: { templates: [], storage: null, menu: null }
+		anonymous: { templates: [], storage: null, menu: null, menuUnavailable: false }
 	});
 }
 

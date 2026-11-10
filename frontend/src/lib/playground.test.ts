@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderTemplate, TemplateArgument } from './apiTypes';
-import { argsWith, defaultsOf, exampleFault, inputKeyOf, isStorageKey, isStored, ownFileFault, ownKeyOf, playable, sliderStep, valueFault } from './playground';
+import { argsWith, cardOf, defaultsOf, exampleFault, inputKeyOf, isStorageKey, isStored, ownFileFault, ownKeyOf, playable, sliderStep, valueFault } from './playground';
 
 const STEPS: TemplateArgument = { flag: '--max-steps', title: 'Training steps', description: 'How long.', type: 'integer', default: '5000', min: 100, max: 30000 };
 const EXAMPLE = { title: 'Shakespeare (1.1 MB)', url: 'https://example.org/v1/input.txt', bytes: 1115394, sha256: 'a'.repeat(64) };
@@ -75,16 +75,45 @@ describe('a value of an argument', () => {
 });
 
 describe('the steps of a slider', () => {
-	it('are a round number near a hundredth of its range', () => {
-		expect(sliderStep(STEPS)).toBe(500);
-		expect(sliderStep({ ...STEPS, min: 1, max: 10 })).toBe(1);
-		expect(sliderStep({ ...STEPS, min: 0, max: 1000 })).toBe(10);
+	it('divide its range and fall on its default, so both ends and the default are reached', () => {
+		expect(sliderStep(STEPS)).toBe(100);
+		expect(sliderStep({ ...STEPS, min: 1, max: 10, default: '5' })).toBe(1);
+		expect(sliderStep({ ...STEPS, min: 0, max: 1000, default: '500' })).toBe(20);
+		expect(sliderStep({ ...STEPS, min: 0, max: 1000, default: '510' })).toBe(10);
+		expect(sliderStep({ ...STEPS, min: 0, max: 997, default: '5' })).toBe(1);
 	});
 
 	it('are none for an argument with no range or that is not whole', () => {
 		expect(sliderStep({ ...STEPS, min: null })).toBeNull();
 		expect(sliderStep({ ...STEPS, type: 'number' })).toBeNull();
 		expect(sliderStep({ ...STEPS, min: 5, max: 5 })).toBeNull();
+	});
+
+	it('land on every value a slider of its range may take', () => {
+		const step = sliderStep(STEPS)!;
+		expect((STEPS.max! - STEPS.min!) % step).toBe(0);
+		expect((Number(STEPS.default) - STEPS.min!) % step).toBe(0);
+	});
+});
+
+describe('the card an order runs on', () => {
+	const cards = [
+		{ model: 'RTX 4090', devices_free: 0 },
+		{ model: 'RTX 5090', devices_free: 1 }
+	];
+
+	it('is the one picked while the menu lists it', () => {
+		expect(cardOf(cards, 'RTX 4090')).toBe('RTX 4090');
+	});
+
+	it('is the first with a card free when none is picked, or the one picked is gone, and the first otherwise', () => {
+		expect(cardOf(cards, '')).toBe('RTX 5090');
+		expect(cardOf(cards, 'H100')).toBe('RTX 5090');
+		expect(cardOf([{ model: 'RTX 4090', devices_free: 0 }], '')).toBe('RTX 4090');
+	});
+
+	it('is none while the menu lists no card', () => {
+		expect(cardOf([], 'RTX 5090')).toBe('');
 	});
 });
 

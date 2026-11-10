@@ -71,7 +71,7 @@
 		{/if}
 		{#key template.name}
 			<ContentCard title={template.title} subtitle={template.description}>
-				<PlaygroundForm {template} {models} stored={res.data.storage?.objects ?? []} {path} onplaced={opened} />
+				<PlaygroundForm {template} {models} stored={res.data.storage?.objects ?? []} menuUnavailable={res.data.menuUnavailable} {path} onplaced={opened} />
 			</ContentCard>
 		{/key}
 	{/if}

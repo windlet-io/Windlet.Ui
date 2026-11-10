@@ -3,7 +3,7 @@
 	import type { OrderTemplate, OwnModel, StoredObject, TemplateArgument } from '#lib/apiTypes.js';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatBytes, formatDuration, formatNumber } from '#lib/format.js';
-	import { argsWith, defaultsOf, INPUT_ROOT, inputKeyOf, isStored, ownFileFault, ownKeyOf, sliderStep, valueFault } from '#lib/playground.js';
+	import { argsWith, cardOf, defaultsOf, INPUT_ROOT, inputKeyOf, isStored, ownFileFault, ownKeyOf, sliderStep, valueFault } from '#lib/playground.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 	import { fetchExample, putInStorage, UploadError, uploadMessage } from '#lib/upload.js';
 
@@ -11,11 +11,12 @@
 		template: OrderTemplate;
 		models: OwnModel[];
 		stored: StoredObject[];
+		menuUnavailable: boolean;
 		path: string;
 		onplaced: (order: string) => void | Promise<void>;
 	}
 
-	let { template, models, stored, path, onplaced }: Props = $props();
+	let { template, models, stored, menuUnavailable, path, onplaced }: Props = $props();
 
 	const args = $derived(template.arguments ?? []);
 	const inputs = $derived(args.filter((a) => a.type === 'input'));
@@ -24,7 +25,8 @@
 	let values = $state<Record<string, string>>(untrack(() => defaultsOf(template)));
 	let sources = $state<Record<string, 'example' | 'own'>>(untrack(() => Object.fromEntries((template.arguments ?? []).filter((a) => a.type === 'input').map((a) => [a.flag, a.example ? 'example' : 'own']))));
 	let files = $state<Record<string, File | null>>({});
-	let model = $state(untrack(() => (models.find((m) => m.devices_free > 0) ?? models[0])?.model ?? ''));
+	let picked = $state('');
+	const model = $derived(cardOf(models, picked));
 	let errors = $state<Record<string, string>>({});
 	let refusal = $state('');
 	let stage = $state('');
@@ -48,7 +50,7 @@
 			const fault = file ? ownFileFault(file) : `Choose a file for ${a.title}.`;
 			if (fault) found[a.flag] = fault;
 		}
-		if (!model) found.model = 'Bring a machine on under Nodes to run this.';
+		if (!model) found.model = menuUnavailable ? 'Your cards could not be read just now: try again in a moment.' : 'Bring a machine on under Nodes to run this.';
 		return found;
 	}
 
@@ -177,13 +179,15 @@
 
 	<fieldset>
 		<legend>Run it on</legend>
-		{#if models.length === 0}
+		{#if models.length === 0 && menuUnavailable}
+			<p class="what">Your cards could not be read just now: they show again on the next reading of this page.</p>
+		{:else if models.length === 0}
 			<p class="what">No machine of yours is on yet: bring one on under Nodes, and its cards show here.</p>
 		{:else}
 			<div class="chips">
 				{#each models as m (m.model)}
 					<label class="pill" class:on={model === m.model}>
-						<input type="radio" name="model" value={m.model} disabled={sending} bind:group={model} />
+						<input type="radio" name="model" value={m.model} checked={model === m.model} disabled={sending} onchange={() => (picked = m.model)} />
 						{m.model} <span class="muted">· {formatBytes(m.memory_bytes)} · {m.devices_free} of {m.devices} free</span>
 					</label>
 				{/each}

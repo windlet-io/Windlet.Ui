@@ -125,7 +125,7 @@ describe('the account reads', () => {
 			[`${QUERIES}/get-storage?limit=1000`]: () => answer(200, storage),
 			[`${QUERIES}/get-menu`]: () => answer(200, GET_MENU)
 		});
-		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toEqual({ templates: [{ name: 'couch' }], storage, menu: GET_MENU });
+		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toEqual({ templates: [{ name: 'couch' }], storage, menu: GET_MENU, menuUnavailable: false });
 	});
 
 	it('serve the Playground with no storage when get-storage is refused, so every file is sent again', async () => {
@@ -136,6 +136,16 @@ describe('the account reads', () => {
 			[`${QUERIES}/get-menu`]: () => answer(200, GET_MENU)
 		});
 		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toMatchObject({ storage: null, menu: GET_MENU });
+	});
+
+	it('serve the Playground saying the menu is unavailable when get-menu fails, rather than that no card is on', async () => {
+		env.WINDLET_API_URL = API;
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [] }),
+			[`${QUERIES}/get-menu`]: () => answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } })
+		});
+		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toMatchObject({ menu: null, menuUnavailable: true });
 	});
 
 	it('run each page its query by name', async () => {

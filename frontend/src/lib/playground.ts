@@ -1,4 +1,4 @@
-import type { OrderTemplate, StoredObject, TemplateArgument, TemplateExample } from './apiTypes';
+import type { OrderTemplate, OwnModel, StoredObject, TemplateArgument, TemplateExample } from './apiTypes';
 
 export const INPUT_ROOT = '/input/';
 export const OWN_PREFIX = 'playground/';
@@ -65,13 +65,24 @@ export function valueFault(argument: TemplateArgument, value: string): string | 
 	return null;
 }
 
+const SLIDER_STEPS_LEAST = 50;
+
 export function sliderStep(argument: TemplateArgument): number | null {
 	if (argument.type !== 'integer' || argument.min === null || argument.max === null) return null;
 	const span = argument.max - argument.min;
 	if (span <= 0) return null;
-	const raw = span / 100;
-	const magnitude = 10 ** Math.floor(Math.log10(raw));
-	return Math.max(1, [1, 2, 5, 10].map((m) => m * magnitude).find((s) => s >= raw) ?? magnitude * 10);
+	const from = Number(argument.default) - argument.min;
+	const most = span / SLIDER_STEPS_LEAST;
+	for (let magnitude = 10 ** Math.floor(Math.log10(Math.max(1, most))); magnitude >= 1; magnitude /= 10) {
+		const fits = [5, 2, 1].map((m) => m * magnitude).find((s) => s <= most && span % s === 0 && from % s === 0);
+		if (fits) return fits;
+	}
+	return 1;
+}
+
+export function cardOf(models: Pick<OwnModel, 'model' | 'devices_free'>[], picked: string): string {
+	if (models.some((m) => m.model === picked)) return picked;
+	return (models.find((m) => m.devices_free > 0) ?? models[0])?.model ?? '';
 }
 
 export function isStored(objects: Pick<StoredObject, 'key' | 'bytes'>[], key: string, bytes: number): boolean {
