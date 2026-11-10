@@ -85,6 +85,18 @@ export function cardOf(models: Pick<OwnModel, 'model' | 'devices_free'>[], picke
 	return (models.find((m) => m.devices_free > 0) ?? models[0])?.model ?? '';
 }
 
+export function ownKeyClash(own: { flag: string; file: File }[]): string | null {
+	const seen = new Map<string, File>();
+	for (const { flag, file } of own) {
+		const key = ownKeyOf(file.name);
+		if (!key) continue;
+		const first = seen.get(key);
+		if (first && first !== file) return flag;
+		seen.set(key, file);
+	}
+	return null;
+}
+
 export function isStored(objects: Pick<StoredObject, 'key' | 'bytes'>[], key: string, bytes: number): boolean {
 	return objects.some((o) => o.key === key && o.bytes === bytes);
 }

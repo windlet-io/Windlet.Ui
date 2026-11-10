@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OwnFetchError } from './fetchOwn';
-import { fetchExample, putInStorage, UploadError, uploadMessage } from './upload';
+import { completeUpload, COMPLETE_TRIES, fetchExample, orderMessage, putInStorage, UploadError, uploadMessage } from './upload';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -71,5 +71,32 @@ describe('what a failed upload says', () => {
 		expect(uploadMessage(new UploadError('x'))).toBe('x');
 		expect(uploadMessage(new OwnFetchError(400, 'y'))).toBe('y');
 		expect(uploadMessage(new TypeError('z'))).toContain('could not be sent');
+	});
+});
+
+describe('an upload completed', () => {
+	const pause = vi.fn(async () => {});
+
+	it('is sent again while the store is still finishing, as the API says is safe, until it answers', async () => {
+		const route = routeAnswering(new Response(JSON.stringify({ error: 'The Windlet API did not answer.' }), { status: 502 }), new Response('{}', { status: 201 }));
+		await completeUpload(PATH, PLAN.upload, pause);
+		expect(route).toHaveBeenCalledTimes(2);
+	});
+
+	it('stops at a refusal, and after its tries', async () => {
+		routeAnswering(new Response(JSON.stringify({ error: 'Bytes: 4 B arrived.' }), { status: 400 }));
+		await expect(completeUpload(PATH, PLAN.upload, pause)).rejects.toMatchObject({ status: 400 });
+		const route = vi.fn(async () => new Response('{}', { status: 502 }));
+		vi.stubGlobal('fetch', route);
+		await expect(completeUpload(PATH, PLAN.upload, pause)).rejects.toMatchObject({ status: 502 });
+		expect(route).toHaveBeenCalledTimes(COMPLETE_TRIES);
+	});
+});
+
+describe('what a failed order says', () => {
+	it('is the refusal when the route refused it, and that it may have been placed otherwise', () => {
+		expect(orderMessage(new OwnFetchError(400, 'Inputs: x is not in your storage.'))).toBe('Inputs: x is not in your storage.');
+		expect(orderMessage(new OwnFetchError(502, 'The Windlet API did not answer.'))).toContain('may have been placed');
+		expect(orderMessage(new TypeError('offline'))).toContain('may have been placed');
 	});
 });

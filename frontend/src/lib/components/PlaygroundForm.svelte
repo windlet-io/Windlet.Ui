@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import type { OrderTemplate, OwnModel, StoredObject, TemplateArgument } from '#lib/apiTypes.js';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatBytes, formatDuration, formatNumber } from '#lib/format.js';
-	import { argsWith, cardOf, defaultsOf, INPUT_ROOT, inputKeyOf, isStored, ownFileFault, ownKeyOf, sliderStep, valueFault } from '#lib/playground.js';
+	import { argsWith, cardOf, defaultsOf, INPUT_ROOT, inputKeyOf, isStored, ownFileFault, ownKeyClash, ownKeyOf, sliderStep, valueFault } from '#lib/playground.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
-	import { fetchExample, putInStorage, UploadError, uploadMessage } from '#lib/upload.js';
+	import { fetchExample, orderMessage, putInStorage, UploadError, uploadMessage } from '#lib/upload.js';
 
 	interface Props {
 		template: OrderTemplate;
@@ -14,9 +14,16 @@
 		menuUnavailable: boolean;
 		path: string;
 		onplaced: (order: string) => void | Promise<void>;
+		onbusy: (busy: boolean) => void;
 	}
 
-	let { template, models, stored, menuUnavailable, path, onplaced }: Props = $props();
+	let { template, models, stored, menuUnavailable, path, onplaced, onbusy }: Props = $props();
+
+	const gone = new AbortController();
+	onMount(() => () => {
+		gone.abort();
+		onbusy(false);
+	});
 
 	const args = $derived(template.arguments ?? []);
 	const inputs = $derived(args.filter((a) => a.type === 'input'));
@@ -50,6 +57,8 @@
 			const fault = file ? ownFileFault(file) : `Choose a file for ${a.title}.`;
 			if (fault) found[a.flag] = fault;
 		}
+		const clash = ownKeyClash(inputs.filter((a) => sources[a.flag] === 'own' && files[a.flag]).map((a) => ({ flag: a.flag, file: files[a.flag]! })));
+		if (clash && !found[clash]) found[clash] = 'Another file here has the same name: rename one, so each goes to its own key.';
 		if (!model) found.model = menuUnavailable ? 'Your cards could not be read just now: try again in a moment.' : 'Bring a machine on under Nodes to run this.';
 		return found;
 	}
@@ -60,16 +69,17 @@
 			if (!key) throw new UploadError(`${a.title} has no key to put its example under.`);
 			if (!isStored(stored, key, a.example.bytes)) {
 				stage = `Downloading ${a.example.title}…`;
-				const blob = await fetchExample(a.example);
+				const blob = await fetchExample(a.example, fetch, gone.signal);
+				if (gone.signal.aborted) return key;
 				stage = `Putting ${a.example.title} in your storage…`;
-				await putInStorage(path, key, blob);
+				await putInStorage(path, key, blob, fetch, gone.signal);
 			}
 			return key;
 		}
 		const file = files[a.flag]!;
 		const key = ownKeyOf(file.name)!;
 		stage = `Putting ${file.name} in your storage…`;
-		await putInStorage(path, key, file);
+		await putInStorage(path, key, file, fetch, gone.signal);
 		return key;
 	}
 
@@ -80,12 +90,17 @@
 		if (Object.keys(errors).length > 0) return;
 		const chosen: Record<string, string> = Object.fromEntries(settable.map((a) => [a.flag, (values[a.flag] ?? '').trim()]));
 		const keys: string[] = [];
+		let ordering = false;
+		onbusy(true);
 		try {
 			for (const a of inputs) {
 				const key = await inputOf(a);
+				if (gone.signal.aborted) return;
 				chosen[a.flag] = `${INPUT_ROOT}${key}`;
 				if (!keys.includes(key)) keys.push(key);
 			}
+			if (gone.signal.aborted) return;
+			ordering = true;
 			stage = 'Placing the order…';
 			const placed = await postOwn<{ correlationId: string | null }>(path, {
 				action: 'run-job',
@@ -100,9 +115,10 @@
 			await onplaced(placed.correlationId);
 		} catch (err) {
 			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
-			refusal = uploadMessage(err);
+			if (!gone.signal.aborted) refusal = ordering ? orderMessage(err) : uploadMessage(err);
 		} finally {
 			stage = '';
+			onbusy(false);
 		}
 	}
 </script>
@@ -193,6 +209,7 @@
 				{/each}
 			</div>
 		{/if}
+		{#if models.length > 0}<p class="hint">Whoever runs that machine can read the files it reads and what it writes, as on any node.</p>{/if}
 		{#if errors.model}<p class="error" role="alert">{errors.model}</p>{/if}
 	</fieldset>
 

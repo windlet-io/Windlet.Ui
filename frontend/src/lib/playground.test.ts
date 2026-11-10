@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderTemplate, TemplateArgument } from './apiTypes';
-import { argsWith, cardOf, defaultsOf, exampleFault, inputKeyOf, isStorageKey, isStored, ownFileFault, ownKeyOf, playable, sliderStep, valueFault } from './playground';
+import { argsWith, cardOf, ownKeyClash, defaultsOf, exampleFault, inputKeyOf, isStorageKey, isStored, ownFileFault, ownKeyOf, playable, sliderStep, valueFault } from './playground';
 
 const STEPS: TemplateArgument = { flag: '--max-steps', title: 'Training steps', description: 'How long.', type: 'integer', default: '5000', min: 100, max: 30000 };
 const EXAMPLE = { title: 'Shakespeare (1.1 MB)', url: 'https://example.org/v1/input.txt', bytes: 1115394, sha256: 'a'.repeat(64) };
@@ -158,5 +158,15 @@ describe('a file the order reads', () => {
 		expect(ownFileFault({ name: 'poems.txt', size: 0 })).toBe('That file is empty.');
 		expect(ownFileFault({ name: 'poems.txt', size: 1024 ** 3 + 1 })).toContain('1 GiB');
 		expect(ownFileFault({ name: '🙂', size: 10 })).toContain('Name the file');
+	});
+});
+
+describe('files of the person\'s own for two inputs', () => {
+	it('clash when different files would go to one key, naming the second', () => {
+		const a = new File(['a'], 'data.txt');
+		const b = new File(['b'], 'data.txt');
+		expect(ownKeyClash([{ flag: '--train', file: a }, { flag: '--valid', file: b }])).toBe('--valid');
+		expect(ownKeyClash([{ flag: '--train', file: a }, { flag: '--valid', file: a }])).toBeNull();
+		expect(ownKeyClash([{ flag: '--train', file: a }, { flag: '--valid', file: new File(['b'], 'other.txt') }])).toBeNull();
 	});
 });

@@ -31,6 +31,7 @@
 
 	const templates = $derived(playable(res.data?.templates ?? []));
 	let chosen = $state('');
+	let busy = $state(false);
 	const template = $derived(templates.find((t) => t.name === chosen) ?? templates[0] ?? null);
 	const models = $derived(res.data?.menu?.own_models ?? []);
 
@@ -63,7 +64,7 @@
 			<div class="tabs" role="radiogroup" aria-label="What to run">
 				{#each templates as t (t.name)}
 					<label class="pill" class:on={template.name === t.name}>
-						<input type="radio" name="template" value={t.name} checked={template.name === t.name} onchange={() => (chosen = t.name)} />
+						<input type="radio" name="template" value={t.name} checked={template.name === t.name} disabled={busy} onchange={() => (chosen = t.name)} />
 						{t.title}
 					</label>
 				{/each}
@@ -71,7 +72,7 @@
 		{/if}
 		{#key template.name}
 			<ContentCard title={template.title} subtitle={template.description}>
-				<PlaygroundForm {template} {models} stored={res.data.storage?.objects ?? []} menuUnavailable={res.data.menuUnavailable} {path} onplaced={opened} />
+				<PlaygroundForm {template} {models} stored={res.data.storage?.objects ?? []} menuUnavailable={res.data.menuUnavailable} {path} onplaced={opened} onbusy={(b) => (busy = b)} />
 			</ContentCard>
 		{/key}
 	{/if}
