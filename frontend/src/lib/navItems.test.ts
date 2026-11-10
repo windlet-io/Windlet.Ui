@@ -5,7 +5,7 @@ const A = '/accounts/00000000-0000-4000-8000-000000000001';
 
 describe('navigation', () => {
 	it("lists renting in two entries, the orders on the overview, and never a node", () => {
-		expect(RENT_NAV.map((i) => i.label)).toEqual(['Overview', 'Bill']);
+		expect(RENT_NAV.map((i) => i.label)).toEqual(['Overview']);
 		expect(navItemsOf(A)).toBe(RENT_NAV);
 		expect(navItemsOf(`${A}/bill`)).toBe(RENT_NAV);
 		expect(navItemsOf(`${A}/account`)).toBe(RENT_NAV);

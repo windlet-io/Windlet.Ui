@@ -6,14 +6,10 @@
 	import MenuCard from '#lib/components/MenuCard.svelte';
 	import OrdersCard from '#lib/components/OrdersCard.svelte';
 	import StatTile from '#lib/components/StatTile.svelte';
-	import { formatDate, formatMoney } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { accountHref } from '#lib/navItems.js';
 	import type { OrderPick } from '#lib/catalogue.js';
 	import { factsSince, foldOrders } from '#lib/liveFold.js';
-	import { liveUsage, sumByCurrency } from '#lib/numbers.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
-	import { clock } from '#lib/state/clock.svelte.js';
 	import { live } from '#lib/state/live.svelte.js';
 
 	const QUEUED: ReadonlySet<string> = new Set(['JobQueued']);
@@ -38,25 +34,18 @@
 		return {
 			live: orders,
 			ended: endedNewestFirst(all),
-			running: orders.filter((o) => o.phase === 'running').length,
-			spent: sumByCurrency(d.usage.jobs.map((j) => liveUsage(j, clock.now)))
+			running: orders.filter((o) => o.phase === 'running').length
 		};
 	});
 </script>
 
-<LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see your orders, workloads and bill." />
+<LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see your orders and workloads." />
 
 {#if res.data && view}
 	<div class="page">
 		<div class="stat-grid">
 			<StatTile label="Orders live" value={String(view.live.length)} sub="queued, pulling or running" live={view.live.length > 0} />
-			<StatTile label="Running" value={String(view.running)} sub="workloads billing now" />
-			<StatTile
-				label="Spent"
-				value={view.spent.length ? view.spent.map((t) => formatMoney(t.cost, t.currency)).join(' · ') : '—'}
-				sub={res.data.usage.from ? `since ${formatDate(res.data.usage.from)}` : 'this period'}
-				href={accountHref(accountId, 'bill')}
-			/>
+			<StatTile label="Running" value={String(view.running)} sub="workloads running now" />
 		</div>
 
 		<OrdersCard

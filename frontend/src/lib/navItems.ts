@@ -18,8 +18,7 @@ function under(segment: string, deep: boolean): (path: string) => boolean {
 }
 
 export const RENT_NAV: NavItem[] = [
-	{ id: 'overview', label: 'Overview', shortLabel: 'Overview', segment: '', accountBound: true, isActive: (p) => under('', false)(p) || under('orders', true)(p) },
-	{ id: 'bill', label: 'Bill', shortLabel: 'Bill', segment: 'bill', accountBound: true, isActive: under('bill', true) }
+	{ id: 'overview', label: 'Overview', shortLabel: 'Overview', segment: '', accountBound: true, isActive: (p) => under('', false)(p) || under('orders', true)(p) }
 ];
 
 export const MEMBERS_NAV: NavItem = { id: 'members', label: 'Members', shortLabel: 'Members', segment: 'members', accountBound: true, isActive: under('members', true) };

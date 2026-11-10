@@ -8,7 +8,6 @@
 	import { openSupport, support } from '#lib/state/support.svelte.js';
 	import { theme, toggleTheme } from '#lib/state/theme.svelte.js';
 	import { shownAccount } from '#lib/state/workspaces.svelte.js';
-	import CashBalance from './CashBalance.svelte';
 	import PrimaryNav from './PrimaryNav.svelte';
 	import UserMenu from './UserMenu.svelte';
 	import WorkspaceSwitcher from './WorkspaceSwitcher.svelte';
@@ -65,7 +64,6 @@
 			{/if}
 			{#if session.state === 'authenticated' && session.user}
 				<div class="wide-only"><WorkspaceSwitcher /></div>
-				<CashBalance accountId={shownAccount(page.url.pathname)} />
 			{/if}
 			{#if toSpace}
 				<a class="space-switch" href={toSpace.href}>{toSpace.label}</a>

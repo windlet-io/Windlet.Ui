@@ -15,5 +15,5 @@
 </script>
 
 {#if anonymous}
-	<SignInRequired title="Sign in to Windlet" body="Your orders, the workloads they run and your bill are here once you sign in." />
+	<SignInRequired title="Sign in to Windlet" body="Your orders and the workloads they run are here once you sign in." />
 {/if}

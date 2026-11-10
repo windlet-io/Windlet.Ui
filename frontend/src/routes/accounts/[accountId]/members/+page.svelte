@@ -83,7 +83,7 @@
 	function askRemove(m: WorkspaceMember) {
 		pending = {
 			title: `Remove ${m.email ?? 'this member'}?`,
-			warning: 'From their next call this workspace no longer opens to them or their agents. What they ordered stays on its bill.',
+			warning: 'From their next call this workspace no longer opens to them or their agents.',
 			confirmLabel: 'Remove',
 			variant: 'danger',
 			run: () => void changed('remove', { memberId: m.member_id }, `remove-${m.member_id}`)
@@ -198,7 +198,7 @@
 			{/if}
 		</ContentCard>
 
-		<ContentCard title={owner ? 'Close the workspace' : 'Leave the workspace'} subtitle={owner ? 'Hand it over first if it should go on without you.' : 'What you ordered here stays on its bill.'}>
+		<ContentCard title={owner ? 'Close the workspace' : 'Leave the workspace'} subtitle={owner ? 'Hand it over first if it should go on without you.' : 'It stops opening to you and your agents.'}>
 			<button type="button" class="btn-secondary danger" disabled={!!busy} onclick={askEnd}>{owner ? 'Close it…' : 'Leave…'}</button>
 		</ContentCard>
 	</div>

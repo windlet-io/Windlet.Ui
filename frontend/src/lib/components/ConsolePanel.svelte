@@ -211,7 +211,7 @@
 			void send();
 		}}
 	>
-		<textarea rows="2" bind:this={input} bind:value={draft} onkeydown={keys} placeholder={approval ? 'Or say something else instead' : 'Ask about a size, run a workload, read your bill…'} aria-label="Message to the Console"></textarea>
+		<textarea rows="2" bind:this={input} bind:value={draft} onkeydown={keys} placeholder={approval ? 'Or say something else instead' : 'Ask about a size, run a workload…'} aria-label="Message to the Console"></textarea>
 		{#if consoleView.busy}
 			<button type="button" class="btn-secondary" onclick={stopTurn}>Stop</button>
 		{:else}
