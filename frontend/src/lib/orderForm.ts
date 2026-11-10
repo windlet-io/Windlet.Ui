@@ -28,6 +28,10 @@ export function templateFits(template: Pick<OrderTemplate, 'size'>, size: string
 	return needs >= 0 && has >= needs;
 }
 
+export function readsNoFile(template: Pick<OrderTemplate, 'arguments'>): boolean {
+	return !(template.arguments ?? []).some((a) => a.type === 'input');
+}
+
 export function templateFitsTarget(template: Pick<OrderTemplate, 'size'>, target: PickTarget, sizes: Pick<Size, 'name' | 'memory_bytes' | 'compute'>[]): boolean {
 	if (target.kind === 'size') return templateFits(template, target.size.name, sizes);
 	if (!template.size) return true;

@@ -1,9 +1,9 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, NodeDetail, NodeSettings, Order, OrderTemplate, SupportThread, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, NodeDetail, NodeSettings, Order, OrderTemplate, Playground, Storage, SupportThread, Usage } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { emptyUsage } from './empty';
-import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockNodeDetail, mockNodes, mockOverview, mockSupportThread } from './mockData';
+import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockNodeDetail, mockNodes, mockOverview, mockPlayground, mockSupportThread } from './mockData';
 import { ACCOUNT_BOUND, proxyQueries, proxyRead } from './proxy';
 import { json } from './utils';
 
@@ -36,6 +36,26 @@ export function readOverview(event: RequestEvent): Promise<Response> {
 		},
 		mock: () => mockOverview(),
 		anonymous: { orders: [], menu: null, menuUnavailable: false, templates: [] }
+	});
+}
+
+export const PLAYGROUND_STORAGE_LIMIT = 1000;
+
+export function readPlayground(event: RequestEvent): Promise<Response> {
+	return proxyQueries<Playground>(event, {
+		read: async (run) => {
+			const [templates, storage, menu] = await Promise.all([
+				run<{ templates: OrderTemplate[] }>('get-templates'),
+				run<Storage>('get-storage', { limit: String(PLAYGROUND_STORAGE_LIMIT) }).catch((err: unknown) => {
+					console.error(`[proxy] ${event.url.pathname}: get-storage did not answer, so every file is sent again: ${err instanceof Error ? err.message : String(err)}`);
+					return null;
+				}),
+				menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS)
+			]);
+			return { templates: templates.templates, storage, menu: menu.menu };
+		},
+		mock: () => mockPlayground(),
+		anonymous: { templates: [], storage: null, menu: null }
 	});
 }
 

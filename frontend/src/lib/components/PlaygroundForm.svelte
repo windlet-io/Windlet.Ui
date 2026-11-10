@@ -1,0 +1,378 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import type { OrderTemplate, OwnModel, StoredObject, TemplateArgument } from '#lib/apiTypes.js';
+	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
+	import { formatBytes, formatDuration, formatNumber } from '#lib/format.js';
+	import { argsWith, defaultsOf, INPUT_ROOT, inputKeyOf, isStored, ownFileFault, ownKeyOf, sliderStep, valueFault } from '#lib/playground.js';
+	import { recheckSession } from '#lib/state/session.svelte.js';
+	import { fetchExample, putInStorage, UploadError, uploadMessage } from '#lib/upload.js';
+
+	interface Props {
+		template: OrderTemplate;
+		models: OwnModel[];
+		stored: StoredObject[];
+		path: string;
+		onplaced: (order: string) => void | Promise<void>;
+	}
+
+	let { template, models, stored, path, onplaced }: Props = $props();
+
+	const args = $derived(template.arguments ?? []);
+	const inputs = $derived(args.filter((a) => a.type === 'input'));
+	const settable = $derived(args.filter((a) => a.type !== 'input'));
+
+	let values = $state<Record<string, string>>(untrack(() => defaultsOf(template)));
+	let sources = $state<Record<string, 'example' | 'own'>>(untrack(() => Object.fromEntries((template.arguments ?? []).filter((a) => a.type === 'input').map((a) => [a.flag, a.example ? 'example' : 'own']))));
+	let files = $state<Record<string, File | null>>({});
+	let model = $state(untrack(() => (models.find((m) => m.devices_free > 0) ?? models[0])?.model ?? ''));
+	let errors = $state<Record<string, string>>({});
+	let refusal = $state('');
+	let stage = $state('');
+
+	const sending = $derived(stage !== '');
+
+	function exampleStored(a: TemplateArgument): boolean {
+		const key = inputKeyOf(a.default);
+		return !!a.example && !!key && isStored(stored, key, a.example.bytes);
+	}
+
+	function check(): Record<string, string> {
+		const found: Record<string, string> = {};
+		for (const a of settable) {
+			const fault = valueFault(a, (values[a.flag] ?? '').trim());
+			if (fault) found[a.flag] = fault;
+		}
+		for (const a of inputs) {
+			if (sources[a.flag] !== 'own') continue;
+			const file = files[a.flag];
+			const fault = file ? ownFileFault(file) : `Choose a file for ${a.title}.`;
+			if (fault) found[a.flag] = fault;
+		}
+		if (!model) found.model = 'Bring a machine on under Nodes to run this.';
+		return found;
+	}
+
+	async function inputOf(a: TemplateArgument): Promise<string> {
+		if (sources[a.flag] === 'example' && a.example) {
+			const key = inputKeyOf(a.default);
+			if (!key) throw new UploadError(`${a.title} has no key to put its example under.`);
+			if (!isStored(stored, key, a.example.bytes)) {
+				stage = `Downloading ${a.example.title}…`;
+				const blob = await fetchExample(a.example);
+				stage = `Putting ${a.example.title} in your storage…`;
+				await putInStorage(path, key, blob);
+			}
+			return key;
+		}
+		const file = files[a.flag]!;
+		const key = ownKeyOf(file.name)!;
+		stage = `Putting ${file.name} in your storage…`;
+		await putInStorage(path, key, file);
+		return key;
+	}
+
+	async function place() {
+		if (sending) return;
+		refusal = '';
+		errors = check();
+		if (Object.keys(errors).length > 0) return;
+		const chosen: Record<string, string> = Object.fromEntries(settable.map((a) => [a.flag, (values[a.flag] ?? '').trim()]));
+		const keys: string[] = [];
+		try {
+			for (const a of inputs) {
+				const key = await inputOf(a);
+				chosen[a.flag] = `${INPUT_ROOT}${key}`;
+				if (!keys.includes(key)) keys.push(key);
+			}
+			stage = 'Placing the order…';
+			const placed = await postOwn<{ correlationId: string | null }>(path, {
+				action: 'run-job',
+				model,
+				image: template.image,
+				args: argsWith(template, chosen),
+				inputs: keys,
+				deadlineSeconds: template.deadline_seconds
+			});
+			if (!placed.correlationId) throw new UploadError('The order was placed, but its id did not come back: find it on the overview.');
+			stage = 'Opening the order…';
+			await onplaced(placed.correlationId);
+		} catch (err) {
+			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
+			refusal = uploadMessage(err);
+		} finally {
+			stage = '';
+		}
+	}
+</script>
+
+<form
+	class="form"
+	onsubmit={(e) => {
+		e.preventDefault();
+		void place();
+	}}
+>
+	{#each settable as a (a.flag)}
+		{@const step = sliderStep(a)}
+		<div class="field">
+			<label for={`arg-${a.flag}`}>{a.title}</label>
+			<p class="what">{a.description}</p>
+			{#if step !== null && a.min !== null && a.max !== null}
+				<div class="slide">
+					<input
+						type="range"
+						min={a.min}
+						max={a.max}
+						{step}
+						value={Number(values[a.flag]) || a.min}
+						aria-label={a.title}
+						disabled={sending}
+						oninput={(e) => (values[a.flag] = (e.currentTarget as HTMLInputElement).value)}
+					/>
+					<input id={`arg-${a.flag}`} class="number" inputmode="numeric" autocomplete="off" disabled={sending} bind:value={values[a.flag]} />
+				</div>
+				<p class="hint">{formatNumber(a.min, 0)} to {formatNumber(a.max, 0)}, {formatNumber(Number(a.default), 0)} to start</p>
+			{:else}
+				<input id={`arg-${a.flag}`} autocomplete="off" spellcheck="false" disabled={sending} bind:value={values[a.flag]} />
+				{#if a.min !== null && a.max !== null}<p class="hint">{a.min} to {a.max}</p>{/if}
+			{/if}
+			{#if errors[a.flag]}<p class="error" role="alert">{errors[a.flag]}</p>{/if}
+		</div>
+	{/each}
+
+	{#each inputs as a (a.flag)}
+		<fieldset>
+			<legend>{a.title}</legend>
+			<p class="what">{a.description}</p>
+			<div class="choices">
+				{#if a.example}
+					<label class="choice" class:on={sources[a.flag] === 'example'}>
+						<input type="radio" name={`src-${a.flag}`} value="example" disabled={sending} bind:group={sources[a.flag]} />
+						<span class="title">{a.example.title}</span>
+						<span class="what">{exampleStored(a) ? `Already in your storage as ${inputKeyOf(a.default)}.` : `Downloaded from its source and put in your storage as ${inputKeyOf(a.default)}.`}</span>
+					</label>
+				{/if}
+				<label class="choice" class:on={sources[a.flag] === 'own'}>
+					<input type="radio" name={`src-${a.flag}`} value="own" disabled={sending} bind:group={sources[a.flag]} />
+					<span class="title">A file of yours</span>
+					<span class="what">Put in your storage under playground/, up to 1 GiB.</span>
+				</label>
+			</div>
+			{#if sources[a.flag] === 'own'}
+				<input
+					class="file"
+					type="file"
+					aria-label={`${a.title}: a file of yours`}
+					disabled={sending}
+					onchange={(e) => {
+						files[a.flag] = (e.currentTarget as HTMLInputElement).files?.[0] ?? null;
+						errors = { ...errors, [a.flag]: '' };
+					}}
+				/>
+				{#if files[a.flag]}<p class="hint">{files[a.flag]!.name} · {formatBytes(files[a.flag]!.size)}</p>{/if}
+			{/if}
+			{#if errors[a.flag]}<p class="error" role="alert">{errors[a.flag]}</p>{/if}
+		</fieldset>
+	{/each}
+
+	<fieldset>
+		<legend>Run it on</legend>
+		{#if models.length === 0}
+			<p class="what">No machine of yours is on yet: bring one on under Nodes, and its cards show here.</p>
+		{:else}
+			<div class="chips">
+				{#each models as m (m.model)}
+					<label class="pill" class:on={model === m.model}>
+						<input type="radio" name="model" value={m.model} disabled={sending} bind:group={model} />
+						{m.model} <span class="muted">· {formatBytes(m.memory_bytes)} · {m.devices_free} of {m.devices} free</span>
+					</label>
+				{/each}
+			</div>
+		{/if}
+		{#if errors.model}<p class="error" role="alert">{errors.model}</p>{/if}
+	</fieldset>
+
+	{#if refusal}<p class="error" role="alert">{refusal}</p>{/if}
+
+	<div class="foot">
+		<span class="cost">{stage || `No price: it runs on your own machines, and stops after ${formatDuration(template.deadline_seconds)} at most.`}</span>
+		<button class="btn-primary" type="submit" disabled={sending || models.length === 0}>{sending ? 'Working…' : 'Train'}</button>
+	</div>
+</form>
+
+<style>
+	.form {
+		display: grid;
+		gap: 18px;
+		padding: 12px;
+	}
+
+	fieldset {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	legend,
+	.field label {
+		padding: 0;
+		margin-bottom: 4px;
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: var(--color-text-hi);
+	}
+
+	.field {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	.what {
+		margin: 0 0 8px;
+		font-size: 0.8rem;
+		line-height: 1.4;
+		color: var(--color-text-lo);
+	}
+
+	.choice .what {
+		margin: 0;
+	}
+
+	.slide {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+
+	.slide input[type='range'] {
+		flex: 1;
+		min-width: 0;
+		accent-color: var(--color-success);
+	}
+
+	.field input:not([type='range']) {
+		box-sizing: border-box;
+		width: 100%;
+		min-width: 0;
+		font-size: 16px;
+		padding: 9px 12px;
+		border: 1px solid var(--color-input-border);
+		border-radius: var(--radius-btn);
+		background: var(--color-input-bg);
+		color: var(--color-input-text);
+	}
+
+	.field input.number {
+		width: 7rem;
+		flex: none;
+		font-family: var(--font-mono);
+	}
+
+	.file {
+		margin-top: 10px;
+		max-width: 100%;
+		font-size: 0.85rem;
+		color: var(--color-text-med);
+	}
+
+	.choices {
+		display: grid;
+		gap: 8px;
+	}
+
+	.choice {
+		display: grid;
+		gap: 2px;
+		padding: 10px 12px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-btn);
+		cursor: pointer;
+	}
+
+	.choice:hover,
+	.pill:hover {
+		background: var(--color-surface-hover);
+	}
+
+	.choice.on,
+	.pill.on {
+		border-color: var(--color-success);
+		background: var(--color-surface-tint);
+	}
+
+	.choice:focus-within,
+	.pill:focus-within {
+		outline: 2px solid var(--color-success);
+		outline-offset: 1px;
+	}
+
+	.choice input,
+	.pill input {
+		position: absolute;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.title {
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: var(--color-text-hi);
+	}
+
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+
+	.pill {
+		padding: 8px 14px;
+		border: 1px solid var(--color-border);
+		border-radius: 999px;
+		font-size: 0.85rem;
+		color: var(--color-text-hi);
+		cursor: pointer;
+		overflow-wrap: anywhere;
+	}
+
+	.hint {
+		margin: 4px 0 0;
+		font-size: 0.76rem;
+		color: var(--color-text-lo);
+	}
+
+	.error {
+		margin: 6px 0 0;
+		font-size: 0.82rem;
+		color: var(--color-danger);
+	}
+
+	.foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
+
+	.cost {
+		font-size: 0.85rem;
+		color: var(--color-text-med);
+	}
+
+	@media (min-width: 641px) {
+		.form {
+			padding: 16px;
+		}
+
+		.choices {
+			grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+		}
+
+		.field input:not([type='range']) {
+			font-size: 0.9rem;
+		}
+	}
+</style>

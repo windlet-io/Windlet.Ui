@@ -25,6 +25,11 @@ import type {
 	Offer,
 	Order,
 	OrderBilled,
+	OrderTemplate,
+	OwnModel,
+	Playground,
+	Storage,
+	UploadPlan,
 	Registration,
 	Usage,
 	UsageJob,
@@ -118,9 +123,20 @@ function runsOnNode(now: number): Run[] {
 	});
 }
 
+const PLACED_RUN = 6 * MINUTE;
+const placed = new Map<string, number>();
+
+function placedRuns(now: number): Run[] {
+	return [...placed].map(([order, from]) => {
+		const ended = now - from >= PLACED_RUN;
+		return { job: order, order, holder: 'self', size: 'medium', from, to: ended ? from + PLACED_RUN : null, outcome: ended ? 'finished' : null };
+	});
+}
+
 function ownRuns(now: number): Run[] {
 	const start = windowFrom(now);
 	return [
+		...placedRuns(now),
 		{ job: 'j-0901', order: 'o-0901', holder: 'self', size: 'medium', from: start + 2 * DAY + 20 * HOUR, to: start + 2 * DAY + 22.5 * HOUR, outcome: 'finished' },
 		{
 			job: 'j-0902',
@@ -386,8 +402,8 @@ const METRIC_ORDERS = new Set(['o-0901', 'o-0904']);
 const METRIC_EVERY = 20;
 const STEPS_PER_CHUNK = 5;
 
-function metricText(seq: number): string {
-	const step = seq * STEPS_PER_CHUNK;
+function metricText(seq: number, stepsPerChunk = STEPS_PER_CHUNK): string {
+	const step = seq * stepsPerChunk;
 	const loss = round(4.2 / (1 + step / 400) + 0.9, 4);
 	const val = round(4.3 / (1 + step / 400) + 1.0 + Math.max(0, (step - 3000) / 6000), 4);
 	return `${METRICS_PREFIX}${JSON.stringify({ step, loss, val_loss: val, lr: round(0.001 * Math.min(1, (step + 100) / 500), 6) })}\n`;
@@ -401,7 +417,21 @@ function ownRun(order: string, now: number): Run | null {
 	return ownRuns(now).find((r) => r.order === order) ?? null;
 }
 
+const PLACED_CHUNK_MS = 2000;
+const PLACED_STEPS_PER_CHUNK = 50;
+
+function placedChunksOf(run: Run, now: number): JobLogLine[] {
+	const to = run.to ?? now;
+	const count = Math.max(1, Math.floor((to - run.from) / PLACED_CHUNK_MS) + 1);
+	return Array.from({ length: count }, (_, seq) => {
+		const last = run.outcome === 'finished' && seq === count - 1;
+		const text = last ? 'done\n' : seq % 2 === 0 ? metricText(seq, PLACED_STEPS_PER_CHUNK) : `step ${seq * PLACED_STEPS_PER_CHUNK}\n`;
+		return { seq, stream: 'out', at: iso(run.from + seq * PLACED_CHUNK_MS), text };
+	});
+}
+
 function chunksOf(run: Run, now: number): JobLogLine[] {
+	if (placed.has(run.order)) return placedChunksOf(run, now);
 	const live = run.to === null;
 	if (live) liveBase ??= now;
 	const count = live ? LIVE_CHUNKS + Math.max(0, Math.floor((now - (liveBase ?? now)) / 2000)) : (LOG_CHUNKS[run.order] ?? 100);
@@ -441,11 +471,16 @@ const MOCK_FILES: Record<string, { path: string; bytes: number }[]> = {
 	'o-0902': [{ path: 'model/weights.safetensors', bytes: 1_204_118_528 }, { path: 'model/config.json', bytes: 912 }]
 };
 
+const PLACED_FILES = [
+	{ path: 'checkpoint.pt', bytes: 43_113_013 },
+	{ path: 'losses.json', bytes: 6_115 }
+];
+
 export function mockJobOutput(order: string, now = Date.now()): JobOutput | null {
 	const run = ownRun(order, now);
 	if (!run) return null;
 	const state = outputStateOf(run);
-	const files = state === 'stored' ? (MOCK_FILES[order] ?? []) : [];
+	const files = state === 'stored' ? (MOCK_FILES[order] ?? (placed.has(order) ? PLACED_FILES : [])) : [];
 	const bytes = state === 'stored' ? files.reduce((n, f) => n + f.bytes, 0) : null;
 	return {
 		order,
@@ -504,8 +539,35 @@ export function mockJobStats(order: string, now = Date.now()): JobStats | null {
 	};
 }
 
+const COUCH_EXAMPLE = {
+	title: 'Shakespeare (1.1 MB)',
+	url: 'https://raw.githubusercontent.com/karpathy/char-rnn/6f9487a6fe5b420b7ca9afb0d7c078e37c1d1b4e/data/tinyshakespeare/input.txt',
+	bytes: 1115394,
+	sha256: '86c4e6aa9db7c042ec79f339dcb96d42b0075e16b8fc2e86bf0ca57e2dc565ed'
+};
+
+export function mockTemplates(): OrderTemplate[] {
+	return [
+		{ name: 'hello', title: 'Hello test', description: 'Prints hello and ends.', image: 'busybox', args: ['echo', 'hello'], deadline_seconds: 300, size: null, arguments: [] },
+		{
+			name: 'couch',
+			title: 'Train a small GPT from scratch',
+			description:
+				'Trains couch, a small character-level GPT, from random weights on a text you give it, Shakespeare to start. Every 100 steps it prints its training and validation loss and a sample of what it writes, charted live in the order\'s Training tab; run it long and the validation loss turns up while the training loss keeps falling, which is overfitting. It keeps the weights of its lowest validation loss in /output as a checkpoint. On an RTX 5090 a step takes about 0.09 s, so 5,000 steps take about 8 minutes. Needs a driver that supports CUDA 13.',
+			image: 'ghcr.io/cameronpyne-smith/couch@sha256:ebdfc6989314472fbef148edb17c1549bda21dca35dbb08d2f23ab4496d0da24',
+			args: ['--input-data-path', '/input/shakespeare.txt', '--output-dir', '/output', '--max-steps', '5000'],
+			deadline_seconds: 3600,
+			size: null,
+			arguments: [
+				{ flag: '--max-steps', title: 'Training steps', description: 'How many steps it trains for. More steps learn more of the text, and past the lowest validation loss the model starts to memorise it rather than learn from it.', type: 'integer', default: '5000', min: 100, max: 30000, example: null },
+				{ flag: '--input-data-path', title: 'Training text', description: 'A plain UTF-8 text file it learns to write like: the first 90% is trained on and the last 10% kept for validation.', type: 'input', default: '/input/shakespeare.txt', min: null, max: null, example: COUCH_EXAMPLE }
+			]
+		}
+	];
+}
+
 export function mockOverview(now = Date.now()): AccountOverview {
-	return { orders: mockOrders(now).orders, menu: mockMenu(), menuUnavailable: false, templates: [{ name: 'hello', title: 'Hello test', description: 'Prints hello and ends.', image: 'busybox', args: ['echo', 'hello'], deadline_seconds: 300 }] };
+	return { orders: mockOrders(now).orders, menu: mockMenu(), menuUnavailable: false, templates: mockTemplates() };
 }
 
 export const NO_PENDING_REGISTRATION = 'No pending registration for that code. It may have expired - ask the agent to start again - or the code is not the one it showed you.';
@@ -527,6 +589,64 @@ export function forgetMockState(): void {
 	addedNodes.clear();
 	nodeKeys.clear();
 	liveBase = null;
+	placed.clear();
+	stored.clear();
+	uploads.clear();
+}
+
+const MOCK_QUOTA = 50 * 1024 ** 3;
+const UPLOAD_TTL = 15 * MINUTE;
+const stored = new Map<string, { bytes: number; at: number }>();
+const uploads = new Map<string, { key: string; bytes: number; received: number | null; expires: number }>();
+
+export function mockStorage(): Storage {
+	const objects = [...stored].sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, o]) => ({ key, bytes: o.bytes, stored_at: iso(o.at) }));
+	const open = [...uploads.values()].reduce((n, u) => n + u.bytes, 0);
+	const used = objects.reduce((n, o) => n + o.bytes, 0);
+	return { objects, used_bytes: used, open_uploads_bytes: open, quota_bytes: MOCK_QUOTA, over_quota: used > MOCK_QUOTA, next: null };
+}
+
+export function mockPlayground(): Playground {
+	return { templates: mockTemplates(), storage: mockStorage(), menu: { ...mockMenu(), charged: false, own_models: [mockOwnModel()] } };
+}
+
+function mockOwnModel(): OwnModel {
+	const gpu = mockRtx5090();
+	return { model: gpu.name, memory_bytes: gpu.memory.total_bytes, compute: { api: 'cuda' }, disk_bytes: 50 * 1024 ** 3, devices: 1, devices_free: placedRuns(Date.now()).some((r) => r.to === null) ? 0 : 1 };
+}
+
+export function mockUploadPath(accountId: string, upload: string): string {
+	return `/accounts/${encodeURIComponent(accountId)}/playground/upload/${upload}`;
+}
+
+export function mockRequestUpload(accountId: string, key: string, bytes: number, correlationId: string, now = Date.now()): CommandAccepted & { answer: UploadPlan } {
+	const upload = crypto.randomUUID().replaceAll('-', '');
+	uploads.set(upload, { key, bytes, received: null, expires: now + UPLOAD_TTL });
+	return { id: correlationId, correlationId, answer: { upload, key, bytes, expires_at: iso(now + UPLOAD_TTL), single: { url: mockUploadPath(accountId, upload) } } };
+}
+
+export function mockReceiveUpload(upload: string, bytes: number, now = Date.now()): boolean {
+	const open = uploads.get(upload);
+	if (!open || open.expires < now) return false;
+	open.received = bytes;
+	return true;
+}
+
+export function mockCompleteUpload(upload: string, correlationId: string, now = Date.now()): CommandAccepted | string {
+	const open = uploads.get(upload);
+	if (!open) return 'No open upload has that id.';
+	if (open.received === null) return 'Its bytes were not uploaded yet: PUT them to its url first.';
+	uploads.delete(upload);
+	if (open.received !== open.bytes) return `Bytes: ${open.received} B arrived, not the ${open.bytes} B asked for, so the object was deleted.`;
+	stored.set(open.key, { bytes: open.bytes, at: now });
+	return { id: correlationId, correlationId };
+}
+
+export function mockPlaceOrder(correlationId: string, inputs: string[], now = Date.now()): CommandAccepted | string {
+	const missing = inputs.find((key) => !stored.has(key));
+	if (missing) return `Inputs: ${missing} is not in your storage.`;
+	placed.set(correlationId, now);
+	return { id: correlationId, correlationId };
 }
 
 export function mockRegistration(code: string, now = Date.now()): Registration | null {

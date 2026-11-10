@@ -2,7 +2,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MOCK_ACCOUNT_ID, MOCK_NODE, MOCK_RETIRED_NODE } from '#lib/mockFixtures.js';
 import { sendAccountCommand } from './accountCommands';
-import { forgetMockState, mockAccount, mockNodeDetail, mockNodes, mockOverview } from './mockData';
+import { forgetMockState, mockAccount, mockJobLogs, mockNodeDetail, mockNodes, mockOverview, mockReceiveUpload, mockStorage } from './mockData';
 import { forgetSurfaces } from './surface';
 import { KEY_MINTED, KEY_REVOKED, NO_SUCH_NODE, NODE_REGISTERED, NOT_A_VALUE, SETTING_SET, SIMULATED_NODE_NAME } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
@@ -144,6 +144,95 @@ describe("the Overview's order", () => {
 		expect(res.status).toBe(400);
 		expect(((await res.json()) as { error: string }).error).toContain(field);
 		expect(sent(fetchFn)).toEqual([]);
+	});
+});
+
+describe("the Playground's order and the files it reads", () => {
+	const PLAN = { upload: 'a'.repeat(32), key: 'shakespeare.txt', bytes: 1115394, expires_at: '2026-11-10T20:00:00Z', single: { url: 'https://store.example/b/shakespeare.txt?X-Amz-Signature=s' } };
+	const TRAIN = { action: 'run-job', model: 'NVIDIA GeForce RTX 5090', image: 'ghcr.io/x/couch@sha256:' + 'b'.repeat(64), args: ['--input-data-path', '/input/shakespeare.txt'], inputs: ['shakespeare.txt'], deadlineSeconds: 3600 };
+
+	it('places an order with the keys it reads as Inputs, and leaves Inputs out when it reads none', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
+		await sendAccountCommand(postFor(asFetch(fetchFn), TRAIN));
+		await sendAccountCommand(postFor(asFetch(fetchFn), { ...TRAIN, inputs: [] }));
+		const [reads, none] = sent(fetchFn);
+		expect(reads?.data).toMatchObject({ Model: 'NVIDIA GeForce RTX 5090', Inputs: ['shakespeare.txt'], DeadlineSeconds: 3600 });
+		expect(Object.keys(none?.data ?? {})).not.toContain('Inputs');
+	});
+
+	it.each([[['../x']], [['orders/o-1/x']], [['a', 'a']], ['shakespeare.txt'], [[7]], [Array(101).fill(0).map((_, i) => `k${i}`)]])('refuses Inputs that are not different keys of the storage (%j), and sends nothing', async (inputs) => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, {});
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { ...TRAIN, inputs }));
+		expect(res.status).toBe(400);
+		expect(((await res.json()) as { error: string }).error).toContain('Inputs');
+		expect(sent(fetchFn)).toEqual([]);
+	});
+
+	it('asks for an upload with request-upload, its key and size, and passes the upload it answers through as served', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1', answer: PLAN }) });
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'request-upload', key: 'shakespeare.txt', bytes: 1115394 }));
+		expect(res.status).toBe(201);
+		expect(await res.json()).toEqual({ id: 'c-1', correlationId: 'c-1', answer: PLAN });
+		expect(sent(fetchFn)[0]).toMatchObject({ type: 'RequestUpload', dataschema: 'request-upload/1.0', data: { TenantId: ME, Key: 'shakespeare.txt', Bytes: 1115394 } });
+	});
+
+	it('answers 502 when the 201 carries no upload', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'request-upload', key: 'k', bytes: 1 }));
+		expect(res.status).toBe(502);
+	});
+
+	it('completes an upload with complete-upload and its id', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'complete-upload', upload: PLAN.upload }))).status).toBe(201);
+		expect(sent(fetchFn)[0]).toMatchObject({ type: 'CompleteUpload', dataschema: 'complete-upload/1.0', data: { TenantId: ME, Upload: PLAN.upload } });
+	});
+
+	it.each([
+		['key', { action: 'request-upload', key: '/abs', bytes: 1 }],
+		['key', { action: 'request-upload', key: 'orders/x', bytes: 1 }],
+		['bytes', { action: 'request-upload', key: 'k', bytes: 0 }],
+		['bytes', { action: 'request-upload', key: 'k', bytes: 1024 ** 3 + 1 }],
+		['bytes', { action: 'request-upload', key: 'k', bytes: 1.5 }],
+		['upload', { action: 'complete-upload', upload: '' }],
+		['upload', { action: 'complete-upload', upload: 'a/b' }]
+	])('refuses a bad %s, naming it, and sends nothing', async (field, body) => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, {});
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), body));
+		expect(res.status).toBe(400);
+		expect(((await res.json()) as { error: string }).error).toContain(field);
+		expect(sent(fetchFn)).toEqual([]);
+	});
+
+	it('in MOCK_MODE keeps an upload once its bytes arrived at its size, and places an order on it that prints training lines', async () => {
+		env.MOCK_MODE = 'true';
+		const asked = (await (await sendAccountCommand(postFor(asFetch(servingApi(API, ME)), { action: 'request-upload', key: 'shakespeare.txt', bytes: 5 }))).json()) as { answer: { upload: string; single: { url: string } } };
+		expect(asked.answer.single.url).toBe(`/accounts/${ME}/playground/upload/${asked.answer.upload}`);
+		const early = await sendAccountCommand(postFor(asFetch(servingApi(API, ME)), { action: 'complete-upload', upload: asked.answer.upload }));
+		expect(early.status).toBe(400);
+		expect(mockReceiveUpload(asked.answer.upload, 5)).toBe(true);
+		expect((await sendAccountCommand(postFor(asFetch(servingApi(API, ME)), { action: 'complete-upload', upload: asked.answer.upload }))).status).toBe(201);
+		expect(mockStorage().objects.map((o) => [o.key, o.bytes])).toEqual([['shakespeare.txt', 5]]);
+		const placed = (await (await sendAccountCommand(postFor(asFetch(servingApi(API, ME)), TRAIN))).json()) as { correlationId: string };
+		expect(mockOverview().orders.find((o) => o.order === placed.correlationId)?.phase).toBe('running');
+		expect(mockJobLogs(placed.correlationId, { after: -1, fromEnd: false, limit: 10 })?.lines[0]?.text).toMatch(/^windlet-training\/1 /);
+	});
+
+	it('in MOCK_MODE refuses an upload whose bytes are not its size, and an order reading a key not stored', async () => {
+		env.MOCK_MODE = 'true';
+		const asked = (await (await sendAccountCommand(postFor(asFetch(servingApi(API, ME)), { action: 'request-upload', key: 'k.txt', bytes: 5 }))).json()) as { answer: { upload: string } };
+		mockReceiveUpload(asked.answer.upload, 4);
+		expect((await sendAccountCommand(postFor(asFetch(servingApi(API, ME)), { action: 'complete-upload', upload: asked.answer.upload }))).status).toBe(400);
+		const res = await sendAccountCommand(postFor(asFetch(servingApi(API, ME)), TRAIN));
+		expect(res.status).toBe(400);
+		expect(((await res.json()) as { error: string }).error).toContain('Inputs');
 	});
 });
 

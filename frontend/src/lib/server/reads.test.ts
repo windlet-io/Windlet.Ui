@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { menuWithin, readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readNode, readNodes, readOverview } from './reads';
+import { menuWithin, readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readNode, readNodes, readOverview, readPlayground } from './reads';
 import { forgetSurfaces } from './surface';
 import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_MENU, GET_NODE, GET_NODE_SETTINGS, GET_NODES, GET_ORDERS, GET_SETTINGS, GET_USAGE } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
@@ -115,6 +115,27 @@ describe('the account reads', () => {
 			[`${QUERIES}/get-orders`]: () => answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } })
 		});
 		expect((await readOverview(eventFor(asFetch(fetchFn)))).status).toBe(502);
+	});
+
+	it('serve the Playground its templates, the storage it may not upload again and the menu of the own cards', async () => {
+		env.WINDLET_API_URL = API;
+		const storage = { objects: [{ key: 'shakespeare.txt', bytes: 1115394, stored_at: '2026-11-10T19:52:52Z' }], used_bytes: 1, open_uploads_bytes: 0, quota_bytes: 2, over_quota: false, next: null };
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [{ name: 'couch' }] }),
+			[`${QUERIES}/get-storage?limit=1000`]: () => answer(200, storage),
+			[`${QUERIES}/get-menu`]: () => answer(200, GET_MENU)
+		});
+		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toEqual({ templates: [{ name: 'couch' }], storage, menu: GET_MENU });
+	});
+
+	it('serve the Playground with no storage when get-storage is refused, so every file is sent again', async () => {
+		env.WINDLET_API_URL = API;
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [] }),
+			[`${QUERIES}/get-menu`]: () => answer(200, GET_MENU)
+		});
+		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toMatchObject({ storage: null, menu: GET_MENU });
 	});
 
 	it('run each page its query by name', async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Filter, Offer, Size } from './apiTypes';
 import type { PickTarget } from './catalogue';
-import { capPrices, cheapestAbove, refusedMost, checkMost, checkOwn, deadlineFor, fieldOfRefusal, highestPrice, mostItCosts, mostPerSecondFor, mostPerSecondOf, pickable, runJobBody, splitCommand, templateFits, templateFitsTarget } from './orderForm';
+import { capPrices, cheapestAbove, refusedMost, checkMost, checkOwn, deadlineFor, fieldOfRefusal, highestPrice, mostItCosts, mostPerSecondFor, mostPerSecondOf, pickable, runJobBody, splitCommand, templateFits, templateFitsTarget, readsNoFile } from './orderForm';
 
 describe('splitCommand', () => {
 	it('splits on spaces as a shell would', () => {
@@ -199,5 +199,15 @@ describe('the most per hour against the prices a pick takes', () => {
 		] as unknown as Offer[];
 		expect(capPrices(filter, offers).map((o) => (o as Offer).id)).toEqual(['rtx-4090', 'rtx-3090']);
 		expect(cheapestAbove('0.1', capPrices(filter, offers))).toBe(0.288);
+	});
+});
+
+describe('the templates the order form offers', () => {
+	it('leave out one that reads a file, since the form sends no Inputs: the Playground orders it', () => {
+		const input = { flag: '--data', title: 'Text', description: 'What.', type: 'input' as const, default: '/input/a.txt', min: null, max: null };
+		const steps = { flag: '--steps', title: 'Steps', description: 'How long.', type: 'integer' as const, default: '5', min: 1, max: 10 };
+		expect(readsNoFile({})).toBe(true);
+		expect(readsNoFile({ arguments: [steps] })).toBe(true);
+		expect(readsNoFile({ arguments: [steps, input] })).toBe(false);
 	});
 });

@@ -385,6 +385,26 @@ export interface Usage {
 	members?: UsageMember[];
 }
 
+export interface TemplateExample {
+	title: string;
+	url: string;
+	bytes: number;
+	sha256: string;
+}
+
+export type TemplateArgumentType = 'integer' | 'number' | 'text' | 'input';
+
+export interface TemplateArgument {
+	flag: string;
+	title: string;
+	description: string;
+	type: TemplateArgumentType;
+	default: string;
+	min: number | null;
+	max: number | null;
+	example?: TemplateExample | null;
+}
+
 export interface OrderTemplate {
 	name: string;
 	title: string;
@@ -393,6 +413,37 @@ export interface OrderTemplate {
 	args: string[];
 	deadline_seconds: number;
 	size?: string | null;
+	arguments?: TemplateArgument[];
+}
+
+export interface StoredObject {
+	key: string;
+	bytes: number;
+	stored_at: string;
+}
+
+export interface Storage {
+	objects: StoredObject[];
+	used_bytes: number;
+	open_uploads_bytes: number;
+	quota_bytes: number;
+	over_quota: boolean;
+	next: string | null;
+}
+
+export interface Playground {
+	templates: OrderTemplate[];
+	storage: Storage | null;
+	menu: Menu | null;
+}
+
+export interface UploadPlan {
+	upload: string;
+	key: string;
+	bytes: number;
+	expires_at: string;
+	single?: { url: string };
+	multipart?: unknown;
 }
 
 export interface AccountOverview {

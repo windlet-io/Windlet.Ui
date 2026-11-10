@@ -15,6 +15,7 @@
 		highestPrice,
 		mostItCosts,
 		mostPerSecondFor,
+		readsNoFile,
 		capPrices,
 		refusedMost,
 		runJobBody,
@@ -36,8 +37,8 @@
 	let { target, menu, templates, path, onplaced, oncancel }: Props = $props();
 
 	const OWN = 'own';
-	const fitting = $derived(templates.filter((t) => templateFitsTarget(t, target, menu.sizes)));
-	const first = untrack(() => templates.find((t) => templateFitsTarget(t, target, menu.sizes)));
+	const fitting = $derived(templates.filter((t) => readsNoFile(t) && templateFitsTarget(t, target, menu.sizes)));
+	const first = untrack(() => templates.find((t) => readsNoFile(t) && templateFitsTarget(t, target, menu.sizes)));
 	const pick = $derived<OrderPick>(
 		target.kind === 'size'
 			? { kind: 'size', id: target.size.name }

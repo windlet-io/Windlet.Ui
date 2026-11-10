@@ -4,14 +4,15 @@ import { accountIdOf, ACCOUNT_NAV, backLinkOf, breadcrumbOf, homeTitleOf, isHome
 const A = '/accounts/00000000-0000-4000-8000-000000000001';
 
 describe('navigation', () => {
-	it('lists one space: the orders, the nodes and their keys, and the members in a workspace', () => {
+	it('lists one space: the orders, the Playground, the nodes and their keys, and the members in a workspace', () => {
 		expect(ACCOUNT_NAV.map((i) => [i.label, i.segment])).toEqual([
 			['Overview', ''],
+			['Playground', 'playground'],
 			['Nodes', 'host'],
 			['Node keys', 'host/keys']
 		]);
 		expect(navItemsOf()).toBe(ACCOUNT_NAV);
-		expect(navItemsOf(true).map((i) => i.id)).toEqual(['overview', 'nodes', 'keys', 'members']);
+		expect(navItemsOf(true).map((i) => i.id)).toEqual(['overview', 'playground', 'nodes', 'keys', 'members']);
 	});
 
 	it('marks one entry active, the overview only on its own path', () => {
@@ -22,6 +23,7 @@ describe('navigation', () => {
 		expect(active(`${A}/host`)).toEqual(['nodes']);
 		expect(active(`${A}/host/nodes/node-a1`)).toEqual(['nodes']);
 		expect(active(`${A}/host/keys`)).toEqual(['keys']);
+		expect(active(`${A}/playground`)).toEqual(['playground']);
 	});
 
 	it('sends the old node pages to the host space', () => {
@@ -43,6 +45,8 @@ describe('navigation', () => {
 		expect(homeTitleOf(`${A}/bill`)).toBe('Bill');
 		expect(homeTitleOf(`${A}/host`)).toBe('Nodes');
 		expect(homeTitleOf(`${A}/host/keys/`)).toBe('Node keys');
+		expect(isHomePage(`${A}/playground`)).toBe(true);
+		expect(homeTitleOf(`${A}/playground`)).toBe('Playground');
 		expect(isHomePage(`${A}/orders`)).toBe(false);
 		expect(isHomePage(`${A}/workloads`)).toBe(false);
 	});

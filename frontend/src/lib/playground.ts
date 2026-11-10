@@ -1,0 +1,95 @@
+import type { OrderTemplate, StoredObject, TemplateArgument, TemplateExample } from './apiTypes';
+
+export const INPUT_ROOT = '/input/';
+export const OWN_PREFIX = 'playground/';
+export const OWN_FILE_MAX = 1024 ** 3;
+const KEY_MAX = 256;
+const KEY_SEGMENTS = 32;
+const KEY = /^[A-Za-z0-9._/-]+$/;
+const INTEGER = /^-?[0-9]+$/;
+const NUMBER = /^-?[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?$/;
+const TEXT_MAX = 1024;
+
+export type InputChoice = { kind: 'example' } | { kind: 'own'; file: File | null };
+
+export function playable(templates: OrderTemplate[]): OrderTemplate[] {
+	return templates.filter((t) => !t.size && (t.arguments?.length ?? 0) > 0);
+}
+
+export function isStorageKey(key: string): boolean {
+	if (key.length === 0 || new TextEncoder().encode(key).length > KEY_MAX || !KEY.test(key)) return false;
+	const segments = key.split('/');
+	return segments.length <= KEY_SEGMENTS && segments.every((s) => s !== '' && s !== '.' && s !== '..') && segments[0] !== 'orders';
+}
+
+export function inputKeyOf(value: string): string | null {
+	if (!value.startsWith(INPUT_ROOT)) return null;
+	const key = value.slice(INPUT_ROOT.length);
+	return isStorageKey(key) ? key : null;
+}
+
+export function ownKeyOf(fileName: string): string | null {
+	const base = fileName.split(/[\\/]/).pop() ?? '';
+	const clean = base
+		.normalize('NFKD')
+		.replace(/[^A-Za-z0-9._-]+/g, '-')
+		.replace(/^[-.]+|-+$/g, '')
+		.slice(0, KEY_MAX - OWN_PREFIX.length);
+	const key = `${OWN_PREFIX}${clean}`;
+	return clean && isStorageKey(key) ? key : null;
+}
+
+export function defaultsOf(template: OrderTemplate): Record<string, string> {
+	return Object.fromEntries((template.arguments ?? []).map((a) => [a.flag, a.default]));
+}
+
+export function argsWith(template: OrderTemplate, values: Record<string, string>): string[] {
+	const args = [...template.args];
+	for (const a of template.arguments ?? []) {
+		const at = args.indexOf(a.flag);
+		const value = values[a.flag];
+		if (at >= 0 && at + 1 < args.length && value !== undefined) args[at + 1] = value;
+	}
+	return args;
+}
+
+export function valueFault(argument: TemplateArgument, value: string): string | null {
+	if (argument.type === 'input') return inputKeyOf(value) ? null : `${argument.title} is a file of your storage.`;
+	if (argument.type === 'text') return value.length > 0 && value.length <= TEXT_MAX && value.isWellFormed() && !value.startsWith('-') ? null : `${argument.title} is some text, at most ${TEXT_MAX} characters, not starting with -.`;
+	const shape = argument.type === 'integer' ? INTEGER : NUMBER;
+	const number = Number(value);
+	const range = argument.min !== null && argument.max !== null ? ` from ${argument.min} to ${argument.max}` : '';
+	const what = argument.type === 'integer' ? 'a whole number' : 'a number';
+	if (!shape.test(value) || !Number.isFinite(number)) return `${argument.title} is ${what}${range}.`;
+	if ((argument.min !== null && number < argument.min) || (argument.max !== null && number > argument.max)) return `${argument.title} is ${what}${range}.`;
+	return null;
+}
+
+export function sliderStep(argument: TemplateArgument): number | null {
+	if (argument.type !== 'integer' || argument.min === null || argument.max === null) return null;
+	const span = argument.max - argument.min;
+	if (span <= 0) return null;
+	const raw = span / 100;
+	const magnitude = 10 ** Math.floor(Math.log10(raw));
+	return Math.max(1, [1, 2, 5, 10].map((m) => m * magnitude).find((s) => s >= raw) ?? magnitude * 10);
+}
+
+export function isStored(objects: Pick<StoredObject, 'key' | 'bytes'>[], key: string, bytes: number): boolean {
+	return objects.some((o) => o.key === key && o.bytes === bytes);
+}
+
+export function hexOf(digest: ArrayBuffer): string {
+	return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function exampleFault(example: TemplateExample, bytes: number, sha256: string): string | null {
+	if (bytes !== example.bytes) return `The example came back as ${bytes} bytes, not the ${example.bytes} its template names, so it was not used.`;
+	if (sha256 !== example.sha256) return 'The example is not the file its template names: its SHA-256 differs, so it was not used.';
+	return null;
+}
+
+export function ownFileFault(file: Pick<File, 'name' | 'size'>): string | null {
+	if (file.size < 1) return 'That file is empty.';
+	if (file.size > OWN_FILE_MAX) return 'Files of up to 1 GiB go up from this page; put a larger one in your storage with request-upload.';
+	return ownKeyOf(file.name) ? null : 'Name the file with letters, digits, dots, hyphens or underscores.';
+}
