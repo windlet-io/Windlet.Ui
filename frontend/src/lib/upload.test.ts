@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OwnFetchError } from './fetchOwn';
+import { currentTrail, forgetTrail } from './support';
 import { completeUpload, COMPLETE_TRIES, fetchExample, orderMessage, putInStorage, UploadError, uploadMessage } from './upload';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -90,6 +91,13 @@ describe('an upload completed', () => {
 		const leave = vi.fn(async () => leaving.abort());
 		await expect(completeUpload(PATH, PLAN.upload, leave, leaving.signal)).rejects.toMatchObject({ status: 502 });
 		expect(route).toHaveBeenCalledTimes(1);
+	});
+
+	it('leaves one line on the support trail however often it is sent again', async () => {
+		forgetTrail();
+		vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 502 })));
+		await expect(completeUpload(PATH, PLAN.upload, pause)).rejects.toMatchObject({ status: 502 });
+		expect(currentTrail().filter((l) => l.endsWith('complete-upload'))).toHaveLength(1);
 	});
 
 	it('stops at a refusal, and after its tries', async () => {

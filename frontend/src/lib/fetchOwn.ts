@@ -24,9 +24,9 @@ function actionOf(body: unknown): string | null {
 	return typeof action === 'string' ? action : null;
 }
 
-export async function postOwn<T>(path: string, body: unknown): Promise<T> {
+export async function postOwn<T>(path: string, body: unknown, record = true): Promise<T> {
 	const action = actionOf(body);
-	if (action) recordAction(action);
+	if (action && record) recordAction(action);
 	const res = await fetch(path, {
 		method: 'POST',
 		cache: 'no-store',

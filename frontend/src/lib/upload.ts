@@ -25,7 +25,7 @@ const NEVER = new AbortController().signal;
 export async function completeUpload(path: string, upload: string, pause: Pause = wait, signal: AbortSignal = NEVER): Promise<void> {
 	for (let tried = 1; ; tried++) {
 		try {
-			await postOwn(path, { action: 'complete-upload', upload });
+			await postOwn(path, { action: 'complete-upload', upload }, tried === 1);
 			return;
 		} catch (err) {
 			const unfinished = err instanceof OwnFetchError && err.status >= 500;
