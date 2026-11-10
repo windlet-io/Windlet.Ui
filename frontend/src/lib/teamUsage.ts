@@ -1,0 +1,57 @@
+import type { Usage } from './apiTypes.js';
+
+export type Period = 'day' | 'week' | 'month';
+
+export const PERIODS: { id: Period; label: string; seconds: number }[] = [
+	{ id: 'day', label: 'Last 24 hours', seconds: 86_400 },
+	{ id: 'week', label: 'Last 7 days', seconds: 7 * 86_400 },
+	{ id: 'month', label: 'Last 30 days', seconds: 30 * 86_400 }
+];
+
+export function periodOf(id: string | null | undefined): Period {
+	return PERIODS.some((p) => p.id === id) ? (id as Period) : 'week';
+}
+
+export function fromFor(period: Period, now: number): string {
+	const seconds = PERIODS.find((p) => p.id === period)!.seconds;
+	return new Date(now - seconds * 1000).toISOString();
+}
+
+export interface CardRow {
+	key: string;
+	node: string;
+	model: string;
+	seconds: number;
+	busy: number | null;
+}
+
+export function cardRows(usage: Usage | null): CardRow[] | null {
+	if (!usage?.nodes) return null;
+	return usage.nodes.flatMap((n) =>
+		n.gpus.map((g, i) => ({
+			key: `${n.node}/${g.device ?? i}`,
+			node: n.node,
+			model: g.model ?? 'A card it no longer reports',
+			seconds: g.seconds,
+			busy: g.busy_share === null ? null : Math.min(1, Math.max(0, g.busy_share))
+		}))
+	);
+}
+
+export interface MemberRow {
+	key: string;
+	who: string;
+	how: string;
+	seconds: number;
+	jobs: number;
+}
+
+export function memberRows(usage: Usage | null): MemberRow[] {
+	return (usage?.members ?? []).map((m, i) => ({
+		key: `${m.member_id ?? ''}/${m.kind ?? ''}/${i}`,
+		who: m.email ?? (m.member_id ? 'Someone no longer in it' : 'Not recorded'),
+		how: m.kind === 'agent' ? 'Their agent' : m.kind === 'person' ? 'On a page' : '—',
+		seconds: m.seconds,
+		jobs: m.jobs
+	}));
+}

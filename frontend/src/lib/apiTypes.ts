@@ -349,12 +349,37 @@ export interface SupportThread {
 	last_author: 'user' | 'support' | null;
 }
 
+export interface UsageGpu {
+	device: string | null;
+	model: string | null;
+	seconds: number;
+	busy_share: number | null;
+}
+
+export interface UsageNode {
+	node: string;
+	seconds: number;
+	gpus: UsageGpu[];
+}
+
+export interface UsageMember {
+	member_id: string | null;
+	email: string | null;
+	kind: 'person' | 'agent' | null;
+	seconds: number;
+	cost: number;
+	jobs: number;
+}
+
 export interface Usage {
 	from: string | null;
 	to: string;
 	jobs: UsageJob[];
 	totals: UsageTotal[];
 	cap?: SpendingCap;
+	window_seconds?: number | null;
+	nodes?: UsageNode[] | null;
+	members?: UsageMember[];
 }
 
 export interface OrderTemplate {

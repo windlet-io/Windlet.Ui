@@ -1,11 +1,12 @@
 import { isRedirect, type RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AccountNodes, AccountView, NodeDetail, NodeKeyIssued } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountView, NodeDetail, NodeKeyIssued, Usage } from '#lib/apiTypes.js';
 import { forgetMockState } from '#lib/server/mockData.js';
 import { MOCK_ACCOUNT_ID } from '#lib/mockFixtures.js';
 import * as host from './host/+server';
 import * as hostKeys from './host/keys/+server';
 import * as hostNode from './host/nodes/[id]/+server';
+import * as hostUsage from './host/usage/+server';
 import * as oldNodes from './nodes/+server';
 import * as oldNode from './nodes/[id]/+server';
 
@@ -59,6 +60,11 @@ describe('the node pages, moved into the host space', () => {
 		expect(nodes.nodes.map((n) => n.name)).toContain('node-a1');
 		const one = (await (await hostNode.GET(eventFor('/host/nodes/node-a1', { id: 'node-a1' }) as Parameters<typeof hostNode.GET>[0])).json()) as NodeDetail;
 		expect(one.node.name).toBe('node-a1');
+	});
+
+	it('read who used them over a period under host, as the bill reads the usage', async () => {
+		const usage = (await (await hostUsage.GET(eventFor('/host/usage?from=2026-11-03T00:00:00Z') as Parameters<typeof hostUsage.GET>[0])).json()) as Usage;
+		expect(Array.isArray(usage.jobs)).toBe(true);
 	});
 
 	it('register a node and revoke its key from Node keys, which reads the keys', async () => {

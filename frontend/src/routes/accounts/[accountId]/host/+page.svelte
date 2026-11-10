@@ -6,6 +6,7 @@
 	import LoadState from '#lib/components/LoadState.svelte';
 	import NodeCard from '#lib/components/NodeCard.svelte';
 	import Pager from '#lib/components/Pager.svelte';
+	import TeamUsage from '#lib/components/TeamUsage.svelte';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { layNodeStates } from '#lib/liveFold.js';
@@ -48,6 +49,7 @@
 			{/each}
 		</div>
 		<Pager shown={nodesShown} paging={nodePaging} label="Pages of nodes" />
+		<TeamUsage {accountId} />
 	{/if}
 {/if}
 
