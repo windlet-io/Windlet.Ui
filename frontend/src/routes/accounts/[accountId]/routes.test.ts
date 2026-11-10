@@ -71,6 +71,9 @@ describe('the node pages, moved into the host space', () => {
 		const day = (await (await hostUsage.GET(eventFor(`/host/usage?from=${new Date(Date.now() - 86_400_000).toISOString()}`) as Parameters<typeof hostUsage.GET>[0])).json()) as Usage;
 		expect(day.window_seconds).toBeCloseTo(86_400, -2);
 		expect(day.nodes![0]!.seconds).toBeLessThan(usage.nodes![0]!.seconds);
+		expect(day.members![0]!.seconds).toBeLessThanOrEqual(day.nodes![0]!.seconds);
+		const bill = (await (await hostUsage.GET(eventFor('/host/usage') as Parameters<typeof hostUsage.GET>[0])).json()) as Usage;
+		expect([bill.window_seconds, bill.nodes]).toEqual([null, null]);
 	});
 
 	it('register a node and revoke its key from Node keys, which reads the keys', async () => {

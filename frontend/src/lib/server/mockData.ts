@@ -330,7 +330,7 @@ export function mockBill(now = Date.now(), from: string | null = null): Usage {
 		6
 	);
 	return {
-		from: iso(windowFrom(now)),
+		from: windowOf(now, from) === null ? iso(windowFrom(now)) : from,
 		to: iso(now),
 		jobs,
 		totals: sumByCurrency(jobs),
@@ -347,21 +347,29 @@ export function mockBill(now = Date.now(), from: string | null = null): Usage {
 	};
 }
 
-function mockCardUse(jobs: UsageJob[], now: number, asked: string | null): Pick<Usage, 'window_seconds' | 'nodes' | 'members'> {
+function windowOf(now: number, asked: string | null): number | null {
 	const parsed = asked === null ? NaN : Date.parse(asked);
-	const from = Number.isNaN(parsed) || parsed >= now ? windowFrom(now) : parsed;
+	return Number.isNaN(parsed) || parsed >= now ? null : parsed;
+}
+
+function mockCardUse(jobs: UsageJob[], now: number, asked: string | null): Pick<Usage, 'window_seconds' | 'nodes' | 'members'> {
+	const asks = windowOf(now, asked);
+	const from = asks ?? windowFrom(now);
 	const window = (now - from) / 1000;
-	const seconds = [...runsOnNode(now), ...ownRuns(now)].reduce((s, r) => s + Math.max(0, (Math.min(r.to ?? now, now) - Math.max(r.from, from)) / 1000), 0);
+	const within = (r: Run) => Math.max(0, (Math.min(r.to ?? now, now) - Math.max(r.from, from)) / 1000);
+	const seconds = [...runsOnNode(now), ...ownRuns(now)].reduce((s, r) => s + within(r), 0);
 	const ran = jobs.filter((j) => (j.ended === null ? now : Date.parse(j.ended)) > from);
 	return {
-		window_seconds: window,
-		nodes: [{ node: MOCK_NODE, seconds, gpus: [{ device: 'gpu-0', model: mockRtx5090().name, seconds, busy_share: seconds / window }] }],
+		window_seconds: asks === null ? null : window,
+		nodes: asks === null ? null : [{ node: MOCK_NODE, seconds, gpus: [{ device: 'gpu-0', model: mockRtx5090().name, seconds, busy_share: seconds / window }] }],
 		members: [
 			{
 				member_id: MOCK_ACCOUNT_ID,
 				email: 'person@example.test',
 				kind: 'person',
-				seconds: ran.reduce((s, j) => s + j.seconds, 0),
+				seconds: ownRuns(now)
+					.filter((r) => r.outcome !== 'lost')
+					.reduce((s, r) => s + within(r), 0),
 				cost: round(
 					ran.reduce((s, j) => s + j.cost, 0),
 					6

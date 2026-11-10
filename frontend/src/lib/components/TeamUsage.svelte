@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import type { Usage } from '#lib/apiTypes.js';
 	import { fitTable } from '#lib/fitTable.js';
-	import { formatHours, formatPercent } from '#lib/format.js';
+	import { formatDuration, formatPercent } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { PERIODS, cardRows, fromFor, memberRows, periodRead, type Period } from '#lib/teamUsage.js';
@@ -37,7 +37,7 @@
 	<LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => read()} signInBody="Sign in to see who used your machines." />
 	{#if res.data && periodRead(res.data) === period}
 		{#if cards === null}
-			<p class="muted small">The cards could not be read just now. The rest stands; try again in a moment.</p>
+			<p class="muted small">The cards could not be read for this period. Try again in a moment, or choose a shorter period.</p>
 		{:else if cards.length === 0}
 			<EmptyState title="No card yet" description="A node's cards show here once it reports them." />
 		{:else}
@@ -56,7 +56,7 @@
 							<tr>
 								<td data-label="Node" class="name">{c.node}</td>
 								<td data-label="Card">{c.model}</td>
-								<td data-label="GPU time" class="num right">{formatHours(c.seconds)}</td>
+								<td data-label="GPU time" class="num right">{formatDuration(c.seconds)}</td>
 								<td data-label="Busy">
 									{#if c.busy === null}
 										<span class="muted">—</span>
@@ -94,7 +94,7 @@
 							<tr>
 								<td data-label="Who" class="name">{m.who}</td>
 								<td data-label="How">{m.how}</td>
-								<td data-label="GPU time" class="num right">{formatHours(m.seconds)}</td>
+								<td data-label="GPU time" class="num right">{formatDuration(m.seconds)}</td>
 								<td data-label="Jobs" class="num right">{m.jobs}</td>
 							</tr>
 						{/each}
