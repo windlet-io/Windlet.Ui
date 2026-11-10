@@ -173,6 +173,49 @@ afterEach(() => {
 });
 
 describe('OwnResource', () => {
+	it('keeps the answer of the last load when an earlier one lands after it, and stays loading until it has', async () => {
+		const res = own();
+		let first!: (v: { n: number }) => void;
+		let second!: (v: { n: number }) => void;
+		answers.next = () => new Promise((r) => (first = r));
+		const a = res.load('/a');
+		await vi.waitFor(() => expect(calls.fetchOwn).toEqual(['/a']));
+		answers.next = () => new Promise((r) => (second = r));
+		const b = res.load('/b');
+		await vi.waitFor(() => expect(calls.fetchOwn).toEqual(['/a', '/b']));
+		second({ n: 2 });
+		await b;
+		first({ n: 1 });
+		await a;
+		expect(res.data).toEqual({ n: 2 });
+		expect(res.loading).toBe(false);
+	});
+
+	it('stays loading while a later load is on its way, though an earlier one has landed', async () => {
+		const res = own();
+		let first!: (v: { n: number }) => void;
+		answers.next = () => new Promise((r) => (first = r));
+		const a = res.load('/a');
+		await vi.waitFor(() => expect(calls.fetchOwn).toEqual(['/a']));
+		answers.next = () => new Promise(() => {});
+		void res.load('/b');
+		await vi.waitFor(() => expect(calls.fetchOwn).toEqual(['/a', '/b']));
+		first({ n: 1 });
+		await a;
+		expect(res.data).toBeNull();
+		expect(res.loading).toBe(true);
+	});
+
+	it('works a path given as a function out again at each read, so a reread on a run edge asks for the window as it stands then', async () => {
+		const res = ownFollowingRuns();
+		let at = 1;
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load(() => `/usage?from=${at}`);
+		at = 2;
+		told('JobStarted');
+		await vi.waitFor(() => expect(calls.fetchOwn).toEqual(['/usage?from=1', '/usage?from=2']));
+	});
+
 	it("reads again on each move of the order it follows, never on its pull's progress nor another order's facts", async () => {
 		const res = ownFollowingTheMoves();
 		answers.next = () => Promise.resolve({ n: 1 });

@@ -27,12 +27,12 @@ const usage: Usage = {
 };
 
 describe('the team view of the host page', () => {
-	it('lists every card of every node with its run time and busy share, held to 0..1', () => {
+	it('lists every card of every node with its run time and the busy share as served', () => {
 		const rows = cardRows(usage)!;
 		expect(rows.map((r) => r.key)).toEqual(['lab-h100/gpu-0', 'lab-h100/gpu-1', 'lab-h100/gpu-9']);
 		expect(rows[0]).toMatchObject({ node: 'lab-h100', model: 'NVIDIA H100 80GB HBM3', seconds: 7200, busy: 0.0119 });
 		expect(rows[1]!.busy).toBe(0);
-		expect(rows[2]).toMatchObject({ model: 'A card it no longer reports', busy: 1 });
+		expect(rows[2]).toMatchObject({ model: 'A card it no longer reports', busy: 1.2 });
 	});
 
 	it('reads no card table when the nodes could not be read or no window was asked', () => {
@@ -46,10 +46,10 @@ describe('the team view of the host page', () => {
 		expect(rows[0]!.busy).toBeNull();
 	});
 
-	it('names each member by email, a page apart from their agent, and says who it cannot name', () => {
+	it('names each member by email, a page apart from their agent, and says who it cannot name without saying they left', () => {
 		expect(memberRows(usage).map((m) => [m.who, m.how, m.jobs])).toEqual([
 			['maria@example.test', 'Their agent', 3],
-			['Someone no longer in it', 'On a page', 1],
+			['Someone not named', 'On a page', 1],
 			['Not recorded', '—', 1]
 		]);
 		expect(memberRows(null)).toEqual([]);

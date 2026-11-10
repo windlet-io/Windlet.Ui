@@ -33,7 +33,7 @@ export function cardRows(usage: Usage | null): CardRow[] | null {
 			node: n.node,
 			model: g.model ?? 'A card it no longer reports',
 			seconds: g.seconds,
-			busy: g.busy_share === null ? null : Math.min(1, Math.max(0, g.busy_share))
+			busy: g.busy_share
 		}))
 	);
 }
@@ -49,7 +49,7 @@ export interface MemberRow {
 export function memberRows(usage: Usage | null): MemberRow[] {
 	return (usage?.members ?? []).map((m, i) => ({
 		key: `${m.member_id ?? ''}/${m.kind ?? ''}/${i}`,
-		who: m.email ?? (m.member_id ? 'Someone no longer in it' : 'Not recorded'),
+		who: m.email ?? (m.member_id ? 'Someone not named' : 'Not recorded'),
 		how: m.kind === 'agent' ? 'Their agent' : m.kind === 'person' ? 'On a page' : '—',
 		seconds: m.seconds,
 		jobs: m.jobs

@@ -15,7 +15,7 @@ export class OwnResource<T> {
 	error = $state('');
 	readAt = $state(0);
 	askedTold = $state(0);
-	private path = '';
+	private path: string | (() => string) = '';
 	private pending = false;
 	private seenOpen: number | null = null;
 	private openedDuringLoad = false;
@@ -23,7 +23,7 @@ export class OwnResource<T> {
 	private readonly reread = new Reread<{ of: number; told: number; data: T }>(
 		async () => {
 			const told = live.told;
-			return { of: this.generation, told, data: await fetchOwn<T>(this.path) };
+			return { of: this.generation, told, data: await fetchOwn<T>(this.at()) };
 		},
 		({ of, told, data }) => {
 			if (of !== this.generation) return;
@@ -125,13 +125,18 @@ export class OwnResource<T> {
 		void this.refresh();
 	}
 
-	async load(path: string = page.url.pathname, onLoaded?: (data: T) => void): Promise<void> {
+	private at(): string {
+		return typeof this.path === 'function' ? this.path() : this.path;
+	}
+
+	async load(path: string | (() => string) = page.url.pathname, onLoaded?: (data: T) => void): Promise<void> {
 		this.path = path;
-		this.generation += 1;
+		const of = ++this.generation;
 		this.seenOpen = live.opened;
 		this.loading = true;
 		this.error = '';
 		const state = await whenSessionResolved();
+		if (of !== this.generation) return;
 		if (state === 'anonymous') {
 			this.anonymous = true;
 			this.loading = false;
@@ -139,12 +144,14 @@ export class OwnResource<T> {
 		}
 		try {
 			const told = live.told;
-			const data = await fetchOwn<T>(path);
+			const data = await fetchOwn<T>(this.at());
+			if (of !== this.generation) return;
 			onLoaded?.(data);
 			this.data = data;
 			this.readAt = live.seq;
 			this.askedTold = told;
 		} catch (err) {
+			if (of !== this.generation) return;
 			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
 			this.error =
 				err instanceof OwnFetchError && err.status === 404
@@ -153,7 +160,7 @@ export class OwnResource<T> {
 						? err.message
 						: 'Could not load this page.';
 		} finally {
-			this.loading = false;
+			if (of === this.generation) this.loading = false;
 		}
 		const again = this.pending;
 		this.pending = false;

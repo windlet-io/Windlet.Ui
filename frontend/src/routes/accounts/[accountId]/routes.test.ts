@@ -65,6 +65,9 @@ describe('the node pages, moved into the host space', () => {
 	it('read who used them over a period under host, as the bill reads the usage', async () => {
 		const usage = (await (await hostUsage.GET(eventFor('/host/usage?from=2026-11-03T00:00:00Z') as Parameters<typeof hostUsage.GET>[0])).json()) as Usage;
 		expect(Array.isArray(usage.jobs)).toBe(true);
+		expect(usage.window_seconds).toBeGreaterThan(0);
+		expect(usage.nodes?.[0]?.gpus[0]).toMatchObject({ device: 'gpu-0', model: 'NVIDIA GeForce RTX 5090' });
+		expect(usage.members?.[0]).toMatchObject({ kind: 'person', jobs: usage.jobs.length });
 	});
 
 	it('register a node and revoke its key from Node keys, which reads the keys', async () => {

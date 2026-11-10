@@ -18,7 +18,7 @@
 	let period = $state<Period>('week');
 
 	function read(): void {
-		void res.load(`${accountHref(accountId, 'host/usage')}?from=${encodeURIComponent(fromFor(period, Date.now()))}`);
+		void res.load(() => `${accountHref(accountId, 'host/usage')}?from=${encodeURIComponent(fromFor(period, Date.now()))}`);
 	}
 
 	onMount(() => {
@@ -62,8 +62,8 @@
 										<span class="muted">—</span>
 									{:else}
 										<span class="busy">
-											<span class="bar" role="meter" aria-label={`${c.model} on ${c.node}: share of the period busy`} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(c.busy * 100)}>
-												<span class="fill" style:width={`${c.busy * 100}%`}></span>
+											<span class="bar" role="meter" aria-label={`${c.model} on ${c.node}: share of the period busy`} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(Math.min(1, c.busy) * 100)}>
+												<span class="fill" style:width={`${Math.min(1, c.busy) * 100}%`}></span>
 											</span>
 											<span class="num">{formatPercent(c.busy)}</span>
 										</span>
