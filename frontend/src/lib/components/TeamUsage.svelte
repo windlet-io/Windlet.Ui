@@ -16,9 +16,14 @@
 	const res = new OwnResource<Usage>();
 	res.rereadOnRunEdges();
 	let period = $state<Period>('week');
+	let readFor = $state<Period | null>(null);
 
 	function read(): void {
-		void res.load(() => `${accountHref(accountId, 'host/usage')}?from=${encodeURIComponent(fromFor(period, Date.now()))}`);
+		const asked = period;
+		void res.load(
+			() => `${accountHref(accountId, 'host/usage')}?from=${encodeURIComponent(fromFor(period, Date.now()))}`,
+			() => (readFor = asked)
+		);
 	}
 
 	onMount(() => {
@@ -35,7 +40,7 @@
 		<ViewToggle views={PERIODS.map(({ id, label }) => ({ id, label }))} bind:active={period} label="Period" onselect={() => read()} />
 	{/snippet}
 	<LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => read()} signInBody="Sign in to see who used your machines." />
-	{#if res.data}
+	{#if res.data && readFor === period}
 		{#if cards === null}
 			<p class="muted small">The cards could not be read just now. The rest stands; try again in a moment.</p>
 		{:else if cards.length === 0}

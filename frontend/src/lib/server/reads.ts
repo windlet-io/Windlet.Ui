@@ -44,7 +44,7 @@ export function readBill(event: RequestEvent): Promise<Response> {
 	return proxyRead<Usage>(event, {
 		query: 'get-usage',
 		params: { from: search.get('from') ?? undefined, to: search.get('to') ?? undefined },
-		mock: () => mockBill(),
+		mock: () => mockBill(Date.now(), search.get('from')),
 		anonymous: emptyUsage()
 	});
 }

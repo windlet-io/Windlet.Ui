@@ -67,7 +67,10 @@ describe('the node pages, moved into the host space', () => {
 		expect(Array.isArray(usage.jobs)).toBe(true);
 		expect(usage.window_seconds).toBeGreaterThan(0);
 		expect(usage.nodes?.[0]?.gpus[0]).toMatchObject({ device: 'gpu-0', model: 'NVIDIA GeForce RTX 5090' });
-		expect(usage.members?.[0]).toMatchObject({ kind: 'person', jobs: usage.jobs.length });
+		expect(usage.members?.[0]?.kind).toBe('person');
+		const day = (await (await hostUsage.GET(eventFor(`/host/usage?from=${new Date(Date.now() - 86_400_000).toISOString()}`) as Parameters<typeof hostUsage.GET>[0])).json()) as Usage;
+		expect(day.window_seconds).toBeCloseTo(86_400, -2);
+		expect(day.nodes![0]!.seconds).toBeLessThan(usage.nodes![0]!.seconds);
 	});
 
 	it('register a node and revoke its key from Node keys, which reads the keys', async () => {

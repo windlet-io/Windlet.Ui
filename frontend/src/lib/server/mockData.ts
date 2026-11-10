@@ -323,7 +323,7 @@ export function mockSupportThread(): SupportThread {
 	};
 }
 
-export function mockBill(now = Date.now()): Usage {
+export function mockBill(now = Date.now(), from: string | null = null): Usage {
 	const jobs = ownRuns(now).map((r) => usageJobOf(r, now));
 	const spent = round(
 		jobs.reduce((s, j) => s + j.cost, 0),
@@ -334,7 +334,7 @@ export function mockBill(now = Date.now()): Usage {
 		to: iso(now),
 		jobs,
 		totals: sumByCurrency(jobs),
-		...mockCardUse(jobs, now),
+		...mockCardUse(jobs, now, from),
 		cap: {
 			amount: 50,
 			currency: MOCK_CURRENCY,
@@ -347,10 +347,12 @@ export function mockBill(now = Date.now()): Usage {
 	};
 }
 
-function mockCardUse(jobs: UsageJob[], now: number): Pick<Usage, 'window_seconds' | 'nodes' | 'members'> {
-	const from = windowFrom(now);
+function mockCardUse(jobs: UsageJob[], now: number, asked: string | null): Pick<Usage, 'window_seconds' | 'nodes' | 'members'> {
+	const parsed = asked === null ? NaN : Date.parse(asked);
+	const from = Number.isNaN(parsed) || parsed >= now ? windowFrom(now) : parsed;
 	const window = (now - from) / 1000;
 	const seconds = [...runsOnNode(now), ...ownRuns(now)].reduce((s, r) => s + Math.max(0, (Math.min(r.to ?? now, now) - Math.max(r.from, from)) / 1000), 0);
+	const ran = jobs.filter((j) => (j.ended === null ? now : Date.parse(j.ended)) > from);
 	return {
 		window_seconds: window,
 		nodes: [{ node: MOCK_NODE, seconds, gpus: [{ device: 'gpu-0', model: mockRtx5090().name, seconds, busy_share: seconds / window }] }],
@@ -359,12 +361,12 @@ function mockCardUse(jobs: UsageJob[], now: number): Pick<Usage, 'window_seconds
 				member_id: MOCK_ACCOUNT_ID,
 				email: 'person@example.test',
 				kind: 'person',
-				seconds: jobs.reduce((s, j) => s + j.seconds, 0),
+				seconds: ran.reduce((s, j) => s + j.seconds, 0),
 				cost: round(
-					jobs.reduce((s, j) => s + j.cost, 0),
+					ran.reduce((s, j) => s + j.cost, 0),
 					6
 				),
-				jobs: jobs.length
+				jobs: ran.length
 			}
 		]
 	};
