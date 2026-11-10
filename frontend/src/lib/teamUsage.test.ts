@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Usage } from './apiTypes.js';
-import { cardRows, fromFor, memberRows, periodOf } from './teamUsage.js';
+import { cardRows, fromFor, memberRows, periodOf, periodRead } from './teamUsage.js';
 
 const usage: Usage = {
 	from: '2026-11-03T00:00:00Z',
@@ -53,6 +53,14 @@ describe('the team view of the host page', () => {
 			['Not recorded', '—', 1]
 		]);
 		expect(memberRows(null)).toEqual([]);
+	});
+
+	it('tells the period an answer was read for from its window, whether a load or a reread brought it', () => {
+		expect(periodRead(usage)).toBe('week');
+		expect(periodRead({ ...usage, window_seconds: 86_402.5 })).toBe('day');
+		expect(periodRead({ ...usage, window_seconds: 30 * 86_400 + 3 })).toBe('month');
+		expect(periodRead({ ...usage, window_seconds: null })).toBeNull();
+		expect(periodRead(null)).toBeNull();
 	});
 
 	it('asks the window back from now, a week unless another period is chosen', () => {

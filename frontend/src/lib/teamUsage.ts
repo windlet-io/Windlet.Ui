@@ -17,6 +17,12 @@ export function fromFor(period: Period, now: number): string {
 	return new Date(now - seconds * 1000).toISOString();
 }
 
+export function periodRead(usage: Usage | null): Period | null {
+	const window = usage?.window_seconds;
+	if (window === null || window === undefined) return null;
+	return PERIODS.reduce((best, p) => (Math.abs(p.seconds - window) < Math.abs(best.seconds - window) ? p : best)).id;
+}
+
 export interface CardRow {
 	key: string;
 	node: string;
