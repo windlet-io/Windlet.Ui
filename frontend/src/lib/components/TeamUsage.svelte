@@ -30,7 +30,7 @@
 	const members = $derived(memberRows(res.data));
 </script>
 
-<ContentCard title="Who used them" subtitle="Each card's time running jobs and the share of the period it was busy, and who ran them, from the orders that ran.">
+<ContentCard title="Who used them" info subtitle="Each card's time running jobs and the share of the period it was busy, and who ran them, from the orders that ran.">
 	{#snippet actions()}
 		<ViewToggle views={PERIODS.map(({ id, label }) => ({ id, label }))} bind:active={period} label="Period" onselect={() => read()} />
 	{/snippet}

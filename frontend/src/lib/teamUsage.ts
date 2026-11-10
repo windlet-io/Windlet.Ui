@@ -3,9 +3,9 @@ import type { Usage } from './apiTypes.js';
 export type Period = 'day' | 'week' | 'month';
 
 export const PERIODS: { id: Period; label: string; seconds: number }[] = [
-	{ id: 'day', label: 'Last 24 hours', seconds: 86_400 },
-	{ id: 'week', label: 'Last 7 days', seconds: 7 * 86_400 },
-	{ id: 'month', label: 'Last 30 days', seconds: 30 * 86_400 }
+	{ id: 'day', label: '24 hours', seconds: 86_400 },
+	{ id: 'week', label: '7 days', seconds: 7 * 86_400 },
+	{ id: 'month', label: '30 days', seconds: 30 * 86_400 }
 ];
 
 export function periodOf(id: string | null | undefined): Period {
