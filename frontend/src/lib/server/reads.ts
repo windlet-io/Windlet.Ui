@@ -9,14 +9,17 @@ import { json } from './utils';
 
 export const OVERVIEW_MENU_WAIT_MS = 2000;
 
-function menuWithin(reading: Promise<Menu>, ms: number): Promise<{ menu: Menu | null; unavailable: boolean }> {
+export function menuWithin(reading: Promise<Menu>, ms: number): Promise<{ menu: Menu | null; unavailable: boolean }> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const late = new Promise<{ menu: null; unavailable: true }>((resolve) => {
 		timer = setTimeout(() => resolve({ menu: null, unavailable: true }), ms);
 	});
 	const read = reading.then(
 		(menu) => ({ menu, unavailable: false }),
-		() => ({ menu: null, unavailable: true })
+		(err: unknown) => {
+			console.error(`[reads] get-menu: ${err instanceof Error ? err.message : String(err)}`);
+			return { menu: null, unavailable: true };
+		}
 	);
 	return Promise.race([read, late]).finally(() => clearTimeout(timer));
 }

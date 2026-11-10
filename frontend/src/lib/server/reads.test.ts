@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readNode, readNodes, readOverview } from './reads';
+import { menuWithin, readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readNode, readNodes, readOverview } from './reads';
 import { forgetSurfaces } from './surface';
 import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_MENU, GET_NODE, GET_NODE_SETTINGS, GET_NODES, GET_ORDERS, GET_SETTINGS, GET_USAGE } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
@@ -42,6 +42,17 @@ afterEach(() => {
 	env.MOCK_MODE = '';
 	env.WINDLET_API_URL = '';
 	vi.restoreAllMocks();
+});
+
+describe("the overview's menu", () => {
+	it('gives up on a menu that does not answer within its wait, and says a refused one could not be read', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		expect(await menuWithin(new Promise(() => {}), 20)).toEqual({ menu: null, unavailable: true });
+		expect(await menuWithin(Promise.reject(new Error('refused')), 1000)).toEqual({ menu: null, unavailable: true });
+		expect(logged).toHaveBeenCalledWith('[reads] get-menu: refused');
+		expect(await menuWithin(Promise.resolve(GET_MENU), 1000)).toEqual({ menu: GET_MENU, unavailable: false });
+		logged.mockRestore();
+	});
 });
 
 describe('the account reads', () => {

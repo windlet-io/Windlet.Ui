@@ -16,7 +16,7 @@ With `MOCK_MODE=true` the server skips Hanko, signs you in as the fixed mock acc
 are the UI's statement of what the Windlet API must serve; the account's event stream replays a scripted run (the
 account's node coming up, and the account's own order placed on it, queued, pulling, running and finished, then a second order running on it when the
 node is lost and the platform fails that order) as
-CloudEvents over SSE, the way the API will send them. Open http://localhost:5182/ for the public menu and
+CloudEvents over SSE, the way the API will send them. Open http://localhost:5182/ for the landing page and
 http://localhost:5182/accounts for the account.
 
 Against the Windlet API, set `MOCK_MODE=false` and `WINDLET_API_URL` to the API's origin, with no path
