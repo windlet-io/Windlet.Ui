@@ -2,7 +2,7 @@
 	import type { Menu } from '#lib/apiTypes.js';
 	import type { OrderPick } from '#lib/catalogue.js';
 	import { formatBytes, formatPrice } from '#lib/format.js';
-	import { binsOf, extraDisk, orderableMenu } from '#lib/menu.js';
+	import { binsOf, extraDisk, orderableMenu, quotesPrices } from '#lib/menu.js';
 	import { menuView, shownView, viewsOf } from '#lib/state/menuView.svelte.js';
 	import ContentCard from './ContentCard.svelte';
 	import EmptyState from './EmptyState.svelte';
@@ -34,7 +34,7 @@
 
 	const orderable = $derived(orderableMenu(menu));
 	const own = $derived(orderable?.menu.own_models ?? []);
-	const priced = $derived(!!orderable && (orderable.menu.sizes.length > 0 || !!orderable.menu.offers?.length));
+	const priced = $derived(!!orderable && quotesPrices(orderable.menu) && (orderable.menu.sizes.length > 0 || !!orderable.menu.offers?.length));
 	const has = $derived({ catalogue: !!orderable?.menu.offers?.length, bins: orderable ? binsOf(orderable.menu) !== null : false });
 	const views = $derived(viewsOf(has));
 	const shown = $derived(shownView(menuView.current, has));

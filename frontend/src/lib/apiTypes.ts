@@ -76,6 +76,7 @@ export interface OwnModel {
 
 export interface Menu {
 	cloud: string;
+	charged?: boolean;
 	currency: string | null;
 	sizes: Size[];
 	own_models?: OwnModel[];

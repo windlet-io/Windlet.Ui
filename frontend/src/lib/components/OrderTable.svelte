@@ -4,13 +4,18 @@
 	import { formatDuration, formatMoney, formatTime } from '#lib/format.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
 	import { waitsForNotice } from '#lib/phases.js';
+	import { quotesPrices } from '#lib/menu.js';
 	import { orderedAs } from '#lib/receipt.js';
+	import { live } from '#lib/state/live.svelte.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import MockAction from './MockAction.svelte';
 	import PhaseChip from './PhaseChip.svelte';
 	import ReceiptLine from './ReceiptLine.svelte';
 
 	let { orders, showStop = false, hrefOf }: { orders: Order[]; showStop?: boolean; hrefOf?: (o: Order) => string } = $props();
+
+	const quoted = $derived(quotesPrices(live.menu));
+	const columns = $derived(7 + (quoted ? 1 : 0) + (showStop ? 1 : 0));
 </script>
 
 <div class="table-scroll" {@attach fitTable}>
@@ -24,7 +29,7 @@
 				<th>Started</th>
 				<th class="right">Running time</th>
 				<th>Receipt</th>
-				<th class="right">Cost</th>
+				{#if quoted}<th class="right">Cost</th>{/if}
 				{#if showStop}<th></th>{/if}
 			</tr>
 		</thead>
@@ -40,15 +45,15 @@
 					<td data-label="Receipt" class="num">
 						{#if o.receipt}<ReceiptLine receipt={o.receipt} />{:else}<span class="muted">when placed</span>{/if}
 					</td>
-					<td data-label="Cost" class="num right">{o.receipt ? formatMoney(o.billed ? o.billed.cost : costSoFar(o.receipt, o.started_at, o.ended_at, clock.now), o.receipt.currency) : '—'}</td>
+					{#if quoted}<td data-label="Cost" class="num right">{o.receipt ? formatMoney(o.billed ? o.billed.cost : costSoFar(o.receipt, o.started_at, o.ended_at, clock.now), o.receipt.currency) : '—'}</td>{/if}
 					{#if showStop}<td data-label="" class="action"><MockAction label="Stop" command={`stop-job naming ${o.order}`} /></td>{/if}
 				</tr>
 				{@const waits = waitsForNotice(o)}
 				{#if waits}
-					<tr><td class="wide muted reason" data-label="Waits for" colspan={showStop ? 9 : 8}>{waits}</td></tr>
+					<tr><td class="wide muted reason" data-label="Waits for" colspan={columns}>{waits}</td></tr>
 				{/if}
 				{#if o.reason && o.outcome !== 'finished'}
-					<tr><td class="wide muted reason" data-label="Why" colspan={showStop ? 9 : 8}>{o.reason}</td></tr>
+					<tr><td class="wide muted reason" data-label="Why" colspan={columns}>{o.reason}</td></tr>
 				{/if}
 			{/each}
 		</tbody>

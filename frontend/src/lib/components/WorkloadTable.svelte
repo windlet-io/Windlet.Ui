@@ -3,11 +3,15 @@
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatDuration, formatPrice, formatTime } from '#lib/format.js';
 	import { liveSeconds } from '#lib/numbers.js';
+	import { quotesPrices } from '#lib/menu.js';
 	import { orderedAs } from '#lib/receipt.js';
+	import { live } from '#lib/state/live.svelte.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import PhaseChip from './PhaseChip.svelte';
 
 	let { workloads }: { workloads: Workload[] } = $props();
+
+	const quoted = $derived(quotesPrices(live.menu));
 </script>
 
 <div class="table-scroll" {@attach fitTable}>
@@ -21,7 +25,7 @@
 				<th>Started</th>
 				<th>Ended</th>
 				<th class="right">Running time</th>
-				<th class="right">Price</th>
+				{#if quoted}<th class="right">Price</th>{/if}
 			</tr>
 		</thead>
 		<tbody>
@@ -34,11 +38,11 @@
 					<td data-label="Started" class="num">{formatTime(w.started_at ?? w.queued_at)}</td>
 					<td data-label="Ended" class="num">{formatTime(w.ended_at)}</td>
 					<td data-label="Running time" class="num right">{w.started_at ? formatDuration(liveSeconds(w.started_at, w.ended_at, clock.now)) : '—'}</td>
-					<td data-label="Price" class="num right">{w.receipt ? `${formatPrice(w.receipt.price_per_second, w.receipt.currency)}/s` : '—'}</td>
+					{#if quoted}<td data-label="Price" class="num right">{w.receipt ? `${formatPrice(w.receipt.price_per_second, w.receipt.currency)}/s` : '—'}</td>{/if}
 				</tr>
 				{#if w.reason && w.outcome !== 'finished'}
 					<tr class="reason-row">
-						<td class="wide muted" data-label="Why" colspan="8">{w.reason}</td>
+						<td class="wide muted" data-label="Why" colspan={quoted ? 8 : 7}>{w.reason}</td>
 					</tr>
 				{/if}
 			{/each}

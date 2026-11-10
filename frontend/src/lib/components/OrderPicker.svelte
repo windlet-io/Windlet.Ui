@@ -4,7 +4,7 @@
 	import type { OrderPick, PickTarget } from '#lib/catalogue.js';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatBytes, formatMoney, formatPrice } from '#lib/format.js';
-	import { ownRoom, sizeNow, whyNoRoom } from '#lib/menu.js';
+	import { ownRoom, quotesPrices, sizeNow, whyNoRoom } from '#lib/menu.js';
 	import { perHour } from '#lib/numbers.js';
 	import {
 		checkMost,
@@ -48,7 +48,8 @@
 					: { kind: 'filter', id: target.filter.id }
 	);
 	const room = $derived(target.kind === 'size' ? target.size : target.kind === 'offer' ? target.offer : target.kind === 'model' ? { ...ownRoom(target.model), short_of: [] } : target.filter);
-	const priced = $derived(target.kind === 'offer' || target.kind === 'filter');
+	const quoted = $derived(quotesPrices(menu));
+	const priced = $derived(quoted && (target.kind === 'offer' || target.kind === 'filter'));
 
 	let choice = $state(first?.name ?? OWN);
 	let deadline = $state(first ? deadlineFor(first.deadline_seconds) : DEADLINES[0].seconds);
@@ -112,16 +113,16 @@
 	<div class="chosen">
 		{#if target.kind === 'size'}
 			<span class="mono name">{target.size.name}</span>
-			<span class="muted">{formatBytes(target.size.memory_bytes)} · {formatPrice(perHour(target.size.price_per_second), menu.currency)}/h</span>
+			<span class="muted">{formatBytes(target.size.memory_bytes)}{#if quoted} · {formatPrice(perHour(target.size.price_per_second), menu.currency)}/h{/if}</span>
 		{:else if target.kind === 'model'}
 			<span class="name">{target.model.model}</span>
 			<span class="muted">{formatBytes(target.model.memory_bytes)} · on your own machines</span>
 		{:else if target.kind === 'offer'}
 			<span class="name">{target.offer.model}</span>
-			<span class="muted">{formatBytes(target.offer.memory_bytes)} · <span title={`${formatPrice(target.offer.price_per_second, menu.currency)}/s`}>{formatPrice(target.offer.price_per_hour, menu.currency)}/h</span></span>
+			<span class="muted">{formatBytes(target.offer.memory_bytes)}{#if quoted} · <span title={`${formatPrice(target.offer.price_per_second, menu.currency)}/s`}>{formatPrice(target.offer.price_per_hour, menu.currency)}/h</span>{/if}</span>
 		{:else}
 			<span class="mono name">{target.filter.id}</span>
-			{#if target.filter.price_per_hour && target.filter.price_per_second}
+			{#if quoted && target.filter.price_per_hour && target.filter.price_per_second}
 				<span class="muted" title={`${formatPrice(target.filter.price_per_second.low, menu.currency)}–${formatPrice(target.filter.price_per_second.high, menu.currency)}/s`}>{formatPrice(target.filter.price_per_hour.low, menu.currency)}–{formatPrice(target.filter.price_per_hour.high, menu.currency)}/h</span>
 			{/if}
 		{/if}
@@ -131,7 +132,7 @@
 		</button>
 	</div>
 
-	{#if target.kind === 'filter'}
+	{#if target.kind === 'filter' && quoted}
 		<p class="range muted">
 			It runs on the cheapest of {target.accepts.map((o) => o.model).join(', ') || 'its cards'} with a card free when it is placed, and is billed at the price of the card it runs on{#if target.filter.price_per_hour}: from {formatPrice(target.filter.price_per_hour.low, menu.currency)} to {formatPrice(target.filter.price_per_hour.high, menu.currency)} per hour{/if}.
 		</p>
@@ -196,6 +197,8 @@
 	<div class="foot">
 		{#if target.kind === 'model'}
 			<span class="cost">No price: it runs on your own machines.</span>
+		{:else if !quoted}
+			<span class="cost">No price: it runs on your team's own machines.</span>
 		{:else}
 			<span class="cost">At most <strong>{formatMoney(mostItCosts({ price_per_second: atMost }, deadline), menu.currency)}</strong></span>
 		{/if}

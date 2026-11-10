@@ -13,6 +13,7 @@ export function menuOf(data: Record<string, unknown>): Menu | null {
 	if (typeof cloud !== 'string' || !(typeof currency === 'string' || currency === null) || !Array.isArray(sizes)) return null;
 	if (!sizes.every(isSize)) return null;
 	const menu: Menu = { cloud, currency, sizes };
+	if (typeof data.charged === 'boolean') menu.charged = data.charged;
 	if (typeof max_disk_bytes === 'number') menu.max_disk_bytes = max_disk_bytes;
 	if (typeof extra_disk_price_per_gib_second === 'number') menu.extra_disk_price_per_gib_second = extra_disk_price_per_gib_second;
 	if (Array.isArray(data.own_models) && data.own_models.every(isOwnModel)) menu.own_models = data.own_models;
@@ -21,6 +22,10 @@ export function menuOf(data: Record<string, unknown>): Menu | null {
 		if (Array.isArray(data.filters) && data.filters.every(isFilter)) menu.filters = data.filters;
 	}
 	return menu;
+}
+
+export function quotesPrices(menu: Pick<Menu, 'charged'> | null | undefined): boolean {
+	return menu?.charged === true;
 }
 
 export function downloadRate(size: Pick<Size, 'download_bytes_per_second'>, bytes: (n: number) => string): string {

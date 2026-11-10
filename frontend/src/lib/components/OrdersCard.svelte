@@ -2,7 +2,7 @@
 	import { tick } from 'svelte';
 	import type { Menu, Order, OrderTemplate } from '#lib/apiTypes.js';
 	import { pickOfDrag, targetOf, type OrderPick } from '#lib/catalogue.js';
-	import { orderableMenu } from '#lib/menu.js';
+	import { orderableMenu, quotesPrices } from '#lib/menu.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { pickable, SIZE_DRAG_TYPE } from '#lib/orderForm.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
@@ -85,7 +85,7 @@
 	info
 	collapsible
 	open={target !== null || sizeDrag.name !== null}
-	subtitle={tab === 'live' ? 'Orders that have not ended. Open one for its logs and cost.' : 'Orders that finished, failed, stopped or were lost. Open one for its logs, cost and output.'}
+	subtitle={tab === 'live' ? `Orders that have not ended. Open one for its logs${quotesPrices(menu) ? ' and cost' : ''}.` : `Orders that finished, failed, stopped or were lost. Open one for its logs, ${quotesPrices(menu) ? 'cost and ' : ''}output.`}
 	actions={toggle}
 >
 	<div class="panel">

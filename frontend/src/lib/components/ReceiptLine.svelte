@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { Receipt } from '#lib/apiTypes.js';
 	import { formatPrice } from '#lib/format.js';
+	import { quotesPrices } from '#lib/menu.js';
 	import { atNoPrice, onOwnMachines, ownCard, receiptView } from '#lib/receipt.js';
+	import { live } from '#lib/state/live.svelte.js';
 
 	let { receipt }: { receipt: Receipt } = $props();
 
@@ -9,10 +11,17 @@
 	const own = $derived(onOwnMachines(receipt));
 	const card = $derived(ownCard(receipt));
 	const free = $derived(atNoPrice(receipt));
+	const quoted = $derived(quotesPrices(live.menu));
 </script>
 
 {#if own}
 	{#if card}<span class="model">{card}</span>{' '}{/if}on your own machines
+{:else if !quoted && r.kind === 'size'}
+	<span class="mono">{r.size}</span>
+{:else if !quoted && r.kind === 'placed'}
+	<span class="model">{r.model}</span>
+{:else if !quoted && r.kind === 'waiting'}
+	<span>any of {r.models.join(', ')}, when placed</span>
 {:else if free && r.kind === 'size'}
 	<span class="mono">{r.size}</span> at no price
 {:else if free && r.kind === 'placed'}

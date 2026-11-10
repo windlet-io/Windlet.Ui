@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Filter, Menu, Offer, OwnModel, Size } from './apiTypes';
-import { binOf, binsOf, downloadRate, extraDisk, menuOf, orderableMenu, ownRoom, queueLine, sizeNow, whyNoRoom } from './menu';
+import { binOf, binsOf, downloadRate, extraDisk, menuOf, orderableMenu, ownRoom, queueLine, quotesPrices, sizeNow, whyNoRoom } from './menu';
 
 const OWN: OwnModel = { model: 'NVIDIA RTX PRO 6000 Blackwell', memory_bytes: 96 * 1024 ** 3, compute: { api: 'cuda' }, disk_bytes: 107374182400, devices: 1, devices_free: 1 };
 
@@ -15,6 +15,16 @@ const size = (name: string, offered: boolean, available_now: boolean): Size => (
 });
 
 describe('the menu on the overview', () => {
+	it('quotes a price only when the menu says orders are charged, and none while it is unknown', () => {
+		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [], charged: false })?.charged).toBe(false);
+		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [], charged: true })?.charged).toBe(true);
+		expect(menuOf({ cloud: 'windlet', currency: 'EUR', sizes: [], charged: 'no' })?.charged).toBeUndefined();
+		expect(quotesPrices({ charged: true })).toBe(true);
+		expect(quotesPrices({ charged: false })).toBe(false);
+		expect(quotesPrices({})).toBe(false);
+		expect(quotesPrices(null)).toBe(false);
+	});
+
 	it('tells a size that runs now from one that queues and one no device holds', () => {
 		expect(sizeNow(size('small', true, true))).toBe('now');
 		expect(sizeNow(size('medium', true, false))).toBe('queue');

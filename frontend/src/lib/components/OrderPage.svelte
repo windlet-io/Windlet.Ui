@@ -16,6 +16,7 @@
 	import { fitTable } from '#lib/fitTable.js';
 	import { beforeStart, earlierAttempts, exitNotice, fetchingNotice, waitsForNotice } from '#lib/phases.js';
 	import { landedOf } from '#lib/liveFold.js';
+	import { quotesPrices } from '#lib/menu.js';
 	import { live as stream } from '#lib/state/live.svelte.js';
 	import { formatBytes, formatClock, formatDuration, formatMetric, formatMoney, formatNumber, formatTime } from '#lib/format.js';
 	import { axisOf } from '#lib/charts.js';
@@ -85,6 +86,7 @@
 	});
 
 	const seconds = $derived(order?.started_at ? liveSeconds(order.started_at, order.ended_at, clock.now) : 0);
+	const quoted = $derived(quotesPrices(stream.menu));
 	const cost = $derived(order && live ? costSoFar(order.receipt, order.started_at, null, clock.now) : (stats?.cost ?? 0));
 	const domain = $derived({
 		from: order?.started_at ? Date.parse(order.started_at) : 0,
@@ -127,11 +129,13 @@
 
 		<div class="stat-grid">
 			<StatTile label="Running time" value={order.started_at ? formatDuration(seconds) : '—'} sub={!order.started_at ? 'not started' : live ? 'running now' : 'from start to end'} live={live && order.phase === 'running'} />
-			<StatTile
-				label={live ? 'Cost so far' : 'Cost'}
-				value={formatMoney(cost, stats.currency)}
-				sub={!order.receipt ? 'when placed' : live ? rateNow(order.receipt, !!order.started_at) : `${formatNumber(stats.billed_seconds, 0)} s billed`}
-			/>
+			{#if quoted}
+				<StatTile
+					label={live ? 'Cost so far' : 'Cost'}
+					value={formatMoney(cost, stats.currency)}
+					sub={!order.receipt ? 'when placed' : live ? rateNow(order.receipt, !!order.started_at) : `${formatNumber(stats.billed_seconds, 0)} s billed`}
+				/>
+			{/if}
 			<StatTile label="Utilisation" value={some(s.utilisation_pct.avg, pct)} sub={s.utilisation_pct.max !== null ? `average, ${pct(s.utilisation_pct.max)} at most` : before ? 'none before the start' : 'not read'} />
 			<StatTile label="Memory" value={some(s.memory_used_bytes.max, formatBytes)} sub={s.memory_total_bytes ? `at most, of ${formatBytes(s.memory_total_bytes)}` : 'at most'} />
 		</div>
@@ -196,7 +200,7 @@
 					<StatTile label="Power" value={some(s.power_w.avg, watts)} sub={s.power_w.max !== null ? `average, ${watts(s.power_w.max)} at most` : before ? 'none before the start' : 'not read by this device'} />
 					<StatTile label="Temperature" value={some(s.temperature_c.max, celsius)} sub="at most" />
 					<StatTile label="Energy" value={some(s.energy_j, energy)} sub="used by the device" />
-					<StatTile label="Billed" value={`${formatNumber(stats.billed_seconds, 0)} s`} sub={formatMoney(stats.cost, stats.currency)} />
+					{#if quoted}<StatTile label="Billed" value={`${formatNumber(stats.billed_seconds, 0)} s`} sub={formatMoney(stats.cost, stats.currency)} />{:else}<StatTile label="Metered" value={`${formatNumber(stats.billed_seconds, 0)} s`} sub="no charge" />{/if}
 				</div>
 
 				{#if stats.series.length > 0}
