@@ -1,6 +1,7 @@
 import type { TemplateExample, UploadPlan } from './apiTypes';
 import { OwnFetchError, postOwn } from './fetchOwn';
 import { exampleFault, hexOf } from './playground';
+import { wait } from './wait';
 
 export class UploadError extends Error {
 	constructor(message: string) {
@@ -17,24 +18,25 @@ const MAY_BE_PLACED = 'The order may have been placed: look on the overview befo
 export const COMPLETE_TRIES = 24;
 export const COMPLETE_EVERY_MS = 5000;
 
-export type Pause = (ms: number) => Promise<void>;
+export type Pause = (ms: number, signal: AbortSignal) => Promise<void>;
 
-const pauseFor: Pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const NEVER = new AbortController().signal;
 
-export async function completeUpload(path: string, upload: string, pause: Pause = pauseFor, signal?: AbortSignal): Promise<void> {
+export async function completeUpload(path: string, upload: string, pause: Pause = wait, signal: AbortSignal = NEVER): Promise<void> {
 	for (let tried = 1; ; tried++) {
 		try {
 			await postOwn(path, { action: 'complete-upload', upload });
 			return;
 		} catch (err) {
 			const unfinished = err instanceof OwnFetchError && err.status >= 500;
-			if (!unfinished || tried >= COMPLETE_TRIES || signal?.aborted) throw err;
-			await pause(COMPLETE_EVERY_MS);
+			if (!unfinished || tried >= COMPLETE_TRIES || signal.aborted) throw err;
+			await pause(COMPLETE_EVERY_MS, signal);
+			if (signal.aborted) throw err;
 		}
 	}
 }
 
-export async function putInStorage(path: string, key: string, file: Blob, fetchFn: typeof fetch = fetch, signal?: AbortSignal, pause: Pause = pauseFor): Promise<void> {
+export async function putInStorage(path: string, key: string, file: Blob, fetchFn: typeof fetch = fetch, signal: AbortSignal = NEVER, pause: Pause = wait): Promise<void> {
 	const { answer } = await postOwn<{ answer: UploadPlan }>(path, { action: 'request-upload', key, bytes: file.size });
 	const url = answer.single?.url;
 	if (!url) throw new UploadError(NO_SINGLE);
@@ -68,6 +70,6 @@ export function uploadMessage(err: unknown): string {
 }
 
 export function orderMessage(err: unknown): string {
-	if (err instanceof OwnFetchError && err.status < 500) return err.message;
+	if (err instanceof UploadError || (err instanceof OwnFetchError && err.status < 500)) return err.message;
 	return MAY_BE_PLACED;
 }

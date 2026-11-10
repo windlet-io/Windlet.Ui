@@ -112,7 +112,11 @@
 			});
 			if (!placed.correlationId) throw new UploadError('The order was placed, but its id did not come back: find it on the overview.');
 			stage = 'Opening the order…';
-			await onplaced(placed.correlationId);
+			try {
+				await onplaced(placed.correlationId);
+			} catch {
+				throw new UploadError('The order was placed, but its page did not open: find it on the overview.');
+			}
 		} catch (err) {
 			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
 			if (!gone.signal.aborted) refusal = ordering ? orderMessage(err) : uploadMessage(err);

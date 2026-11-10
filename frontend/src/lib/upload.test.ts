@@ -83,6 +83,15 @@ describe('an upload completed', () => {
 		expect(route).toHaveBeenCalledTimes(2);
 	});
 
+	it('sends no more once the person left during a pause', async () => {
+		const route = vi.fn(async () => new Response('{}', { status: 502 }));
+		vi.stubGlobal('fetch', route);
+		const leaving = new AbortController();
+		const leave = vi.fn(async () => leaving.abort());
+		await expect(completeUpload(PATH, PLAN.upload, leave, leaving.signal)).rejects.toMatchObject({ status: 502 });
+		expect(route).toHaveBeenCalledTimes(1);
+	});
+
 	it('stops at a refusal, and after its tries', async () => {
 		routeAnswering(new Response(JSON.stringify({ error: 'Bytes: 4 B arrived.' }), { status: 400 }));
 		await expect(completeUpload(PATH, PLAN.upload, pause)).rejects.toMatchObject({ status: 400 });
@@ -98,5 +107,6 @@ describe('what a failed order says', () => {
 		expect(orderMessage(new OwnFetchError(400, 'Inputs: x is not in your storage.'))).toBe('Inputs: x is not in your storage.');
 		expect(orderMessage(new OwnFetchError(502, 'The Windlet API did not answer.'))).toContain('may have been placed');
 		expect(orderMessage(new TypeError('offline'))).toContain('may have been placed');
+		expect(orderMessage(new UploadError('The order was placed, but its page did not open: find it on the overview.'))).toBe('The order was placed, but its page did not open: find it on the overview.');
 	});
 });
