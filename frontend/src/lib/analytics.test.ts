@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { gtmSnippet, isGtmId, isSignUp, markSignedUp, pagePath, pageView, reportPageView, reportSignUp, SIGNED_UP_KEY, signedUpMarked } from './analytics';
+import { gtmSnippet, isGtmId, isNewPage, isSignUp, markSignedUp, pagePath, pageView, primePageView, reportPageView, reportSignUp, SIGNED_UP_KEY, signedUpMarked, startTags } from './analytics';
 
 function storage(items: Record<string, string> = {}): Storage {
 	return {
@@ -74,7 +74,7 @@ describe('a page view', () => {
 
 	it('names the route, never the account, node, order or upload in it', () => {
 		const view = pageView(
-			{ id: '/accounts/[accountId]/nodes/[id]', params: { accountId: 'acc-123', id: 'node-9' }, url: at('/accounts/acc-123/nodes/node-9?tab=logs#x') },
+			{ id: '/accounts/[accountId]/nodes/[id]', status: 200, params: { accountId: 'acc-123', id: 'node-9' }, url: at('/accounts/acc-123/nodes/node-9?tab=logs#x') },
 			'gpu-box-01 · Windlet'
 		);
 		expect(view).toEqual({ page_location: 'https://windlet.io/accounts/[accountId]/nodes/[id]', page_title: '/accounts/[accountId]/nodes/[id]' });
@@ -82,22 +82,59 @@ describe('a page view', () => {
 	});
 
 	it("keeps a guide's slug, the public page's title and only the campaign of the query", () => {
-		expect(pageView({ id: '/docs/[slug]', params: { slug: 'agents' }, url: at('/docs/agents?utm_source=x&token=secret&gclid=1') }, 'Agents · Windlet')).toEqual({
+		expect(pageView({ id: '/docs/[slug]', status: 200, params: { slug: 'agents' }, url: at('/docs/agents?utm_source=x&token=secret&gclid=1') }, 'Agents · Windlet')).toEqual({
 			page_location: 'https://windlet.io/docs/agents?utm_source=x',
 			page_title: 'Agents · Windlet'
 		});
-		expect(pagePath({ id: '/', params: {}, url: at('/') })).toBe('/');
-		expect(pagePath({ id: '/(app)/x/[[lang=locale]]/[...rest]', params: { lang: 'en', rest: 'a/b' }, url: at('/x/en/a/b') })).toBe('/x/[lang]/[rest]');
-		expect(pagePath({ id: null, params: {}, url: at('/accounts/acc-123/nope') })).toBe('/not-found');
+		expect(pagePath({ id: '/', status: 200, params: {}, url: at('/') })).toBe('/');
+		expect(pagePath({ id: '/(app)/x/[[lang=locale]]/[...rest]', status: 200, params: { lang: 'en', rest: 'a/b' }, url: at('/x/en/a/b') })).toBe('/x/[lang]/[rest]');
+		expect(pagePath({ id: null, status: 404, params: {}, url: at('/accounts/acc-123/nope') })).toBe('/not-found');
 	});
 
 	it('is pushed only with an accept', () => {
 		vi.stubGlobal('window', {});
-		const route = { id: '/privacy', params: {}, url: at('/privacy') };
+		const route = { id: '/privacy', status: 200, params: {}, url: at('/privacy') };
 		expect(reportPageView(route, 'Privacy · Windlet', false)).toBe(false);
 		expect(pushed()).toEqual([]);
 		expect(reportPageView(route, 'Privacy · Windlet', true)).toBe(true);
 		expect(pushed()).toEqual([{ event: 'windlet_page_view', page_location: 'https://windlet.io/privacy', page_title: 'Privacy · Windlet' }]);
+	});
+
+	it('names a page that failed not found, never the address typed', () => {
+		const view = pageView({ id: '/docs/[slug]', status: 404, params: { slug: 'someone@example.com' }, url: at('/docs/someone@example.com') }, '404');
+		expect(view.page_location).toBe('https://windlet.io/not-found');
+		expect(JSON.stringify(view)).not.toMatch(/someone|example/);
+	});
+
+	it('gives the referrer as its site alone, and none when there is none', () => {
+		const route = { id: '/', status: 200, params: {}, url: at('/') };
+		expect(pageView(route, 'Windlet', 'https://windlet.io/accounts/acc-123/nodes/node-9').page_referrer).toBe('https://windlet.io/');
+		expect(pageView(route, 'Windlet', 'https://www.google.com/search?q=gpu').page_referrer).toBe('https://www.google.com/');
+		expect(pageView(route, 'Windlet', '')).not.toHaveProperty('page_referrer');
+	});
+
+	it('is primed before the container loads, without an event, then pushed once', () => {
+		vi.stubGlobal('window', {});
+		const route = { id: '/accounts/[accountId]', status: 200, params: { accountId: 'acc-123' }, url: at('/accounts/acc-123') };
+		let seenOnLoad: Record<string, unknown>[] = [];
+		startTags(route, 'acc-123 · Windlet', '', () => (seenOnLoad = [...pushed()]));
+		const view = { page_location: 'https://windlet.io/accounts/[accountId]', page_title: '/accounts/[accountId]' };
+		expect(seenOnLoad).toEqual([view]);
+		expect(pushed()).toEqual([view, { event: 'windlet_page_view', ...view }]);
+	});
+
+	it('is primed only in a browser', () => {
+		vi.stubGlobal('window', undefined);
+		expect(() => primePageView({ id: '/', status: 200, params: {}, url: at('/') }, 'Windlet')).not.toThrow();
+	});
+
+	it('counts a new page after the first, never a tab, hash or query change on the same one', () => {
+		expect(isNewPage('link', at('/'), at('/pricing'))).toBe(true);
+		expect(isNewPage('popstate', at('/pricing'), at('/'))).toBe(true);
+		expect(isNewPage('enter', null, at('/'))).toBe(false);
+		expect(isNewPage('goto', at('/accounts/a/nodes'), at('/accounts/a/nodes#logs'))).toBe(false);
+		expect(isNewPage('goto', at('/accounts/a/activate'), at('/accounts/a/activate?code=X'))).toBe(false);
+		expect(isNewPage('goto', at('/'), null)).toBe(false);
 	});
 });
 

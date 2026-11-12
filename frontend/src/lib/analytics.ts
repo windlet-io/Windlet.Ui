@@ -31,6 +31,7 @@ const ROUTE_GROUP = /\/\([^)]*\)/g;
 
 export interface PageRoute {
 	id: string | null;
+	status: number;
 	params: Record<string, string>;
 	url: { origin: string; searchParams: Iterable<[string, string]> };
 }
@@ -38,10 +39,11 @@ export interface PageRoute {
 export interface PageView {
 	page_location: string;
 	page_title: string;
+	page_referrer?: string;
 }
 
 export function pagePath(route: PageRoute): string {
-	if (route.id === null) return '/not-found';
+	if (route.id === null || route.status >= 400) return '/not-found';
 	const path =
 		route.id
 			.replace(ROUTE_GROUP, '')
@@ -52,21 +54,40 @@ export function pagePath(route: PageRoute): string {
 	return campaign ? `${path}?${campaign}` : path;
 }
 
-export function pageView(route: PageRoute, title: string): PageView {
+export function referrerOf(raw: string): string | undefined {
+	try {
+		return `${new URL(raw).origin}/`;
+	} catch {
+		return undefined;
+	}
+}
+
+export function pageView(route: PageRoute, title: string, referrer = ''): PageView {
 	const path = pagePath(route);
 	const named = route.id?.startsWith('/accounts') ?? false;
-	return { page_location: `${route.url.origin}${path}`, page_title: named ? path : title };
+	const from = referrerOf(referrer);
+	return { page_location: `${route.url.origin}${path}`, page_title: named ? path : title, ...(from ? { page_referrer: from } : {}) };
 }
 
-export function primePageView(route: PageRoute, title: string): void {
+export function primePageView(route: PageRoute, title: string, referrer = ''): void {
 	if (typeof window === 'undefined') return;
-	dataLayer().push({ ...pageView(route, title) });
+	dataLayer().push({ ...pageView(route, title, referrer) });
 }
 
-export function reportPageView(route: PageRoute, title: string, consented: boolean): boolean {
+export function reportPageView(route: PageRoute, title: string, consented: boolean, referrer = ''): boolean {
 	if (!consented) return false;
-	trackEvent(PAGE_VIEW_EVENT, { ...pageView(route, title) });
+	trackEvent(PAGE_VIEW_EVENT, { ...pageView(route, title, referrer) });
 	return true;
+}
+
+export function startTags(route: PageRoute, title: string, referrer: string, load: () => void): void {
+	primePageView(route, title, referrer);
+	load();
+	reportPageView(route, title, true, referrer);
+}
+
+export function isNewPage(type: string, from: { pathname: string } | null | undefined, to: { pathname: string } | null | undefined): boolean {
+	return type !== 'enter' && !!to && from?.pathname !== to.pathname;
 }
 
 export interface FlowState {
