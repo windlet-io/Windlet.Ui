@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { gtmSnippet, isGtmId, isNewPage, isSignUp, markSignedUp, pagePath, pageView, primePageView, reportPageView, reportSignUp, SIGNED_UP_KEY, signedUpMarked, startTags } from './analytics';
+import { forgetNavigation, gtmSnippet, isGtmId, isNewPage, noteNavigation, referrerFor, isSignUp, markSignedUp, pagePath, pageView, primePageView, reportPageView, reportSignUp, SIGNED_UP_KEY, signedUpMarked, startTags } from './analytics';
 
 function storage(items: Record<string, string> = {}): Storage {
 	return {
@@ -16,7 +16,10 @@ function pushed(): Record<string, unknown>[] {
 	return (globalThis as unknown as { window: { dataLayer?: Record<string, unknown>[] } }).window.dataLayer ?? [];
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+	vi.unstubAllGlobals();
+	forgetNavigation();
+});
 
 describe('the sign-up conversion', () => {
 	it('is a registration flow that reached success, and nothing else', () => {
@@ -98,6 +101,22 @@ describe('a page view', () => {
 		expect(pushed()).toEqual([]);
 		expect(reportPageView(route, 'Privacy · Windlet', true)).toBe(true);
 		expect(pushed()).toEqual([{ event: 'windlet_page_view', page_location: 'https://windlet.io/privacy', page_title: 'Privacy · Windlet' }]);
+	});
+
+	it('names a page that failed by its failure, never the address typed', () => {
+		const at500 = pageView({ id: '/accounts/[accountId]', status: 500, params: { accountId: 'acc-123' }, url: at('/accounts/acc-123') }, 'Error');
+		expect(at500.page_location).toBe('https://windlet.io/error');
+		expect(pagePath({ id: '/docs/[slug]', status: 403, params: { slug: 'x' }, url: at('/docs/x') })).toBe('/error');
+	});
+
+	it('comes from the entry referrer until the visitor moves, then from the page they left', () => {
+		expect(referrerFor('https://www.google.com/search?q=gpu')).toBe('https://www.google.com/search?q=gpu');
+		expect(referrerFor('')).toBe('');
+		noteNavigation(null);
+		expect(referrerFor('')).toBe('');
+		noteNavigation(at('/accounts/acc-123/nodes'));
+		expect(referrerFor('https://www.google.com/')).toBe('https://windlet.io/accounts/acc-123/nodes');
+		expect(pageView({ id: '/cookies', status: 200, params: {}, url: at('/cookies') }, 'Cookies', referrerFor('https://www.google.com/')).page_referrer).toBe('https://windlet.io/');
 	});
 
 	it('names a page that failed not found, never the address typed', () => {

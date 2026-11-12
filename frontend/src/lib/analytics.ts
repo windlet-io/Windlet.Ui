@@ -43,7 +43,8 @@ export interface PageView {
 }
 
 export function pagePath(route: PageRoute): string {
-	if (route.id === null || route.status >= 400) return '/not-found';
+	if (route.id === null || route.status === 404) return '/not-found';
+	if (route.status >= 400) return '/error';
 	const path =
 		route.id
 			.replace(ROUTE_GROUP, '')
@@ -79,6 +80,20 @@ export function reportPageView(route: PageRoute, title: string, consented: boole
 	if (!consented) return false;
 	trackEvent(PAGE_VIEW_EVENT, { ...pageView(route, title, referrer) });
 	return true;
+}
+
+let leftPage = '';
+
+export function noteNavigation(from: { href: string } | null | undefined): void {
+	if (from) leftPage = from.href;
+}
+
+export function referrerFor(entry: string): string {
+	return leftPage || entry;
+}
+
+export function forgetNavigation(): void {
+	leftPage = '';
 }
 
 export function startTags(route: PageRoute, title: string, referrer: string, load: () => void): void {
