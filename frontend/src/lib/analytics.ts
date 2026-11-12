@@ -131,7 +131,10 @@ export function signedUpMarked(): boolean {
 	}
 }
 
-export function reportSignUp(email: string, consented: boolean): boolean {
+export const SIGN_UP_LANDING = '/accounts';
+export const SIGN_UP_WAIT_MS = 3000;
+
+export function reportSignUp(email: string, consented: boolean, sent?: () => void): boolean {
 	if (!signedUpMarked()) return false;
 	try {
 		sessionStorage.removeItem(SIGNED_UP_KEY);
@@ -140,6 +143,20 @@ export function reportSignUp(email: string, consented: boolean): boolean {
 	}
 	if (!consented) return false;
 	const address = email.trim().toLowerCase();
-	trackEvent('sign_up', address ? { user_data: { email: address } } : {});
+	const params = address ? { user_data: { email: address } } : {};
+	trackEvent('sign_up', sent ? { ...params, eventCallback: sent, eventTimeout: SIGN_UP_WAIT_MS } : params);
 	return true;
+}
+
+export function signUpReported(email: string, consented: boolean, wait = SIGN_UP_WAIT_MS): Promise<void> {
+	return new Promise((resolve) => {
+		let settled = false;
+		const settle = () => {
+			if (settled) return;
+			settled = true;
+			resolve();
+		};
+		if (!reportSignUp(email, consented, settle)) return settle();
+		setTimeout(settle, wait);
+	});
 }

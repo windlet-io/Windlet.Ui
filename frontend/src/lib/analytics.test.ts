@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { forgetNavigation, gtmSnippet, isGtmId, isNewPage, noteNavigation, referrerFor, isSignUp, markSignedUp, pagePath, pageView, primePageView, reportPageView, reportSignUp, SIGNED_UP_KEY, signedUpMarked, startTags } from './analytics';
+import { SIGN_UP_WAIT_MS, signUpReported, forgetNavigation, gtmSnippet, isGtmId, isNewPage, noteNavigation, referrerFor, isSignUp, markSignedUp, pagePath, pageView, primePageView, reportPageView, reportSignUp, SIGNED_UP_KEY, signedUpMarked, startTags } from './analytics';
 
 function storage(items: Record<string, string> = {}): Storage {
 	return {
@@ -69,6 +69,46 @@ describe('the sign-up conversion', () => {
 		markSignedUp();
 		expect(reportSignUp('someone@example.com', true)).toBe(false);
 		expect(pushed()).toEqual([]);
+	});
+});
+
+describe('the sign-up on the accounts landing', () => {
+	it('waits for the tags to have sent it before the page moves to the account', async () => {
+		vi.stubGlobal('window', {});
+		vi.stubGlobal('sessionStorage', storage());
+		markSignedUp();
+		let moved = false;
+		const reported = signUpReported('a@b.co', true).then(() => (moved = true));
+		await Promise.resolve();
+		expect(moved).toBe(false);
+		const push = pushed()[0] as { event: string; eventCallback: () => void; eventTimeout: number };
+		expect(push.event).toBe('sign_up');
+		expect(push.eventTimeout).toBe(SIGN_UP_WAIT_MS);
+		push.eventCallback();
+		await reported;
+		expect(moved).toBe(true);
+	});
+
+	it('moves on after the wait when no tag answers, and at once with nothing to send', async () => {
+		vi.useFakeTimers();
+		try {
+			vi.stubGlobal('window', {});
+			vi.stubGlobal('sessionStorage', storage());
+			markSignedUp();
+			let moved = false;
+			const reported = signUpReported('a@b.co', true).then(() => (moved = true));
+			await vi.advanceTimersByTimeAsync(SIGN_UP_WAIT_MS - 1);
+			expect(moved).toBe(false);
+			await vi.advanceTimersByTimeAsync(1);
+			await reported;
+			expect(moved).toBe(true);
+			markSignedUp();
+			await signUpReported('a@b.co', false);
+			await signUpReported('a@b.co', true);
+			expect(pushed()).toHaveLength(1);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });
 
