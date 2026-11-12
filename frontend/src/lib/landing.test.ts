@@ -21,6 +21,12 @@ describe('what the home page tells a search engine', () => {
 		expect(faq.mainEntity).toEqual(FAQ.map((q) => ({ '@type': 'Question', name: q.question, acceptedAnswer: { '@type': 'Answer', text: q.answer } })));
 	});
 
+	it('says what a machine needs as the API does, the memory floor included, and promises no check the installer does not make', () => {
+		const needs = FAQ.find((q) => q.question === 'What does a machine need?')?.answer ?? '';
+		for (const need of ['Linux on x86_64', 'systemd', 'NVIDIA', 'Docker with the NVIDIA container runtime', '24 GiB of memory']) expect(needs).toContain(need);
+		expect(needs).not.toMatch(/checks|names anything missing/);
+	});
+
 	it('writes its structured data so no text in it can close the script', () => {
 		const script = jsonLdScript({ text: '</script><script>alert(1)</script>' });
 		expect(script.startsWith('<script type="application/ld+json">')).toBe(true);
