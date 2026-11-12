@@ -48,13 +48,14 @@ export function signedUpMarked(): boolean {
 	}
 }
 
-export function reportSignUp(email: string): boolean {
+export function reportSignUp(email: string, consented: boolean): boolean {
 	if (!signedUpMarked()) return false;
 	try {
 		sessionStorage.removeItem(SIGNED_UP_KEY);
 	} catch {
 		return false;
 	}
+	if (!consented) return false;
 	const address = email.trim().toLowerCase();
 	trackEvent('sign_up', address ? { user_data: { email: address } } : {});
 	return true;

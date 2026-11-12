@@ -29,19 +29,28 @@ describe('the sign-up conversion', () => {
 	it('is pushed once, on the page after the sign-up, with the email as Google matches it', () => {
 		vi.stubGlobal('window', {});
 		vi.stubGlobal('sessionStorage', storage());
-		expect(reportSignUp('Someone@Example.com')).toBe(false);
+		expect(reportSignUp('Someone@Example.com', true)).toBe(false);
 		markSignedUp();
 		expect(signedUpMarked()).toBe(true);
-		expect(reportSignUp('  Someone@Example.com ')).toBe(true);
-		expect(reportSignUp('Someone@Example.com')).toBe(false);
+		expect(reportSignUp('  Someone@Example.com ', true)).toBe(true);
+		expect(reportSignUp('Someone@Example.com', true)).toBe(false);
 		expect(pushed()).toEqual([{ event: 'sign_up', user_data: { email: 'someone@example.com' } }]);
 	});
 
 	it('still counts when the account has no email to send', () => {
 		vi.stubGlobal('window', {});
 		vi.stubGlobal('sessionStorage', storage({ [SIGNED_UP_KEY]: '1' }));
-		expect(reportSignUp('')).toBe(true);
+		expect(reportSignUp('', true)).toBe(true);
 		expect(pushed()).toEqual([{ event: 'sign_up' }]);
+	});
+
+	it('pushes nothing, and keeps no email in the page, without an accept, nor later when one comes', () => {
+		vi.stubGlobal('window', {});
+		vi.stubGlobal('sessionStorage', storage({ [SIGNED_UP_KEY]: '1' }));
+		expect(reportSignUp('someone@example.com', false)).toBe(false);
+		expect(signedUpMarked()).toBe(false);
+		expect(reportSignUp('someone@example.com', true)).toBe(false);
+		expect(pushed()).toEqual([]);
 	});
 
 	it('is never pushed when the browser keeps no session storage', () => {
@@ -55,7 +64,7 @@ describe('the sign-up conversion', () => {
 			}
 		});
 		markSignedUp();
-		expect(reportSignUp('someone@example.com')).toBe(false);
+		expect(reportSignUp('someone@example.com', true)).toBe(false);
 		expect(pushed()).toEqual([]);
 	});
 });

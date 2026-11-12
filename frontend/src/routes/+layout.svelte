@@ -18,7 +18,7 @@
 	import SessionExpiredBanner from '#lib/components/SessionExpiredBanner.svelte';
 	import SupportDrawer from '#lib/components/SupportDrawer.svelte';
 	import { SHOW_BETA_BAR } from '#lib/config.js';
-	import { loadConsent } from '#lib/consent.svelte.js';
+	import { consent, loadConsent } from '#lib/consent.svelte.js';
 	import { consoleView } from '#lib/state/console.svelte.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
 	import { shownAccount } from '#lib/state/workspaces.svelte.js';
@@ -33,7 +33,7 @@
 		if (page.route.id) recordAction(`opened ${page.route.id}`);
 		if (signedUpMarked())
 			void ensureUserLoaded().then(() => {
-				if (session.user?.authenticated) reportSignUp(session.user.email);
+				if (session.user?.authenticated) reportSignUp(session.user.email, consent.status === 'accepted');
 			});
 	});
 

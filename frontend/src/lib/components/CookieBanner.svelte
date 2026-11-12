@@ -76,4 +76,10 @@
 			padding: 12px 14px;
 		}
 	}
+
+	@media (max-width: 767px) {
+		:global(:root:has(.mbn)) .cookie {
+			bottom: calc(var(--beta-bar-height, 0px) + 62px + env(safe-area-inset-bottom));
+		}
+	}
 </style>
