@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { signedUpMarked, signUpReported } from '#lib/analytics.js';
+	import { moveAfterSignUp } from '#lib/analytics.js';
 	import SignInRequired from '#lib/components/SignInRequired.svelte';
 	import { consent } from '#lib/consent.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
@@ -18,8 +18,8 @@
 			anonymous = true;
 			return;
 		}
-		if (signedUpMarked()) await signUpReported(session.user.email, consent.status === 'accepted');
-		if (!left) await goto(accountHref(session.user.accountId), { replace: true });
+		const href = accountHref(session.user.accountId);
+		await moveAfterSignUp(session.user.email, consent.status === 'accepted', () => !left, () => goto(href, { replace: true }));
 	});
 </script>
 

@@ -1,7 +1,9 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { moveAfterSignUp } from '#lib/analytics.js';
+	import { consent } from '#lib/consent.svelte.js';
 	import { formatUserCode, landingHref, landingTarget, normaliseUserCode } from '#lib/activation.js';
 	import AgentAccess from '#lib/components/AgentAccess.svelte';
 	import Header from '#lib/components/Header.svelte';
@@ -16,8 +18,16 @@
 		void ensureUserLoaded();
 	});
 
+	let moving = false;
+	let left = false;
+
+	onDestroy(() => (left = true));
+
 	$effect(() => {
-		if (target) void goto(target, { replace: true });
+		if (!target || moving) return;
+		moving = true;
+		const to = target;
+		void moveAfterSignUp(session.user?.email ?? '', consent.status === 'accepted', () => !left, () => goto(to, { replace: true })).finally(() => (moving = false));
 	});
 
 	function signIn(mode: AuthMode) {

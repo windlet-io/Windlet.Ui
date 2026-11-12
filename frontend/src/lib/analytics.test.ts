@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { layoutReportsSignUp, SIGN_UP_WAIT_MS, signUpReported, forgetNavigation, gtmSnippet, isGtmId, isNewPage, noteNavigation, referrerFor, isSignUp, markSignedUp, pagePath, pageView, primePageView, reportPageView, reportSignUp, SIGNED_UP_KEY, signedUpMarked, startTags } from './analytics';
+import { moveAfterSignUp, layoutReportsSignUp, SIGN_UP_WAIT_MS, signUpReported, forgetNavigation, gtmSnippet, isGtmId, isNewPage, noteNavigation, referrerFor, isSignUp, markSignedUp, pagePath, pageView, primePageView, reportPageView, reportSignUp, SIGNED_UP_KEY, signedUpMarked, startTags } from './analytics';
 
 function storage(items: Record<string, string> = {}): Storage {
 	return {
@@ -78,15 +78,40 @@ describe('the sign-up on the accounts landing', () => {
 		vi.stubGlobal('sessionStorage', storage());
 		markSignedUp();
 		let moved = false;
-		const reported = signUpReported('a@b.co', true, SIGN_UP_WAIT_MS, true).then(() => (moved = true));
-		await Promise.resolve();
-		expect(moved).toBe(false);
-		const push = pushed()[0] as { event: string; eventCallback: () => void; eventTimeout: number };
-		expect(push.event).toBe('sign_up');
-		expect(push.eventTimeout).toBe(SIGN_UP_WAIT_MS);
-		push.eventCallback();
-		await reported;
-		expect(moved).toBe(true);
+		vi.useFakeTimers();
+		try {
+			const reported = signUpReported('a@b.co', true, SIGN_UP_WAIT_MS, true).then(() => (moved = true));
+			await Promise.resolve();
+			expect(moved).toBe(false);
+			const push = pushed()[0] as { event: string; eventCallback: () => void; eventTimeout: number };
+			expect(push.event).toBe('sign_up');
+			expect(push.eventTimeout).toBe(SIGN_UP_WAIT_MS);
+			push.eventCallback();
+			await reported;
+			expect(moved).toBe(true);
+			expect(vi.getTimerCount()).toBe(0);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('moves only once the sign-up is reported, never after the visitor has left, and at once for a returning one', async () => {
+		vi.stubGlobal('window', {});
+		vi.stubGlobal('sessionStorage', storage());
+		const order: string[] = [];
+		const report = async () => void order.push('reported');
+		const move = async () => void order.push('moved');
+		markSignedUp();
+		expect(await moveAfterSignUp('a@b.co', true, () => true, move, report)).toBe(true);
+		expect(order).toEqual(['reported', 'moved']);
+		order.length = 0;
+		markSignedUp();
+		expect(await moveAfterSignUp('a@b.co', true, () => false, move, report)).toBe(false);
+		expect(order).toEqual(['reported']);
+		order.length = 0;
+		sessionStorage.removeItem(SIGNED_UP_KEY);
+		expect(await moveAfterSignUp('a@b.co', true, () => true, move, report)).toBe(true);
+		expect(order).toEqual(['moved']);
 	});
 
 	it('moves on after the wait when no tag answers, and at once with nothing to send', async () => {
@@ -113,8 +138,8 @@ describe('the sign-up on the accounts landing', () => {
 });
 
 describe('who reports a sign-up', () => {
-	it('is the accounts landing alone under /accounts, the layout anywhere else', () => {
-		expect(layoutReportsSignUp('/activate')).toBe(true);
+	it('is the landing a sign-up arrives on, /accounts or /activate, and the layout anywhere else', () => {
+		expect(layoutReportsSignUp('/activate')).toBe(false);
 		expect(layoutReportsSignUp('/')).toBe(true);
 		expect(layoutReportsSignUp('/accounts')).toBe(false);
 		expect(layoutReportsSignUp('/accounts/[accountId]')).toBe(false);

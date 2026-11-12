@@ -131,7 +131,7 @@ export function signedUpMarked(): boolean {
 	}
 }
 
-export const SIGN_UP_LANDING = '/accounts';
+export const SIGN_UP_LANDINGS = ['/accounts', '/activate'];
 export const SIGN_UP_WAIT_MS = 3000;
 
 export function reportSignUp(email: string, consented: boolean, sent?: () => void): boolean {
@@ -149,7 +149,20 @@ export function reportSignUp(email: string, consented: boolean, sent?: () => voi
 }
 
 export function layoutReportsSignUp(routeId: string | null): boolean {
-	return routeId !== null && routeId !== SIGN_UP_LANDING && !routeId.startsWith(`${SIGN_UP_LANDING}/`);
+	return routeId !== null && !SIGN_UP_LANDINGS.some((landing) => routeId === landing || routeId.startsWith(`${landing}/`));
+}
+
+export async function moveAfterSignUp(
+	email: string,
+	consented: boolean,
+	shown: () => boolean,
+	move: () => Promise<unknown>,
+	report: (email: string, consented: boolean) => Promise<void> = signUpReported
+): Promise<boolean> {
+	if (signedUpMarked()) await report(email, consented);
+	if (!shown()) return false;
+	await move();
+	return true;
 }
 
 export function signUpReported(email: string, consented: boolean, wait = SIGN_UP_WAIT_MS, tagsLoad = isGtmId(GTM_ID)): Promise<void> {
