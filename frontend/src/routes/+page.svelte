@@ -5,26 +5,28 @@
 	import PublicHead from '#lib/components/PublicHead.svelte';
 	import PublicHome from '#lib/components/PublicHome.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
-	import { BRAND, BRAND_LINE } from '#lib/config.js';
+	import { BRAND } from '#lib/config.js';
+	import { LANDING_DESCRIPTION, LANDING_TITLE, landingJsonLd } from '#lib/landing.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	const description = `${BRAND} is your group's own GPUs, shared with people you know, run by you and your agents through the BEST protocol.`;
-	const dashboardHref = $derived(session.state === 'authenticated' && session.user ? accountHref(session.user.accountId) : null);
+	const accountId = $derived(session.state === 'authenticated' && session.user ? session.user.accountId : null);
+	const dashboardHref = $derived(accountId ? accountHref(accountId) : null);
+	const playgroundHref = $derived(accountId ? accountHref(accountId, 'playground') : null);
 
 	onMount(() => {
 		void ensureUserLoaded();
 	});
 </script>
 
-<PublicHead title={BRAND_LINE} {description} siteUrl={data.siteUrl} path={page.url.pathname} />
+<PublicHead title={LANDING_TITLE} description={LANDING_DESCRIPTION} siteUrl={data.siteUrl} path={page.url.pathname} jsonLd={landingJsonLd(data.siteUrl)} />
 
 <div class="public">
-	<Header title={BRAND} subtitle="Your group's own GPUs" titleAs="p" />
-	<PublicHome bestEndpoint={data.bestEndpoint} {dashboardHref} />
+	<Header title={BRAND} subtitle="Your team's own GPUs" titleAs="p" />
+	<PublicHome bestEndpoint={data.bestEndpoint} {dashboardHref} {playgroundHref} />
 	<SiteFooter />
 </div>
 
