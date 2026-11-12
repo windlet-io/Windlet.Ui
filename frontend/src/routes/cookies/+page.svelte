@@ -1,6 +1,7 @@
 <script lang="ts">
+	import CookieChoice from '#lib/components/CookieChoice.svelte';
 	import PublicNotice from '#lib/components/PublicNotice.svelte';
-	import { BRAND, COMPANY, LEGAL_UPDATED } from '#lib/config.js';
+	import { BRAND, COMPANY, PRIVACY_UPDATED } from '#lib/config.js';
 
 	const sections = [
 		{
@@ -8,16 +9,20 @@
 			text: 'A cookie is a small file a site stores in your browser and reads back on your next request. Browser storage is the same idea, kept by the browser for the site and never sent with a request.'
 		},
 		{
-			title: 'The one cookie we set',
-			text: `hanko: your sign-in session, set when you sign in through our authentication provider and sent with your requests so the site knows it is you. It is strictly necessary: without it you cannot sign in. It ends when your session does, or when you sign out. ${BRAND} sets no other cookie, and no advertising, analytics or tracking cookie of anyone's.`
+			title: 'The cookies the site needs',
+			text: `hanko: your sign-in session, set when you sign in through our authentication provider and sent with your requests so the site knows it is you. It ends when your session does, or when you sign out. windlet_consent: your answer to the cookie notice, accepted or rejected, kept for a year so we do not ask again. Both are strictly necessary, so they need no consent.`
+		},
+		{
+			title: 'Advertising cookies, only with your OK',
+			text: `When you accept, the site loads Google Tag Manager, and through it the Google Ads tag. Google then sets its own cookies (their names start with _gcl), so that when you came from one of our ads, Google Ads can tell us that the click led to a new account. When you create an account, the tag also sends Google your email address, which the tag scrambles with a one-way hash before it leaves your browser, so the sign-up can be matched to the ad click (Google calls this enhanced conversions). Nothing else about your account, your jobs or your machines is sent. Until you accept, none of this loads: if you reject or close the notice, ${BRAND} sets no advertising or analytics cookie of anyone's.`
 		},
 		{
 			title: 'What the browser keeps for you',
-			text: 'windlet-theme: whether you chose the light or the dark theme. windlet-choice:…: the choices you make on a page, such as showing the menu as bins or as a table, a card folded away, or a description shown. windlet-console-place: where the Console sits. These stay in your browser, are never sent to us, and the site works without them. If you open the Console: windlet-console-open and windlet-console-conversation keep it open and hold its conversation for this tab, gone when the tab closes; the conversation is sent with each turn, as the Privacy Notice says.'
+			text: 'windlet-theme: whether you chose the light or the dark theme. windlet-choice:…: the choices you make on a page, such as showing the menu as bins or as a table, a card folded away, or a description shown. windlet-console-place: where the Console sits. windlet_consent: a copy of your cookie answer, for when the browser refuses cookies. windlet-signed-up: kept for this tab between creating an account and the next page, then removed. These stay in your browser, are never sent to us, and the site works without them. If you open the Console: windlet-console-open and windlet-console-conversation keep it open and hold its conversation for this tab, gone when the tab closes; the conversation is sent with each turn, as the Privacy Notice says.'
 		},
 		{
 			title: 'Managing them',
-			text: 'Your browser\'s settings let you see and delete cookies and site storage. Deleting the session cookie signs you out; deleting the rest puts the pages back to their defaults. Because we set only what the site needs, we ask for no consent, and there is no banner to answer.'
+			text: "Change your answer at any time below: rejecting after accepting removes Google's cookies from this site and reloads the page. Your browser's settings also let you see and delete cookies and site storage. Deleting the session cookie signs you out; deleting the rest puts the pages back to their defaults and brings the cookie notice back."
 		},
 		{
 			title: 'Changes and contact',
@@ -26,9 +31,12 @@
 	];
 </script>
 
-<PublicNotice title="Cookie Policy" updated={LEGAL_UPDATED}>
+<PublicNotice title="Cookie Policy" updated={PRIVACY_UPDATED}>
 	{#each sections as s (s.title)}
 		<h2>{s.title}</h2>
 		<p>{s.text}</p>
+		{#if s.title === 'Managing them'}
+			<CookieChoice />
+		{/if}
 	{/each}
 </PublicNotice>

@@ -37,6 +37,7 @@ jobs:
           docker build \
             --build-arg VITE_HANKO_API_URL=https://09e6e30e-4afe-42d3-9f02-886ce11f9859.hanko.io \
             --build-arg VITE_APP_VERSION=${{ github.sha }} \
+            --build-arg VITE_GTM_ID=GTM-NGLQNCQC \
             -t $IMAGE frontend
           docker push $IMAGE
 

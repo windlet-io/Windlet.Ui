@@ -15,3 +15,5 @@ export const COMPANY = {
 } as const;
 
 export const LEGAL_UPDATED = '4 November 2026';
+
+export const PRIVACY_UPDATED = '12 November 2026';

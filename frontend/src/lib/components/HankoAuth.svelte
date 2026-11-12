@@ -4,6 +4,7 @@
 	import { register } from '@teamhanko/hanko-elements';
 	import { toast } from 'svelte-5-french-toast';
 	import { signInDestination } from '#lib/activation.js';
+	import { isSignUp, markSignedUp, type FlowState } from '#lib/analytics.js';
 	import { HANKO_API_URL } from '#lib/config.js';
 	import type { AuthMode } from '#lib/state/authDrawer.svelte.js';
 
@@ -34,6 +35,7 @@
 					hanko.onAfterStateChange(({ state }) => {
 						const error = (state as { error?: { message?: string; code?: string } } | undefined)?.error;
 						if (error) showFlowError(error);
+						if (isSignUp(state as FlowState | undefined)) markSignedUp();
 					})
 				);
 				cleanups.push(

@@ -9,14 +9,18 @@
 	import { page } from '$app/state';
 	import { Toaster } from 'svelte-5-french-toast';
 	import AuthDrawer from '#lib/components/AuthDrawer.svelte';
+	import { reportSignUp, signedUpMarked } from '#lib/analytics.js';
 	import BetaBar from '#lib/components/BetaBar.svelte';
 	import ConnectivityBanner from '#lib/components/ConnectivityBanner.svelte';
 	import ConsolePanel from '#lib/components/ConsolePanel.svelte';
+	import CookieBanner from '#lib/components/CookieBanner.svelte';
+	import GtmLoader from '#lib/components/GtmLoader.svelte';
 	import SessionExpiredBanner from '#lib/components/SessionExpiredBanner.svelte';
 	import SupportDrawer from '#lib/components/SupportDrawer.svelte';
 	import { SHOW_BETA_BAR } from '#lib/config.js';
+	import { loadConsent } from '#lib/consent.svelte.js';
 	import { consoleView } from '#lib/state/console.svelte.js';
-	import { session } from '#lib/state/session.svelte.js';
+	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
 	import { shownAccount } from '#lib/state/workspaces.svelte.js';
 	import { initTheme } from '#lib/state/theme.svelte.js';
 	import { recordAction } from '#lib/support.js';
@@ -25,7 +29,12 @@
 
 	onMount(() => {
 		initTheme();
+		loadConsent();
 		if (page.route.id) recordAction(`opened ${page.route.id}`);
+		if (signedUpMarked())
+			void ensureUserLoaded().then(() => {
+				if (session.user?.authenticated) reportSignUp(session.user.email);
+			});
 	});
 
 	afterNavigate(({ to, type }) => {
@@ -43,6 +52,8 @@
 </div>
 <AuthDrawer />
 <SupportDrawer />
+<GtmLoader />
+<CookieBanner />
 <Toaster position="bottom-right" />
 
 {#if SHOW_BETA_BAR}
