@@ -111,6 +111,7 @@ describe('a page view', () => {
 		expect(pageView(route, 'Windlet', 'https://windlet.io/accounts/acc-123/nodes/node-9').page_referrer).toBe('https://windlet.io/');
 		expect(pageView(route, 'Windlet', 'https://www.google.com/search?q=gpu').page_referrer).toBe('https://www.google.com/');
 		expect(pageView(route, 'Windlet', '')).not.toHaveProperty('page_referrer');
+		expect(pageView(route, 'Windlet', 'android-app://com.google.android.gm/')).not.toHaveProperty('page_referrer');
 	});
 
 	it('is primed before the container loads, without an event, then pushed once', () => {

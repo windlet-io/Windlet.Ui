@@ -40,7 +40,7 @@
 	afterNavigate(({ from, to, type }) => {
 		if (type !== 'enter' && to?.route.id) recordAction(`opened ${to.route.id}`);
 		if (to && isNewPage(type, from?.url, to.url))
-			reportPageView({ id: to.route.id, status: page.status, params: to.params ?? {}, url: to.url }, document.title, consent.status === 'accepted', document.referrer);
+			reportPageView({ id: to.route.id, status: page.status, params: to.params ?? {}, url: to.url }, document.title, consent.status === 'accepted', from?.url.href ?? '');
 	});
 </script>
 

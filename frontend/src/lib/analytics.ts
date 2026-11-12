@@ -56,7 +56,8 @@ export function pagePath(route: PageRoute): string {
 
 export function referrerOf(raw: string): string | undefined {
 	try {
-		return `${new URL(raw).origin}/`;
+		const url = new URL(raw);
+		return url.protocol === 'https:' || url.protocol === 'http:' ? `${url.origin}/` : undefined;
 	} catch {
 		return undefined;
 	}
