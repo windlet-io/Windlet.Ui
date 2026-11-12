@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { INSTALL_BEST, INSTALL_BEST_WINDOWS, signUpCommand, signUpPrompt } from './agentCommands';
+import { DOCS_DESCRIPTION, DOCS_HEAD_TITLE, DOCS_PATH, GUIDE_SLUGS, guideHref, guideOf, guides, type Block } from './docs';
+import { INDEXED_PATHS, sitemapXml } from './landing';
+
+const ENDPOINT = 'https://windlet.example';
+
+function guide(slug: string, endpoint = ENDPOINT) {
+	const found = guideOf(slug, endpoint);
+	if (!found) throw new Error(`no guide ${slug}`);
+	return found;
+}
+
+const codes = (slug: string): string[] =>
+	guide(slug).sections.flatMap((s) => s.blocks).flatMap((b: Block) => (b.kind === 'code' ? [b.text] : []));
+
+const words = (slug: string): string =>
+	guide(slug)
+		.sections.flatMap((s) => s.blocks)
+		.map((b: Block) => (b.kind === 'p' ? b.text : b.kind === 'list' || b.kind === 'steps' ? b.items.join(' ') : ''))
+		.join(' ');
+
+describe('the public docs', () => {
+	it('are three guides, each on a path of its own, and an index', () => {
+		expect(GUIDE_SLUGS).toEqual(['connect-a-machine', 'run-a-job-from-your-agent', 'train-a-small-gpt']);
+		expect(guideOf('nope', ENDPOINT)).toBeNull();
+		expect(guideHref('connect-a-machine')).toBe('/docs/connect-a-machine');
+	});
+
+	it('are all in the sitemap with the home page', () => {
+		expect(INDEXED_PATHS).toEqual(['/', DOCS_PATH, ...GUIDE_SLUGS.map(guideHref)]);
+		const xml = sitemapXml(ENDPOINT);
+		for (const p of INDEXED_PATHS) expect(xml).toContain(`<loc>${ENDPOINT}${p}</loc>`);
+	});
+
+	it('fit each title and description in what a search result shows', () => {
+		const pairs: [string, string][] = [[DOCS_HEAD_TITLE, DOCS_DESCRIPTION], ...guides(ENDPOINT).map((g): [string, string] => [g.headTitle, g.description])];
+		for (const [title, description] of pairs) {
+			expect(title.length).toBeLessThanOrEqual(60);
+			expect(description.length).toBeGreaterThanOrEqual(110);
+			expect(description.length).toBeLessThanOrEqual(160);
+		}
+	});
+
+	it('give the same lines to connect an agent as the home page, on the endpoint served', () => {
+		const lines = codes('run-a-job-from-your-agent');
+		for (const line of [INSTALL_BEST, INSTALL_BEST_WINDOWS, signUpCommand(ENDPOINT), signUpPrompt(ENDPOINT)]) expect(lines).toContain(line);
+		expect(codes('run-a-job-from-your-agent').join('\n')).not.toContain('localhost');
+		const other = guide('run-a-job-from-your-agent', 'https://api.other.example');
+		expect(other.sections.flatMap((s) => s.blocks).some((b) => b.kind === 'code' && b.text === signUpCommand('https://api.other.example'))).toBe(true);
+	});
+
+	it("say what a machine needs as the API's onboarding does, and promise no check the installer does not make", () => {
+		const needs = words('connect-a-machine');
+		for (const need of ['Linux on x86_64 with systemd', 'glibc 2.35', 'Linux 5.8', 'NVIDIA container runtime', 'mkfs.ext4', '24 GiB of memory', 'MemTotal', '50 GiB'])
+			expect(needs).toContain(need);
+		expect(needs).toContain('It does not check the driver, the NVIDIA runtime, memory or disk');
+		expect(codes('connect-a-machine')).toContain('journalctl -u windlet-node');
+	});
+
+	it('name the recipes an agent follows by their ids', () => {
+		expect(codes('connect-a-machine')).toContain('best workflows windlet io.windlet.workflows.onboard-a-machine');
+		expect(codes('run-a-job-from-your-agent')).toContain('best workflows windlet io.windlet.workflows.run-a-job');
+	});
+
+	it("order a job with run-job's own fields, on the workspace's tenant", () => {
+		const send = codes('run-a-job-from-your-agent').find((c) => c.startsWith('best send windlet run-job')) ?? '';
+		const payload = JSON.parse(send.slice(send.indexOf("'") + 1, send.lastIndexOf("'"))) as Record<string, unknown>;
+		expect(Object.keys(payload).sort()).toEqual(['Args', 'CorrelationId', 'DeadlineSeconds', 'Image', 'Model']);
+		expect(send).toContain('--tenant <workspace_id>');
+	});
+
+	it('say what the couch template takes and how long it runs, as the template says', () => {
+		const text = words('train-a-small-gpt');
+		for (const fact of ['100 to 30,000', '5,000 to start', '1.1 MB', 'up to 1 GiB', 'about 0.09 s', 'about 8 minutes', 'about 46', 'two hours', 'first 90%']) expect(text).toContain(fact);
+	});
+
+	it('link only to guides that exist', () => {
+		const hrefs = guides(ENDPOINT).flatMap((g) => g.sections.flatMap((s) => s.blocks)).flatMap((b) => (b.kind === 'links' ? b.items.map((i) => i.href) : []));
+		expect(hrefs.length).toBeGreaterThan(0);
+		for (const href of hrefs) expect(GUIDE_SLUGS.map(guideHref)).toContain(href);
+	});
+});

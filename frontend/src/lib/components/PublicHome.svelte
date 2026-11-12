@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { DOCS_PATH, GUIDE_INDEX, guideHref } from '#lib/docs.js';
 	import { FAQ, POINTS, TRY_IT } from '#lib/landing.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import ConnectCard from './ConnectCard.svelte';
@@ -61,6 +62,15 @@
 			</details>
 		{/each}
 	</section>
+
+	<nav class="guides" aria-labelledby="guides-title">
+		<h2 id="guides-title"><a href={DOCS_PATH}>Guides</a></h2>
+		<ul>
+			{#each GUIDE_INDEX as guide (guide.slug)}
+				<li><a href={guideHref(guide.slug)}>{guide.title}</a></li>
+			{/each}
+		</ul>
+	</nav>
 
 	<footer class="credits">
 		Built on <a href="https://behavioralstate.io" target="_blank" rel="noopener noreferrer">BEST</a>, the open protocol for agents.
@@ -164,6 +174,24 @@
 		max-width: 760px;
 		line-height: 1.55;
 		color: var(--color-text-med);
+	}
+
+	.guides h2 {
+		margin: 0 0 8px;
+		font-size: 1.05rem;
+	}
+
+	.guides h2 a {
+		color: inherit;
+	}
+
+	.guides ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 24px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
 
 	.credits {

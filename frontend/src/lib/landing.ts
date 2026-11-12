@@ -1,4 +1,5 @@
 import { BRAND, COMPANY } from '#lib/config.js';
+import { DOCS_PATH, GUIDE_SLUGS, guideHref } from '#lib/docs.js';
 
 export const LANDING_TITLE = `${BRAND}: run AI jobs on your team's own GPUs`;
 
@@ -103,7 +104,7 @@ export function jsonLdScript(data: unknown): string {
 	return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 }
 
-export const INDEXED_PATHS = ['/'] as const;
+export const INDEXED_PATHS: readonly string[] = ['/', DOCS_PATH, ...GUIDE_SLUGS.map(guideHref)];
 
 export function sitemapXml(siteUrl: string): string {
 	const urls = INDEXED_PATHS.map((p) => `\t<url><loc>${siteUrl}${p}</loc></url>`).join('\n');

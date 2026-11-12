@@ -10,11 +10,14 @@
 			<span class="slate" id="footer-use">Use</span>
 			<ul>
 				<li><a href="/#connect">Connect your agent</a></li>
+				<li><a href="/docs/connect-a-machine">Connect a machine</a></li>
+				<li><a href="/docs/train-a-small-gpt">Train a small GPT</a></li>
 			</ul>
 		</nav>
 		<nav aria-labelledby="footer-learn">
 			<span class="slate" id="footer-learn">Learn</span>
 			<ul>
+				<li><a href="/docs">Docs</a></li>
 				<li><a href="https://behavioralstate.io" target="_blank" rel="noopener noreferrer">The BEST protocol</a></li>
 				<li><a href="https://github.com/behavioralstate/best-cli" target="_blank" rel="noopener noreferrer">best, the command line</a></li>
 				<li><a href="/security">Security</a></li>
