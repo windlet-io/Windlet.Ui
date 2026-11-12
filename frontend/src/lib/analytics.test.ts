@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SIGN_UP_WAIT_MS, signUpReported, forgetNavigation, gtmSnippet, isGtmId, isNewPage, noteNavigation, referrerFor, isSignUp, markSignedUp, pagePath, pageView, primePageView, reportPageView, reportSignUp, SIGNED_UP_KEY, signedUpMarked, startTags } from './analytics';
+import { layoutReportsSignUp, SIGN_UP_WAIT_MS, signUpReported, forgetNavigation, gtmSnippet, isGtmId, isNewPage, noteNavigation, referrerFor, isSignUp, markSignedUp, pagePath, pageView, primePageView, reportPageView, reportSignUp, SIGNED_UP_KEY, signedUpMarked, startTags } from './analytics';
 
 function storage(items: Record<string, string> = {}): Storage {
 	return {
@@ -78,7 +78,7 @@ describe('the sign-up on the accounts landing', () => {
 		vi.stubGlobal('sessionStorage', storage());
 		markSignedUp();
 		let moved = false;
-		const reported = signUpReported('a@b.co', true).then(() => (moved = true));
+		const reported = signUpReported('a@b.co', true, SIGN_UP_WAIT_MS, true).then(() => (moved = true));
 		await Promise.resolve();
 		expect(moved).toBe(false);
 		const push = pushed()[0] as { event: string; eventCallback: () => void; eventTimeout: number };
@@ -96,19 +96,40 @@ describe('the sign-up on the accounts landing', () => {
 			vi.stubGlobal('sessionStorage', storage());
 			markSignedUp();
 			let moved = false;
-			const reported = signUpReported('a@b.co', true).then(() => (moved = true));
+			const reported = signUpReported('a@b.co', true, SIGN_UP_WAIT_MS, true).then(() => (moved = true));
 			await vi.advanceTimersByTimeAsync(SIGN_UP_WAIT_MS - 1);
 			expect(moved).toBe(false);
 			await vi.advanceTimersByTimeAsync(1);
 			await reported;
 			expect(moved).toBe(true);
 			markSignedUp();
-			await signUpReported('a@b.co', false);
-			await signUpReported('a@b.co', true);
+			await signUpReported('a@b.co', false, SIGN_UP_WAIT_MS, true);
+			await signUpReported('a@b.co', true, SIGN_UP_WAIT_MS, true);
 			expect(pushed()).toHaveLength(1);
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+});
+
+describe('who reports a sign-up', () => {
+	it('is the accounts landing alone under /accounts, the layout anywhere else', () => {
+		expect(layoutReportsSignUp('/activate')).toBe(true);
+		expect(layoutReportsSignUp('/')).toBe(true);
+		expect(layoutReportsSignUp('/accounts')).toBe(false);
+		expect(layoutReportsSignUp('/accounts/[accountId]')).toBe(false);
+		expect(layoutReportsSignUp('/accounts/[accountId]/nodes/[id]')).toBe(false);
+		expect(layoutReportsSignUp('/accountsettings')).toBe(true);
+		expect(layoutReportsSignUp(null)).toBe(false);
+	});
+
+	it('moves on at once when no container is loaded, still counting the sign-up as reported', async () => {
+		vi.stubGlobal('window', {});
+		vi.stubGlobal('sessionStorage', storage());
+		markSignedUp();
+		await signUpReported('a@b.co', true, SIGN_UP_WAIT_MS, false);
+		expect(pushed()).toEqual([{ event: 'sign_up', user_data: { email: 'a@b.co' } }]);
+		expect(signedUpMarked()).toBe(false);
 	});
 });
 

@@ -148,15 +148,25 @@ export function reportSignUp(email: string, consented: boolean, sent?: () => voi
 	return true;
 }
 
-export function signUpReported(email: string, consented: boolean, wait = SIGN_UP_WAIT_MS): Promise<void> {
+export function layoutReportsSignUp(routeId: string | null): boolean {
+	return routeId !== null && routeId !== SIGN_UP_LANDING && !routeId.startsWith(`${SIGN_UP_LANDING}/`);
+}
+
+export function signUpReported(email: string, consented: boolean, wait = SIGN_UP_WAIT_MS, tagsLoad = isGtmId(GTM_ID)): Promise<void> {
 	return new Promise((resolve) => {
+		let timer: ReturnType<typeof setTimeout> | undefined;
 		let settled = false;
 		const settle = () => {
 			if (settled) return;
 			settled = true;
+			clearTimeout(timer);
 			resolve();
 		};
+		if (!tagsLoad) {
+			reportSignUp(email, consented);
+			return settle();
+		}
 		if (!reportSignUp(email, consented, settle)) return settle();
-		setTimeout(settle, wait);
+		timer = setTimeout(settle, wait);
 	});
 }

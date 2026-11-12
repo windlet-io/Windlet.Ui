@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { signedUpMarked, signUpReported } from '#lib/analytics.js';
 	import SignInRequired from '#lib/components/SignInRequired.svelte';
@@ -8,6 +8,9 @@
 	import { session, whenSessionResolved } from '#lib/state/session.svelte.js';
 
 	let anonymous = $state(false);
+	let left = false;
+
+	onDestroy(() => (left = true));
 
 	onMount(async () => {
 		const state = await whenSessionResolved();
@@ -16,7 +19,7 @@
 			return;
 		}
 		if (signedUpMarked()) await signUpReported(session.user.email, consent.status === 'accepted');
-		await goto(accountHref(session.user.accountId), { replace: true });
+		if (!left) await goto(accountHref(session.user.accountId), { replace: true });
 	});
 </script>
 

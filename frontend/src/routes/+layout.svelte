@@ -9,7 +9,7 @@
 	import { page } from '$app/state';
 	import { Toaster } from 'svelte-5-french-toast';
 	import AuthDrawer from '#lib/components/AuthDrawer.svelte';
-	import { isNewPage, noteNavigation, referrerFor, reportPageView, reportSignUp, SIGN_UP_LANDING, signedUpMarked } from '#lib/analytics.js';
+	import { isNewPage, layoutReportsSignUp, noteNavigation, referrerFor, reportPageView, reportSignUp, signedUpMarked } from '#lib/analytics.js';
 	import BetaBar from '#lib/components/BetaBar.svelte';
 	import ConnectivityBanner from '#lib/components/ConnectivityBanner.svelte';
 	import ConsolePanel from '#lib/components/ConsolePanel.svelte';
@@ -31,7 +31,7 @@
 		initTheme();
 		loadConsent();
 		if (page.route.id) recordAction(`opened ${page.route.id}`);
-		if (signedUpMarked() && page.route.id !== SIGN_UP_LANDING)
+		if (signedUpMarked() && layoutReportsSignUp(page.route.id))
 			void ensureUserLoaded().then(() => {
 				if (session.user?.authenticated) reportSignUp(session.user.email, consent.status === 'accepted');
 			});
