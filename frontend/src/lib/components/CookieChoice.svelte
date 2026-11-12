@@ -3,9 +3,9 @@
 
 	const said = $derived(
 		consent.status === 'accepted'
-			? 'You accepted advertising cookies.'
+			? 'You accepted advertising and analytics cookies.'
 			: consent.status === 'rejected'
-				? 'You rejected advertising cookies.'
+				? 'You rejected advertising and analytics cookies.'
 				: 'You have not answered yet, so none are set.'
 	);
 </script>
@@ -15,10 +15,10 @@
 		<p>{said}</p>
 		<div class="actions">
 			{#if consent.status !== 'rejected'}
-				<button type="button" class="btn-secondary" onclick={() => decide('rejected')}>Reject advertising cookies</button>
+				<button type="button" class="btn-secondary" onclick={() => decide('rejected')}>Reject advertising and analytics cookies</button>
 			{/if}
 			{#if consent.status !== 'accepted'}
-				<button type="button" class="btn-primary" onclick={() => decide('accepted')}>Accept advertising cookies</button>
+				<button type="button" class="btn-primary" onclick={() => decide('accepted')}>Accept advertising and analytics cookies</button>
 			{/if}
 		</div>
 	</div>

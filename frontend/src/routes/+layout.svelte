@@ -9,7 +9,7 @@
 	import { page } from '$app/state';
 	import { Toaster } from 'svelte-5-french-toast';
 	import AuthDrawer from '#lib/components/AuthDrawer.svelte';
-	import { reportSignUp, signedUpMarked } from '#lib/analytics.js';
+	import { reportPageView, reportSignUp, signedUpMarked } from '#lib/analytics.js';
 	import BetaBar from '#lib/components/BetaBar.svelte';
 	import ConnectivityBanner from '#lib/components/ConnectivityBanner.svelte';
 	import ConsolePanel from '#lib/components/ConsolePanel.svelte';
@@ -39,6 +39,7 @@
 
 	afterNavigate(({ to, type }) => {
 		if (type !== 'enter' && to?.route.id) recordAction(`opened ${to.route.id}`);
+		if (type !== 'enter' && to) reportPageView({ id: to.route.id, params: to.params ?? {}, url: to.url }, document.title, consent.status === 'accepted');
 	});
 </script>
 

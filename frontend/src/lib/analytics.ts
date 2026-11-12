@@ -23,6 +23,52 @@ export function isGtmId(id: string): boolean {
 	return /^GTM-[A-Z0-9]{4,12}$/.test(id);
 }
 
+export const PAGE_VIEW_EVENT = 'windlet_page_view';
+
+const KEPT_PARAMS = new Set(['slug']);
+const ROUTE_PARAM = /\[\[?(?:\.\.\.)?(\w+)(?:=\w+)?\]\]?/g;
+const ROUTE_GROUP = /\/\([^)]*\)/g;
+
+export interface PageRoute {
+	id: string | null;
+	params: Record<string, string>;
+	url: { origin: string; searchParams: Iterable<[string, string]> };
+}
+
+export interface PageView {
+	page_location: string;
+	page_title: string;
+}
+
+export function pagePath(route: PageRoute): string {
+	if (route.id === null) return '/not-found';
+	const path =
+		route.id
+			.replace(ROUTE_GROUP, '')
+			.replace(ROUTE_PARAM, (_, name: string) =>
+				KEPT_PARAMS.has(name) && route.params[name] ? encodeURIComponent(route.params[name]) : `[${name}]`
+			) || '/';
+	const campaign = new URLSearchParams([...route.url.searchParams].filter(([key]) => key.startsWith('utm_'))).toString();
+	return campaign ? `${path}?${campaign}` : path;
+}
+
+export function pageView(route: PageRoute, title: string): PageView {
+	const path = pagePath(route);
+	const named = route.id?.startsWith('/accounts') ?? false;
+	return { page_location: `${route.url.origin}${path}`, page_title: named ? path : title };
+}
+
+export function primePageView(route: PageRoute, title: string): void {
+	if (typeof window === 'undefined') return;
+	dataLayer().push({ ...pageView(route, title) });
+}
+
+export function reportPageView(route: PageRoute, title: string, consented: boolean): boolean {
+	if (!consented) return false;
+	trackEvent(PAGE_VIEW_EVENT, { ...pageView(route, title) });
+	return true;
+}
+
 export interface FlowState {
 	flowName?: string;
 	name?: string;

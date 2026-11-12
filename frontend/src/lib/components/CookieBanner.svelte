@@ -4,7 +4,7 @@
 
 {#if consent.status === 'undecided'}
 	<aside class="cookie" aria-label="Cookie notice">
-		<p>Advertising cookies only with your OK: nothing is tracked until you accept. <a href="/cookies">Cookie Policy</a></p>
+		<p>Ads and analytics cookies only with your OK: nothing is tracked until you accept. <a href="/cookies">Cookie Policy</a></p>
 		<div class="actions">
 			<button type="button" class="btn-secondary" onclick={() => decide('rejected')}>Reject</button>
 			<button type="button" class="btn-primary" onclick={() => decide('accepted')}>Accept</button>
