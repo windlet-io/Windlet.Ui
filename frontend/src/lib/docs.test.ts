@@ -58,6 +58,15 @@ describe('the public docs', () => {
 		expect(codes('connect-a-machine')).toContain('journalctl -u windlet-node');
 	});
 
+	it('send to an agent what no page does, and check an image with every mount a job writes to', () => {
+		expect(words('connect-a-machine')).toContain('ask your agent to close its node');
+		expect(codes('run-a-job-from-your-agent')).toContain(
+			'docker run --rm --network none --read-only --tmpfs /tmp --tmpfs /output --tmpfs /work --user 65534:65534 --gpus all <image> <args>'
+		);
+		expect(words('train-a-small-gpt')).toContain('CUDA 13');
+		expect(words('connect-a-machine')).toContain('Keys on a phone');
+	});
+
 	it('name the recipes an agent follows by their ids', () => {
 		expect(codes('connect-a-machine')).toContain('best workflows windlet io.windlet.workflows.onboard-a-machine');
 		expect(codes('run-a-job-from-your-agent')).toContain('best workflows windlet io.windlet.workflows.run-a-job');

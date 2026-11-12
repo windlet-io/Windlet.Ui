@@ -73,8 +73,8 @@ export function guides(bestEndpoint: string): Guide[] {
 						{
 							kind: 'steps',
 							items: [
-								`Sign up on ${BRAND}. For a team, open a workspace from Workspaces… in the account switcher at the top, and invite your people: a team's machines go on its workspace. On a workspace, its owner and admins bring machines on.`,
-								'Open Node keys. Under Bring a machine on, name the node in lowercase letters, digits and hyphens, such as lab-a, and choose Get the startup script.',
+								`Sign up on ${BRAND}. For a team, open a workspace under Workspaces, in your account's menu at the top, and invite your people: a team's machines go on its workspace. On a workspace, its owner and admins bring machines on.`,
+								'Open Node keys (Keys on a phone). Under Bring a machine on, name the node in lowercase letters, digits and hyphens, such as lab-a, and choose Get the startup script.',
 								'The script is shown once, and its token works once, until the time it shows. Save it on the machine in a file only you can read, such as windlet-node.sh.',
 								'Run it as root on the machine. The machine makes its own key, claims the node, and starts taking jobs with nothing more to do.',
 								'Open Nodes: the node shows there, up once it is heard.'
@@ -103,7 +103,7 @@ export function guides(bestEndpoint: string): Guide[] {
 							items: [
 								'A node that stays onboarding after the script ran did not start: the service log on the machine says why.',
 								'A script past its time no longer works: get a new one with the same name.',
-								'To stop a machine taking jobs, close its node: the jobs it runs end first. Retire it when the machine goes for good.'
+								'To stop a machine taking jobs, ask your agent to close its node: the jobs it runs end first. Ask it to retire the node when the machine goes for good.'
 							]
 						},
 						{ kind: 'code', text: 'journalctl -u windlet-node', note: 'On the machine.' }
@@ -168,13 +168,13 @@ export function guides(bestEndpoint: string): Guide[] {
 							]
 						},
 						{ kind: 'p', text: 'An image that downloads at start fails in the box. Run it first the way the node will, which costs nothing: what fails here fails there too.' },
-						{ kind: 'code', text: 'docker run --rm --network none --read-only --tmpfs /tmp --user 65534:65534 --gpus all <image> <args>' }
+						{ kind: 'code', text: 'docker run --rm --network none --read-only --tmpfs /tmp --tmpfs /output --tmpfs /work --user 65534:65534 --gpus all <image> <args>' }
 					]
 				},
 				{
 					heading: 'By hand, with best',
 					blocks: [
-						{ kind: 'p', text: "The same steps your agent takes. Your workspaces, with how many machines each has up; then their cards, under own_models; then the job, by its card's model; then its logs." },
+						{ kind: 'p', text: "The same steps your agent takes, in bash or zsh. Your workspaces, with how many machines each has up; then their cards, under own_models; then the job, by its card's model; then its logs." },
 						{ kind: 'code', text: 'best query windlet list-workspaces' },
 						{ kind: 'code', text: 'best query windlet get-menu --tenant <workspace_id>' },
 						{
@@ -221,8 +221,8 @@ export function guides(bestEndpoint: string): Guide[] {
 						{
 							kind: 'steps',
 							items: [
-								'Connect a machine first: the Playground runs on your own cards.',
-								'Open Playground in your account and choose Train a small GPT from scratch.',
+								'Connect a machine first: the Playground runs on your own cards, and this run needs an NVIDIA driver that supports CUDA 13.',
+								'Open Playground in your account: it opens on Train a small GPT from scratch.',
 								'Set Training steps, from 100 to 30,000: 5,000 to start.',
 								'Choose the training text: the Shakespeare example (1.1 MB), or a plain UTF-8 text file of yours, up to 1 GiB.',
 								'Under Run it on, pick your card, and choose Train. The order opens: follow it in its Training tab.'
