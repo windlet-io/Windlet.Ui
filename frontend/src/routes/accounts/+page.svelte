@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { moveAfterSignUp } from '#lib/analytics.js';
+	import { signUpLanding } from '#lib/analytics.js';
 	import SignInRequired from '#lib/components/SignInRequired.svelte';
 	import { consent } from '#lib/consent.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { session, whenSessionResolved } from '#lib/state/session.svelte.js';
 
 	let anonymous = $state(false);
-	let left = false;
+	const landing = signUpLanding();
 
-	onDestroy(() => (left = true));
+	onDestroy(landing.leave);
 
 	onMount(async () => {
 		const state = await whenSessionResolved();
@@ -19,7 +19,7 @@
 			return;
 		}
 		const href = accountHref(session.user.accountId);
-		await moveAfterSignUp(session.user.email, consent.status === 'accepted', () => !left, () => goto(href, { replace: true }));
+		await landing.move(session.user.email, consent.status === 'accepted', () => goto(href, { replace: true }));
 	});
 </script>
 

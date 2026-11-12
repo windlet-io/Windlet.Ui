@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { moveAfterSignUp, layoutReportsSignUp, SIGN_UP_WAIT_MS, signUpReported, forgetNavigation, gtmSnippet, isGtmId, isNewPage, noteNavigation, referrerFor, isSignUp, markSignedUp, pagePath, pageView, primePageView, reportPageView, reportSignUp, SIGNED_UP_KEY, signedUpMarked, startTags } from './analytics';
+import { moveAfterSignUp, signUpLanding, layoutReportsSignUp, SIGN_UP_WAIT_MS, signUpReported, forgetNavigation, gtmSnippet, isGtmId, isNewPage, noteNavigation, referrerFor, isSignUp, markSignedUp, pagePath, pageView, primePageView, reportPageView, reportSignUp, SIGNED_UP_KEY, signedUpMarked, startTags } from './analytics';
 
 function storage(items: Record<string, string> = {}): Storage {
 	return {
@@ -112,6 +112,26 @@ describe('the sign-up on the accounts landing', () => {
 		sessionStorage.removeItem(SIGNED_UP_KEY);
 		expect(await moveAfterSignUp('a@b.co', true, () => true, move, report)).toBe(true);
 		expect(order).toEqual(['moved']);
+	});
+
+	it('moves a landing once while it waits, and never once the visitor has left it', async () => {
+		vi.stubGlobal('window', {});
+		vi.stubGlobal('sessionStorage', storage());
+		let reported = () => {};
+		const report = () => new Promise<void>((done) => (reported = done));
+		const go = vi.fn(async () => {});
+		markSignedUp();
+		const landing = signUpLanding(report);
+		const first = landing.move('a@b.co', true, go);
+		expect(await landing.move('a@b.co', true, go)).toBe(false);
+		landing.leave();
+		reported();
+		expect(await first).toBe(false);
+		expect(await landing.move('a@b.co', true, go)).toBe(false);
+		expect(go).not.toHaveBeenCalled();
+		const stays = signUpLanding(async () => {});
+		expect(await stays.move('a@b.co', true, go)).toBe(true);
+		expect(go).toHaveBeenCalledOnce();
 	});
 
 	it('moves on after the wait when no tag answers, and at once with nothing to send', async () => {

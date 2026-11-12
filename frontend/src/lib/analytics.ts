@@ -165,6 +165,30 @@ export async function moveAfterSignUp(
 	return true;
 }
 
+export interface SignUpLanding {
+	leave: () => void;
+	move: (email: string, consented: boolean, go: () => Promise<unknown>) => Promise<boolean>;
+}
+
+export function signUpLanding(report: (email: string, consented: boolean) => Promise<void> = signUpReported): SignUpLanding {
+	let left = false;
+	let moving = false;
+	return {
+		leave: () => {
+			left = true;
+		},
+		move: async (email, consented, go) => {
+			if (left || moving) return false;
+			moving = true;
+			try {
+				return await moveAfterSignUp(email, consented, () => !left, go, report);
+			} finally {
+				moving = false;
+			}
+		}
+	};
+}
+
 export function signUpReported(email: string, consented: boolean, wait = SIGN_UP_WAIT_MS, tagsLoad = isGtmId(GTM_ID)): Promise<void> {
 	return new Promise((resolve) => {
 		let timer: ReturnType<typeof setTimeout> | undefined;
