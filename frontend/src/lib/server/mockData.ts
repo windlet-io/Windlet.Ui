@@ -562,6 +562,21 @@ export function mockTemplates(): OrderTemplate[] {
 				{ flag: '--max-steps', title: 'Training steps', description: 'How many steps it trains for. More steps learn more of the text, and past the lowest validation loss the model starts to memorise it rather than learn from it.', type: 'integer', default: '5000', min: 100, max: 30000, example: null },
 				{ flag: '--input-data-path', title: 'Training text', description: 'A plain UTF-8 text file it learns to write like: the first 90% is trained on and the last 10% kept for validation.', type: 'input', default: '/input/shakespeare.txt', min: null, max: null, example: COUCH_EXAMPLE }
 			]
+		},
+		{
+			name: 'planted-bugs',
+			title: 'Fine-tune a model to find a planted bug',
+			description:
+				'Fine-tunes Qwen2.5-Coder-1.5B-Instruct, a small open code model, to find a bug planted in a function. It answers with the number of the changed line, or none, and the order\'s Training tab charts how often it finds the planted line and how often it names a line in a function that has no bug.',
+			image: 'ghcr.io/cameronpyne-smith/couch-planted-bugs@sha256:a04f41337acf83f843319a6ca314d7f45d634fe8242b746173befa11b5d8023c',
+			args: ['--input-data-path', '/input/planted-bugs.jsonl', '--output-dir', '/output', '--steps', '50', '--lr', '0.0002'],
+			deadline_seconds: 3600,
+			size: null,
+			arguments: [
+				{ flag: '--steps', title: 'Training steps', description: 'How many steps it trains for, each on about 85 functions.', type: 'integer', default: '50', min: 10, max: 500, example: null },
+				{ flag: '--lr', title: 'Learning rate', description: 'How far each step moves the adapter.', type: 'number', default: '0.0002', min: 0.00001, max: 0.001, example: null },
+				{ flag: '--input-data-path', title: 'Functions', description: 'A JSON Lines file with one function per line.', type: 'input', default: '/input/planted-bugs.jsonl', min: null, max: null, example: { title: 'Planted bugs in 38 open-source repositories (11.6 MB)', url: 'https://raw.githubusercontent.com/cameronpyne-smith/couch/90e0dd57011b78b8b6c29939c9225965872f94c7/projects/planted_bugs/data/planted-bugs.jsonl', bytes: 11619038, sha256: '3c2c52380f26b9b0af2d5e3998f6603a8324dc580a0c2c6b038274feb49dd3d4' } }
+			]
 		}
 	];
 }

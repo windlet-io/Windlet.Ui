@@ -155,7 +155,7 @@
 				</div>
 				<p class="hint">{formatNumber(a.min, 0)} to {formatNumber(a.max, 0)}, {formatNumber(Number(a.default), 0)} to start</p>
 			{:else}
-				<input id={`arg-${a.flag}`} autocomplete="off" spellcheck="false" disabled={sending} bind:value={values[a.flag]} />
+				<input id={`arg-${a.flag}`} inputmode={a.type === 'number' ? 'decimal' : undefined} autocomplete="off" spellcheck="false" disabled={sending} bind:value={values[a.flag]} />
 				{#if a.min !== null && a.max !== null}<p class="hint">{a.min} to {a.max}</p>{/if}
 			{/if}
 			{#if errors[a.flag]}<p class="error" role="alert">{errors[a.flag]}</p>{/if}
