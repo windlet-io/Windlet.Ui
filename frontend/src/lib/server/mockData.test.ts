@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sumByCurrency } from '#lib/numbers.js';
-import { mockAccount, mockBill, mockJobLogs, mockJobStats, mockMenu, mockNodeDetail, mockOrders, mockOverview } from './mockData';
+import { mockAccount, mockBill, mockJobLogs, mockJobStats, mockMenu, mockNodeDetail, mockOrders, mockOverview, mockTemplates } from './mockData';
+import { argsWith, defaultsOf, playable, valueFault } from '#lib/playground.js';
 import { MOCK_ACCOUNT_ID, MOCK_NODE, MOCK_RETIRED_NODE } from '#lib/mockFixtures.js';
 
 const NOW = Date.UTC(2026, 9, 22, 12);
@@ -112,5 +113,21 @@ describe('what an ended order was billed', () => {
 		const bill = mockBill(NOW).jobs;
 		for (const o of orders.filter((o) => o.billed)) expect(bill.find((j) => j.order === o.order)?.cause, o.order).toBe(o.billed?.cause);
 		expect(orders.find((o) => o.outcome === 'stopped')?.billed?.cause).toBe('client');
+	});
+});
+
+describe('the mock templates', () => {
+	it('offer couch and planted-bugs in the Playground, each default valid and each flag in its args once, so an order takes what the form shows', () => {
+		const offered = playable(mockTemplates());
+		expect(offered.map((t) => t.name)).toEqual(['couch', 'planted-bugs']);
+		for (const t of offered) {
+			for (const a of t.arguments ?? []) {
+				expect(valueFault(a, a.default), `${t.name} ${a.flag}`).toBeNull();
+				expect(t.args.filter((x) => x === a.flag), `${t.name} ${a.flag}`).toHaveLength(1);
+			}
+			const changed = Object.fromEntries((t.arguments ?? []).filter((a) => a.type !== 'input').map((a) => [a.flag, String(a.max)]));
+			const args = argsWith(t, { ...defaultsOf(t), ...changed });
+			for (const [flag, value] of Object.entries(changed)) expect(args[args.indexOf(flag) + 1]).toBe(value);
+		}
 	});
 });

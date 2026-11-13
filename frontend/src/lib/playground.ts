@@ -65,6 +65,12 @@ export function valueFault(argument: TemplateArgument, value: string): string | 
 	return null;
 }
 
+export function inputModeOf(argument: Pick<TemplateArgument, 'type'>): 'numeric' | 'decimal' | undefined {
+	if (argument.type === 'integer') return 'numeric';
+	if (argument.type === 'number') return 'decimal';
+	return undefined;
+}
+
 const SLIDER_STEPS_LEAST = 50;
 
 export function sliderStep(argument: TemplateArgument): number | null {

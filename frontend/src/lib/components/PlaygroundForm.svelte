@@ -3,7 +3,7 @@
 	import type { OrderTemplate, OwnModel, StoredObject, TemplateArgument } from '#lib/apiTypes.js';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatBytes, formatDuration, formatNumber } from '#lib/format.js';
-	import { argsWith, cardOf, defaultsOf, INPUT_ROOT, inputKeyOf, isStored, ownFileFault, ownKeyClash, ownKeyOf, sliderStep, valueFault } from '#lib/playground.js';
+	import { argsWith, cardOf, defaultsOf, INPUT_ROOT, inputKeyOf, inputModeOf, isStored, ownFileFault, ownKeyClash, ownKeyOf, sliderStep, valueFault } from '#lib/playground.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 	import { fetchExample, orderMessage, putInStorage, UploadError, uploadMessage } from '#lib/upload.js';
 
@@ -151,11 +151,11 @@
 						disabled={sending}
 						oninput={(e) => (values[a.flag] = (e.currentTarget as HTMLInputElement).value)}
 					/>
-					<input id={`arg-${a.flag}`} class="number" inputmode="numeric" autocomplete="off" disabled={sending} bind:value={values[a.flag]} />
+					<input id={`arg-${a.flag}`} class="number" inputmode={inputModeOf(a)} autocomplete="off" disabled={sending} bind:value={values[a.flag]} />
 				</div>
 				<p class="hint">{formatNumber(a.min, 0)} to {formatNumber(a.max, 0)}, {formatNumber(Number(a.default), 0)} to start</p>
 			{:else}
-				<input id={`arg-${a.flag}`} inputmode={a.type === 'number' ? 'decimal' : undefined} autocomplete="off" spellcheck="false" disabled={sending} bind:value={values[a.flag]} />
+				<input id={`arg-${a.flag}`} inputmode={inputModeOf(a)} autocomplete="off" spellcheck="false" disabled={sending} bind:value={values[a.flag]} />
 				{#if a.min !== null && a.max !== null}<p class="hint">{a.min} to {a.max}</p>{/if}
 			{/if}
 			{#if errors[a.flag]}<p class="error" role="alert">{errors[a.flag]}</p>{/if}

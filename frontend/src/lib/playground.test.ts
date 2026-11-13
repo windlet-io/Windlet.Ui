@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderTemplate, TemplateArgument } from './apiTypes';
-import { argsWith, cardOf, ownKeyClash, defaultsOf, exampleFault, inputKeyOf, isStorageKey, isStored, ownFileFault, ownKeyOf, playable, sliderStep, valueFault } from './playground';
+import { argsWith, cardOf, ownKeyClash, defaultsOf, exampleFault, inputKeyOf, inputModeOf, isStorageKey, isStored, ownFileFault, ownKeyOf, playable, sliderStep, valueFault } from './playground';
 
 const STEPS: TemplateArgument = { flag: '--max-steps', title: 'Training steps', description: 'How long.', type: 'integer', default: '5000', min: 100, max: 30000 };
 const EXAMPLE = { title: 'Shakespeare (1.1 MB)', url: 'https://example.org/v1/input.txt', bytes: 1115394, sha256: 'a'.repeat(64) };
@@ -168,5 +168,14 @@ describe('files of the person\'s own for two inputs', () => {
 		expect(ownKeyClash([{ flag: '--train', file: a }, { flag: '--valid', file: b }])).toBe('--valid');
 		expect(ownKeyClash([{ flag: '--train', file: a }, { flag: '--valid', file: a }])).toBeNull();
 		expect(ownKeyClash([{ flag: '--train', file: a }, { flag: '--valid', file: new File(['b'], 'other.txt') }])).toBeNull();
+	});
+});
+
+describe('the keypad a phone shows for an argument', () => {
+	it('is digits for a whole number, digits with a point for a number, and the keyboard for text or a file', () => {
+		expect(inputModeOf(STEPS)).toBe('numeric');
+		expect(inputModeOf({ ...STEPS, type: 'number' })).toBe('decimal');
+		expect(inputModeOf({ ...STEPS, type: 'text' })).toBeUndefined();
+		expect(inputModeOf(TEXT)).toBeUndefined();
 	});
 });
