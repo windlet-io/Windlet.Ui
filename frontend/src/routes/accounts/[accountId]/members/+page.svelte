@@ -217,6 +217,7 @@
 
 	.intro {
 		margin: 0;
+		padding-left: 1rem;
 		max-width: 70ch;
 		font-size: 0.9rem;
 		color: var(--color-text-med);

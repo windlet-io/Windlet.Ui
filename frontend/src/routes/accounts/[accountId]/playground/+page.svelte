@@ -81,6 +81,7 @@
 <style>
 	.intro {
 		margin: 0;
+		padding-left: 1rem;
 		font-size: 0.9rem;
 		color: var(--color-text-med);
 		max-width: 70ch;
