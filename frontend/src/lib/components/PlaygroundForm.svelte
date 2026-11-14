@@ -5,6 +5,7 @@
 	import { formatBytes, formatDuration, formatNumber } from '#lib/format.js';
 	import { argsWith, cardOf, defaultsOf, INPUT_ROOT, inputKeyOf, inputModeOf, isStored, ownFileFault, ownKeyClash, ownKeyOf, sliderStep, valueFault } from '#lib/playground.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
+	import { type Preview, previewMessage, readExample, readFile } from '#lib/preview.js';
 	import { fetchExample, orderMessage, putInStorage, UploadError, uploadMessage } from '#lib/upload.js';
 
 	interface Props {
@@ -39,6 +40,43 @@
 	let stage = $state('');
 
 	const sending = $derived(stage !== '');
+
+	type Reading = { preview: Preview } | { failed: string } | null;
+	let opened = $state<Record<string, 'example' | 'own' | null>>({});
+	let exampleReads = $state<Record<string, Reading>>({});
+	let ownReads = $state<Record<string, { file: File; reading: Reading }>>({});
+
+	function readingOf(a: TemplateArgument, which: 'example' | 'own'): Reading {
+		if (which === 'example') return exampleReads[a.flag] ?? null;
+		const read = ownReads[a.flag];
+		return read && read.file === files[a.flag] ? read.reading : null;
+	}
+
+	async function read(a: TemplateArgument, which: 'example' | 'own') {
+		try {
+			if (which === 'example') {
+				if (a.flag in exampleReads || !a.example) return;
+				exampleReads[a.flag] = null;
+				const preview = await readExample(a.example, fetch, gone.signal);
+				exampleReads[a.flag] = { preview };
+			} else {
+				const file = files[a.flag];
+				if (!file || ownReads[a.flag]?.file === file) return;
+				ownReads[a.flag] = { file, reading: null };
+				const preview = await readFile(file);
+				if (ownReads[a.flag]?.file === file) ownReads[a.flag] = { file, reading: { preview } };
+			}
+		} catch (err) {
+			if (gone.signal.aborted) return;
+			if (which === 'example') exampleReads[a.flag] = { failed: previewMessage(err) };
+			else if (ownReads[a.flag]?.file === files[a.flag]) ownReads[a.flag] = { file: files[a.flag]!, reading: { failed: previewMessage(err) } };
+		}
+	}
+
+	function togglePreview(a: TemplateArgument, which: 'example' | 'own') {
+		opened[a.flag] = opened[a.flag] === which ? null : which;
+		if (opened[a.flag]) void read(a, which);
+	}
 
 	function exampleStored(a: TemplateArgument): boolean {
 		const key = inputKeyOf(a.default);
@@ -172,14 +210,41 @@
 						<input type="radio" name={`src-${a.flag}`} value="example" disabled={sending} bind:group={sources[a.flag]} />
 						<span class="title">{a.example.title}</span>
 						<span class="what">{exampleStored(a) ? `Already in your storage as ${inputKeyOf(a.default)}.` : `Downloaded from its source and put in your storage as ${inputKeyOf(a.default)}.`}</span>
+						<button class="peek" type="button" aria-expanded={opened[a.flag] === 'example'} onclick={() => togglePreview(a, 'example')}>Preview</button>
 					</label>
 				{/if}
 				<label class="choice" class:on={sources[a.flag] === 'own'}>
 					<input type="radio" name={`src-${a.flag}`} value="own" disabled={sending} bind:group={sources[a.flag]} />
 					<span class="title">A file of yours</span>
 					<span class="what">Put in your storage under playground/, up to 1 GiB.</span>
+					{#if files[a.flag]}<button class="peek" type="button" aria-expanded={opened[a.flag] === 'own'} onclick={() => togglePreview(a, 'own')}>Preview</button>{/if}
 				</label>
 			</div>
+			{#if opened[a.flag] === 'example' || (opened[a.flag] === 'own' && files[a.flag])}
+				{@const reading = readingOf(a, opened[a.flag]!)}
+				<div class="preview">
+					{#if reading === null}
+						<p class="hint">Reading…</p>
+					{:else if 'failed' in reading}
+						<p class="error">{reading.failed}</p>
+					{:else}
+						<p class="hint">{reading.preview.header}</p>
+						{#if reading.preview.kind === 'rows'}
+							{#each reading.preview.rows as row, i (i)}
+								<div class="row">
+									{#if row.line}<p class="line">{row.line}</p>{/if}
+									{#each row.blocks as b (b.key)}
+										<span class="key">{b.key}</span>
+										<pre>{b.value}</pre>
+									{/each}
+								</div>
+							{/each}
+						{:else}
+							<pre>{reading.preview.text}</pre>
+						{/if}
+					{/if}
+				</div>
+			{/if}
 			{#if sources[a.flag] === 'own'}
 				<input
 					class="file"
@@ -189,6 +254,7 @@
 					onchange={(e) => {
 						files[a.flag] = (e.currentTarget as HTMLInputElement).files?.[0] ?? null;
 						errors = { ...errors, [a.flag]: '' };
+						if (opened[a.flag] === 'own') void read(a, 'own');
 					}}
 				/>
 				{#if files[a.flag]}<p class="hint">{files[a.flag]!.name} · {formatBytes(files[a.flag]!.size)}</p>{/if}
@@ -338,6 +404,70 @@
 		position: absolute;
 		opacity: 0;
 		pointer-events: none;
+	}
+
+	.peek {
+		justify-self: start;
+		margin-top: 4px;
+		padding: 0;
+		border: 0;
+		background: none;
+		font-size: 0.8rem;
+		color: var(--color-success);
+		cursor: pointer;
+	}
+
+	.peek:hover {
+		text-decoration: underline;
+	}
+
+	.preview {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 8px;
+		max-height: 24rem;
+		margin-top: 8px;
+		padding: 10px;
+		overflow-y: auto;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-btn);
+	}
+
+	.preview .hint {
+		margin: 0;
+	}
+
+	.row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 4px;
+		min-width: 0;
+		padding: 8px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-btn);
+	}
+
+	.line {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 0.76rem;
+		color: var(--color-text-med);
+		overflow-wrap: anywhere;
+	}
+
+	.key {
+		font-size: 0.72rem;
+		color: var(--color-text-lo);
+	}
+
+	.preview pre {
+		min-width: 0;
+		margin: 0;
+		overflow-x: auto;
+		font-family: var(--font-mono);
+		font-size: 0.76rem;
+		line-height: 1.4;
+		color: var(--color-text-hi);
 	}
 
 	.title {
