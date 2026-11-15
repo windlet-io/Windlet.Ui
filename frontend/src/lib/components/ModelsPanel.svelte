@@ -121,6 +121,11 @@
 		}
 	}
 
+	async function readPlaced() {
+		await res.refresh();
+		if (stopped !== null && stopped === placed && !res.data?.loaded) placed = null;
+	}
+
 	async function unload() {
 		const order = loaded?.order ?? placed;
 		if (!order || busy) return;
@@ -237,7 +242,7 @@
 	{#if starting && !loaded}
 		<ContentCard title="Loading the model…" subtitle="Its order is placed and shows here as soon as the platform has it.">
 			<div class="foot placed">
-				<span class="hint">Order <a href={accountHref(accountId, `orders/${placed}`)}>{shortId(placed ?? '')}</a> · <button class="link" type="button" onclick={() => res.refresh()}>Read again</button></span>
+				<span class="hint">Order <a href={accountHref(accountId, `orders/${placed}`)}>{shortId(placed ?? '')}</a> · <button class="link" type="button" onclick={readPlaced}>Read again</button></span>
 				<button class="btn-secondary" type="button" disabled={busy !== '' || stopped === placed} onclick={unload}>{busy === 'unload' || stopped === placed ? 'Stopping…' : 'Stop'}</button>
 			</div>
 		</ContentCard>
