@@ -1,10 +1,11 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { CommandAccepted } from '#lib/apiTypes.js';
 import { isNodeName } from '#lib/ids.js';
+import { isOrderUuid, isOrderOutput } from '#lib/models.js';
 import { isStorageKey } from '#lib/playground.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
 import { FetchError } from './fetchTyped';
-import { mockClearModelKey, mockCompleteUpload, mockMintKey, mockPlaceOrder, mockRegisterNode, mockRequestUpload, mockRevokeKey, mockRevokeNodeKey, mockSetModelKey, mockSetSetting } from './mockData';
+import { mockClearModelKey, mockCompleteUpload, mockLoadModel, mockMintKey, mockPlaceOrder, mockStopJob, mockRegisterNode, mockRequestUpload, mockRevokeKey, mockRevokeNodeKey, mockSetModelKey, mockSetSetting } from './mockData';
 import { refusalOf, refuseAccount, routeAccount } from './proxy';
 import { sanitiseText, UnencodableInputError } from './sanitise';
 import { sendCloudEventCommand } from './sendCloudEventCommand';
@@ -22,6 +23,9 @@ const ARGS_MAX = 64;
 const ARG_MAX = 1024;
 const DEADLINE_MAX = 604800;
 const INPUTS_MAX = 100;
+const PORT_MIN = 1024;
+const PORT_MAX = 65535;
+const DISK_BYTES_MAX = 1024 ** 4;
 const UPLOAD_BYTES_MAX = 1024 ** 3;
 const UPLOAD_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const NO_UPLOAD = 'The Windlet API answered without the upload. Try again.';
@@ -57,6 +61,7 @@ const COMMANDS = {
 	'set-model-key': { type: 'SetModelProviderKey', dataschema: 'set-model-provider-key/1.0' },
 	'clear-model-key': { type: 'ClearModelProviderKey', dataschema: 'clear-model-provider-key/1.0' },
 	'run-job': { type: 'RunJob', dataschema: 'run-job/1.0' },
+	'stop-job': { type: 'StopJob', dataschema: 'stop-job/1.0' },
 	'request-upload': { type: 'RequestUpload', dataschema: 'request-upload/1.0' },
 	'complete-upload': { type: 'CompleteUpload', dataschema: 'complete-upload/1.0' },
 	'submit-feedback': { type: 'SubmitFeedback', dataschema: 'submit-feedback/1.0' }
@@ -72,7 +77,8 @@ type Command =
 	| { action: 'set-node-setting'; node: string; name: string; value: number | null }
 	| { action: 'set-model-key'; key: string }
 	| { action: 'clear-model-key' }
-	| { action: 'run-job'; on: RunOn; image: string; args: string[]; inputs: string[]; deadlineSeconds: number; maxPricePerSecond: number | null }
+	| { action: 'run-job'; on: RunOn; image: string; args: string[]; inputs: string[]; deadlineSeconds: number; maxPricePerSecond: number | null; port: number | null; diskBytes: number | null }
+	| { action: 'stop-job'; order: string }
 	| { action: 'request-upload'; key: string; bytes: number }
 	| { action: 'complete-upload'; upload: string }
 	| { action: 'submit-feedback'; feedbackId: string; message: string; page: string | null; context: Record<string, string>; trail: string[] };
@@ -140,19 +146,23 @@ function feedbackOf(feedbackId: unknown, message: unknown, page: unknown, contex
 }
 
 function runJobOf(body: Record<string, unknown>): Command | string {
-	const { size, offer, filter, model, image, args, inputs, deadlineSeconds, maxPricePerSecond } = body;
+	const { size, offer, filter, model, image, args, inputs, deadlineSeconds, maxPricePerSecond, port, diskBytes } = body;
 	const on = runOnOf(size, offer, filter, model);
 	if (typeof on === 'string') return on;
 	if (typeof image !== 'string' || image.length > IMAGE_MAX) return `Image is a reference of at most ${IMAGE_MAX} characters.`;
 	if (!Array.isArray(args) || args.length > ARGS_MAX || !args.every((a) => typeof a === 'string' && a.length <= ARG_MAX && a.isWellFormed())) return `Args are at most ${ARGS_MAX} arguments of at most ${ARG_MAX} characters each.`;
 	const keys = inputs ?? [];
-	if (!Array.isArray(keys) || keys.length > INPUTS_MAX || !keys.every((k) => typeof k === 'string' && isStorageKey(k)) || new Set(keys).size !== keys.length) return `Inputs are at most ${INPUTS_MAX} different keys of your storage, such as data/train.txt.`;
+	if (!Array.isArray(keys) || keys.length > INPUTS_MAX || !keys.every((k) => typeof k === 'string' && (isStorageKey(k) || isOrderOutput(k))) || new Set(keys).size !== keys.length) return `Inputs are at most ${INPUTS_MAX} different keys of your storage, such as data/train.txt, or an order's output, such as orders/<its id>/.`;
 	if (typeof deadlineSeconds !== 'number' || !Number.isInteger(deadlineSeconds) || deadlineSeconds < 1 || deadlineSeconds > DEADLINE_MAX) return `DeadlineSeconds is a whole number from 1 to ${DEADLINE_MAX}.`;
 	const most = maxPricePerSecond ?? null;
 	if (most !== null && (typeof most !== 'number' || !Number.isFinite(most) || most < 0)) return 'MaxPricePerSecond is a price per second, 0 or more.';
+	const listens = port ?? null;
+	if (listens !== null && (typeof listens !== 'number' || !Number.isInteger(listens) || listens < PORT_MIN || listens > PORT_MAX)) return `Port is a whole number from ${PORT_MIN} to ${PORT_MAX}.`;
+	const disk = diskBytes ?? null;
+	if (disk !== null && (typeof disk !== 'number' || !Number.isSafeInteger(disk) || disk < 1 || disk > DISK_BYTES_MAX)) return 'DiskBytes is the disk the job is given, in bytes, up to 1 TiB.';
 	try {
 		const clean = sanitiseText(image, IMAGE_MAX);
-		return clean ? { action: 'run-job', on, image: clean, args: args as string[], inputs: keys as string[], deadlineSeconds, maxPricePerSecond: most } : 'Image is a reference such as busybox.';
+		return clean ? { action: 'run-job', on, image: clean, args: args as string[], inputs: keys as string[], deadlineSeconds, maxPricePerSecond: most, port: listens, diskBytes: disk } : 'Image is a reference such as busybox.';
 	} catch (err) {
 		if (err instanceof UnencodableInputError) return err.message;
 		throw err;
@@ -169,8 +179,8 @@ function uploadOf(body: Record<string, unknown>): Command | string {
 
 function commandOf(body: unknown): Command | string {
 	if (!body || typeof body !== 'object' || Array.isArray(body)) return NOT_A_COMMAND;
-	const { action, keyId, label, node, name, value, key, feedbackId, message, page, context, trail } = body as Record<string, unknown>;
-	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, onboard-node, revoke-node-key, set-setting, set-node-setting, set-model-key, clear-model-key, run-job, request-upload, complete-upload or submit-feedback.';
+	const { action, keyId, label, node, name, value, key, feedbackId, message, page, context, trail, order } = body as Record<string, unknown>;
+	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, onboard-node, revoke-node-key, set-setting, set-node-setting, set-model-key, clear-model-key, run-job, stop-job, request-upload, complete-upload or submit-feedback.';
 	if (action === 'request-upload' || action === 'complete-upload') return uploadOf(body as Record<string, unknown>);
 	if (action === 'clear-model-key') return { action };
 	if (action === 'submit-feedback') return feedbackOf(feedbackId, message, page, context, trail);
@@ -179,6 +189,7 @@ function commandOf(body: unknown): Command | string {
 		return trimmed.length >= MODEL_KEY_MIN && trimmed.length <= MODEL_KEY_MAX && !/\s/.test(trimmed) ? { action, key: trimmed } : NOT_A_MODEL_KEY;
 	}
 	if (action === 'run-job') return runJobOf(body as Record<string, unknown>);
+	if (action === 'stop-job') return isOrderUuid(order) ? { action, order } : 'order is the id of one of your orders that runs.';
 	if (action === 'revoke-key') return typeof keyId === 'string' && KEY_ID.test(keyId) ? { action, keyId } : 'keyId is the id of one of the keys the account page lists.';
 	if (action === 'set-setting') {
 		if (typeof name !== 'string' || name.length > 64 || !SETTING_NAME.test(name)) return 'name is a setting the account page lists, such as node.upgrades.';
@@ -239,8 +250,12 @@ function payloadOf(command: Command, accountId: string, correlationId: string): 
 				...(command.args.length > 0 ? { Args: command.args } : {}),
 				...(command.inputs.length > 0 ? { Inputs: command.inputs } : {}),
 				DeadlineSeconds: command.deadlineSeconds,
-				...(command.maxPricePerSecond !== null ? { MaxPricePerSecond: command.maxPricePerSecond } : {})
+				...(command.maxPricePerSecond !== null ? { MaxPricePerSecond: command.maxPricePerSecond } : {}),
+				...(command.port !== null ? { Port: command.port } : {}),
+				...(command.diskBytes !== null ? { DiskBytes: command.diskBytes } : {})
 			};
+		case 'stop-job':
+			return { CorrelationId: command.order, TenantId: accountId };
 		case 'request-upload':
 			return { TenantId: accountId, Key: command.key, Bytes: command.bytes };
 		case 'complete-upload':
@@ -283,8 +298,12 @@ function mockAnswer(command: Command, accountId: string, correlationId: string):
 		case 'clear-model-key':
 			return json(mockClearModelKey(), 201);
 		case 'run-job': {
-			const placed = mockPlaceOrder(correlationId, command.inputs);
+			const placed = command.port !== null ? mockLoadModel(correlationId) : mockPlaceOrder(correlationId, command.inputs);
 			return typeof placed === 'string' ? json({ error: placed }, 400) : json(placed, 201);
+		}
+		case 'stop-job': {
+			const stopped = mockStopJob(command.order);
+			return typeof stopped === 'string' ? json({ error: stopped }, 400) : json(stopped, 201);
 		}
 		case 'request-upload':
 			return json(mockRequestUpload(accountId, command.key, command.bytes, correlationId), 201);

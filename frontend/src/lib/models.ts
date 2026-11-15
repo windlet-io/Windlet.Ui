@@ -1,0 +1,123 @@
+import type { ModelServer, Order, OutputFile, StoredModel, StoredObject } from './apiTypes';
+import { INPUT_ROOT } from './playground';
+
+export const MODELS_LISTED = 50;
+export const CHAT_MESSAGES_MAX = 50;
+export const CHAT_CONTENT_MAX = 8000;
+export const CHAT_TOKENS_MAX = 2000;
+export const CHAT_TOP_K_MAX = 1000;
+export const CHAT_TEMPERATURE_MAX = 2;
+export const FILE_PLACEHOLDER = '{file}';
+
+const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const ORDER_OUTPUT = /^orders\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/$/;
+
+export type ChatRole = 'user' | 'assistant';
+export interface ChatMessage {
+	role: ChatRole;
+	content: string;
+}
+export interface ChatSettings {
+	max_tokens: number;
+	temperature: number;
+	top_k: number;
+}
+export interface ChatRequest extends ChatSettings {
+	order: string;
+	messages: ChatMessage[];
+}
+
+export const CHAT_DEFAULTS: ChatSettings = { max_tokens: 500, temperature: 0.8, top_k: 40 };
+
+export function isOrderUuid(value: unknown): value is string {
+	return typeof value === 'string' && ORDER_ID.test(value);
+}
+
+export function isOrderOutput(key: string): boolean {
+	return ORDER_OUTPUT.test(key);
+}
+
+export function baseName(path: string): string {
+	return path.split('/').pop() ?? '';
+}
+
+export function serverFor(servers: ModelServer[], path: string): ModelServer | null {
+	const name = baseName(path);
+	return servers.find((s) => s.loads === name) ?? null;
+}
+
+export function loadableOf(servers: ModelServer[], files: Pick<OutputFile, 'path'>[]): string[] {
+	return files.filter((f) => serverFor(servers, f.path) !== null).map((f) => f.path);
+}
+
+export function modelsOfOrder(servers: ModelServer[], order: Pick<Order, 'order' | 'ended_at'>, files: OutputFile[]): StoredModel[] {
+	return files.flatMap((f) => {
+		const server = serverFor(servers, f.path);
+		return server ? [{ source: 'order' as const, order: order.order, key: `orders/${order.order}/`, path: f.path, bytes: f.bytes, at: order.ended_at, server: server.name }] : [];
+	});
+}
+
+export function modelsOfStorage(servers: ModelServer[], objects: Pick<StoredObject, 'key' | 'bytes' | 'stored_at'>[]): StoredModel[] {
+	return objects.flatMap((o) => {
+		const server = serverFor(servers, o.key);
+		return server ? [{ source: 'upload' as const, order: null, key: o.key, path: o.key, bytes: o.bytes, at: o.stored_at, server: server.name }] : [];
+	});
+}
+
+export function withOutput(orders: Order[]): Order[] {
+	return orders.filter((o) => o.phase === 'ended' && o.outcome === 'finished' && o.output_state === 'stored').slice(0, MODELS_LISTED);
+}
+
+export function loadedOf(orders: Order[]): Order | null {
+	return orders.find((o) => o.phase !== 'ended' && typeof o.port === 'number') ?? null;
+}
+
+export function fileOf(model: Pick<StoredModel, 'source' | 'order' | 'path' | 'key'>): string {
+	return model.source === 'order' ? `${INPUT_ROOT}orders/${model.order}/${model.path}` : `${INPUT_ROOT}${model.key}`;
+}
+
+export function argsOf(server: Pick<ModelServer, 'args'>, file: string): string[] {
+	return server.args.map((a) => (a === FILE_PLACEHOLDER ? file : a));
+}
+
+export function endpointFault(endpoint: string, order: string): string | null {
+	let url: URL;
+	try {
+		url = new URL(endpoint);
+	} catch {
+		return 'its endpoint is not an address';
+	}
+	if (url.protocol !== 'https:' && url.protocol !== 'http:') return 'its endpoint is not http';
+	if (url.username || url.password || url.search || url.hash) return 'its endpoint carries more than an address';
+	if (url.hostname.split('.')[0] !== order) return 'its endpoint does not name the order';
+	return null;
+}
+
+function inRange(value: unknown, low: number, high: number, whole: boolean): value is number {
+	return typeof value === 'number' && Number.isFinite(value) && value >= low && value <= high && (!whole || Number.isInteger(value));
+}
+
+export function chatOf(body: unknown): ChatRequest | string {
+	if (!body || typeof body !== 'object' || Array.isArray(body)) return 'The request is not a message to a model.';
+	const { order, messages, max_tokens, temperature, top_k } = body as Record<string, unknown>;
+	if (!isOrderUuid(order)) return 'order is the id of the order that loaded the model.';
+	if (!Array.isArray(messages) || messages.length < 1 || messages.length > CHAT_MESSAGES_MAX) return `messages are 1 to ${CHAT_MESSAGES_MAX} messages.`;
+	const clean: ChatMessage[] = [];
+	for (const m of messages) {
+		if (!m || typeof m !== 'object') return 'Each message has a role and its content.';
+		const { role, content } = m as Record<string, unknown>;
+		if (role !== 'user' && role !== 'assistant') return "A message's role is user or assistant.";
+		if (typeof content !== 'string' || content.length > CHAT_CONTENT_MAX || !content.isWellFormed()) return `A message is text of at most ${CHAT_CONTENT_MAX} characters.`;
+		clean.push({ role, content });
+	}
+	if (clean.at(-1)?.role !== 'user' || !clean.at(-1)?.content.trim()) return 'The last message is yours, and says something.';
+	if (!inRange(max_tokens, 1, CHAT_TOKENS_MAX, true)) return `Length is a whole number from 1 to ${CHAT_TOKENS_MAX}.`;
+	if (!inRange(temperature, 0, CHAT_TEMPERATURE_MAX, false)) return `Temperature is from 0 to ${CHAT_TEMPERATURE_MAX}.`;
+	if (!inRange(top_k, 1, CHAT_TOP_K_MAX, true)) return `Top-k is a whole number from 1 to ${CHAT_TOP_K_MAX}.`;
+	return { order, messages: clean, max_tokens, temperature, top_k };
+}
+
+export function replyOf(answer: unknown): string | null {
+	const content = (answer as { choices?: { message?: { content?: unknown } }[] } | null)?.choices?.[0]?.message?.content;
+	return typeof content === 'string' ? content : null;
+}

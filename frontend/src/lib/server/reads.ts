@@ -1,9 +1,10 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, NodeDetail, NodeSettings, Order, OrderTemplate, Playground, Storage, SupportThread, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelServer, NodeDetail, NodeSettings, Order, OrderTemplate, Playground, Storage, SupportThread, Usage } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
+import { loadableOf } from '#lib/models.js';
 import { emptyUsage } from './empty';
-import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockNodeDetail, mockNodes, mockOverview, mockPlayground, mockSupportThread } from './mockData';
+import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockModelServers, mockNodeDetail, mockNodes, mockOverview, mockPlayground, mockSupportThread } from './mockData';
 import { ACCOUNT_BOUND, proxyQueries, proxyRead } from './proxy';
 import { json } from './utils';
 
@@ -135,7 +136,17 @@ export async function readJobLogs(event: RequestEvent): Promise<Response> {
 export async function readJobOutput(event: RequestEvent): Promise<Response> {
 	const order = event.params.order;
 	if (!isOrderId(order)) return json({ error: 'Not found.' }, 404);
-	return proxyRead<JobOutput>(event, { query: 'get-job-output', params: { order }, mock: () => mockJobOutput(order), anonymous: ACCOUNT_BOUND });
+	return proxyQueries<JobOutput>(event, {
+		read: async (run) => {
+			const [output, templates] = await Promise.all([run<JobOutput>('get-job-output', { order }), run<{ servers?: ModelServer[] }>('get-templates').catch(() => ({ servers: [] }))]);
+			return { ...output, loadable: loadableOf(templates.servers ?? [], output.files) };
+		},
+		mock: () => {
+			const output = mockJobOutput(order);
+			return output && { ...output, loadable: loadableOf(mockModelServers(), output.files) };
+		},
+		anonymous: ACCOUNT_BOUND
+	});
 }
 
 export function readAccount(event: RequestEvent): Promise<Response> {

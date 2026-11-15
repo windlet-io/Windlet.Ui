@@ -1,0 +1,219 @@
+import type { RequestEvent } from '@sveltejs/kit';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Models } from '#lib/apiTypes.js';
+import { MOCK_ACCOUNT_ID } from '#lib/mockFixtures.js';
+import { sendAccountCommand } from './accountCommands';
+import { forgetMockState, MOCK_TRAINED_ORDER } from './mockData';
+import { chatWithModel, forgetTokens, readModels } from './models';
+import { forgetSurfaces } from './surface';
+import { answer, asFetch, servingApi } from './testApi';
+
+const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '' }));
+
+vi.mock('$app/env/private', () => ({
+	get MOCK_MODE() {
+		return env.MOCK_MODE;
+	},
+	get WINDLET_API_URL() {
+		return env.WINDLET_API_URL;
+	},
+	SITE_URL: '',
+	BEST_ENDPOINT: '',
+	HANKO_API_URL: ''
+}));
+
+const ME = '00000000-0000-4000-8000-000000000001';
+const API = 'http://localhost:5180';
+const QUERIES = `${API}/api/best/tenants/${ME}/queries`;
+const COMMANDS = `${API}/api/best/tenants/${ME}/commands`;
+const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
+const TRAINED = '9c1b2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d';
+const ENDPOINT = `https://${ORDER}.run.windlet.test`;
+const SERVER = { name: 'couch-gpt', title: 'couch GPT', description: 'd', image: `ghcr.io/x/couch-serve@sha256:${'a'.repeat(64)}`, loads: 'checkpoint.pt', args: ['--checkpoint', '{file}'], port: 8080, deadline_seconds: 1800, disk_bytes: 2147483648 };
+const CHAT = { order: ORDER, messages: [{ role: 'user', content: 'To be' }], max_tokens: 100, temperature: 0.8, top_k: 40 };
+
+function event(fetchFn: typeof fetch, path: string, body?: unknown, accountId = ME): RequestEvent {
+	const url = new URL(`https://windlet.example/accounts/${accountId}/playground${path}`);
+	return {
+		params: { accountId },
+		locals: { isAuthenticated: true, accountId, userEmail: '' },
+		url,
+		fetch: fetchFn,
+		cookies: { get: () => 'jwt-1' },
+		request: new Request(url, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+	} as unknown as RequestEvent;
+}
+
+function running(over: Record<string, unknown> = {}) {
+	return { order: { order: ORDER, phase: 'running', port: 8080, endpoint: ENDPOINT, ...over } };
+}
+
+function token(n = 1) {
+	return answer(201, { id: 'x', correlationId: 'x', answer: { token: `wot_t${n}.s`, expires_at: new Date(Date.now() + 300_000).toISOString() } });
+}
+
+afterEach(() => {
+	forgetSurfaces();
+	forgetTokens();
+	forgetMockState();
+	env.MOCK_MODE = '';
+	env.WINDLET_API_URL = '';
+	vi.restoreAllMocks();
+});
+
+describe('the models a person can load', () => {
+	it('lists the finished outputs and uploads a server loads, and the order with a port that runs as loaded', async () => {
+		env.WINDLET_API_URL = API;
+		const ended = { order: TRAINED, phase: 'ended', outcome: 'finished', output_state: 'stored', ended_at: '2026-11-13T14:10:00Z' };
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [], servers: [SERVER] }),
+			[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders: [running().order, ended, { ...ended, order: 'x', outcome: 'failed' }] }),
+			[`${QUERIES}/get-job-output?order=${TRAINED}`]: () => answer(200, { order: TRAINED, state: 'stored', files: [{ path: 'checkpoint.pt', bytes: 40 }, { path: 'losses.json', bytes: 2 }] }),
+			[`${QUERIES}/get-storage?limit=1000`]: () => answer(200, { objects: [{ key: 'playground/checkpoint.pt', bytes: 9, stored_at: '2026-11-12T10:00:00Z' }] }),
+			[`${QUERIES}/get-menu`]: () => answer(200, { own_models: [] })
+		});
+		const models = (await (await readModels(event(asFetch(fetchFn), '/models'))).json()) as Models;
+		expect(models.servers).toEqual([SERVER]);
+		expect(models.models.map((m) => [m.source, m.key, m.path])).toEqual([
+			['order', `orders/${TRAINED}/`, 'checkpoint.pt'],
+			['upload', 'playground/checkpoint.pt', 'playground/checkpoint.pt']
+		]);
+		expect(models.loaded?.order).toBe(ORDER);
+		expect(fetchFn.mock.calls.map(([url]) => url)).not.toContain(`${QUERIES}/get-job-output?order=x`);
+	});
+
+	it('reads no output when no server is listed', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [] }),
+			[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders: [{ order: TRAINED, phase: 'ended', outcome: 'finished', output_state: 'stored' }] }),
+			[`${QUERIES}/get-menu`]: () => answer(200, {})
+		});
+		const models = (await (await readModels(event(asFetch(fetchFn), '/models'))).json()) as Models;
+		expect(models.models).toEqual([]);
+		expect(fetchFn.mock.calls.some(([url]) => String(url).includes('get-job-output'))).toBe(false);
+	});
+
+	it('loads a model with run-job on a port, its disk and an order output as input, and unloads it with stop-job', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c', correlationId: 'c' }) });
+		const load = { action: 'run-job', model: 'NVIDIA GeForce RTX 5090', image: SERVER.image, args: ['--checkpoint', `/input/orders/${TRAINED}/checkpoint.pt`], inputs: [`orders/${TRAINED}/`], deadlineSeconds: 1800, port: 8080, diskBytes: 2147483648 };
+		expect((await sendAccountCommand(event(asFetch(fetchFn), '', load))).status).toBe(201);
+		expect((await sendAccountCommand(event(asFetch(fetchFn), '', { action: 'stop-job', order: ORDER }))).status).toBe(201);
+		const sent = fetchFn.mock.calls.filter(([url]) => url === COMMANDS).map(([, init]) => JSON.parse((init as RequestInit).body as string) as { type: string; data: Record<string, unknown> });
+		expect(sent[0]).toMatchObject({ type: 'RunJob', data: { Inputs: [`orders/${TRAINED}/`], Port: 8080, DiskBytes: 2147483648, DeadlineSeconds: 1800 } });
+		expect(sent[1]).toMatchObject({ type: 'StopJob', data: { CorrelationId: ORDER, TenantId: ME } });
+	});
+
+	it.each([
+		[{ port: 80 }],
+		[{ port: 70000 }],
+		[{ diskBytes: 0 }],
+		[{ diskBytes: 1.5 }],
+		[{ inputs: [`orders/${TRAINED}`] }]
+	])('refuses a load that is not one (%j), and sends nothing', async (over) => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, {});
+		const load = { action: 'run-job', model: 'm', image: 'busybox', args: [], inputs: [`orders/${TRAINED}/`], deadlineSeconds: 60, port: 8080, diskBytes: 1, ...over };
+		expect((await sendAccountCommand(event(asFetch(fetchFn), '', load))).status).toBe(400);
+		expect(fetchFn.mock.calls.some(([url]) => url === COMMANDS)).toBe(false);
+	});
+
+	it('refuses to stop what is not an order id', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, {});
+		expect((await sendAccountCommand(event(asFetch(fetchFn), '', { action: 'stop-job', order: 'o-1' }))).status).toBe(400);
+	});
+});
+
+describe('a message to a loaded model', () => {
+	function api(model: () => Response, order = () => answer(200, running())) {
+		return servingApi(API, ME, {
+			[`${QUERIES}/get-order?order=${ORDER}`]: order,
+			[COMMANDS]: () => token(),
+			[`${ENDPOINT}/v1/chat/completions`]: model
+		});
+	}
+
+	it('asks a token for the order, calls its endpoint with it and answers only the reply', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = api(() => answer(200, { choices: [{ message: { role: 'assistant', content: ' or not to be' } }] }));
+		const res = await chatWithModel(event(asFetch(fetchFn), '/chat', { ...CHAT, extra: 'dropped' }));
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({ content: ' or not to be' });
+		const command = fetchFn.mock.calls.find(([url]) => url === COMMANDS);
+		expect(JSON.parse((command?.[1] as RequestInit).body as string)).toMatchObject({ type: 'IssueOrderToken', data: { TenantId: ME, Order: ORDER } });
+		const call = fetchFn.mock.calls.find(([url]) => url === `${ENDPOINT}/v1/chat/completions`);
+		const init = call?.[1] as RequestInit;
+		expect(new Headers(init.headers).get('Authorization')).toBe('Bearer wot_t1.s');
+		expect(JSON.parse(init.body as string)).toEqual({ messages: CHAT.messages, max_tokens: 100, temperature: 0.8, top_k: 40 });
+		expect(init.redirect).toBe('error');
+	});
+
+	it('keeps the token for the next message, and asks again once the model refuses it', async () => {
+		env.WINDLET_API_URL = API;
+		let refuse = false;
+		const fetchFn = api(() => (refuse ? answer(401, {}) : answer(200, { choices: [{ message: { content: 'x' } }] })));
+		await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT));
+		await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT));
+		expect(fetchFn.mock.calls.filter(([url]) => url === COMMANDS)).toHaveLength(1);
+		refuse = true;
+		expect((await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT))).status).toBe(404);
+		refuse = false;
+		await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT));
+		expect(fetchFn.mock.calls.filter(([url]) => url === COMMANDS)).toHaveLength(2);
+	});
+
+	it('says the model is loading while the order has no endpoint, and not loaded once it ended, without asking a token', async () => {
+		env.WINDLET_API_URL = API;
+		const loading = api(() => answer(500, {}), () => answer(200, running({ phase: 'pulling', endpoint: null })));
+		expect((await chatWithModel(event(asFetch(loading), '/chat', CHAT))).status).toBe(409);
+		const ended = api(() => answer(500, {}), () => answer(200, running({ phase: 'ended', endpoint: null })));
+		expect((await chatWithModel(event(asFetch(ended), '/chat', CHAT))).status).toBe(404);
+		expect([...loading.mock.calls, ...ended.mock.calls].some(([url]) => url === COMMANDS)).toBe(false);
+	});
+
+	it('never calls an endpoint the order does not name', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = api(() => answer(200, {}), () => answer(200, running({ endpoint: 'https://elsewhere.example' })));
+		expect((await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT))).status).toBe(502);
+		expect(fetchFn.mock.calls.some(([url]) => String(url).startsWith('https://elsewhere'))).toBe(false);
+	});
+
+	it('passes a refusal of the model in its words and anything else as no answer', async () => {
+		env.WINDLET_API_URL = API;
+		const refused = api(() => answer(400, { error: { message: 'max_tokens must be from 1 to 2000' } }));
+		const res = await chatWithModel(event(asFetch(refused), '/chat', CHAT));
+		expect(res.status).toBe(400);
+		expect(((await res.json()) as { error: string }).error).toContain('max_tokens must be from 1 to 2000');
+		forgetTokens();
+		const broken = api(() => answer(200, { not: 'a completion' }));
+		expect((await chatWithModel(event(asFetch(broken), '/chat', CHAT))).status).toBe(502);
+	});
+
+	it('refuses a message that is not one before asking anything', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = api(() => answer(200, {}));
+		expect((await chatWithModel(event(asFetch(fetchFn), '/chat', { ...CHAT, messages: [] }))).status).toBe(400);
+		expect(fetchFn).not.toHaveBeenCalled();
+	});
+
+	it('in mock mode loads, answers once ready and unloads', async () => {
+		env.MOCK_MODE = 'true';
+		const now = vi.spyOn(Date, 'now');
+		now.mockReturnValue(1_800_000_000_000);
+		const load = { action: 'run-job', model: 'm', image: 'busybox', args: [], inputs: [`orders/${MOCK_TRAINED_ORDER}/`], deadlineSeconds: 1800, port: 8080, diskBytes: 1 };
+		const placed = (await (await sendAccountCommand(event(asFetch(vi.fn()), '', load, MOCK_ACCOUNT_ID))).json()) as { correlationId: string };
+		const mockChat = { ...CHAT, order: placed.correlationId };
+		expect((await chatWithModel(event(asFetch(vi.fn()), '/chat', mockChat, MOCK_ACCOUNT_ID))).status).toBe(409);
+		now.mockReturnValue(1_800_000_010_000);
+		const res = await chatWithModel(event(asFetch(vi.fn()), '/chat', mockChat, MOCK_ACCOUNT_ID));
+		expect(res.status).toBe(200);
+		expect(((await res.json()) as { content: string }).content.length).toBeLessThanOrEqual(100);
+		const models = (await (await readModels(event(asFetch(vi.fn()), '/models', undefined, MOCK_ACCOUNT_ID))).json()) as Models;
+		expect(models.loaded?.order).toBe(placed.correlationId);
+		expect(models.models.some((m) => m.order === MOCK_TRAINED_ORDER)).toBe(true);
+		expect((await sendAccountCommand(event(asFetch(vi.fn()), '', { action: 'stop-job', order: placed.correlationId }, MOCK_ACCOUNT_ID))).status).toBe(201);
+		expect((await chatWithModel(event(asFetch(vi.fn()), '/chat', mockChat, MOCK_ACCOUNT_ID))).status).toBe(404);
+	});
+});

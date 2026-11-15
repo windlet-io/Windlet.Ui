@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
+	import { accountHref } from '#lib/navItems.js';
 	import type { JobStats, JobStatsPoint } from '#lib/apiTypes.js';
 	import { niceCeil, type SeriesPoint } from '#lib/charts.js';
 	import ContentCard from '#lib/components/ContentCard.svelte';
@@ -140,7 +141,7 @@
 		</div>
 
 		{#if showsOutput(order.output_state)}
-			<OutputCard path={`${page.url.pathname}/output`} order={order.order} outputState={order.output_state!} />
+			<OutputCard path={`${page.url.pathname}/output`} order={order.order} outputState={order.output_state!} modelsHref={`${accountHref(page.params.accountId ?? '', 'playground')}?model=${encodeURIComponent(order.order)}#models`} />
 		{/if}
 
 		<Tabs {tabs} bind:active={tab} label="This order" />

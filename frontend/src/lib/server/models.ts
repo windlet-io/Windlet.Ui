@@ -1,0 +1,161 @@
+import type { RequestEvent } from '@sveltejs/kit';
+import type { AccountOrders, JobOutput, Menu, Models, ModelServer, Order, Storage, StoredModel } from '#lib/apiTypes.js';
+import { createCloudEvent } from '#lib/cloudEvent.js';
+import { chatOf, endpointFault, loadedOf, modelsOfOrder, modelsOfStorage, replyOf, withOutput } from '#lib/models.js';
+import { FetchError, fetchRemoteApiWithAuth } from './fetchTyped';
+import { mockChatReply, mockModels, mockServedOrder } from './mockData';
+import { refusalOf, refuseAccount, proxyQueries, routeAccount } from './proxy';
+import { menuWithin, OVERVIEW_MENU_WAIT_MS, PLAYGROUND_STORAGE_LIMIT } from './reads';
+import { sendCloudEventCommand } from './sendCloudEventCommand';
+import { accountSurface } from './surface';
+import { getApiOrigin, isMockMode, json } from './utils';
+
+export const ORDERS_READ = 200;
+export const OUTPUTS_AT_ONCE = 8;
+export const CHAT_WAIT_MS = 120_000;
+export const TOKEN_KEPT_MS = 60_000;
+export const REPLY_MAX = 64_000;
+
+const NOT_LOADED = 'The model is not loaded: load it again from Models.';
+const NOT_READY = 'The model is still loading. Try again in a moment.';
+const NO_ANSWER = 'The model did not answer. Try again, or unload it and load it again.';
+
+async function inBatches<T, R>(items: T[], size: number, each: (item: T) => Promise<R>): Promise<R[]> {
+	const out: R[] = [];
+	for (let i = 0; i < items.length; i += size) out.push(...(await Promise.all(items.slice(i, i + size).map(each))));
+	return out;
+}
+
+export function readModels(event: RequestEvent): Promise<Response> {
+	return proxyQueries<Models>(event, {
+		read: async (run) => {
+			const [templates, orders, storage, menu] = await Promise.all([
+				run<{ servers?: ModelServer[] }>('get-templates'),
+				run<AccountOrders>('get-orders', { limit: String(ORDERS_READ) }),
+				run<Storage>('get-storage', { limit: String(PLAYGROUND_STORAGE_LIMIT) }).catch(() => null),
+				menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS)
+			]);
+			const servers = templates.servers ?? [];
+			const fromOrders: StoredModel[][] =
+				servers.length === 0
+					? []
+					: await inBatches(withOutput(orders.orders), OUTPUTS_AT_ONCE, (o) =>
+							run<JobOutput>('get-job-output', { order: o.order })
+								.then((out) => modelsOfOrder(servers, o, out.files))
+								.catch(() => [])
+						);
+			return {
+				servers,
+				models: [...fromOrders.flat(), ...modelsOfStorage(servers, storage?.objects ?? [])],
+				loaded: loadedOf(orders.orders),
+				menu: menu.menu,
+				menuUnavailable: menu.unavailable
+			};
+		},
+		mock: () => mockModels(),
+		anonymous: { servers: [], models: [], loaded: null, menu: null, menuUnavailable: false }
+	});
+}
+
+const tokens = new Map<string, { token: string; until: number }>();
+
+async function tokenFor(event: RequestEvent, accountId: string, order: string): Promise<string> {
+	const key = `${accountId}/${order}/${event.locals.accountId}`;
+	const kept = tokens.get(key);
+	if (kept && kept.until > Date.now()) return kept.token;
+	const accepted = (await sendCloudEventCommand(
+		event,
+		createCloudEvent({ source: 'windlet-ui', type: 'IssueOrderToken', dataschema: 'issue-order-token/1.0', payload: { CorrelationId: crypto.randomUUID(), TenantId: accountId, Order: order } })
+	)) as { answer?: { token?: unknown; expires_at?: unknown } } | null;
+	const token = accepted?.answer?.token;
+	const expires = Date.parse(String(accepted?.answer?.expires_at ?? ''));
+	if (typeof token !== 'string' || !Number.isFinite(expires)) throw new FetchError(502, 'issue-order-token answered no token');
+	for (const [k, t] of tokens) if (t.until <= Date.now()) tokens.delete(k);
+	tokens.set(key, { token, until: expires - TOKEN_KEPT_MS });
+	return token;
+}
+
+export function forgetTokens(): void {
+	tokens.clear();
+}
+
+export async function chatWithModel(event: RequestEvent): Promise<Response> {
+	const refused = refuseAccount(event);
+	if (refused) return refused;
+	if (!event.locals.isAuthenticated) return json({ error: 'Sign in to see this.' }, 401);
+	let body: unknown;
+	try {
+		body = await event.request.json();
+	} catch {
+		return json({ error: 'The request is not a message to a model.' }, 400);
+	}
+	const chat = chatOf(body);
+	if (typeof chat === 'string') return json({ error: chat }, 400);
+	const accountId = routeAccount(event);
+	if (isMockMode()) {
+		const served = mockServedOrder(chat.order);
+		if (!served || served.phase === 'ended') return json({ error: NOT_LOADED }, 404);
+		if (!served.endpoint) return json({ error: NOT_READY }, 409);
+		return json({ content: mockChatReply(chat.messages, chat.max_tokens) });
+	}
+	const origin = getApiOrigin();
+	if (!origin) return json({ error: 'The Windlet API is not configured.' }, 503);
+	let endpoint: string;
+	let token: string;
+	try {
+		const surface = await accountSurface(event.fetch, origin, accountId);
+		const { order } = await fetchRemoteApiWithAuth<{ order: Order }>(event, event.fetch, surface.query('get-order', { order: chat.order }));
+		if (order.phase === 'ended' || typeof order.port !== 'number') return json({ error: NOT_LOADED }, 404);
+		if (!order.endpoint) return json({ error: NOT_READY }, 409);
+		const fault = endpointFault(order.endpoint, chat.order);
+		if (fault) {
+			console.error(`[proxy] ${event.url.pathname}: ${fault}`);
+			return json({ error: NO_ANSWER }, 502);
+		}
+		endpoint = order.endpoint.replace(/\/+$/, '');
+		token = await tokenFor(event, accountId, chat.order);
+	} catch (err) {
+		console.error(`[proxy] ${event.url.pathname}: ${err instanceof Error ? err.message : String(err)}`);
+		if (err instanceof FetchError && err.status === 404) return json({ error: NOT_LOADED }, 404);
+		return refusalOf(err);
+	}
+	let answered: Response;
+	try {
+		answered = await event.fetch(`${endpoint}/v1/chat/completions`, {
+			method: 'POST',
+			headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+			body: JSON.stringify({ messages: chat.messages, max_tokens: chat.max_tokens, temperature: chat.temperature, top_k: chat.top_k }),
+			redirect: 'error',
+			signal: AbortSignal.timeout(CHAT_WAIT_MS)
+		});
+	} catch (err) {
+		console.error(`[proxy] ${event.url.pathname}: the model's endpoint did not answer: ${err instanceof Error ? err.name : 'failed'}`);
+		return json({ error: NO_ANSWER }, 504);
+	}
+	if (answered.status === 401 || answered.status === 404) {
+		tokens.delete(`${accountId}/${chat.order}/${event.locals.accountId}`);
+		return json({ error: answered.status === 404 ? NOT_READY : NOT_LOADED }, answered.status === 404 ? 409 : 404);
+	}
+	if (answered.status === 429) return json({ error: 'The model has carried all the traffic one load may. Unload it and load it again.' }, 429);
+	const text = await answered.text().catch(() => '');
+	if (!answered.ok) {
+		console.error(`[proxy] ${event.url.pathname}: the model answered ${answered.status}`);
+		const said = (() => {
+			try {
+				const message = (JSON.parse(text) as { error?: { message?: unknown } }).error?.message;
+				return answered.status === 400 && typeof message === 'string' ? message.slice(0, 300) : null;
+			} catch {
+				return null;
+			}
+		})();
+		return json({ error: said ? `The model refused the message: ${said}` : NO_ANSWER }, said ? 400 : 502);
+	}
+	let content: string | null = null;
+	try {
+		content = replyOf(JSON.parse(text));
+	} catch {
+		content = null;
+	}
+	if (content === null) return json({ error: 'The model answered, but not as a chat completion.' }, 502);
+	return json({ content: content.slice(0, REPLY_MAX) });
+}

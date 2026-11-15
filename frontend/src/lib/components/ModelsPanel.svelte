@@ -1,0 +1,396 @@
+<script lang="ts">
+	import { onMount, tick } from 'svelte';
+	import type { Models, StoredModel } from '#lib/apiTypes.js';
+	import ContentCard from '#lib/components/ContentCard.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import LoadState from '#lib/components/LoadState.svelte';
+	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
+	import { formatBytes, formatClock, formatDate, formatDuration, shortId } from '#lib/format.js';
+	import { OwnResource } from '#lib/loader.svelte.js';
+	import { argsOf, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, fileOf } from '#lib/models.js';
+	import { accountHref } from '#lib/navItems.js';
+	import { cardOf } from '#lib/playground.js';
+	import { recheckSession } from '#lib/state/session.svelte.js';
+
+	interface Props {
+		accountId: string;
+		picked?: string | null;
+	}
+
+	let { accountId, picked = null }: Props = $props();
+
+	const LOADING_ASKED_EVERY_MS = 3000;
+	const LENGTH_MIN = 50;
+	const LENGTH_MAX = 2000;
+	const TOP_K_MAX = 100;
+
+	const res = new OwnResource<Models>();
+	const modelsPath = $derived(accountHref(accountId, 'playground/models'));
+	const commandPath = $derived(accountHref(accountId, 'playground'));
+	const chatPath = $derived(accountHref(accountId, 'playground/chat'));
+
+	let busy = $state('');
+	let refusal = $state('');
+	let messages = $state<ChatMessage[]>([]);
+	let draft = $state('');
+	let thinking = $state(false);
+	let chatError = $state('');
+	let settings = $state({ ...CHAT_DEFAULTS });
+	let chatFor = $state<string | null>(null);
+	let log: HTMLDivElement | undefined = $state();
+
+	onMount(() => {
+		void res.load(() => modelsPath);
+		const timer = setInterval(() => {
+			if (res.data?.loaded && !res.data.loaded.endpoint) void res.refresh();
+		}, LOADING_ASKED_EVERY_MS);
+		return () => {
+			clearInterval(timer);
+			res.dispose();
+		};
+	});
+
+	res.rereadOnOrderMoves(() => res.data?.loaded?.order ?? null);
+
+	const loaded = $derived(res.data?.loaded ?? null);
+	const ready = $derived(!!loaded?.endpoint);
+	const servers = $derived(res.data?.servers ?? []);
+	const cards = $derived(res.data?.menu?.own_models ?? []);
+	const card = $derived(cardOf(cards, ''));
+	const until = $derived(loaded?.deadline_seconds ? new Date(Date.parse(loaded.started_at ?? loaded.queued_at) + loaded.deadline_seconds * 1000).toISOString() : null);
+
+	$effect(() => {
+		const id = loaded?.order ?? null;
+		if (id !== chatFor) {
+			chatFor = id;
+			messages = [];
+			chatError = '';
+		}
+	});
+
+	function serverOf(m: StoredModel) {
+		return servers.find((s) => s.name === m.server) ?? null;
+	}
+
+	function failed(err: unknown, fallback: string): string {
+		if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
+		return err instanceof OwnFetchError && err.status < 500 ? err.message : fallback;
+	}
+
+	async function load(m: StoredModel) {
+		const server = serverOf(m);
+		if (!server || busy || loaded) return;
+		busy = m.key + m.path;
+		refusal = '';
+		try {
+			await postOwn(commandPath, {
+				action: 'run-job',
+				model: card,
+				image: server.image,
+				args: argsOf(server, fileOf(m)),
+				inputs: [m.key],
+				deadlineSeconds: server.deadline_seconds,
+				port: server.port,
+				diskBytes: server.disk_bytes
+			});
+			await res.refresh();
+		} catch (err) {
+			refusal = failed(err, 'The model may be loading: reload this page before loading it again.');
+		} finally {
+			busy = '';
+		}
+	}
+
+	async function unload() {
+		if (!loaded || busy) return;
+		busy = 'unload';
+		refusal = '';
+		try {
+			await postOwn(commandPath, { action: 'stop-job', order: loaded.order });
+			await res.refresh();
+		} catch (err) {
+			refusal = failed(err, 'It may be unloading: reload this page in a moment.');
+		} finally {
+			busy = '';
+		}
+	}
+
+	async function send() {
+		const text = draft.trim();
+		if (!loaded || !ready || thinking || !text) return;
+		const order = loaded.order;
+		const asked: ChatMessage[] = [...messages, { role: 'user', content: text }];
+		messages = asked;
+		draft = '';
+		chatError = '';
+		thinking = true;
+		await scrollDown();
+		try {
+			const { content } = await postOwn<{ content: string }>(chatPath, { order, messages: asked, ...settings }, false);
+			if (chatFor === order) messages = [...asked, { role: 'assistant', content }];
+		} catch (err) {
+			if (chatFor === order) {
+				chatError = failed(err, 'The model did not answer. Try again.');
+				messages = asked.slice(0, -1);
+				draft = text;
+			}
+		} finally {
+			thinking = false;
+			await scrollDown();
+		}
+	}
+
+	async function scrollDown() {
+		await tick();
+		log?.scrollTo({ top: log.scrollHeight });
+	}
+
+	function onKey(e: KeyboardEvent) {
+		if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+			e.preventDefault();
+			void send();
+		}
+	}
+</script>
+
+<LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load(() => modelsPath)} signInBody="Sign in to load your models." />
+
+{#if res.data}
+	{#if loaded}
+		<ContentCard title={ready ? 'Loaded model' : 'Loading the model…'} subtitle={ready ? `It holds your ${cards[0]?.model ?? 'card'} until you unload it${until ? ` or ${formatClock(until)}` : ''}.` : 'Its machine is starting it: the first load on a machine downloads its image, which takes a few minutes.'}>
+			<div class="loaded">
+				{#if ready}
+					<div class="chat" bind:this={log} aria-live="polite">
+						{#if messages.length === 0}<p class="hint">Each message is sent with the conversation before it; the model decides what it reads.</p>{/if}
+						{#each messages as m, i (i)}
+							<div class="bubble" class:mine={m.role === 'user'}>{m.content}</div>
+						{/each}
+						{#if thinking}<div class="bubble thinking">…</div>{/if}
+					</div>
+					<form
+						class="ask"
+						onsubmit={(e) => {
+							e.preventDefault();
+							void send();
+						}}
+					>
+						<textarea rows="3" placeholder="Ask your model…" bind:value={draft} onkeydown={onKey} disabled={thinking} aria-label="Your message"></textarea>
+						<button class="btn-primary" type="submit" disabled={thinking || !draft.trim()}>Send</button>
+					</form>
+					{#if chatError}<p class="error" role="alert">{chatError}</p>{/if}
+					<div class="settings">
+						<label class="setting">
+							<span class="name">Length <span class="value">{settings.max_tokens}</span></span>
+							<input type="range" min={LENGTH_MIN} max={LENGTH_MAX} step={LENGTH_MIN} bind:value={settings.max_tokens} />
+							<span class="what">How much it writes at most, in tokens: characters for a character-level model.</span>
+						</label>
+						<label class="setting">
+							<span class="name">Temperature <span class="value">{settings.temperature.toFixed(1)}</span></span>
+							<input type="range" min="0" max={CHAT_TEMPERATURE_MAX} step="0.1" bind:value={settings.temperature} />
+							<span class="what">Lower is safer and repeats itself; higher is wilder. At 0 it always picks its likeliest next token.</span>
+						</label>
+						<label class="setting">
+							<span class="name">Top-k <span class="value">{settings.top_k}</span></span>
+							<input type="range" min="1" max={TOP_K_MAX} step="1" bind:value={settings.top_k} />
+							<span class="what">How many of its likeliest next tokens it picks among. At 1 the same message always gets the same answer.</span>
+						</label>
+					</div>
+				{:else}
+					<p class="hint">Started {formatClock(loaded.queued_at)} · {loaded.phase === 'pulling' ? 'downloading its image' : loaded.phase === 'queued' ? 'waiting for your card' : 'starting'}</p>
+				{/if}
+				<div class="foot">
+					<span class="hint">Order <a href={accountHref(accountId, `orders/${loaded.order}`)}>{shortId(loaded.order)}</a>{loaded.deadline_seconds ? ` · stops after ${formatDuration(loaded.deadline_seconds)} at most` : ''}</span>
+					<button class="btn-secondary" type="button" disabled={busy !== ''} onclick={unload}>{busy === 'unload' ? 'Unloading…' : 'Unload'}</button>
+				</div>
+			</div>
+		</ContentCard>
+	{/if}
+
+	{#if refusal}<p class="error" role="alert">{refusal}</p>{/if}
+
+	<ContentCard title="Your models" subtitle="Models your orders trained, and model files you put in your storage. Load one to talk to it; one is loaded at a time.">
+		{#if servers.length === 0}
+			<EmptyState title="Nothing can load a model yet" description="Windlet lists no model server just now." />
+		{:else if res.data.models.length === 0}
+			<EmptyState title="No model yet" description={`Train one under Train: what it leaves in /output as ${servers.map((s) => s.loads).join(' or ')} shows here.`} />
+		{:else}
+			<ul class="models">
+				{#each res.data.models as m (m.key + m.path)}
+					<li class="model" class:picked={m.order !== null && m.order === picked}>
+						<div class="about">
+							<span class="title">{serverOf(m)?.title ?? m.server} · {formatBytes(m.bytes)}</span>
+							<span class="what">
+								{#if m.order}Trained by order <a href={accountHref(accountId, `orders/${m.order}`)}>{shortId(m.order)}</a>{m.at ? `, ${formatDate(m.at)} ${formatClock(m.at)}` : ''} · {m.path}{:else}Uploaded as {m.key}{m.at ? `, ${formatDate(m.at)}` : ''}{/if}
+							</span>
+						</div>
+						<button class="btn-primary" type="button" disabled={busy !== '' || !!loaded || !card} title={loaded ? 'Unload the loaded model first.' : !card ? 'No machine of yours is on.' : undefined} onclick={() => load(m)}>{busy === m.key + m.path ? 'Loading…' : 'Load model'}</button>
+					</li>
+				{/each}
+			</ul>
+			{#if loaded}<p class="hint">Unload the loaded model first to load another.</p>{:else if !card}<p class="hint">No machine of yours is on yet: bring one on under Nodes.</p>{:else}<p class="hint">It runs on your {card}, which whoever runs that machine can read as on any node.</p>{/if}
+		{/if}
+	</ContentCard>
+{/if}
+
+<style>
+	.loaded {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+		padding: 12px;
+	}
+
+	.chat {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		max-height: 28rem;
+		min-height: 6rem;
+		overflow-y: auto;
+		padding: 10px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-btn);
+	}
+
+	.bubble {
+		max-width: 85%;
+		align-self: flex-start;
+		padding: 8px 12px;
+		border-radius: 12px;
+		background: var(--color-surface-subtle);
+		color: var(--color-text-hi);
+		font-size: 0.9rem;
+		line-height: 1.45;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+
+	.bubble.mine {
+		align-self: flex-end;
+		background: var(--color-surface-tint);
+		border: 1px solid var(--color-success);
+	}
+
+	.bubble.thinking {
+		color: var(--color-text-lo);
+	}
+
+	.ask {
+		display: flex;
+		gap: 8px;
+		align-items: flex-end;
+	}
+
+	.ask textarea {
+		flex: 1;
+		min-width: 0;
+		box-sizing: border-box;
+		font: inherit;
+		font-size: 16px;
+		padding: 9px 12px;
+		border: 1px solid var(--color-input-border);
+		border-radius: var(--radius-btn);
+		background: var(--color-input-bg);
+		color: var(--color-input-text);
+		resize: vertical;
+	}
+
+	.settings {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+		gap: 12px;
+	}
+
+	.setting {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 0;
+	}
+
+	.setting input[type='range'] {
+		width: 100%;
+		accent-color: var(--color-success);
+	}
+
+	.name {
+		font-size: 0.85rem;
+		font-weight: 600;
+		color: var(--color-text-hi);
+	}
+
+	.value {
+		font-weight: 400;
+		color: var(--color-text-med);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.what,
+	.hint {
+		margin: 0;
+		font-size: 0.8rem;
+		line-height: 1.4;
+		color: var(--color-text-lo);
+	}
+
+	.foot {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.error {
+		margin: 0;
+		font-size: 0.85rem;
+		color: var(--color-danger);
+	}
+
+	.models {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 8px;
+		margin: 0;
+		padding: 12px;
+		list-style: none;
+	}
+
+	.model {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 12px;
+		align-items: center;
+		justify-content: space-between;
+		padding: 10px 12px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-btn);
+	}
+
+	.model.picked {
+		border-color: var(--color-success);
+		background: var(--color-surface-tint);
+	}
+
+	.about {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+		flex: 1 1 14rem;
+	}
+
+	.title {
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: var(--color-text-hi);
+	}
+
+	.about .what {
+		overflow-wrap: anywhere;
+	}
+
+	.models + .hint {
+		padding: 0 12px 12px;
+	}
+</style>

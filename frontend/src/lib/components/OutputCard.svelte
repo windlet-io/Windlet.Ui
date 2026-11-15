@@ -13,9 +13,10 @@
 		path: string;
 		order: string;
 		outputState: OutputState;
+		modelsHref: string;
 	}
 
-	let { path, order, outputState }: Props = $props();
+	let { path, order, outputState, modelsHref }: Props = $props();
 
 	let listing = $state<OutputListing | null>(null);
 	let error = $state('');
@@ -71,6 +72,9 @@
 
 <ContentCard title="Output" {subtitle}>
 	{#snippet actions()}
+		{#if outputState === 'stored' && listing && listing.loadable.length > 0}
+			<a class="btn-secondary small" href={modelsHref}>Load model</a>
+		{/if}
 		{#if outputState === 'stored'}
 			<button class="btn-primary small" type="button" onclick={download} disabled={downloading}>{downloading ? 'Asking…' : 'Download'}</button>
 		{/if}

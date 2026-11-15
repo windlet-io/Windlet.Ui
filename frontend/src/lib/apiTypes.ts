@@ -247,6 +247,8 @@ export interface Order {
 	waits_for?: string[] | null;
 	deadline_seconds: number | null;
 	receipt: Receipt | null;
+	port?: number | null;
+	endpoint?: string | null;
 	land?: boolean;
 	landed_count?: number;
 	exit_code?: number | null;
@@ -271,6 +273,7 @@ export interface JobOutput {
 	reason: string | null;
 	url?: string;
 	url_expires_at?: string;
+	loadable?: string[];
 }
 
 export interface OrderBilled {
@@ -414,6 +417,36 @@ export interface OrderTemplate {
 	deadline_seconds: number;
 	size?: string | null;
 	arguments?: TemplateArgument[];
+}
+
+export interface ModelServer {
+	name: string;
+	title: string;
+	description: string;
+	image: string;
+	loads: string;
+	args: string[];
+	port: number;
+	deadline_seconds: number;
+	disk_bytes: number;
+}
+
+export interface StoredModel {
+	source: 'order' | 'upload';
+	order: string | null;
+	key: string;
+	path: string;
+	bytes: number;
+	at: string | null;
+	server: string;
+}
+
+export interface Models {
+	servers: ModelServer[];
+	models: StoredModel[];
+	loaded: Order | null;
+	menu: Menu | null;
+	menuUnavailable: boolean;
 }
 
 export interface StoredObject {

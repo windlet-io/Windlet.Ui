@@ -19,6 +19,8 @@ import type {
 	OutputState,
 	JobStats,
 	JobStatsPoint,
+	Models,
+	ModelServer,
 	Node,
 	NodeDetail,
 	NodeKeyIssued,
@@ -56,6 +58,7 @@ import {
 	mockRtx5090,
 	mockSizePrice
 } from '#lib/mockFixtures.js';
+import { type ChatMessage, modelsOfOrder, modelsOfStorage } from '#lib/models.js';
 import { sumByCurrency } from '#lib/numbers.js';
 import { NOT_BILLED } from '#lib/phases.js';
 
@@ -607,6 +610,7 @@ export function forgetMockState(): void {
 	placed.clear();
 	stored.clear();
 	uploads.clear();
+	served.clear();
 }
 
 const MOCK_QUOTA = 50 * 1024 ** 3;
@@ -796,4 +800,95 @@ export function mockRevokeNodeKey(name: string): CommandAccepted | string {
 	if (name !== MOCK_NODE && !addedNodes.has(name)) return NO_SUCH_NODE;
 	nodeKeys.set(name, null);
 	return accepted();
+}
+
+export const MOCK_TRAINED_ORDER = '6c1f4e2a-8b3d-4c5e-9f70-1a2b3c4d5e6f';
+const MOCK_SERVER_READY_MS = 4000;
+const MOCK_REPLY = `Than thou art, my lord, and so I leave thee:
+For what the heavens have given, let none take;
+And therefore, gentle cousin, speak no more,
+But let the night be merry and the morning kind.
+
+ROMEO:
+What say'st thou, nurse? Is it the morn already?
+`;
+const served = new Map<string, { from: number; to: number | null }>();
+
+export function mockModelServers(): ModelServer[] {
+	return [
+		{
+			name: 'couch-gpt',
+			title: 'couch GPT',
+			description: 'Loads a checkpoint.pt that couch saved and continues the text you give it.',
+			image: `ghcr.io/cameronpyne-smith/couch-serve@sha256:${'0'.repeat(64)}`,
+			loads: 'checkpoint.pt',
+			args: ['--checkpoint', '{file}'],
+			port: 8080,
+			deadline_seconds: 1800,
+			disk_bytes: 2 * GIB
+		}
+	];
+}
+
+function servedOrderOf(order: string, run: { from: number; to: number | null }, now: number): Order {
+	const ready = now - run.from >= MOCK_SERVER_READY_MS;
+	return {
+		job: ready ? order : null,
+		order,
+		cloud: MOCK_CLOUD,
+		size: null,
+		phase: run.to !== null ? 'ended' : ready ? 'running' : 'pulling',
+		attempt: 1,
+		queued_at: iso(run.from),
+		started_at: ready ? iso(run.from + MOCK_SERVER_READY_MS) : null,
+		ended_at: run.to === null ? null : iso(run.to),
+		outcome: run.to === null ? null : 'stopped',
+		reason: run.to === null ? null : REASON.stopped,
+		deadline_seconds: 1800,
+		receipt: null,
+		port: 8080,
+		endpoint: ready && run.to === null ? `https://${order}.run.test` : null
+	};
+}
+
+export function mockModels(now = Date.now()): Models {
+	const servers = mockModelServers();
+	const trained = [
+		...placedRuns(now)
+			.filter((r) => r.outcome === 'finished' && r.to !== null)
+			.map((r) => ({ order: r.order, ended_at: iso(r.to!), files: PLACED_FILES })),
+		{ order: MOCK_TRAINED_ORDER, ended_at: iso(windowFrom(now) + 2 * DAY + 22.5 * HOUR), files: MOCK_FILES['o-0901'] ?? [] }
+	];
+	const models = [...trained.flatMap((t) => modelsOfOrder(servers, t, t.files)), ...modelsOfStorage(servers, mockStorage().objects)];
+	const loaded = [...served].reverse().find(([, run]) => run.to === null);
+	return {
+		servers,
+		models,
+		loaded: loaded ? servedOrderOf(loaded[0], loaded[1], now) : null,
+		menu: { ...mockMenu(), charged: false, own_models: [mockOwnModel()] },
+		menuUnavailable: false
+	};
+}
+
+export function mockLoadModel(correlationId: string, now = Date.now()): CommandAccepted | string {
+	if ([...served.values()].some((run) => run.to === null)) return 'A model is loaded already: unload it first.';
+	served.set(correlationId, { from: now, to: null });
+	return { id: correlationId, correlationId };
+}
+
+export function mockStopJob(order: string, now = Date.now()): CommandAccepted | string {
+	const run = served.get(order);
+	if (!run || run.to !== null) return 'The order is not one of yours that runs.';
+	run.to = now;
+	return { id: order, correlationId: order };
+}
+
+export function mockServedOrder(order: string, now = Date.now()): Order | null {
+	const run = served.get(order);
+	return run ? servedOrderOf(order, run, now) : null;
+}
+
+export function mockChatReply(messages: ChatMessage[], maxTokens: number): string {
+	const last = messages.at(-1)?.content ?? '';
+	return `${last.length % 2 === 0 ? '' : ' '}${MOCK_REPLY}`.slice(0, maxTokens);
 }

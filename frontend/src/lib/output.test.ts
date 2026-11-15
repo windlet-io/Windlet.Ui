@@ -20,8 +20,12 @@ describe("an order's output", () => {
 
 	it('keeps the listing and never the download address, which expires and is asked for on each download', () => {
 		const listing = listingOf(stored);
-		expect(listing).toEqual({ state: 'stored', bytes: 1024, files: stored.files, files_truncated: false, reason: null });
+		expect(listing).toEqual({ state: 'stored', bytes: 1024, files: stored.files, files_truncated: false, reason: null, loadable: [] });
 		expect(JSON.stringify(listing)).not.toContain('sig=abc');
+	});
+
+	it('keeps which of its files a model server loads', () => {
+		expect(listingOf({ ...stored, loadable: ['checkpoint.pt'] }).loadable).toEqual(['checkpoint.pt']);
 	});
 
 	it('says what each state means, a failure in the platform\'s own words', () => {
