@@ -64,7 +64,7 @@
 
 	$effect(() => {
 		if (placed === null || starting) return;
-		if (placedOver && loaded?.order !== placed) refusal = placedEnded(placed);
+		if (placedOver && loaded?.order !== placed) refusal = placedEnded(shortId(placed));
 		placed = null;
 	});
 	const until = $derived(loaded?.deadline_seconds ? new Date(Date.parse(loaded.started_at ?? loaded.queued_at) + loaded.deadline_seconds * 1000).toISOString() : null);
@@ -127,6 +127,7 @@
 		refusal = '';
 		try {
 			await postOwn(commandPath, { action: 'stop-job', order });
+			placed = null;
 			await res.refresh();
 		} catch (err) {
 			refusal = failed(err, 'It may be unloading: reload this page in a moment.');

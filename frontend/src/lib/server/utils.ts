@@ -8,7 +8,7 @@ export function isMockMode(): boolean {
 export function gatewayDomainOf(raw: string | undefined): string | null {
 	const domain = (raw ?? '').trim().toLowerCase();
 	if (!domain) return '';
-	return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(domain) ? domain : null;
+	return domain === 'localhost' || /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(domain) ? domain : null;
 }
 
 export function getGatewayDomain(): string | null {

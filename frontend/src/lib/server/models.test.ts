@@ -316,7 +316,8 @@ describe('a message to a loaded model', () => {
 	it('trusts no endpoint while the gateway domain set is not a domain, and takes one that is', async () => {
 		expect(gatewayDomainOf(undefined)).toBe('');
 		expect(gatewayDomainOf(' Run.Example.io ')).toBe('run.example.io');
-		for (const wrong of ['https://run.example.io', 'run.example.io:443', 'run.example.io.', '*.run.example.io', 'localhost']) expect(gatewayDomainOf(wrong), wrong).toBeNull();
+		expect(gatewayDomainOf('localhost')).toBe('localhost');
+		for (const wrong of ['https://run.example.io', 'run.example.io:443', 'run.example.io.', '*.run.example.io', 'windlet']) expect(gatewayDomainOf(wrong), wrong).toBeNull();
 		env.WINDLET_API_URL = API;
 		env.WINDLET_GATEWAY_DOMAIN = 'https://run.windlet.test';
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);

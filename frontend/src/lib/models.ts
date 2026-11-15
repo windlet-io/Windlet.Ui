@@ -109,8 +109,8 @@ export function cutText(text: string, most: number): string {
 	return cut.isWellFormed() ? cut : cut.slice(0, -1);
 }
 
-export function placedEnded(placed: string): string {
-	return `The model's order ended before it started: its page says why, under order ${placed.slice(0, 8)}.`;
+export function placedEnded(order: string): string {
+	return `The model's order ended before it showed here: its page says why, order ${order}.`;
 }
 
 export function historyToSend(messages: ChatMessage[]): ChatMessage[] {
