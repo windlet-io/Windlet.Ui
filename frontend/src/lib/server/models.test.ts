@@ -104,6 +104,27 @@ describe('the models a person can load', () => {
 		expect((await read(routes(listing, () => answer(200, { objects: [], next: 'k' })))).incomplete).toBe(true);
 	});
 
+	it('says the list is incomplete when the orders read or the finished outputs are more than it reads, and never when no server is listed', async () => {
+		env.WINDLET_API_URL = API;
+		const finished = (n: number) => ({ order: `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`, phase: 'ended', outcome: 'finished', output_state: 'stored', ended_at: '2026-11-13T14:10:00Z' });
+		const read = async (orders: unknown[], servers: unknown[] = [SERVER], storage = () => answer(200, { objects: [], next: null })) => {
+			const f = servingApi(API, ME, {
+				...Object.fromEntries(orders.map((o) => [`${QUERIES}/get-job-output?order=${(o as { order: string }).order}`, () => answer(200, { files: [] })])),
+				[`${QUERIES}/get-templates`]: () => answer(200, { templates: [], servers }),
+				[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders }),
+				[`${QUERIES}/get-storage?limit=1000`]: storage,
+				[`${QUERIES}/get-menu`]: () => answer(200, {})
+			});
+			return ((await (await readModels(event(asFetch(f), '/models'))).json()) as Models).incomplete;
+		};
+		const running = { order: ORDER, phase: 'running', port: null };
+		expect(await read(Array.from({ length: 50 }, (_, i) => finished(i)))).toBe(false);
+		expect(await read(Array.from({ length: 51 }, (_, i) => finished(i)))).toBe(true);
+		expect(await read(Array.from({ length: 199 }, () => running))).toBe(false);
+		expect(await read(Array.from({ length: 200 }, () => running))).toBe(true);
+		expect(await read([finished(1)], [], () => answer(503, {}))).toBe(false);
+	});
+
 	it('reads no output when no server is listed', async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, {
