@@ -82,6 +82,28 @@ describe('the models a person can load', () => {
 		expect(fetchFn.mock.calls.map(([url]) => url)).not.toContain(`${QUERIES}/get-job-output?order=x`);
 	});
 
+	it('says the list is incomplete when an output or the storage could not be read, and not when every read answered', async () => {
+		env.WINDLET_API_URL = API;
+		const ended = { order: TRAINED, phase: 'ended', outcome: 'finished', output_state: 'stored', ended_at: '2026-11-13T14:10:00Z' };
+		const routes = (output: () => Response, storage: () => Response) =>
+			servingApi(API, ME, {
+				[`${QUERIES}/get-templates`]: () => answer(200, { templates: [], servers: [SERVER] }),
+				[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders: [ended] }),
+				[`${QUERIES}/get-job-output?order=${TRAINED}`]: output,
+				[`${QUERIES}/get-storage?limit=1000`]: storage,
+				[`${QUERIES}/get-menu`]: () => answer(200, {})
+			});
+		const read = async (f: ReturnType<typeof servingApi>) => (await (await readModels(event(asFetch(f), '/models'))).json()) as Models;
+		const listing = () => answer(200, { order: TRAINED, state: 'stored', files: [{ path: 'checkpoint.pt', bytes: 40 }] });
+		const objects = () => answer(200, { objects: [], next: null });
+		expect((await read(routes(listing, objects))).incomplete).toBe(false);
+		const lostOutput = await read(routes(() => answer(503, {}), objects));
+		expect(lostOutput.incomplete).toBe(true);
+		expect(lostOutput.models).toEqual([]);
+		expect((await read(routes(listing, () => answer(503, {})))).incomplete).toBe(true);
+		expect((await read(routes(listing, () => answer(200, { objects: [], next: 'k' })))).incomplete).toBe(true);
+	});
+
 	it('reads no output when no server is listed', async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, {

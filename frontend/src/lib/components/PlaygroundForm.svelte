@@ -5,7 +5,7 @@
 	import { formatBytes, formatDuration, formatNumber } from '#lib/format.js';
 	import { argsWith, cardOf, defaultsOf, INPUT_ROOT, inputKeyOf, inputModeOf, isStored, ownFileFault, ownKeyClash, ownKeyOf, sliderStep, valueFault } from '#lib/playground.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
-	import { type Preview, previewMessage, readExample, readFile } from '#lib/preview.js';
+	import { previewMessage, readAgain, readExample, readFile, type Reading } from '#lib/preview.js';
 	import { fetchExample, orderMessage, putInStorage, UploadError, uploadMessage } from '#lib/upload.js';
 
 	interface Props {
@@ -41,7 +41,6 @@
 
 	const sending = $derived(stage !== '');
 
-	type Reading = { preview: Preview } | { failed: string } | null;
 	let opened = $state<Record<string, 'example' | 'own' | null>>({});
 	let exampleReads = $state<Record<string, Reading>>({});
 	let ownReads = $state<Record<string, { file: File; reading: Reading }>>({});
@@ -55,13 +54,13 @@
 	async function read(a: TemplateArgument, which: 'example' | 'own') {
 		try {
 			if (which === 'example') {
-				if (a.flag in exampleReads || !a.example) return;
+				if (!readAgain(exampleReads[a.flag]) || !a.example) return;
 				exampleReads[a.flag] = null;
 				const preview = await readExample(a.example, fetch, gone.signal);
 				exampleReads[a.flag] = { preview };
 			} else {
 				const file = files[a.flag];
-				if (!file || ownReads[a.flag]?.file === file) return;
+				if (!file || (ownReads[a.flag]?.file === file && !readAgain(ownReads[a.flag]?.reading))) return;
 				ownReads[a.flag] = { file, reading: null };
 				const preview = await readFile(file);
 				if (ownReads[a.flag]?.file === file) ownReads[a.flag] = { file, reading: { preview } };

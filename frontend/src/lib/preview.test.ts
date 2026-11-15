@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PREVIEW_BYTES, PreviewError, previewMessage, previewOf, readExample, readFile } from './preview';
+import { PREVIEW_BYTES, PreviewError, previewMessage, previewOf, readAgain, readExample, readFile } from './preview';
 
 const bytesOf = (s: string) => new TextEncoder().encode(s);
 
@@ -106,5 +106,12 @@ describe('reading a file of the person', () => {
 		const p = await readFile(file);
 		expect(p.kind).toBe('rows');
 		expect(p.header.startsWith('First 2 rows of ')).toBe(true);
+	});
+
+	it('reads again only what was never read or failed, so a failed preview can be tried again', () => {
+		expect(readAgain(undefined)).toBe(true);
+		expect(readAgain({ failed: 'The example could not be read just now.' })).toBe(true);
+		expect(readAgain(null)).toBe(false);
+		expect(readAgain({ preview: { kind: 'text', header: 'h', text: 't' } })).toBe(false);
 	});
 });

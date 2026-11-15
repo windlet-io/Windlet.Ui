@@ -444,6 +444,7 @@ export interface StoredModel {
 export interface Models {
 	servers: ModelServer[];
 	models: StoredModel[];
+	incomplete: boolean;
 	loaded: Order | null;
 	menu: Menu | null;
 	menuUnavailable: boolean;

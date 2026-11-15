@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { AccountOrders, JobOutput, Menu, Models, ModelServer, Order, Storage, StoredModel } from '#lib/apiTypes.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
-import { chatOf, endpointFault, loadedOf, modelsOfOrder, modelsOfStorage, replyOf, withOutput } from '#lib/models.js';
+import { chatOf, endpointFault, finishedWithOutput, loadedOf, MODELS_LISTED, modelsOfOrder, modelsOfStorage, replyOf, withOutput } from '#lib/models.js';
 import { FetchError, fetchRemoteApiWithAuth } from './fetchTyped';
 import { mockChatReply, mockModels, mockServedOrder } from './mockData';
 import { refusalOf, refuseAccount, proxyQueries, routeAccount } from './proxy';
@@ -32,28 +32,36 @@ export function readModels(event: RequestEvent): Promise<Response> {
 			const [templates, orders, storage, menu] = await Promise.all([
 				run<{ servers?: ModelServer[] }>('get-templates'),
 				run<AccountOrders>('get-orders', { limit: String(ORDERS_READ) }),
-				run<Storage>('get-storage', { limit: String(PLAYGROUND_STORAGE_LIMIT) }).catch(() => null),
+				run<Storage>('get-storage', { limit: String(PLAYGROUND_STORAGE_LIMIT) }).catch((err: unknown) => {
+					console.error(`[proxy] ${event.url.pathname}: get-storage did not answer, so uploaded models are left out: ${err instanceof Error ? err.message : String(err)}`);
+					return null;
+				}),
 				menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS)
 			]);
 			const servers = templates.servers ?? [];
-			const fromOrders: StoredModel[][] =
+			const fromOrders: (StoredModel[] | null)[] =
 				servers.length === 0
 					? []
 					: await inBatches(withOutput(orders.orders), OUTPUTS_AT_ONCE, (o) =>
 							run<JobOutput>('get-job-output', { order: o.order })
 								.then((out) => modelsOfOrder(servers, o, out.files))
-								.catch(() => [])
+								.catch((err: unknown) => {
+									console.error(`[proxy] ${event.url.pathname}: get-job-output did not answer for an order, so its models are left out: ${err instanceof Error ? err.message : String(err)}`);
+									return null;
+								})
 						);
+			const cut = orders.orders.length >= ORDERS_READ || finishedWithOutput(orders.orders).length > MODELS_LISTED || (storage?.next ?? null) !== null;
 			return {
 				servers,
-				models: [...fromOrders.flat(), ...modelsOfStorage(servers, storage?.objects ?? [])],
+				models: [...fromOrders.flatMap((m) => m ?? []), ...modelsOfStorage(servers, storage?.objects ?? [])],
+				incomplete: servers.length > 0 && (cut || storage === null || fromOrders.includes(null)),
 				loaded: loadedOf(orders.orders),
 				menu: menu.menu,
 				menuUnavailable: menu.unavailable
 			};
 		},
 		mock: () => mockModels(),
-		anonymous: { servers: [], models: [], loaded: null, menu: null, menuUnavailable: false }
+		anonymous: { servers: [], models: [], incomplete: false, loaded: null, menu: null, menuUnavailable: false }
 	});
 }
 

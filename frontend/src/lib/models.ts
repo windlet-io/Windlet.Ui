@@ -64,8 +64,12 @@ export function modelsOfStorage(servers: ModelServer[], objects: Pick<StoredObje
 	});
 }
 
+export function finishedWithOutput(orders: Order[]): Order[] {
+	return orders.filter((o) => o.phase === 'ended' && o.outcome === 'finished' && o.output_state === 'stored');
+}
+
 export function withOutput(orders: Order[]): Order[] {
-	return orders.filter((o) => o.phase === 'ended' && o.outcome === 'finished' && o.output_state === 'stored').slice(0, MODELS_LISTED);
+	return finishedWithOutput(orders).slice(0, MODELS_LISTED);
 }
 
 export function loadedOf(orders: Order[]): Order | null {

@@ -211,6 +211,9 @@
 	<ContentCard title="Your models" subtitle="Models your orders trained, and model files you put in your storage. Load one to talk to it; one is loaded at a time.">
 		{#if servers.length === 0}
 			<EmptyState title="Nothing can load a model yet" description="Windlet lists no model server just now." />
+		{:else if res.data.models.length === 0 && res.data.incomplete}
+			<EmptyState title="Your models could not all be read" description="Some of what your orders left could not be read just now, so a model you trained may be missing here." />
+			<p class="hint"><button class="btn-secondary" type="button" onclick={() => res.refresh()}>Read again</button></p>
 		{:else if res.data.models.length === 0}
 			<EmptyState title="No model yet" description={`Train one under Train: what it leaves in /output as ${servers.map((s) => s.loads).join(' or ')} shows here.`} />
 		{:else}
@@ -227,6 +230,7 @@
 					</li>
 				{/each}
 			</ul>
+			{#if res.data.incomplete}<p class="hint">Not every model may be listed: some could not be read just now, or there are more than this list holds. <button class="link" type="button" onclick={() => res.refresh()}>Read again</button></p>{/if}
 			{#if loaded}<p class="hint">Unload the loaded model first to load another.</p>{:else if !card}<p class="hint">No machine of yours is on yet: bring one on under Nodes.</p>{:else}<p class="hint">It runs on your {card}, which whoever runs that machine can read as on any node.</p>{/if}
 		{/if}
 	</ContentCard>
@@ -390,7 +394,24 @@
 		overflow-wrap: anywhere;
 	}
 
-	.models + .hint {
+	.link {
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		color: var(--color-success);
+		cursor: pointer;
+	}
+
+	.link:hover {
+		text-decoration: underline;
+	}
+
+	.hint:has(> .btn-secondary) {
+		padding: 0 12px 12px;
+	}
+
+	.models ~ .hint {
 		padding: 0 12px 12px;
 	}
 </style>

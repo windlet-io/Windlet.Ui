@@ -119,6 +119,12 @@ export async function readFile(file: Blob): Promise<Preview> {
 	return previewOf(bytes, file.size);
 }
 
+export type Reading = { preview: Preview } | { failed: string } | null;
+
+export function readAgain(reading: Reading | undefined): boolean {
+	return reading === undefined || (reading !== null && 'failed' in reading);
+}
+
 export function previewMessage(err: unknown): string {
 	return err instanceof PreviewError ? err.message : 'The preview could not be shown.';
 }

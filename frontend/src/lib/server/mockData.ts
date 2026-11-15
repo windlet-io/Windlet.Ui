@@ -864,6 +864,7 @@ export function mockModels(now = Date.now()): Models {
 	return {
 		servers,
 		models,
+		incomplete: false,
 		loaded: loaded ? servedOrderOf(loaded[0], loaded[1], now) : null,
 		menu: { ...mockMenu(), charged: false, own_models: [mockOwnModel()] },
 		menuUnavailable: false
