@@ -6,10 +6,12 @@
 	import LoadState from '#lib/components/LoadState.svelte';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatBytes, formatClock, formatDate, formatDuration, shortId } from '#lib/format.js';
+	import { endsOf } from '#lib/liveFold.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { argsOf, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, fileOf } from '#lib/models.js';
+	import { argsOf, CHAT_CONTENT_MAX, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, fileOf, historyToSend, placing } from '#lib/models.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { cardOf } from '#lib/playground.js';
+	import { live } from '#lib/state/live.svelte.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 
 	interface Props {
@@ -19,7 +21,6 @@
 
 	let { accountId, picked = null }: Props = $props();
 
-	const LOADING_ASKED_EVERY_MS = 3000;
 	const LENGTH_MIN = 50;
 	const LENGTH_MAX = 2000;
 	const TOP_K_MAX = 100;
@@ -38,35 +39,48 @@
 	let settings = $state({ ...CHAT_DEFAULTS });
 	let chatFor = $state<string | null>(null);
 	let log: HTMLDivElement | undefined = $state();
+	let placed = $state<string | null>(null);
+	let talking: AbortController | null = null;
 
 	onMount(() => {
 		void res.load(() => modelsPath);
-		const timer = setInterval(() => {
-			if (res.data?.loaded && !res.data.loaded.endpoint) void res.refresh();
-		}, LOADING_ASKED_EVERY_MS);
 		return () => {
-			clearInterval(timer);
+			talking?.abort();
 			res.dispose();
 		};
 	});
 
-	res.rereadOnOrderMoves(() => res.data?.loaded?.order ?? null);
+	res.rereadOnOrderMoves(() => res.data?.loaded?.order ?? placed);
 
 	const loaded = $derived(res.data?.loaded ?? null);
 	const ready = $derived(!!loaded?.endpoint);
 	const servers = $derived(res.data?.servers ?? []);
 	const cards = $derived(res.data?.menu?.own_models ?? []);
 	const card = $derived(cardOf(cards, ''));
+	const menuUnread = $derived(res.data?.menuUnavailable ?? false);
+	const starting = $derived(placing(placed, loaded?.order ?? null, placed !== null && endsOf(live.facts, placed) > 0));
+	const noCard = $derived(menuUnread ? 'Your machines could not be read just now.' : 'No machine of yours is on.');
+
+	$effect(() => {
+		if (placed !== null && !starting) placed = null;
+	});
 	const until = $derived(loaded?.deadline_seconds ? new Date(Date.parse(loaded.started_at ?? loaded.queued_at) + loaded.deadline_seconds * 1000).toISOString() : null);
 
 	$effect(() => {
 		const id = loaded?.order ?? null;
 		if (id !== chatFor) {
 			chatFor = id;
-			messages = [];
-			chatError = '';
+			newConversation();
 		}
 	});
+
+	function newConversation() {
+		talking?.abort();
+		talking = null;
+		thinking = false;
+		messages = [];
+		chatError = '';
+	}
 
 	function serverOf(m: StoredModel) {
 		return servers.find((s) => s.name === m.server) ?? null;
@@ -79,11 +93,11 @@
 
 	async function load(m: StoredModel) {
 		const server = serverOf(m);
-		if (!server || busy || loaded) return;
+		if (!server || busy || loaded || starting) return;
 		busy = m.key + m.path;
 		refusal = '';
 		try {
-			await postOwn(commandPath, {
+			const accepted = await postOwn<{ correlationId: string | null }>(commandPath, {
 				action: 'run-job',
 				model: card,
 				image: server.image,
@@ -93,6 +107,7 @@
 				port: server.port,
 				diskBytes: server.disk_bytes
 			});
+			placed = accepted.correlationId;
 			await res.refresh();
 		} catch (err) {
 			refusal = failed(err, 'The model may be loading: reload this page before loading it again.');
@@ -120,23 +135,28 @@
 		if (!loaded || !ready || thinking || !text) return;
 		const order = loaded.order;
 		const asked: ChatMessage[] = [...messages, { role: 'user', content: text }];
+		const mine = new AbortController();
+		talking = mine;
 		messages = asked;
 		draft = '';
 		chatError = '';
 		thinking = true;
 		await scrollDown();
 		try {
-			const { content } = await postOwn<{ content: string }>(chatPath, { order, messages: asked, ...settings }, false);
-			if (chatFor === order) messages = [...asked, { role: 'assistant', content }];
+			const { content } = await postOwn<{ content: string }>(chatPath, { order, messages: historyToSend(asked), ...settings }, false, mine.signal);
+			if (talking === mine) messages = [...asked, { role: 'assistant', content }];
 		} catch (err) {
-			if (chatFor === order) {
+			if (talking === mine) {
 				chatError = failed(err, 'The model did not answer. Try again.');
 				messages = asked.slice(0, -1);
 				draft = text;
 			}
 		} finally {
-			thinking = false;
-			await scrollDown();
+			if (talking === mine) {
+				talking = null;
+				thinking = false;
+				await scrollDown();
+			}
 		}
 	}
 
@@ -157,7 +177,7 @@
 
 {#if res.data}
 	{#if loaded}
-		<ContentCard title={ready ? 'Loaded model' : 'Loading the model…'} subtitle={ready ? `It holds your ${cards[0]?.model ?? 'card'} until you unload it${until ? ` or ${formatClock(until)}` : ''}.` : 'Its machine is starting it: the first load on a machine downloads its image, which takes a few minutes.'}>
+		<ContentCard title={ready ? 'Loaded model' : 'Loading the model…'} subtitle={ready ? `It holds one of your cards until you unload it${until ? ` or ${formatClock(until)}` : ''}.` : 'Its machine is starting it: the first load on a machine downloads its image, which takes a few minutes.'}>
 			<div class="loaded">
 				{#if ready}
 					<div class="chat" bind:this={log} aria-live="polite">
@@ -174,9 +194,10 @@
 							void send();
 						}}
 					>
-						<textarea rows="3" placeholder="Ask your model…" bind:value={draft} onkeydown={onKey} disabled={thinking} aria-label="Your message"></textarea>
+						<textarea rows="3" placeholder="Ask your model…" maxlength={CHAT_CONTENT_MAX} bind:value={draft} onkeydown={onKey} disabled={thinking} aria-label="Your message"></textarea>
 						<button class="btn-primary" type="submit" disabled={thinking || !draft.trim()}>Send</button>
 					</form>
+					{#if messages.length > 0}<p class="hint"><button class="link" type="button" onclick={newConversation}>New conversation</button></p>{/if}
 					{#if chatError}<p class="error" role="alert">{chatError}</p>{/if}
 					<div class="settings">
 						<label class="setting">
@@ -206,6 +227,12 @@
 		</ContentCard>
 	{/if}
 
+	{#if starting && !loaded}
+		<ContentCard title="Loading the model…" subtitle="Its order is placed and shows here as soon as the platform has it.">
+			<p class="hint placed">Order {shortId(placed ?? '')}</p>
+		</ContentCard>
+	{/if}
+
 	{#if refusal}<p class="error" role="alert">{refusal}</p>{/if}
 
 	<ContentCard title="Your models" subtitle="Models your orders trained, and model files you put in your storage. Load one to talk to it; one is loaded at a time.">
@@ -226,17 +253,21 @@
 								{#if m.order}Trained by order <a href={accountHref(accountId, `orders/${m.order}`)}>{shortId(m.order)}</a>{m.at ? `, ${formatDate(m.at)} ${formatClock(m.at)}` : ''} · {m.path}{:else}Uploaded as {m.key}{m.at ? `, ${formatDate(m.at)}` : ''}{/if}
 							</span>
 						</div>
-						<button class="btn-primary" type="button" disabled={busy !== '' || !!loaded || !card} title={loaded ? 'Unload the loaded model first.' : !card ? 'No machine of yours is on.' : undefined} onclick={() => load(m)}>{busy === m.key + m.path ? 'Loading…' : 'Load model'}</button>
+						<button class="btn-primary" type="button" disabled={busy !== '' || !!loaded || starting || !card} title={loaded || starting ? 'Unload the loaded model first.' : !card ? noCard : undefined} onclick={() => load(m)}>{busy === m.key + m.path ? 'Loading…' : 'Load model'}</button>
 					</li>
 				{/each}
 			</ul>
 			{#if res.data.incomplete}<p class="hint">Not every model may be listed: some could not be read just now, or there are more than this list holds. <button class="link" type="button" onclick={() => res.refresh()}>Read again</button></p>{/if}
-			{#if loaded}<p class="hint">Unload the loaded model first to load another.</p>{:else if !card}<p class="hint">No machine of yours is on yet: bring one on under Nodes.</p>{:else}<p class="hint">It runs on your {card}, which whoever runs that machine can read as on any node.</p>{/if}
+			{#if loaded || starting}<p class="hint">Unload the loaded model first to load another.</p>{:else if !card && menuUnread}<p class="hint">Your machines could not be read just now, so nothing can be loaded yet. <button class="link" type="button" onclick={() => res.refresh()}>Read again</button></p>{:else if !card}<p class="hint">No machine of yours is on yet: bring one on under Nodes.</p>{:else}<p class="hint">It runs on your {card}, which whoever runs that machine can read as on any node.</p>{/if}
 		{/if}
 	</ContentCard>
 {/if}
 
 <style>
+	.placed {
+		padding: 12px;
+	}
+
 	.loaded {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);

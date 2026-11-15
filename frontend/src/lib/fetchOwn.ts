@@ -24,7 +24,7 @@ function actionOf(body: unknown): string | null {
 	return typeof action === 'string' ? action : null;
 }
 
-export async function postOwn<T>(path: string, body: unknown, record = true): Promise<T> {
+export async function postOwn<T>(path: string, body: unknown, record = true, signal?: AbortSignal): Promise<T> {
 	const action = actionOf(body);
 	if (action && record) recordAction(action);
 	const res = await fetch(path, {
@@ -32,7 +32,8 @@ export async function postOwn<T>(path: string, body: unknown, record = true): Pr
 		cache: 'no-store',
 		credentials: 'include',
 		headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-		body: JSON.stringify(body)
+		body: JSON.stringify(body),
+		signal
 	});
 	if (!res.ok) {
 		const refused = (await res.json().catch(() => null)) as { error?: string } | null;

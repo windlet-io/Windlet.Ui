@@ -84,17 +84,38 @@ export function argsOf(server: Pick<ModelServer, 'args'>, file: string): string[
 	return server.args.map((a) => (a === FILE_PLACEHOLDER ? file : a));
 }
 
-export function endpointFault(endpoint: string, order: string): string | null {
+export function isLocalHost(hostname: string): boolean {
+	return hostname === 'localhost' || hostname.endsWith('.localhost') || hostname.endsWith('.test');
+}
+
+export function endpointFault(endpoint: string, order: string, gatewayDomain = ''): string | null {
 	let url: URL;
 	try {
 		url = new URL(endpoint);
 	} catch {
 		return 'its endpoint is not an address';
 	}
-	if (url.protocol !== 'https:' && url.protocol !== 'http:') return 'its endpoint is not http';
+	if (url.protocol !== 'https:' && !(url.protocol === 'http:' && isLocalHost(url.hostname))) return 'its endpoint is not https';
 	if (url.username || url.password || url.search || url.hash) return 'its endpoint carries more than an address';
 	if (url.hostname.split('.')[0] !== order) return 'its endpoint does not name the order';
+	if (gatewayDomain && url.hostname !== `${order}.${gatewayDomain.toLowerCase()}`) return 'its endpoint is not on the gateway';
 	return null;
+}
+
+export function cutText(text: string, most: number): string {
+	if (text.length <= most) return text;
+	const cut = text.slice(0, most);
+	return cut.isWellFormed() ? cut : cut.slice(0, -1);
+}
+
+export function historyToSend(messages: ChatMessage[]): ChatMessage[] {
+	const tail = messages.slice(-CHAT_MESSAGES_MAX);
+	const first = tail.findIndex((m) => m.role === 'user');
+	return first < 0 ? [] : tail.slice(first);
+}
+
+export function placing(placed: string | null, loaded: string | null, ended: boolean): boolean {
+	return placed !== null && loaded !== placed && !ended;
 }
 
 function inRange(value: unknown, low: number, high: number, whole: boolean): value is number {

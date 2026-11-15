@@ -1,8 +1,13 @@
-import { MOCK_MODE, WINDLET_API_URL, SITE_URL, BEST_ENDPOINT } from '$app/env/private';
+import { MOCK_MODE, WINDLET_API_URL, WINDLET_GATEWAY_DOMAIN, SITE_URL, BEST_ENDPOINT } from '$app/env/private';
 import { PLACEHOLDER_SITE_URL } from '#lib/config.js';
 
 export function isMockMode(): boolean {
 	return (MOCK_MODE ?? '').toLowerCase() === 'true';
+}
+
+export function getGatewayDomain(): string {
+	const domain = (WINDLET_GATEWAY_DOMAIN ?? '').trim().toLowerCase();
+	return /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/.test(domain) ? domain : '';
 }
 
 export function getApiOrigin(): string {

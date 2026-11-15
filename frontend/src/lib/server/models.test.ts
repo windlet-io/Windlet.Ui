@@ -8,7 +8,7 @@ import { chatWithModel, forgetTokens, readModels } from './models';
 import { forgetSurfaces } from './surface';
 import { answer, asFetch, servingApi } from './testApi';
 
-const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '' }));
+const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '', WINDLET_GATEWAY_DOMAIN: '' }));
 
 vi.mock('$app/env/private', () => ({
 	get MOCK_MODE() {
@@ -16,6 +16,9 @@ vi.mock('$app/env/private', () => ({
 	},
 	get WINDLET_API_URL() {
 		return env.WINDLET_API_URL;
+	},
+	get WINDLET_GATEWAY_DOMAIN() {
+		return env.WINDLET_GATEWAY_DOMAIN;
 	},
 	SITE_URL: '',
 	BEST_ENDPOINT: '',
@@ -58,6 +61,8 @@ afterEach(() => {
 	forgetMockState();
 	env.MOCK_MODE = '';
 	env.WINDLET_API_URL = '';
+	env.WINDLET_GATEWAY_DOMAIN = '';
+	vi.restoreAllMocks();
 	vi.restoreAllMocks();
 });
 
@@ -97,6 +102,9 @@ describe('the models a person can load', () => {
 		const listing = () => answer(200, { order: TRAINED, state: 'stored', files: [{ path: 'checkpoint.pt', bytes: 40 }] });
 		const objects = () => answer(200, { objects: [], next: null });
 		expect((await read(routes(listing, objects))).incomplete).toBe(false);
+		const cutListing = await read(routes(() => answer(200, { order: TRAINED, state: 'stored', files: [{ path: 'log.txt', bytes: 1 }], files_truncated: true }), objects));
+		expect(cutListing.incomplete).toBe(true);
+		expect(cutListing.models).toEqual([]);
 		const lostOutput = await read(routes(() => answer(503, {}), objects));
 		expect(lostOutput.incomplete).toBe(true);
 		expect(lostOutput.models).toEqual([]);
@@ -191,20 +199,90 @@ describe('a message to a loaded model', () => {
 		expect(new Headers(init.headers).get('Authorization')).toBe('Bearer wot_t1.s');
 		expect(JSON.parse(init.body as string)).toEqual({ messages: CHAT.messages, max_tokens: 100, temperature: 0.8, top_k: 40 });
 		expect(init.redirect).toBe('error');
+		expect(init.credentials).toBe('omit');
+		expect(new Headers(init.headers).has('cookie')).toBe(false);
 	});
 
-	it('keeps the token for the next message, and asks again once the model refuses it', async () => {
+	it('never shows the token to the browser nor writes it to a log', async () => {
 		env.WINDLET_API_URL = API;
-		let refuse = false;
-		const fetchFn = api(() => (refuse ? answer(401, {}) : answer(200, { choices: [{ message: { content: 'x' } }] })));
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const said: string[] = [];
+		for (const model of [() => answer(200, { choices: [{ message: { content: 'x' } }] }), () => answer(500, { error: 'wot_t1.s' }), () => answer(401, {}), () => answer(200, { not: 'one' })]) {
+			forgetTokens();
+			said.push(await (await chatWithModel(event(asFetch(api(model)), '/chat', CHAT))).text());
+		}
+		expect(said.join(' ')).not.toContain('wot_');
+		expect(JSON.stringify(logged.mock.calls)).not.toContain('wot_');
+	});
+
+	it('calls only the gateway when its domain is set', async () => {
+		env.WINDLET_API_URL = API;
+		env.WINDLET_GATEWAY_DOMAIN = 'run.windlet.test';
+		const on = api(() => answer(200, { choices: [{ message: { content: 'x' } }] }));
+		expect((await chatWithModel(event(asFetch(on), '/chat', CHAT))).status).toBe(200);
+		env.WINDLET_GATEWAY_DOMAIN = 'run.elsewhere.test';
+		const off = api(() => answer(200, { choices: [{ message: { content: 'x' } }] }));
+		expect((await chatWithModel(event(asFetch(off), '/chat', CHAT))).status).toBe(502);
+		expect(off.mock.calls.some(([url]) => url === COMMANDS || String(url).startsWith(ENDPOINT))).toBe(false);
+	});
+
+	it('cuts a long reply to what a message holds, and refuses one larger than a reply', async () => {
+		env.WINDLET_API_URL = API;
+		const long = api(() => answer(200, { choices: [{ message: { content: 'a'.repeat(20_000) } }] }));
+		const res = await chatWithModel(event(asFetch(long), '/chat', CHAT));
+		expect(((await res.json()) as { content: string }).content).toHaveLength(8000);
+		forgetTokens();
+		const endless = api(() => new Response('x'.repeat(1024 * 1024 + 1), { status: 200 }));
+		expect((await chatWithModel(event(asFetch(endless), '/chat', CHAT))).status).toBe(502);
+	});
+
+	it('stops asking the model when the person leaves, and says the traffic is spent on a 429', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = api(() => answer(200, { choices: [{ message: { content: 'x' } }] }));
+		const left = new AbortController();
+		const asked = event(asFetch(fetchFn), '/chat', CHAT);
+		Object.defineProperty(asked, 'request', { value: new Request(asked.url, { method: 'POST', body: JSON.stringify(CHAT), signal: left.signal }) });
+		await chatWithModel(asked);
+		const init = fetchFn.mock.calls.find(([url]) => url === `${ENDPOINT}/v1/chat/completions`)?.[1] as RequestInit;
+		expect(init.signal?.aborted).toBe(false);
+		left.abort();
+		expect(init.signal?.aborted).toBe(true);
+		forgetTokens();
+		expect((await chatWithModel(event(asFetch(api(() => answer(429, {}))), '/chat', CHAT))).status).toBe(429);
+	});
+
+	it('keeps the token for the next message, and when the gateway refuses a kept one asks a new one and sends the message again', async () => {
+		env.WINDLET_API_URL = API;
+		let issued = 0;
+		let refuseOnce = false;
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-order?order=${ORDER}`]: () => answer(200, running()),
+			[COMMANDS]: () => token(++issued),
+			[`${ENDPOINT}/v1/chat/completions`]: () => {
+				if (!refuseOnce) return answer(200, { choices: [{ message: { content: 'x' } }] });
+				refuseOnce = false;
+				return answer(401, {});
+			}
+		});
+		const tokens = () => fetchFn.mock.calls.filter(([url]) => url === COMMANDS).length;
+		const sent = () => fetchFn.mock.calls.filter(([url]) => url === `${ENDPOINT}/v1/chat/completions`).map(([, init]) => new Headers((init as RequestInit).headers).get('Authorization'));
 		await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT));
 		await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT));
-		expect(fetchFn.mock.calls.filter(([url]) => url === COMMANDS)).toHaveLength(1);
-		refuse = true;
+		expect(tokens()).toBe(1);
+		refuseOnce = true;
+		const res = await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT));
+		expect(res.status).toBe(200);
+		expect(tokens()).toBe(2);
+		expect(sent().slice(-2)).toEqual(['Bearer wot_t1.s', 'Bearer wot_t2.s']);
+	});
+
+	it('says not loaded once a fresh token is refused too, and never asks a third', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = api(() => answer(401, {}));
 		expect((await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT))).status).toBe(404);
-		refuse = false;
-		await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT));
-		expect(fetchFn.mock.calls.filter(([url]) => url === COMMANDS)).toHaveLength(2);
+		expect(fetchFn.mock.calls.filter(([url]) => url === COMMANDS)).toHaveLength(1);
+		const stillLoading = api(() => answer(404, {}));
+		expect((await chatWithModel(event(asFetch(stillLoading), '/chat', CHAT))).status).toBe(409);
 	});
 
 	it('says the model is loading while the order has no endpoint, and not loaded once it ended, without asking a token', async () => {

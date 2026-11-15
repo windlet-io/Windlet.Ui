@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelServer, Order } from './apiTypes';
-import { argsOf, chatOf, endpointFault, fileOf, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, replyOf, withOutput } from './models';
+import { argsOf, CHAT_MESSAGES_MAX, type ChatMessage, chatOf, cutText, endpointFault, fileOf, historyToSend, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placing, replyOf, withOutput } from './models';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -118,5 +118,47 @@ describe('models', () => {
 		expect(replyOf({ choices: [{ message: { role: 'assistant', content: 'To be' } }] })).toBe('To be');
 		expect(replyOf({ choices: [] })).toBeNull();
 		expect(replyOf(null)).toBeNull();
+	});
+});
+
+describe('what the Models tab sends and shows', () => {
+	const ORDER_ID = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
+
+	it('takes an endpoint only over https, on the gateway when its domain is set, and plain http only on this machine', () => {
+		expect(endpointFault(`https://${ORDER_ID}.run.example.io`, ORDER_ID)).toBeNull();
+		expect(endpointFault(`http://${ORDER_ID}.run.example.io`, ORDER_ID)).toBe('its endpoint is not https');
+		expect(endpointFault(`http://${ORDER_ID}.localhost:5194`, ORDER_ID)).toBeNull();
+		expect(endpointFault(`https://${ORDER_ID}.run.example.io`, ORDER_ID, 'run.example.io')).toBeNull();
+		expect(endpointFault(`https://${ORDER_ID}.RUN.example.io`, ORDER_ID, 'Run.Example.io')).toBeNull();
+		expect(endpointFault(`https://${ORDER_ID}.elsewhere.example`, ORDER_ID, 'run.example.io')).toBe('its endpoint is not on the gateway');
+		expect(endpointFault(`https://${ORDER_ID}.run.example.io.evil.example`, ORDER_ID, 'run.example.io')).toBe('its endpoint is not on the gateway');
+	});
+
+	it('cuts a reply to what a message may hold, never through a character', () => {
+		expect(cutText('short', 10)).toBe('short');
+		expect(cutText('abcdef', 3)).toBe('abc');
+		const cut = cutText('ab\u{1F600}cd', 3);
+		expect(cut).toBe('ab');
+		expect(cut.isWellFormed()).toBe(true);
+	});
+
+	it('sends the end of a long conversation, starting on a message of the person, so the server never refuses it', () => {
+		const turn = (i: number): ChatMessage => ({ role: i % 2 === 0 ? 'user' : 'assistant', content: `m${i}` });
+		const short = [turn(0), turn(1), turn(2)];
+		expect(historyToSend(short)).toEqual(short);
+		const long = Array.from({ length: 61 }, (_, i) => turn(i));
+		const sent = historyToSend(long);
+		expect(sent.length).toBeLessThanOrEqual(CHAT_MESSAGES_MAX);
+		expect(sent[0]?.role).toBe('user');
+		expect(sent.at(-1)).toEqual(turn(60));
+		expect(typeof chatOf({ order: ORDER_ID, messages: sent, max_tokens: 100, temperature: 0.8, top_k: 40 })).toBe('object');
+		expect(historyToSend([turn(1)])).toEqual([]);
+	});
+
+	it('holds the buttons from the order placed until it shows as loaded or ends', () => {
+		expect(placing(null, null, false)).toBe(false);
+		expect(placing(ORDER_ID, null, false)).toBe(true);
+		expect(placing(ORDER_ID, ORDER_ID, false)).toBe(false);
+		expect(placing(ORDER_ID, null, true)).toBe(false);
 	});
 });

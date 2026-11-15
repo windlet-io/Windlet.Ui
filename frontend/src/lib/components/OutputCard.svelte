@@ -99,7 +99,7 @@
 				</table>
 			</div>
 			<Pager {shown} {paging} label="Pages of output files" />
-			{#if listing.files_truncated}<p class="notice muted">The node listed only these; the download holds every file.</p>{/if}
+			{#if listing.files_truncated}<p class="notice muted">The node listed only these; the download holds every file. A model past these is not offered to load.</p>{/if}
 		{/if}
 		<p class="notice muted">Downloads as one output.tar.gz. Each download asks for a fresh address, which works for a few minutes.</p>
 	{/if}
