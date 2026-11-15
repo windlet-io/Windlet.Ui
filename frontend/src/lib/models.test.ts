@@ -140,6 +140,9 @@ describe('what the Models tab sends and shows', () => {
 		const cut = cutText('ab\u{1F600}cd', 3);
 		expect(cut).toBe('ab');
 		expect(cut.isWellFormed()).toBe(true);
+		const lone = cutText('a\ud83db', 10);
+		expect(lone.isWellFormed()).toBe(true);
+		expect(typeof chatOf({ order: ORDER_ID, messages: [{ role: 'user', content: 'q' }, { role: 'assistant', content: lone }, { role: 'user', content: 'q' }], max_tokens: 100, temperature: 0.8, top_k: 40 })).toBe('object');
 	});
 
 	it('sends the end of a long conversation, starting on a message of the person, so the server never refuses it', () => {

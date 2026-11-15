@@ -8,7 +8,7 @@
 	import { formatBytes, formatClock, formatDate, formatDuration, shortId } from '#lib/format.js';
 	import { endsOf } from '#lib/liveFold.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { argsOf, CHAT_CONTENT_MAX, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, fileOf, historyToSend, placing } from '#lib/models.js';
+	import { argsOf, CHAT_CONTENT_MAX, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, fileOf, historyToSend, placedEnded, placing } from '#lib/models.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { cardOf } from '#lib/playground.js';
 	import { live } from '#lib/state/live.svelte.js';
@@ -58,11 +58,14 @@
 	const cards = $derived(res.data?.menu?.own_models ?? []);
 	const card = $derived(cardOf(cards, ''));
 	const menuUnread = $derived(res.data?.menuUnavailable ?? false);
-	const starting = $derived(placing(placed, loaded?.order ?? null, placed !== null && endsOf(live.facts, placed) > 0));
+	const placedOver = $derived(placed !== null && endsOf(live.facts, placed) > 0);
+	const starting = $derived(placing(placed, loaded?.order ?? null, placedOver));
 	const noCard = $derived(menuUnread ? 'Your machines could not be read just now.' : 'No machine of yours is on.');
 
 	$effect(() => {
-		if (placed !== null && !starting) placed = null;
+		if (placed === null || starting) return;
+		if (placedOver && loaded?.order !== placed) refusal = placedEnded(placed);
+		placed = null;
 	});
 	const until = $derived(loaded?.deadline_seconds ? new Date(Date.parse(loaded.started_at ?? loaded.queued_at) + loaded.deadline_seconds * 1000).toISOString() : null);
 
@@ -109,6 +112,7 @@
 			});
 			placed = accepted.correlationId;
 			await res.refresh();
+			if (!accepted.correlationId && !res.data?.loaded) refusal = 'The model is loading, but its order did not say its id: reload this page before loading another.';
 		} catch (err) {
 			refusal = failed(err, 'The model may be loading: reload this page before loading it again.');
 		} finally {
@@ -117,11 +121,12 @@
 	}
 
 	async function unload() {
-		if (!loaded || busy) return;
+		const order = loaded?.order ?? placed;
+		if (!order || busy) return;
 		busy = 'unload';
 		refusal = '';
 		try {
-			await postOwn(commandPath, { action: 'stop-job', order: loaded.order });
+			await postOwn(commandPath, { action: 'stop-job', order });
 			await res.refresh();
 		} catch (err) {
 			refusal = failed(err, 'It may be unloading: reload this page in a moment.');
@@ -229,7 +234,10 @@
 
 	{#if starting && !loaded}
 		<ContentCard title="Loading the model…" subtitle="Its order is placed and shows here as soon as the platform has it.">
-			<p class="hint placed">Order {shortId(placed ?? '')}</p>
+			<div class="foot placed">
+				<span class="hint">Order <a href={accountHref(accountId, `orders/${placed}`)}>{shortId(placed ?? '')}</a> · <button class="link" type="button" onclick={() => res.refresh()}>Read again</button></span>
+				<button class="btn-secondary" type="button" disabled={busy !== ''} onclick={unload}>{busy === 'unload' ? 'Stopping…' : 'Stop'}</button>
+			</div>
 		</ContentCard>
 	{/if}
 

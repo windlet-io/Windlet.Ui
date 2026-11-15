@@ -103,9 +103,14 @@ export function endpointFault(endpoint: string, order: string, gatewayDomain = '
 }
 
 export function cutText(text: string, most: number): string {
-	if (text.length <= most) return text;
-	const cut = text.slice(0, most);
+	const whole = text.toWellFormed();
+	if (whole.length <= most) return whole;
+	const cut = whole.slice(0, most);
 	return cut.isWellFormed() ? cut : cut.slice(0, -1);
+}
+
+export function placedEnded(placed: string): string {
+	return `The model's order ended before it started: its page says why, under order ${placed.slice(0, 8)}.`;
 }
 
 export function historyToSend(messages: ChatMessage[]): ChatMessage[] {

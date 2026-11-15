@@ -4,7 +4,8 @@ import type { Models } from '#lib/apiTypes.js';
 import { MOCK_ACCOUNT_ID } from '#lib/mockFixtures.js';
 import { sendAccountCommand } from './accountCommands';
 import { forgetMockState, MOCK_TRAINED_ORDER } from './mockData';
-import { chatWithModel, forgetTokens, readModels } from './models';
+import { chatWithModel, forgetTokens, readModels, textWithin } from './models';
+import { gatewayDomainOf } from './utils';
 import { forgetSurfaces } from './surface';
 import { answer, asFetch, servingApi } from './testApi';
 
@@ -62,7 +63,6 @@ afterEach(() => {
 	env.MOCK_MODE = '';
 	env.WINDLET_API_URL = '';
 	env.WINDLET_GATEWAY_DOMAIN = '';
-	vi.restoreAllMocks();
 	vi.restoreAllMocks();
 });
 
@@ -276,13 +276,54 @@ describe('a message to a loaded model', () => {
 		expect(sent().slice(-2)).toEqual(['Bearer wot_t1.s', 'Bearer wot_t2.s']);
 	});
 
-	it('says not loaded once a fresh token is refused too, and never asks a third', async () => {
+	it('says not loaded once a new token is refused too, and never asks a third', async () => {
 		env.WINDLET_API_URL = API;
-		const fetchFn = api(() => answer(401, {}));
+		let refuse = false;
+		const fetchFn = api(() => (refuse ? answer(401, {}) : answer(200, { choices: [{ message: { content: 'x' } }] })));
+		const tokens = () => fetchFn.mock.calls.filter(([url]) => url === COMMANDS).length;
+		const asked = () => fetchFn.mock.calls.filter(([url]) => url === `${ENDPOINT}/v1/chat/completions`).length;
+		await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT));
+		refuse = true;
 		expect((await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT))).status).toBe(404);
-		expect(fetchFn.mock.calls.filter(([url]) => url === COMMANDS)).toHaveLength(1);
+		expect([tokens(), asked()]).toEqual([2, 3]);
+		expect((await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT))).status).toBe(404);
+		expect([tokens(), asked()]).toEqual([3, 4]);
+		forgetTokens();
 		const stillLoading = api(() => answer(404, {}));
 		expect((await chatWithModel(event(asFetch(stillLoading), '/chat', CHAT))).status).toBe(409);
+	});
+
+	it('reads a reply whole across its pieces, a character split between two included, and stops past its bound', async () => {
+		const bytes = new TextEncoder().encode('caf\u00e9 \u{1F600}');
+		const pieces = (cuts: number[]) =>
+			new Response(
+				new ReadableStream<Uint8Array>({
+					start(controller) {
+						let from = 0;
+						for (const to of [...cuts, bytes.length]) {
+							controller.enqueue(bytes.slice(from, to));
+							from = to;
+						}
+						controller.close();
+					}
+				})
+			);
+		expect(await textWithin(pieces([4, 7]), 100)).toBe('caf\u00e9 \u{1F600}');
+		expect(await textWithin(pieces([4]), 5)).toBeNull();
+		expect(await textWithin(new Response(null, { status: 204 }), 5)).toBe('');
+	});
+
+	it('trusts no endpoint while the gateway domain set is not a domain, and takes one that is', async () => {
+		expect(gatewayDomainOf(undefined)).toBe('');
+		expect(gatewayDomainOf(' Run.Example.io ')).toBe('run.example.io');
+		for (const wrong of ['https://run.example.io', 'run.example.io:443', 'run.example.io.', '*.run.example.io', 'localhost']) expect(gatewayDomainOf(wrong), wrong).toBeNull();
+		env.WINDLET_API_URL = API;
+		env.WINDLET_GATEWAY_DOMAIN = 'https://run.windlet.test';
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const fetchFn = api(() => answer(200, { choices: [{ message: { content: 'x' } }] }));
+		expect((await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT))).status).toBe(502);
+		expect(fetchFn.mock.calls.some(([url]) => url === COMMANDS || String(url).startsWith(ENDPOINT))).toBe(false);
+		expect(JSON.stringify(logged.mock.calls)).toContain('WINDLET_GATEWAY_DOMAIN');
 	});
 
 	it('says the model is loading while the order has no endpoint, and not loaded once it ended, without asking a token', async () => {

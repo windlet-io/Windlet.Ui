@@ -5,9 +5,14 @@ export function isMockMode(): boolean {
 	return (MOCK_MODE ?? '').toLowerCase() === 'true';
 }
 
-export function getGatewayDomain(): string {
-	const domain = (WINDLET_GATEWAY_DOMAIN ?? '').trim().toLowerCase();
-	return /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/.test(domain) ? domain : '';
+export function gatewayDomainOf(raw: string | undefined): string | null {
+	const domain = (raw ?? '').trim().toLowerCase();
+	if (!domain) return '';
+	return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(domain) ? domain : null;
+}
+
+export function getGatewayDomain(): string | null {
+	return gatewayDomainOf(WINDLET_GATEWAY_DOMAIN);
 }
 
 export function getApiOrigin(): string {

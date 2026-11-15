@@ -85,6 +85,20 @@ function ownFollowingTheMoves(): InstanceType<typeof OwnResource<{ n: number }>>
 	return res;
 }
 
+const switching = $state({ order: 'o-1' as string | null });
+
+function ownFollowingASwitchingOrder(): InstanceType<typeof OwnResource<{ n: number }>> {
+	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
+	roots.push(
+		$effect.root(() => {
+			res = new OwnResource<{ n: number }>();
+			res.rereadOnOrderMoves(() => switching.order);
+		})
+	);
+	flushSync();
+	return res;
+}
+
 function ownFollowingTheAccount(): InstanceType<typeof OwnResource<{ n: number }>> {
 	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
 	roots.push(
@@ -214,6 +228,25 @@ describe('OwnResource', () => {
 		at = 2;
 		told('JobStarted');
 		await vi.waitFor(() => expect(calls.fetchOwn).toEqual(['/usage?from=1', '/usage?from=2']));
+	});
+
+	it('follows another order from its first move, however many moves the one before it made', async () => {
+		switching.order = 'o-1';
+		const res = ownFollowingASwitchingOrder();
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load();
+		for (const move of ['JobQueued', 'JobPlaced', 'ImagePulled', 'JobListening', 'JobStopped']) toldOf(move, 'o-1');
+		await vi.waitFor(() => expect(calls.fetchOwn.length).toBeGreaterThan(1));
+		await Promise.resolve();
+		const before = calls.fetchOwn.length;
+		switching.order = 'o-9';
+		flushSync();
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(before);
+		answers.next = () => Promise.resolve({ n: 9 });
+		toldOf('JobQueued', 'o-9');
+		await vi.waitFor(() => expect(res.data).toEqual({ n: 9 }));
+		expect(calls.fetchOwn).toHaveLength(before + 1);
 	});
 
 	it("reads again on each move of the order it follows, never on its pull's progress nor another order's facts", async () => {

@@ -87,7 +87,7 @@ async function tokenFor(event: RequestEvent, accountId: string, order: string): 
 	return { token, kept: false };
 }
 
-async function textWithin(answered: Response, most: number): Promise<string | null> {
+export async function textWithin(answered: Response, most: number): Promise<string | null> {
 	const reader = answered.body?.getReader();
 	if (!reader) return '';
 	const read = new TextDecoder();
@@ -137,7 +137,8 @@ export async function chatWithModel(event: RequestEvent): Promise<Response> {
 		const { order } = await fetchRemoteApiWithAuth<{ order: Order }>(event, event.fetch, surface.query('get-order', { order: chat.order }));
 		if (order.phase === 'ended' || typeof order.port !== 'number') return json({ error: NOT_LOADED }, 404);
 		if (!order.endpoint) return json({ error: NOT_READY }, 409);
-		const fault = endpointFault(order.endpoint, chat.order, getGatewayDomain());
+		const domain = getGatewayDomain();
+		const fault = domain === null ? 'WINDLET_GATEWAY_DOMAIN is not a domain such as run.example.io, so no endpoint is trusted' : endpointFault(order.endpoint, chat.order, domain);
 		if (fault) {
 			console.error(`[proxy] ${event.url.pathname}: ${fault}`);
 			return json({ error: NO_ANSWER }, 502);
@@ -160,6 +161,7 @@ export async function chatWithModel(event: RequestEvent): Promise<Response> {
 			signal
 		});
 	const refusedToken = (res: Response) => res.status === 401 || res.status === 404;
+	const unread = (res: Response) => res.body?.cancel().catch(() => undefined);
 	let answered: Response;
 	let text: string | null;
 	try {
@@ -167,14 +169,20 @@ export async function chatWithModel(event: RequestEvent): Promise<Response> {
 		if (refusedToken(answered)) {
 			tokens.delete(tokenKey(event, accountId, chat.order));
 			if (held.kept) {
-				await answered.body?.cancel().catch(() => undefined);
+				await unread(answered);
 				held = await tokenFor(event, accountId, chat.order);
 				answered = await ask(held.token);
 				if (refusedToken(answered)) tokens.delete(tokenKey(event, accountId, chat.order));
 			}
 		}
-		if (refusedToken(answered)) return json({ error: answered.status === 404 ? NOT_READY : NOT_LOADED }, answered.status === 404 ? 409 : 404);
-		if (answered.status === 429) return json({ error: 'The model has carried all the traffic one load may. Unload it and load it again.' }, 429);
+		if (refusedToken(answered)) {
+			await unread(answered);
+			return json({ error: answered.status === 404 ? NOT_READY : NOT_LOADED }, answered.status === 404 ? 409 : 404);
+		}
+		if (answered.status === 429) {
+			await unread(answered);
+			return json({ error: 'The model has carried all the traffic one load may. Unload it and load it again.' }, 429);
+		}
 		text = await textWithin(answered, REPLY_BYTES_MAX);
 	} catch (err) {
 		if (err instanceof FetchError) {
