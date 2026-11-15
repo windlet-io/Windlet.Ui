@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelServer, Order } from './apiTypes';
-import { argsOf, CHAT_MESSAGES_MAX, type ChatMessage, chatOf, cutText, endpointFault, fileOf, historyToSend, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placing, replyOf, withOutput } from './models';
+import { argsOf, CHAT_MESSAGES_MAX, type ChatMessage, chatOf, cutText, endedUnasked, endpointFault, fileOf, historyToSend, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placing, replyOf, withOutput } from './models';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -158,8 +158,12 @@ describe('what the Models tab sends and shows', () => {
 		expect(historyToSend([turn(1)])).toEqual([]);
 	});
 
-	it('names the order that ended before it showed, by the id its card showed', () => {
+	it('says a placed order ended unseen only when the person did not stop it, by the id its card showed', () => {
 		expect(placedEnded('3f2a0c')).toContain('order 3f2a0c');
+		expect(endedUnasked(true, false, false)).toBe(true);
+		expect(endedUnasked(true, false, true)).toBe(false);
+		expect(endedUnasked(true, true, false)).toBe(false);
+		expect(endedUnasked(false, false, false)).toBe(false);
 	});
 
 	it('holds the buttons from the order placed until it shows as loaded or ends', () => {

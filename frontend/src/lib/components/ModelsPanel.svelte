@@ -8,7 +8,7 @@
 	import { formatBytes, formatClock, formatDate, formatDuration, shortId } from '#lib/format.js';
 	import { endsOf } from '#lib/liveFold.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { argsOf, CHAT_CONTENT_MAX, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, fileOf, historyToSend, placedEnded, placing } from '#lib/models.js';
+	import { argsOf, CHAT_CONTENT_MAX, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, endedUnasked, fileOf, historyToSend, placedEnded, placing } from '#lib/models.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { cardOf } from '#lib/playground.js';
 	import { live } from '#lib/state/live.svelte.js';
@@ -40,6 +40,7 @@
 	let chatFor = $state<string | null>(null);
 	let log: HTMLDivElement | undefined = $state();
 	let placed = $state<string | null>(null);
+	let stopped = $state<string | null>(null);
 	let talking: AbortController | null = null;
 
 	onMount(() => {
@@ -64,7 +65,7 @@
 
 	$effect(() => {
 		if (placed === null || starting) return;
-		if (placedOver && loaded?.order !== placed) refusal = placedEnded(shortId(placed));
+		if (endedUnasked(placedOver, loaded?.order === placed, stopped === placed)) refusal = placedEnded(shortId(placed));
 		placed = null;
 	});
 	const until = $derived(loaded?.deadline_seconds ? new Date(Date.parse(loaded.started_at ?? loaded.queued_at) + loaded.deadline_seconds * 1000).toISOString() : null);
@@ -127,7 +128,7 @@
 		refusal = '';
 		try {
 			await postOwn(commandPath, { action: 'stop-job', order });
-			placed = null;
+			stopped = order;
 			await res.refresh();
 		} catch (err) {
 			refusal = failed(err, 'It may be unloading: reload this page in a moment.');
@@ -237,7 +238,7 @@
 		<ContentCard title="Loading the model…" subtitle="Its order is placed and shows here as soon as the platform has it.">
 			<div class="foot placed">
 				<span class="hint">Order <a href={accountHref(accountId, `orders/${placed}`)}>{shortId(placed ?? '')}</a> · <button class="link" type="button" onclick={() => res.refresh()}>Read again</button></span>
-				<button class="btn-secondary" type="button" disabled={busy !== ''} onclick={unload}>{busy === 'unload' ? 'Stopping…' : 'Stop'}</button>
+				<button class="btn-secondary" type="button" disabled={busy !== '' || stopped === placed} onclick={unload}>{busy === 'unload' || stopped === placed ? 'Stopping…' : 'Stop'}</button>
 			</div>
 		</ContentCard>
 	{/if}

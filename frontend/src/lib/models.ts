@@ -109,6 +109,10 @@ export function cutText(text: string, most: number): string {
 	return cut.isWellFormed() ? cut : cut.slice(0, -1);
 }
 
+export function endedUnasked(ended: boolean, shown: boolean, stopped: boolean): boolean {
+	return ended && !shown && !stopped;
+}
+
 export function placedEnded(order: string): string {
 	return `The model's order ended before it showed here: its page says why, order ${order}.`;
 }

@@ -13,7 +13,7 @@ import { getApiOrigin, getGatewayDomain, isMockMode, json } from './utils';
 export const ORDERS_READ = 200;
 export const OUTPUTS_AT_ONCE = 8;
 export const CHAT_WAIT_MS = 120_000;
-export const TOKEN_KEPT_MS = 20_000;
+export const TOKEN_KEPT_MS = CHAT_WAIT_MS;
 export const REPLY_BYTES_MAX = 1024 * 1024;
 
 const NOT_LOADED = 'The model is not loaded: load it again from Models.';
