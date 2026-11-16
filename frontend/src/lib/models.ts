@@ -151,6 +151,10 @@ export function placing(placed: string | null, loaded: string | null, ended: boo
 	return placed !== null && loaded !== placed && !ended;
 }
 
+export function holdsLoad(placed: string | null, loaded: string | null, ended: boolean, unnamed: boolean): boolean {
+	return placing(placed, loaded, ended) || (unnamed && loaded === null);
+}
+
 function inRange(value: unknown, low: number, high: number, whole: boolean): value is number {
 	return typeof value === 'number' && Number.isFinite(value) && value >= low && value <= high && (!whole || Number.isInteger(value));
 }

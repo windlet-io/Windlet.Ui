@@ -8,7 +8,7 @@
 	import { formatBytes, formatClock, formatDate, formatDuration, shortId } from '#lib/format.js';
 	import { endsOf } from '#lib/liveFold.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { argsOf, CHAT_CONTENT_MAX, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, endedUnasked, fileOf, historyToSend, placedEnded, placedOver, placing } from '#lib/models.js';
+	import { argsOf, CHAT_CONTENT_MAX, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, endedUnasked, fileOf, historyToSend, holdsLoad, placedEnded, placedOver } from '#lib/models.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { cardOf } from '#lib/playground.js';
 	import { live } from '#lib/state/live.svelte.js';
@@ -61,7 +61,7 @@
 	const card = $derived(cardOf(cards, ''));
 	const menuUnread = $derived(res.data?.menuUnavailable ?? false);
 	const placedEnds = $derived(placedOver(placed, placed !== null && endsOf(live.facts, placed) > 0, res.data?.endedLoads ?? []));
-	const starting = $derived(placing(placed, loaded?.order ?? null, placedEnds) || (unnamed && !loaded));
+	const starting = $derived(holdsLoad(placed, loaded?.order ?? null, placedEnds, unnamed));
 	const noCard = $derived(menuUnread ? 'Your machines could not be read just now.' : 'No machine of yours is on.');
 
 	$effect(() => {

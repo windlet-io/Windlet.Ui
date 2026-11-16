@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelServer, Order } from './apiTypes';
-import { argsOf, CHAT_MESSAGES_MAX, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
+import { argsOf, CHAT_MESSAGES_MAX, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, holdsLoad, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -196,6 +196,14 @@ describe('what the Models tab sends and shows', () => {
 		expect(placing(ORDER_ID, null, placedOver(ORDER_ID, false, [ORDER_ID]))).toBe(false);
 		const ended = { order: ORDER_ID, phase: 'ended', port: 8080 } as never;
 		expect(endedLoadsOf([ended, { order: 'b', phase: 'ended', port: null } as never, { order: 'c', phase: 'running', port: 8080 } as never])).toEqual([ORDER_ID]);
+	});
+
+	it('holds Load for an order placed without an id until a model shows loaded, and for a named one until it shows or ends', () => {
+		expect(holdsLoad(null, null, false, true)).toBe(true);
+		expect(holdsLoad(null, ORDER_ID, false, true)).toBe(false);
+		expect(holdsLoad(null, null, false, false)).toBe(false);
+		expect(holdsLoad(ORDER_ID, null, false, false)).toBe(true);
+		expect(holdsLoad(ORDER_ID, null, placedOver(ORDER_ID, false, [ORDER_ID]), false)).toBe(false);
 	});
 
 	it('holds the buttons from the order placed until it shows as loaded or ends', () => {
