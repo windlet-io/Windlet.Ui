@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelServer, Order } from './apiTypes';
-import { argsOf, CHAT_MESSAGES_MAX, type ChatMessage, chatOf, cutText, endedUnasked, endpointFault, fileOf, historyToSend, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placing, replyOf, withOutput } from './models';
+import { argsOf, CHAT_MESSAGES_MAX, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -84,7 +84,7 @@ describe('models', () => {
 	});
 
 	it('takes an endpoint only when it is an address named by the order', () => {
-		expect(endpointFault(`https://${ORDER}.run.windlet.io`, ORDER)).toBeNull();
+		expect(endpointFault(`https://${ORDER}.run.windlet.io`, ORDER, 'run.windlet.io')).toBeNull();
 		expect(endpointFault(`http://${ORDER}.run.test:8080`, ORDER)).toBeNull();
 		expect(endpointFault('https://other.run.windlet.io', ORDER)).not.toBeNull();
 		expect(endpointFault(`ftp://${ORDER}.run.windlet.io`, ORDER)).not.toBeNull();
@@ -125,13 +125,20 @@ describe('what the Models tab sends and shows', () => {
 	const ORDER_ID = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
 	it('takes an endpoint only over https, on the gateway when its domain is set, and plain http only on this machine', () => {
-		expect(endpointFault(`https://${ORDER_ID}.run.example.io`, ORDER_ID)).toBeNull();
+		expect(endpointFault(`https://${ORDER_ID}.run.example.io`, ORDER_ID, 'run.example.io')).toBeNull();
 		expect(endpointFault(`http://${ORDER_ID}.run.example.io`, ORDER_ID)).toBe('its endpoint is not https');
 		expect(endpointFault(`http://${ORDER_ID}.localhost:5194`, ORDER_ID)).toBeNull();
 		expect(endpointFault(`https://${ORDER_ID}.run.example.io`, ORDER_ID, 'run.example.io')).toBeNull();
 		expect(endpointFault(`https://${ORDER_ID}.RUN.example.io`, ORDER_ID, 'Run.Example.io')).toBeNull();
 		expect(endpointFault(`https://${ORDER_ID}.elsewhere.example`, ORDER_ID, 'run.example.io')).toBe('its endpoint is not on the gateway');
 		expect(endpointFault(`https://${ORDER_ID}.run.example.io.evil.example`, ORDER_ID, 'run.example.io')).toBe('its endpoint is not on the gateway');
+	});
+
+	it('trusts only a local endpoint while no gateway domain is set', () => {
+		expect(endpointFault(`https://${ORDER_ID}.run.example.io`, ORDER_ID)).toContain('WINDLET_GATEWAY_DOMAIN');
+		expect(endpointFault(`https://${ORDER_ID}.anywhere.example`, ORDER_ID, '')).toContain('WINDLET_GATEWAY_DOMAIN');
+		expect(endpointFault(`http://${ORDER_ID}.localhost:5194`, ORDER_ID)).toBeNull();
+		expect(endpointFault(`https://${ORDER_ID}.run.windlet.test`, ORDER_ID)).toBeNull();
 	});
 
 	it('cuts a reply to what a message may hold, never through a character', () => {
@@ -158,12 +165,37 @@ describe('what the Models tab sends and shows', () => {
 		expect(historyToSend([turn(1)])).toEqual([]);
 	});
 
+	it('keeps a conversation of long messages in letters of three bytes under what the server takes in bytes', () => {
+		const wide = (i: number): ChatMessage => ({ role: i % 2 === 0 ? 'user' : 'assistant', content: '漢'.repeat(8000) });
+		const long = Array.from({ length: 49 }, (_, i) => wide(i));
+		expect(sentBytes(long)).toBeGreaterThan(CHAT_SENT_BYTES_MAX);
+		expect(typeof chatOf({ order: ORDER_ID, messages: long, max_tokens: 100, temperature: 0.8, top_k: 40 })).toBe('string');
+		const sent = historyToSend(long);
+		expect(sentBytes(sent)).toBeLessThanOrEqual(CHAT_SENT_BYTES_MAX);
+		expect(sent.length).toBeGreaterThan(1);
+		expect(sent[0]?.role).toBe('user');
+		expect(sent.at(-1)).toEqual(long.at(-1));
+		expect(typeof chatOf({ order: ORDER_ID, messages: sent, max_tokens: 100, temperature: 0.8, top_k: 40 })).toBe('object');
+		const escaped = Array.from({ length: 49 }, (_, i): ChatMessage => ({ role: i % 2 === 0 ? 'user' : 'assistant', content: ''.repeat(8000) }));
+		expect(sentBytes(historyToSend(escaped))).toBeLessThanOrEqual(CHAT_SENT_BYTES_MAX);
+	});
+
 	it('says a placed order ended unseen only when the person did not stop it, by the id its card showed', () => {
 		expect(placedEnded('3f2a0c')).toContain('order 3f2a0c');
 		expect(endedUnasked(true, false, false)).toBe(true);
 		expect(endedUnasked(true, false, true)).toBe(false);
 		expect(endedUnasked(true, true, false)).toBe(false);
 		expect(endedUnasked(false, false, false)).toBe(false);
+	});
+
+	it('sees a placed order ended by its end fact or by a read that lists it ended, so a gap in the stream cannot hold the tab', () => {
+		expect(placedOver(null, true, [ORDER_ID])).toBe(false);
+		expect(placedOver(ORDER_ID, true, [])).toBe(true);
+		expect(placedOver(ORDER_ID, false, [ORDER_ID])).toBe(true);
+		expect(placedOver(ORDER_ID, false, ['other'])).toBe(false);
+		expect(placing(ORDER_ID, null, placedOver(ORDER_ID, false, [ORDER_ID]))).toBe(false);
+		const ended = { order: ORDER_ID, phase: 'ended', port: 8080 } as never;
+		expect(endedLoadsOf([ended, { order: 'b', phase: 'ended', port: null } as never, { order: 'c', phase: 'running', port: 8080 } as never])).toEqual([ORDER_ID]);
 	});
 
 	it('holds the buttons from the order placed until it shows as loaded or ends', () => {

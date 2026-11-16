@@ -8,7 +8,7 @@
 	import { formatBytes, formatClock, formatDate, formatDuration, shortId } from '#lib/format.js';
 	import { endsOf } from '#lib/liveFold.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { argsOf, CHAT_CONTENT_MAX, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, endedUnasked, fileOf, historyToSend, placedEnded, placing } from '#lib/models.js';
+	import { argsOf, CHAT_CONTENT_MAX, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, endedUnasked, fileOf, historyToSend, placedEnded, placedOver, placing } from '#lib/models.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { cardOf } from '#lib/playground.js';
 	import { live } from '#lib/state/live.svelte.js';
@@ -41,6 +41,7 @@
 	let log: HTMLDivElement | undefined = $state();
 	let placed = $state<string | null>(null);
 	let stopped = $state<string | null>(null);
+	let unnamed = $state(false);
 	let talking: AbortController | null = null;
 
 	onMount(() => {
@@ -59,13 +60,17 @@
 	const cards = $derived(res.data?.menu?.own_models ?? []);
 	const card = $derived(cardOf(cards, ''));
 	const menuUnread = $derived(res.data?.menuUnavailable ?? false);
-	const placedOver = $derived(placed !== null && endsOf(live.facts, placed) > 0);
-	const starting = $derived(placing(placed, loaded?.order ?? null, placedOver));
+	const placedEnds = $derived(placedOver(placed, placed !== null && endsOf(live.facts, placed) > 0, res.data?.endedLoads ?? []));
+	const starting = $derived(placing(placed, loaded?.order ?? null, placedEnds) || (unnamed && !loaded));
 	const noCard = $derived(menuUnread ? 'Your machines could not be read just now.' : 'No machine of yours is on.');
 
 	$effect(() => {
+		if (unnamed && loaded) unnamed = false;
+	});
+
+	$effect(() => {
 		if (placed === null || starting) return;
-		if (endedUnasked(placedOver, loaded?.order === placed, stopped === placed)) refusal = placedEnded(shortId(placed));
+		if (endedUnasked(placedEnds, loaded?.order === placed, stopped === placed)) refusal = placedEnded(shortId(placed));
 		placed = null;
 	});
 	const until = $derived(loaded?.deadline_seconds ? new Date(Date.parse(loaded.started_at ?? loaded.queued_at) + loaded.deadline_seconds * 1000).toISOString() : null);
@@ -97,7 +102,7 @@
 
 	async function load(m: StoredModel) {
 		const server = serverOf(m);
-		if (!server || busy || loaded || starting) return;
+		if (!server || busy || loaded || starting || unnamed) return;
 		busy = m.key + m.path;
 		refusal = '';
 		try {
@@ -112,6 +117,7 @@
 				diskBytes: server.disk_bytes
 			});
 			placed = accepted.correlationId;
+			unnamed = !accepted.correlationId;
 			await res.refresh();
 			if (!accepted.correlationId && !res.data?.loaded) refusal = 'The model is loading, but its order did not say its id: reload this page before loading another.';
 		} catch (err) {
@@ -239,7 +245,7 @@
 		</ContentCard>
 	{/if}
 
-	{#if starting && !loaded}
+	{#if starting && !loaded && placed}
 		<ContentCard title="Loading the model…" subtitle="Its order is placed and shows here as soon as the platform has it.">
 			<div class="foot placed">
 				<span class="hint">Order <a href={accountHref(accountId, `orders/${placed}`)}>{shortId(placed ?? '')}</a> · <button class="link" type="button" onclick={readPlaced}>Read again</button></span>

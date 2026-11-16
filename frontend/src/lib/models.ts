@@ -7,6 +7,7 @@ export const CHAT_CONTENT_MAX = 8000;
 export const CHAT_TOKENS_MAX = 2000;
 export const CHAT_TOP_K_MAX = 1000;
 export const CHAT_TEMPERATURE_MAX = 2;
+export const CHAT_SENT_BYTES_MAX = 384 * 1024;
 export const FILE_PLACEHOLDER = '{file}';
 
 const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -76,6 +77,10 @@ export function loadedOf(orders: Order[]): Order | null {
 	return orders.find((o) => o.phase !== 'ended' && typeof o.port === 'number') ?? null;
 }
 
+export function endedLoadsOf(orders: Order[]): string[] {
+	return orders.filter((o) => o.phase === 'ended' && typeof o.port === 'number').map((o) => o.order);
+}
+
 export function fileOf(model: Pick<StoredModel, 'source' | 'order' | 'path' | 'key'>): string {
 	return model.source === 'order' ? `${INPUT_ROOT}orders/${model.order}/${model.path}` : `${INPUT_ROOT}${model.key}`;
 }
@@ -98,6 +103,7 @@ export function endpointFault(endpoint: string, order: string, gatewayDomain = '
 	if (url.protocol !== 'https:' && !(url.protocol === 'http:' && isLocalHost(url.hostname))) return 'its endpoint is not https';
 	if (url.username || url.password || url.search || url.hash) return 'its endpoint carries more than an address';
 	if (url.hostname.split('.')[0] !== order) return 'its endpoint does not name the order';
+	if (!gatewayDomain && !isLocalHost(url.hostname)) return 'WINDLET_GATEWAY_DOMAIN is not set, so only a local endpoint is trusted';
 	if (gatewayDomain && url.hostname !== `${order}.${gatewayDomain.toLowerCase()}`) return 'its endpoint is not on the gateway';
 	return null;
 }
@@ -117,10 +123,28 @@ export function placedEnded(order: string): string {
 	return `The model's order ended before it showed here: its page says why, order ${order}.`;
 }
 
+export function sentBytes(messages: ChatMessage[]): number {
+	return new TextEncoder().encode(JSON.stringify(messages)).byteLength;
+}
+
 export function historyToSend(messages: ChatMessage[]): ChatMessage[] {
+	const encoder = new TextEncoder();
 	const tail = messages.slice(-CHAT_MESSAGES_MAX);
-	const first = tail.findIndex((m) => m.role === 'user');
-	return first < 0 ? [] : tail.slice(first);
+	let bytes = 2;
+	let from = tail.length;
+	while (from > 0) {
+		const next = encoder.encode(JSON.stringify(tail[from - 1])).byteLength + 1;
+		if (bytes + next > CHAT_SENT_BYTES_MAX) break;
+		bytes += next;
+		from--;
+	}
+	const kept = tail.slice(from);
+	const first = kept.findIndex((m) => m.role === 'user');
+	return first < 0 ? [] : kept.slice(first);
+}
+
+export function placedOver(placed: string | null, endedOnStream: boolean, endedLoads: string[]): boolean {
+	return placed !== null && (endedOnStream || endedLoads.includes(placed));
 }
 
 export function placing(placed: string | null, loaded: string | null, ended: boolean): boolean {
@@ -145,6 +169,7 @@ export function chatOf(body: unknown): ChatRequest | string {
 		clean.push({ role, content });
 	}
 	if (clean.at(-1)?.role !== 'user' || !clean.at(-1)?.content.trim()) return 'The last message is yours, and says something.';
+	if (sentBytes(clean) > CHAT_SENT_BYTES_MAX) return `The conversation sent is at most ${CHAT_SENT_BYTES_MAX / 1024} KiB: start a new one.`;
 	if (!inRange(max_tokens, 1, CHAT_TOKENS_MAX, true)) return `Length is a whole number from 1 to ${CHAT_TOKENS_MAX}.`;
 	if (!inRange(temperature, 0, CHAT_TEMPERATURE_MAX, false)) return `Temperature is from 0 to ${CHAT_TEMPERATURE_MAX}.`;
 	if (!inRange(top_k, 1, CHAT_TOP_K_MAX, true)) return `Top-k is a whole number from 1 to ${CHAT_TOP_K_MAX}.`;

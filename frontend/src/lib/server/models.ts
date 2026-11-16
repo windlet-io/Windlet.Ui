@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { AccountOrders, JobOutput, Menu, Models, ModelServer, Order, Storage, StoredModel } from '#lib/apiTypes.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
-import { CHAT_CONTENT_MAX, chatOf, cutText, endpointFault, finishedWithOutput, loadedOf, MODELS_LISTED, modelsOfOrder, modelsOfStorage, replyOf, withOutput } from '#lib/models.js';
+import { CHAT_CONTENT_MAX, chatOf, cutText, endedLoadsOf, endpointFault, finishedWithOutput, loadedOf, MODELS_LISTED, modelsOfOrder, modelsOfStorage, replyOf, withOutput } from '#lib/models.js';
 import { FetchError, fetchRemoteApiWithAuth } from './fetchTyped';
 import { mockChatReply, mockModels, mockServedOrder } from './mockData';
 import { refusalOf, refuseAccount, proxyQueries, routeAccount } from './proxy';
@@ -12,8 +12,6 @@ import { getApiOrigin, getGatewayDomain, isMockMode, json } from './utils';
 
 export const ORDERS_READ = 200;
 export const OUTPUTS_AT_ONCE = 8;
-export const CHAT_WAIT_MS = 120_000;
-export const TOKEN_KEPT_MS = CHAT_WAIT_MS;
 export const REPLY_BYTES_MAX = 1024 * 1024;
 
 const NOT_LOADED = 'The model is not loaded: load it again from Models.';
@@ -56,25 +54,33 @@ export function readModels(event: RequestEvent): Promise<Response> {
 				models: [...fromOrders.flatMap((read) => read?.models ?? []), ...modelsOfStorage(servers, storage?.objects ?? [])],
 				incomplete: servers.length > 0 && (cut || storage === null || fromOrders.some((read) => read === null || !read.whole)),
 				loaded: loadedOf(orders.orders),
+				endedLoads: endedLoadsOf(orders.orders),
 				menu: menu.menu,
 				menuUnavailable: menu.unavailable
 			};
 		},
 		mock: () => mockModels(),
-		anonymous: { servers: [], models: [], incomplete: false, loaded: null, menu: null, menuUnavailable: false }
+		anonymous: { servers: [], models: [], incomplete: false, loaded: null, endedLoads: [], menu: null, menuUnavailable: false }
 	});
 }
 
-const tokens = new Map<string, { token: string; until: number }>();
+interface HeldToken {
+	token: string;
+	kept: boolean;
+	expires: number;
+}
+
+const tokens = new Map<string, { token: string; until: number; expires: number }>();
 
 function tokenKey(event: RequestEvent, accountId: string, order: string): string {
 	return `${accountId}/${order}/${event.locals.accountId}`;
 }
 
-async function tokenFor(event: RequestEvent, accountId: string, order: string): Promise<{ token: string; kept: boolean }> {
+async function tokenFor(event: RequestEvent, accountId: string, order: string): Promise<HeldToken> {
 	const key = tokenKey(event, accountId, order);
 	const kept = tokens.get(key);
-	if (kept && kept.until > Date.now()) return { token: kept.token, kept: true };
+	const asked = Date.now();
+	if (kept && kept.until > asked) return { token: kept.token, kept: true, expires: kept.expires };
 	const accepted = (await sendCloudEventCommand(
 		event,
 		createCloudEvent({ source: 'windlet-ui', type: 'IssueOrderToken', dataschema: 'issue-order-token/1.0', payload: { CorrelationId: crypto.randomUUID(), TenantId: accountId, Order: order } })
@@ -83,8 +89,8 @@ async function tokenFor(event: RequestEvent, accountId: string, order: string): 
 	const expires = Date.parse(String(accepted?.answer?.expires_at ?? ''));
 	if (typeof token !== 'string' || !Number.isFinite(expires)) throw new FetchError(502, 'issue-order-token answered no token');
 	for (const [k, t] of tokens) if (t.until <= Date.now()) tokens.delete(k);
-	tokens.set(key, { token, until: expires - TOKEN_KEPT_MS });
-	return { token, kept: false };
+	tokens.set(key, { token, until: asked + (expires - asked) / 2, expires });
+	return { token, kept: false, expires };
 }
 
 export async function textWithin(answered: Response, most: number): Promise<string | null> {
@@ -131,7 +137,7 @@ export async function chatWithModel(event: RequestEvent): Promise<Response> {
 	const origin = getApiOrigin();
 	if (!origin) return json({ error: 'The Windlet API is not configured.' }, 503);
 	let endpoint: string;
-	let held: { token: string; kept: boolean };
+	let held: HeldToken;
 	try {
 		const surface = await accountSurface(event.fetch, origin, accountId);
 		const { order } = await fetchRemoteApiWithAuth<{ order: Order }>(event, event.fetch, surface.query('get-order', { order: chat.order }));
@@ -150,28 +156,27 @@ export async function chatWithModel(event: RequestEvent): Promise<Response> {
 		if (err instanceof FetchError && err.status === 404) return json({ error: NOT_LOADED }, 404);
 		return refusalOf(err);
 	}
-	const signal = AbortSignal.any([event.request.signal, AbortSignal.timeout(CHAT_WAIT_MS)]);
-	const ask = (token: string) =>
+	const ask = ({ token, expires }: HeldToken) =>
 		event.fetch(`${endpoint}/v1/chat/completions`, {
 			method: 'POST',
 			headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
 			body: JSON.stringify({ messages: chat.messages, max_tokens: chat.max_tokens, temperature: chat.temperature, top_k: chat.top_k }),
 			credentials: 'omit',
 			redirect: 'error',
-			signal
+			signal: AbortSignal.any([event.request.signal, AbortSignal.timeout(Math.max(0, expires - Date.now()))])
 		});
 	const refusedToken = (res: Response) => res.status === 401 || res.status === 404;
 	const unread = (res: Response) => res.body?.cancel().catch(() => undefined);
 	let answered: Response;
 	let text: string | null;
 	try {
-		answered = await ask(held.token);
+		answered = await ask(held);
 		if (refusedToken(answered)) {
 			tokens.delete(tokenKey(event, accountId, chat.order));
 			if (held.kept) {
 				await unread(answered);
 				held = await tokenFor(event, accountId, chat.order);
-				answered = await ask(held.token);
+				answered = await ask(held);
 				if (refusedToken(answered)) tokens.delete(tokenKey(event, accountId, chat.order));
 			}
 		}

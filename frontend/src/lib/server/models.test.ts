@@ -72,7 +72,7 @@ describe('the models a person can load', () => {
 		const ended = { order: TRAINED, phase: 'ended', outcome: 'finished', output_state: 'stored', ended_at: '2026-11-13T14:10:00Z' };
 		const fetchFn = servingApi(API, ME, {
 			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [], servers: [SERVER] }),
-			[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders: [running().order, ended, { ...ended, order: 'x', outcome: 'failed' }] }),
+			[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders: [running().order, ended, { ...ended, order: 'x', outcome: 'failed' }, { order: 'served-before', phase: 'ended', outcome: 'stopped', port: 8080 }] }),
 			[`${QUERIES}/get-job-output?order=${TRAINED}`]: () => answer(200, { order: TRAINED, state: 'stored', files: [{ path: 'checkpoint.pt', bytes: 40 }, { path: 'losses.json', bytes: 2 }] }),
 			[`${QUERIES}/get-storage?limit=1000`]: () => answer(200, { objects: [{ key: 'playground/checkpoint.pt', bytes: 9, stored_at: '2026-11-12T10:00:00Z' }] }),
 			[`${QUERIES}/get-menu`]: () => answer(200, { own_models: [] })
@@ -84,6 +84,7 @@ describe('the models a person can load', () => {
 			['upload', 'playground/checkpoint.pt', 'playground/checkpoint.pt']
 		]);
 		expect(models.loaded?.order).toBe(ORDER);
+		expect(models.endedLoads).toEqual(['served-before']);
 		expect(fetchFn.mock.calls.map(([url]) => url)).not.toContain(`${QUERIES}/get-job-output?order=x`);
 	});
 
@@ -274,6 +275,45 @@ describe('a message to a loaded model', () => {
 		expect(res.status).toBe(200);
 		expect(tokens()).toBe(2);
 		expect(sent().slice(-2)).toEqual(['Bearer wot_t1.s', 'Bearer wot_t2.s']);
+	});
+
+	it('keeps a token only for the first half of its life, so a message sent with it never outlasts it', async () => {
+		env.WINDLET_API_URL = API;
+		const t0 = Date.parse('2026-11-16T12:00:00Z');
+		let now = t0;
+		vi.spyOn(Date, 'now').mockImplementation(() => now);
+		let issued = 0;
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-order?order=${ORDER}`]: () => answer(200, running()),
+			[COMMANDS]: () => answer(201, { id: 'x', correlationId: 'x', answer: { token: `wot_t${++issued}.s`, expires_at: new Date(now + 60_000).toISOString() } }),
+			[`${ENDPOINT}/v1/chat/completions`]: () => answer(200, { choices: [{ message: { content: 'x' } }] })
+		});
+		await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT));
+		now = t0 + 29_000;
+		await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT));
+		expect(issued).toBe(1);
+		now = t0 + 31_000;
+		await chatWithModel(event(asFetch(fetchFn), '/chat', CHAT));
+		expect(issued).toBe(2);
+	});
+
+	it('waits for the model no longer than its token lasts', async () => {
+		env.WINDLET_API_URL = API;
+		const lasting = (ms: number) =>
+			servingApi(API, ME, {
+				[`${QUERIES}/get-order?order=${ORDER}`]: () => answer(200, running()),
+				[COMMANDS]: () => answer(201, { id: 'x', correlationId: 'x', answer: { token: 'wot_t1.s', expires_at: new Date(Date.now() + ms).toISOString() } }),
+				[`${ENDPOINT}/v1/chat/completions`]: () => answer(200, { choices: [{ message: { content: 'x' } }] })
+			});
+		const signalOf = (f: ReturnType<typeof servingApi>) => (f.mock.calls.find(([url]) => url === `${ENDPOINT}/v1/chat/completions`)?.[1] as RequestInit).signal;
+		const brief = lasting(1_500);
+		await chatWithModel(event(asFetch(brief), '/chat', CHAT));
+		forgetTokens();
+		const long = lasting(300_000);
+		await chatWithModel(event(asFetch(long), '/chat', CHAT));
+		await new Promise((r) => setTimeout(r, 1_600));
+		expect(signalOf(brief)?.aborted).toBe(true);
+		expect(signalOf(long)?.aborted).toBe(false);
 	});
 
 	it('says not loaded once a new token is refused too, and never asks a third', async () => {
