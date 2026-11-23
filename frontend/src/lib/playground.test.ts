@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderTemplate, TemplateArgument } from './apiTypes';
-import { argsWith, cardOf, ownKeyClash, defaultsOf, exampleFault, inputKeyOf, inputModeOf, isStorageKey, isStored, ownFileFault, ownKeyOf, playable, sliderStep, valueFault } from './playground';
+import { argsWith, cardOf, runJobOf, ownKeyClash, defaultsOf, exampleFault, inputKeyOf, inputModeOf, isStorageKey, isStored, ownFileFault, ownKeyOf, playable, sliderStep, valueFault } from './playground';
 
 const STEPS: TemplateArgument = { flag: '--max-steps', title: 'Training steps', description: 'How long.', type: 'integer', default: '5000', min: 100, max: 30000 };
 const EXAMPLE = { title: 'Shakespeare (1.1 MB)', url: 'https://example.org/v1/input.txt', bytes: 1115394, sha256: 'a'.repeat(64) };
@@ -177,5 +177,25 @@ describe('the keypad a phone shows for an argument', () => {
 		expect(inputModeOf({ ...STEPS, type: 'number' })).toBe('decimal');
 		expect(inputModeOf({ ...STEPS, type: 'text' })).toBeUndefined();
 		expect(inputModeOf(TEXT)).toBeUndefined();
+	});
+});
+
+describe('runJobOf', () => {
+	it("orders a template on the picked card with its image, args, inputs and deadline, and the disk it names, so an own card does not ask the platform's default (spec#331)", () => {
+		const args = argsWith(COUCH, defaultsOf(COUCH));
+		expect(runJobOf({ ...COUCH, disk_bytes: 2147483648 }, 'NVIDIA GeForce RTX 5090', args, ['shakespeare.txt'])).toEqual({
+			action: 'run-job',
+			model: 'NVIDIA GeForce RTX 5090',
+			image: COUCH.image,
+			args,
+			inputs: ['shakespeare.txt'],
+			deadlineSeconds: COUCH.deadline_seconds,
+			diskBytes: 2147483648
+		});
+	});
+
+	it('leaves the disk out for a template that names none', () => {
+		expect(runJobOf({ ...COUCH, disk_bytes: null }, 'm', COUCH.args, [])).not.toHaveProperty('diskBytes');
+		expect(runJobOf({ ...COUCH, disk_bytes: undefined }, 'm', COUCH.args, [])).not.toHaveProperty('diskBytes');
 	});
 });

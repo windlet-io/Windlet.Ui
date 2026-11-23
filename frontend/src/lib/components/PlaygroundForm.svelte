@@ -3,7 +3,7 @@
 	import type { OrderTemplate, OwnModel, StoredObject, TemplateArgument } from '#lib/apiTypes.js';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatBytes, formatDuration, formatNumber } from '#lib/format.js';
-	import { argsWith, cardOf, defaultsOf, INPUT_ROOT, inputKeyOf, inputModeOf, isStored, ownFileFault, ownKeyClash, ownKeyOf, sliderStep, valueFault } from '#lib/playground.js';
+	import { argsWith, cardOf, runJobOf, defaultsOf, INPUT_ROOT, inputKeyOf, inputModeOf, isStored, ownFileFault, ownKeyClash, ownKeyOf, sliderStep, valueFault } from '#lib/playground.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 	import { previewMessage, readAgain, readExample, readFile, type Reading } from '#lib/preview.js';
 	import { fetchExample, orderMessage, putInStorage, UploadError, uploadMessage } from '#lib/upload.js';
@@ -139,14 +139,7 @@
 			if (gone.signal.aborted) return;
 			ordering = true;
 			stage = 'Placing the order…';
-			const placed = await postOwn<{ correlationId: string | null }>(path, {
-				action: 'run-job',
-				model,
-				image: template.image,
-				args: argsWith(template, chosen),
-				inputs: keys,
-				deadlineSeconds: template.deadline_seconds
-			});
+			const placed = await postOwn<{ correlationId: string | null }>(path, runJobOf(template, model, argsWith(template, chosen), keys));
 			if (!placed.correlationId) throw new UploadError('The order was placed, but its id did not come back: find it on the overview.');
 			stage = 'Opening the order…';
 			try {

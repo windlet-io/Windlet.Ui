@@ -53,6 +53,19 @@ export function argsWith(template: OrderTemplate, values: Record<string, string>
 	return args;
 }
 
+export function runJobOf(template: OrderTemplate, model: string, args: string[], inputs: string[]) {
+	const disk = template.disk_bytes;
+	return {
+		action: 'run-job' as const,
+		model,
+		image: template.image,
+		args,
+		inputs,
+		deadlineSeconds: template.deadline_seconds,
+		...(typeof disk === 'number' ? { diskBytes: disk } : {})
+	};
+}
+
 export function valueFault(argument: TemplateArgument, value: string): string | null {
 	if (argument.type === 'input') return inputKeyOf(value) ? null : `${argument.title} is a file of your storage.`;
 	if (argument.type === 'text') return value.length > 0 && value.length <= TEXT_MAX && value.isWellFormed() && !value.startsWith('-') ? null : `${argument.title} is some text, at most ${TEXT_MAX} characters, not starting with -.`;

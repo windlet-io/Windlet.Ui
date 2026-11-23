@@ -1,5 +1,6 @@
 import type { BestFact, Order, OrderAttempt, OrderBilled, Workload, WorkloadOutcome, WorkloadPhase } from './apiTypes';
 import { allBooked, shortOfWord, whyNoRoom } from './menu';
+import { formatBytes } from './format';
 import { receiptOf, sizeOfReceipt } from './receipt';
 
 const PHASE_OF: Record<string, WorkloadPhase> = {
@@ -63,14 +64,21 @@ const WAITS_FOR: Record<string, string> = {
 
 export const UNPLACED_AT_DEADLINE = 'If no node takes it by its deadline, it ends unplaced at no charge.';
 
-export function waitsForNotice(order: Pick<Order, 'phase' | 'started_at' | 'ended_at'> & Partial<Pick<Order, 'waits_for'>>): string | null {
+function ownDiskWords(diskBytes: number | null | undefined): string {
+	const asks = typeof diskBytes === 'number' && diskBytes > 0 ? ` (${formatBytes(diskBytes)})` : '';
+	return `your machine has less free disk than this order asks${asks}: free some on it, or stop this order and order it again asking less`;
+}
+
+export function waitsForNotice(order: Pick<Order, 'phase' | 'started_at' | 'ended_at'> & Partial<Pick<Order, 'waits_for' | 'asked' | 'receipt'>>): string | null {
 	if (order.phase !== 'queued' || order.started_at || order.ended_at || !Array.isArray(order.waits_for)) return null;
 	const reasons = order.waits_for;
 	if (reasons.length === 0) return 'A card can take it now: it is placed within moments.';
-	const short = reasons.filter((r) => shortOfWord(r) !== null);
+	const ownDisk = order.asked === 'own' && reasons.includes('disk');
+	const short = reasons.filter((r) => shortOfWord(r) !== null && !(ownDisk && r === 'disk'));
 	const words = [
 		...reasons.filter((r) => shortOfWord(r) === null).map((r) => WAITS_FOR[r] ?? r),
-		...(short.length === 0 ? [] : allBooked(short) ? ['all booked'] : [`no room now: ${whyNoRoom(short)}`])
+		...(short.length === 0 ? [] : allBooked(short) ? ['all booked'] : [`no room now: ${whyNoRoom(short)}`]),
+		...(ownDisk ? [ownDiskWords(order.receipt?.disk_bytes)] : [])
 	];
 	return `Not placed yet: ${words.join('; ')}. ${UNPLACED_AT_DEADLINE}`;
 }

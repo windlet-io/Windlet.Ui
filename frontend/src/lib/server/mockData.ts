@@ -560,6 +560,7 @@ export function mockTemplates(): OrderTemplate[] {
 			image: 'ghcr.io/cameronpyne-smith/couch@sha256:ebdfc6989314472fbef148edb17c1549bda21dca35dbb08d2f23ab4496d0da24',
 			args: ['--input-data-path', '/input/shakespeare.txt', '--output-dir', '/output', '--max-steps', '5000'],
 			deadline_seconds: 7200,
+			disk_bytes: 2147483648,
 			size: null,
 			arguments: [
 				{ flag: '--max-steps', title: 'Training steps', description: 'How many steps it trains for. More steps learn more of the text, and past the lowest validation loss the model starts to memorise it rather than learn from it.', type: 'integer', default: '5000', min: 100, max: 30000, example: null },
@@ -574,6 +575,7 @@ export function mockTemplates(): OrderTemplate[] {
 			image: 'ghcr.io/cameronpyne-smith/couch-planted-bugs@sha256:a04f41337acf83f843319a6ca314d7f45d634fe8242b746173befa11b5d8023c',
 			args: ['--input-data-path', '/input/planted-bugs.jsonl', '--output-dir', '/output', '--steps', '50', '--lr', '0.0002'],
 			deadline_seconds: 3600,
+			disk_bytes: 4294967296,
 			size: null,
 			arguments: [
 				{ flag: '--steps', title: 'Training steps', description: 'How many steps it trains for, each on about 85 functions.', type: 'integer', default: '50', min: 10, max: 500, example: null },

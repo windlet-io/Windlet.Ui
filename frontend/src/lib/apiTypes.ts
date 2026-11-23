@@ -415,6 +415,7 @@ export interface OrderTemplate {
 	image: string;
 	args: string[];
 	deadline_seconds: number;
+	disk_bytes?: number | null;
 	size?: string | null;
 	arguments?: TemplateArgument[];
 }
