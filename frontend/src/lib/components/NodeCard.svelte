@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Node } from '#lib/apiTypes.js';
-	import { formatBytes } from '#lib/format.js';
-	import { deviceSizes, nodeBadge } from '#lib/nodes.js';
+	import { formatBytes, formatTime } from '#lib/format.js';
+	import { deviceSizes, idleSince, nodeBadge } from '#lib/nodes.js';
 
 	let { node, href }: { node: Node; href: string } = $props();
 
@@ -10,6 +10,7 @@
 	const held = $derived(node.devices.some((d) => d.availability?.state === 'busy'));
 	const sizes = $derived(deviceSizes(node));
 	const first = $derived(sizes[0]);
+	const idle = $derived(idleSince(node));
 </script>
 
 <article class="node panel">
@@ -28,7 +29,7 @@
 			<p class="next muted">Not {first.next}: needs {first.stops.join('; ')}</p>
 		{/if}
 	{/if}
-	<p class="meta muted">{node.devices.length} {node.devices.length === 1 ? 'device' : 'devices'}{#if node.driver} · driver {node.driver}{/if}{#if held} · <span class="chip warning">Held by owner</span>{/if}{#if badge.closed} · <span class="chip neutral">Closed</span>{/if}{#if badge.held} · <span class="chip danger">Held: build too old</span>{:else if badge.draining} · <span class="chip warning">Upgrading</span>{/if}</p>
+	<p class="meta muted">{node.devices.length} {node.devices.length === 1 ? 'device' : 'devices'}{#if node.driver} · driver {node.driver}{/if}{#if held} · <span class="chip warning">Held by owner</span>{/if}{#if badge.closed} · <span class="chip neutral">Closed</span>{/if}{#if badge.held} · <span class="chip danger">Held: build too old</span>{:else if badge.draining} · <span class="chip warning">Upgrading</span>{/if}{#if idle} · <span class="chip warning">Idle since {formatTime(idle)}</span>{/if}</p>
 </article>
 
 <style>

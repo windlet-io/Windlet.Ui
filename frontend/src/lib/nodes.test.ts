@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Node } from './apiTypes';
 import { mockHostCpu, mockRtx5090 } from './mockFixtures';
-import { applyNodeState, deviceSizes, DRAINING, floorRows, floorsMissed, floorsShown, HELD, nodeBadge, retiredLast, shortBuild, stopText } from './nodes';
+import { applyNodeState, deviceSizes, DRAINING, floorRows, floorsMissed, floorsShown, HELD, IDLE_NOTICE, idleSince, nodeBadge, retiredLast, shortBuild, stopText } from './nodes';
 
 const node: Node = {
 	name: 'node-a1',
@@ -39,6 +39,27 @@ describe('applyNodeState', () => {
 
 	it('leaves other nodes alone', () => {
 		expect(applyNodeState([node], { name: 'other', state: 'up', at: 'x' })).toEqual([node]);
+	});
+});
+
+describe('an idle node', () => {
+	it('is one the market said idle that is still open and up (spec#333)', () => {
+		const since = '2026-11-23T20:00:00Z';
+		expect(idleSince({ state: 'up', status: 'open', idle_since: since })).toBe(since);
+		expect(idleSince({ state: 'up', status: 'open', idle_since: null })).toBeNull();
+		expect(idleSince({ state: 'up', status: 'open' })).toBeNull();
+		expect(idleSince({ state: 'up', status: 'open', idle_since: '' })).toBeNull();
+	});
+
+	it('is never one that is closed, retired, not open yet or not up, whatever a stale read says', () => {
+		const since = '2026-11-23T20:00:00Z';
+		for (const status of ['closed', 'retired', 'onboarding', 'onboarded'] as const) expect(idleSince({ state: 'up', status, idle_since: since })).toBeNull();
+		for (const state of ['lost', 'registered'] as const) expect(idleSince({ state, status: 'open', idle_since: since })).toBeNull();
+	});
+
+	it('says a rented machine is charged until deleted, and what to do', () => {
+		expect(IDLE_NOTICE).toContain('charged by its provider until you delete it');
+		expect(IDLE_NOTICE).toContain('close and retire the node');
 	});
 });
 

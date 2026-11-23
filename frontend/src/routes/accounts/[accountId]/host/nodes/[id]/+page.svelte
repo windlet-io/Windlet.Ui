@@ -14,7 +14,7 @@
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { factsSince, foldNodeWorkloads, layNodeStates } from '#lib/liveFold.js';
 	import { layNodeReadings } from '#lib/nodeReadings.js';
-	import { deviceSizes, FLOOR_FIXES, FLOOR_LABELS, floorRows, floorsMissed, floorsShown, nodeBadge, shortBuild } from '#lib/nodes.js';
+	import { deviceSizes, FLOOR_FIXES, FLOOR_LABELS, floorRows, floorsMissed, floorsShown, IDLE_NOTICE, idleSince, nodeBadge, shortBuild } from '#lib/nodes.js';
 	import { formatBytes } from '#lib/format.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { live as liveFacts } from '#lib/state/live.svelte.js';
@@ -56,6 +56,12 @@
 			<div class="notice warning" role="status">
 				<strong>Upgrading itself.</strong>
 				<p>No new order is placed on this node while it drains; the ones it runs end first, then it restarts on the newer build and takes orders again.</p>
+			</div>
+		{/if}
+		{#if idleSince(n)}
+			<div class="notice warning" role="status">
+				<strong>Idle since {formatTime(idleSince(n))}.</strong>
+				<p>{IDLE_NOTICE}</p>
 			</div>
 		{/if}
 		<div class="stat-grid">

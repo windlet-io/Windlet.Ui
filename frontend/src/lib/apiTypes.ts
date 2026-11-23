@@ -150,6 +150,7 @@ export interface Node {
 	driver: string | null;
 	registered_at: string;
 	observed_at: string | null;
+	idle_since?: string | null;
 	devices: Device[];
 	host_memory_bytes?: number | null;
 	sizes?: DeviceSizes[];
