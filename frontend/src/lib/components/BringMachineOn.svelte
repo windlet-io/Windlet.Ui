@@ -106,6 +106,10 @@
 		color: var(--color-text-lo);
 	}
 
+	form .hint {
+		margin-top: 8px;
+	}
+
 	label {
 		display: block;
 		font-size: 0.82rem;
