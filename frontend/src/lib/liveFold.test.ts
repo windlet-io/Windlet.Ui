@@ -286,6 +286,12 @@ describe('folding the stream onto what the query returned', () => {
 		expect(movesOf(facts, null)).toBe(0);
 	});
 
+	it('keeps from the stream every fact that moves an order, so a loaded model is read again when it first answers', () => {
+		const heard = play([ev(1, 'JobStarted', { order: 'o-1', job: 'j-1' }, 'o-1'), ev(2, 'JobListening', { order: 'o-1', port: 8080 }, 'o-1'), ev(3, 'JobStopping', { order: 'o-1' }, 'o-1'), ev(4, 'OutputFailed', { order: 'o-1' }, 'o-1'), ev(5, 'OutputForgotten', { order: 'o-1' }, 'o-1'), ev(6, 'PeerLost', { peer: 'node-a1' })]);
+		expect(heard.facts.map((f) => f.type)).toEqual(['JobStarted', 'JobListening', 'JobStopping', 'OutputFailed', 'OutputForgotten']);
+		expect(movesOf(heard.facts, 'o-1')).toBe(5);
+	});
+
 	it("counts the facts that end an order's run, that order's alone (spec#281)", () => {
 		const f = (type: string, correlationid: string) => ({ type, time: t(1), data: {}, correlationid });
 		expect(endsOf([f('JobStarted', 'o-1'), f('JobFinished', 'o-1'), f('JobFailed', 'o-1'), f('JobStopped', 'o-1'), f('RunMetered', 'o-1'), f('JobFinished', 'o-2')], 'o-1')).toBe(3);

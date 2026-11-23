@@ -34,7 +34,7 @@ export function isJobFact(type: string): boolean {
 
 export function applyEnvelope(state: LiveState, envelope: CloudEventEnvelope): LiveState {
 	if (state.ids.has(envelope.id)) return state;
-	if (isJobFact(envelope.type) || envelope.type === 'ResultLanded' || envelope.type === 'RunMetered') {
+	if (isJobFact(envelope.type) || ORDER_MOVES.has(envelope.type) || envelope.type === 'ResultLanded') {
 		const seq = state.seq + 1;
 		const fact: BestFact = { type: envelope.type, time: envelope.time, data: envelope.data, seq };
 		if (envelope.correlationid) fact.correlationid = envelope.correlationid;
