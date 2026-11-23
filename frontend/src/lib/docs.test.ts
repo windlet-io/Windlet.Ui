@@ -69,7 +69,13 @@ describe('the public docs', () => {
 
 	it('name the recipes an agent follows by their ids', () => {
 		expect(codes('connect-a-machine')).toContain('best workflows windlet io.windlet.workflows.onboard-a-machine');
+		expect(codes('connect-a-machine')).toContain('best workflows windlet io.windlet.workflows.rent-a-machine-on-your-cloud');
 		expect(codes('run-a-job-from-your-agent')).toContain('best workflows windlet io.windlet.workflows.run-a-job');
+	});
+
+	it('say a machine rented on your own cloud account is yours to pay for and to give back, your credential never sent (spec#332)', () => {
+		const text = words('connect-a-machine');
+		for (const said of ['never sent to', 'charges you directly', 'price per hour before it rents anything', 'until it is deleted', 'machine shut down is still charged', 'rents only containers does not fit', 'as idle']) expect(text).toContain(said);
 	});
 
 	it("order a job with run-job's own fields, on the workspace's tenant", () => {

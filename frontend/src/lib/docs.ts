@@ -34,6 +34,7 @@ export const guideHref = (slug: string): string => `${DOCS_PATH}/${slug}`;
 
 const RUN_A_JOB = 'io.windlet.workflows.run-a-job';
 const ONBOARD = 'io.windlet.workflows.onboard-a-machine';
+const RENT = 'io.windlet.workflows.rent-a-machine-on-your-cloud';
 
 export function guides(bestEndpoint: string): Guide[] {
 	return [
@@ -93,6 +94,26 @@ export function guides(bestEndpoint: string): Guide[] {
 						},
 						{ kind: 'code', text: `Bring my machine lab-a on ${BRAND}.`, note: 'Say this to your agent.' },
 						{ kind: 'code', text: `best workflows windlet ${ONBOARD}`, note: 'The recipe it follows, with every step.' }
+					]
+				},
+				{
+					heading: 'No machine of your own? Rent one on your own cloud account',
+					blocks: [
+						{
+							kind: 'p',
+							text: `If your team has an account with a cloud provider that rents GPU machines as whole virtual machines, your agent can rent one there, bring it on as a node of yours and give it back when the work is done. It follows ${BRAND}'s rent-a-machine-on-your-cloud recipe. The machine is rented on your account with your credential, which stays with your agent and is never sent to ${BRAND}: your provider charges you directly, and ${BRAND} rents and charges nothing.`
+						},
+						{
+							kind: 'list',
+							items: [
+								'Your agent tells you the machine and its price per hour before it rents anything, and waits for your go-ahead.',
+								'The machine is charged by your provider from the moment it is made until it is deleted, whether a job runs or not. At many providers a machine shut down is still charged.',
+								`If the conversation ends early, the machine stays on. Ask any agent of yours to give it back: it finds the node on ${BRAND} and the machine of the same name at your provider. Nodes shows a node that has had nothing to run for a while as idle.`,
+								'A provider that rents only containers does not fit: a node needs a whole machine.'
+							]
+						},
+						{ kind: 'code', text: `Rent a GPU machine on my cloud account and bring it on ${BRAND}.`, note: 'Say this to your agent.' },
+						{ kind: 'code', text: `best workflows windlet ${RENT}`, note: 'The recipe it follows, with every step.' }
 					]
 				},
 				{
