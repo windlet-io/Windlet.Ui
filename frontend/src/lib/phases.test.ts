@@ -297,6 +297,7 @@ describe('waitsForNotice', () => {
 		expect(waitsForNotice({ ...own, receipt: null })).toContain('your machine has less free disk than this order asks:');
 		expect(waitsForNotice({ ...own, waits_for: ['booked', 'disk'] })).toContain('Not placed yet: all booked; your machine has less free disk');
 		expect(waitsForNotice({ ...own, asked: 'gpu-a' })).toContain('no room now: a node is short of disk');
+		expect(waitsForNotice({ ...own, asked: undefined })).toContain('your machine has less free disk than this order asks (50 GiB)');
 	});
 
 	it('names a reason it has no words for as the API told it, rather than hide it', () => {

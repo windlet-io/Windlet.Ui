@@ -73,7 +73,8 @@ export function waitsForNotice(order: Pick<Order, 'phase' | 'started_at' | 'ende
 	if (order.phase !== 'queued' || order.started_at || order.ended_at || !Array.isArray(order.waits_for)) return null;
 	const reasons = order.waits_for;
 	if (reasons.length === 0) return 'A card can take it now: it is placed within moments.';
-	const ownDisk = order.asked === 'own' && reasons.includes('disk');
+	const asked = order.asked ?? (order.receipt && 'asked' in order.receipt ? order.receipt.asked : null);
+	const ownDisk = asked === 'own' && reasons.includes('disk');
 	const short = reasons.filter((r) => shortOfWord(r) !== null && !(ownDisk && r === 'disk'));
 	const words = [
 		...reasons.filter((r) => shortOfWord(r) === null).map((r) => WAITS_FOR[r] ?? r),
