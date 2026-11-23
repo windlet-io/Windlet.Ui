@@ -59,7 +59,8 @@ describe('an idle node', () => {
 
 	it('says a rented machine is charged until deleted, and what to do', () => {
 		expect(IDLE_NOTICE).toContain('charged by its provider until you delete it');
-		expect(IDLE_NOTICE).toContain('close and retire the node');
+		expect(IDLE_NOTICE).toContain('ask your agent to give it back');
+		expect(IDLE_NOTICE).not.toContain('here');
 	});
 });
 

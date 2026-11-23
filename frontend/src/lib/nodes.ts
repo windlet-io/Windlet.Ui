@@ -64,7 +64,7 @@ export function nodeBadge(node: Pick<Node, 'state' | 'status' | 'held' | 'draini
 	};
 }
 
-export const IDLE_NOTICE = 'Nothing has been placed on this node since then. A machine you rent is charged by its provider until you delete it: when you are done with it, ask your agent to give it back, or close and retire the node here and delete the machine at the provider.';
+export const IDLE_NOTICE = 'Nothing has been placed on this node since then. A machine you rent is charged by its provider until you delete it: when you are done with it, ask your agent to give it back: it closes and retires the node, then deletes the machine at the provider.';
 
 export function idleSince(node: Pick<Node, 'state' | 'status' | 'idle_since'>): string | null {
 	return node.status === 'open' && node.state === 'up' && typeof node.idle_since === 'string' && node.idle_since.length > 0 ? node.idle_since : null;

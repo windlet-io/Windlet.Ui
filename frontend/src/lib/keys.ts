@@ -64,3 +64,5 @@ export function nodeNameOf(typed: string): string | null {
 	const name = typed.trim().toLowerCase();
 	return isNodeName(name) ? name : null;
 }
+
+export const RENT_HINT = 'No machine of your own? Your agent can rent one on your own cloud account, bring it on and give it back when the work is done.';

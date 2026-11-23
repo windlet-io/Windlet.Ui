@@ -3,7 +3,8 @@
 	import type { CommandAccepted, NodeOnboardingScript } from '#lib/apiTypes.js';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatTime } from '#lib/format.js';
-	import { nodeNameOf } from '#lib/keys.js';
+	import { guideHref } from '#lib/docs.js';
+	import { nodeNameOf, RENT_HINT } from '#lib/keys.js';
 	import { needLabel } from '#lib/nodeInstall.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 	import ContentCard from './ContentCard.svelte';
@@ -67,6 +68,7 @@
 				<button class="btn-primary" type="submit" disabled={sending}>Get the startup script</button>
 			</div>
 			{#if error}<p class="error" role="alert">{error}</p>{/if}
+			<p class="hint">{RENT_HINT} <a href={guideHref('connect-a-machine')}>How it works</a>.</p>
 		</form>
 	{/if}
 </ContentCard>

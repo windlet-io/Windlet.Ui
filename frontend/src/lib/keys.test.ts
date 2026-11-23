@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AccountKey } from './apiTypes';
-import { issueBlocked, keepKeyUse, keyLastUsed, keyUse, keyUsedOf, lastUsedShown, nodeNameOf, splitKeys } from './keys';
+import { issueBlocked, keepKeyUse, keyLastUsed, keyUse, keyUsedOf, lastUsedShown, nodeNameOf, splitKeys, RENT_HINT } from './keys';
 import { KEY_MINTED, NODE_REGISTERED } from './server/testAnswers';
 
 const key = (label: string, kind: AccountKey['kind'], node?: string): AccountKey => ({ label, kind, ...(node ? { node } : {}), created_at: null, last_used_at: null });
@@ -92,5 +92,12 @@ describe("a key's last use followed on the stream (spec#284)", () => {
 		expect(keyLastUsed(node, {}, { 'lab-a': { observed_at: '2026-11-07T10:00:00Z' } })).toBe('2026-11-07T10:00:00Z');
 		expect(keyLastUsed(node, {}, { 'lab-a': { observed_at: '2026-11-06T10:00:00Z' } })).toBeNull();
 		expect(keyLastUsed(node, { 'lab-a': '2026-11-07T10:00:00Z' }, {})).toBeNull();
+	});
+});
+
+describe('where a machine is brought on', () => {
+	it('says an agent can rent one on the own cloud account of a person with none (spec#332)', () => {
+		expect(RENT_HINT).toContain('rent one on your own cloud account');
+		expect(RENT_HINT).toContain('give it back');
 	});
 });
