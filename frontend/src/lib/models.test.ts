@@ -70,7 +70,10 @@ describe('models', () => {
 
 	it('asks get-storage for the file names the servers this page speaks load, each a name and at most 16 (spec#357)', () => {
 		const named = (loads: string, contract: string | null = '1.0') => ({ ...server, loads, contract });
-		expect(loadNamesOf([server, named('checkpoint.pt'), named('model.gguf'), named('old.pt', null), named('a/b.pt'), named('a,b')])).toEqual({ names: ['checkpoint.pt', 'model.gguf'], cut: false });
+		expect(loadNamesOf([server, named('checkpoint.pt'), named('model.gguf'), named('old.pt', null), named('a/b.pt'), named('..')])).toEqual({ names: ['checkpoint.pt', 'model.gguf'], cut: false });
+		expect(loadNamesOf([server, named('a,b.gguf')])).toEqual({ names: ['checkpoint.pt'], cut: true });
+		expect(loadNamesOf([server, named(' model.gguf')]).cut).toBe(true);
+		expect(loadNamesOf([server, named(`${'m'.repeat(257)}.pt`)]).cut).toBe(true);
 		const many = loadNamesOf(Array.from({ length: 17 }, (_, i) => named(`m${i}.pt`)));
 		expect(many.names).toHaveLength(16);
 		expect(many.cut).toBe(true);
