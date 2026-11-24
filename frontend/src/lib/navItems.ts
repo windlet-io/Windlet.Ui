@@ -19,7 +19,7 @@ function under(segment: string, deep: boolean): (path: string) => boolean {
 
 export const ACCOUNT_NAV: NavItem[] = [
 	{ id: 'overview', label: 'Overview', shortLabel: 'Overview', segment: '', accountBound: true, isActive: (p) => under('', false)(p) || under('orders', true)(p) },
-	{ id: 'playground', label: 'Playground', shortLabel: 'Playground', segment: 'playground', accountBound: true, isActive: under('playground', true) },
+	{ id: 'playground', label: 'Playground', shortLabel: 'Play', segment: 'playground', accountBound: true, isActive: under('playground', true) },
 	{ id: 'storage', label: 'Storage', shortLabel: 'Storage', segment: 'storage', accountBound: true, isActive: under('storage', true) },
 	{ id: 'nodes', label: 'Nodes', shortLabel: 'Nodes', segment: 'host', accountBound: true, isActive: (p) => under('host', false)(p) || under('host/nodes', true)(p) },
 	{ id: 'keys', label: 'Node keys', shortLabel: 'Keys', segment: 'host/keys', accountBound: true, isActive: under('host/keys', true) }

@@ -16,6 +16,11 @@ describe('navigation', () => {
 		expect(navItemsOf(true).map((i) => i.id)).toEqual(['overview', 'playground', 'storage', 'nodes', 'keys', 'members']);
 	});
 
+	it("keeps every phone tab's label to the width of 'Overview', so six tabs in a workspace fit at 375 px uncut", () => {
+		expect(navItemsOf(true).map((i) => i.shortLabel)).toEqual(['Overview', 'Play', 'Storage', 'Nodes', 'Keys', 'Members']);
+		for (const item of navItemsOf(true)) expect(item.shortLabel.length).toBeLessThanOrEqual('Overview'.length);
+	});
+
 	it('marks one entry active, the overview only on its own path', () => {
 		const active = (p: string) => navItemsOf().filter((i) => i.isActive(p)).map((i) => i.id);
 		expect(active(A)).toEqual(['overview']);
