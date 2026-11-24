@@ -245,6 +245,7 @@ export function guides(bestEndpoint: string): Guide[] {
 								'Connect a machine first: the Playground runs on your own cards, and this run needs an NVIDIA driver that supports CUDA 13.',
 								'Open Playground in your account: it opens on Train a small GPT from scratch.',
 								'Set Training steps, from 100 to 30,000: 5,000 to start.',
+								'Leave Learning rate (0.0001 to 0.01, 0.001 by default) and Warm-up steps (0 to 2,000, 100 by default) as they are to start. The rate climbs over the warm-up, then eases down to a tenth of itself by the last step; keep the warm-up well short of the training steps.',
 								'Choose the training text: the Shakespeare example (1.1 MB), or a plain UTF-8 text file of yours, up to 1 GiB.',
 								'Under Run it on, pick your card, and choose Train. The order opens: follow it in its Training tab.'
 							]
@@ -266,6 +267,24 @@ export function guides(bestEndpoint: string): Guide[] {
 						{
 							kind: 'p',
 							text: 'Both losses fall at first, and the samples turn from noise into words. Run it long and the validation loss turns up while the training loss keeps falling: the model is memorising the text rather than learning from it. That is overfitting, and the checkpoint keeps the weights from before it began.'
+						}
+					]
+				},
+				{
+					heading: 'Talk to it, or take it away',
+					blocks: [
+						{
+							kind: 'p',
+							text: 'When the run ends, its checkpoint is listed in the Playground’s Models tab, under Your models. Load it to talk to it, through the Talk to a small GPT server: it continues what you write in the style of the text it learned, a character at a time. One model is loaded at a time. To keep the run’s files, download its output from the order’s Output card, as one output.tar.gz.'
+						}
+					]
+				},
+				{
+					heading: 'Fine-tune a model instead',
+					blocks: [
+						{
+							kind: 'p',
+							text: 'The Playground’s other run, Fine-tune a model to find a planted bug, trains a LoRA adapter on Qwen2.5-Coder-1.5B, a small open code model, to name the line where one operator was changed in a function. It stops at an hour.'
 						}
 					]
 				},

@@ -91,6 +91,12 @@ describe('the public docs', () => {
 		for (const fact of ['100 to 30,000', '5,000 to start', '1.1 MB', 'up to 1 GiB', 'about 0.09 s', 'about 8 minutes', 'about 46', 'two hours', 'first 90%']) expect(text).toContain(fact);
 	});
 
+	it('say what the Playground now offers beside the run: its settings, the Models tab, the output and the fine-tune (spec#345)', () => {
+		const text = words('train-a-small-gpt');
+		for (const fact of ['Learning rate', '0.0001 to 0.01', 'Warm-up steps', '0 to 2,000', 'Models tab', 'Your models', 'Talk to a small GPT', 'One model is loaded at a time', 'output.tar.gz', 'Fine-tune a model to find a planted bug', 'LoRA', 'an hour'])
+			expect(text).toContain(fact);
+	});
+
 	it('link only to guides that exist', () => {
 		const hrefs = guides(ENDPOINT).flatMap((g) => g.sections.flatMap((s) => s.blocks)).flatMap((b) => (b.kind === 'links' ? b.items.map((i) => i.href) : []));
 		expect(hrefs.length).toBeGreaterThan(0);
