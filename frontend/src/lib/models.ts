@@ -11,6 +11,7 @@ export const CHAT_SENT_BYTES_MAX = 384 * 1024;
 export const FILE_PLACEHOLDER = '{file}';
 export const CHAT_CONTRACTS: readonly string[] = ['1.0'];
 export const FILE_NAMES_MAX = 16;
+const SPACED_ENDS = /^[\s\u0085]|[\s\u0085]$/;
 
 const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const ORDER_OUTPUT = /^orders\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/$/;
@@ -81,7 +82,7 @@ export function withOutput(orders: Order[]): Order[] {
 
 export function loadNamesOf(servers: ModelServer[]): { names: string[]; cut: boolean } {
 	const named = [...new Set(servers.filter(speaks).map((s) => s.loads))].filter((n) => n.length > 0 && !n.includes('/') && n !== '.' && n !== '..');
-	const all = named.filter((n) => n.length <= 256 && !n.includes(',') && n === n.trim());
+	const all = named.filter((n) => n.length <= 256 && !n.includes(',') && !SPACED_ENDS.test(n));
 	return { names: all.slice(0, FILE_NAMES_MAX), cut: all.length > FILE_NAMES_MAX || all.length < named.length };
 }
 

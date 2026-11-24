@@ -72,7 +72,8 @@ describe('models', () => {
 		const named = (loads: string, contract: string | null = '1.0') => ({ ...server, loads, contract });
 		expect(loadNamesOf([server, named('checkpoint.pt'), named('model.gguf'), named('old.pt', null), named('a/b.pt'), named('..')])).toEqual({ names: ['checkpoint.pt', 'model.gguf'], cut: false });
 		expect(loadNamesOf([server, named('a,b.gguf')])).toEqual({ names: ['checkpoint.pt'], cut: true });
-		expect(loadNamesOf([server, named(' model.gguf')]).cut).toBe(true);
+		for (const spaced of [' model.gguf', 'model.gguf\u0085', '\uFEFFmodel.gguf', '\u0085']) expect(loadNamesOf([server, named(spaced)])).toEqual({ names: ['checkpoint.pt'], cut: true });
+		expect(loadNamesOf(Array.from({ length: 16 }, (_, i) => named(String(i).padStart(2, '0').padEnd(256, 'm')))).names.join(',')).toHaveLength(16 * 257 - 1);
 		expect(loadNamesOf([server, named(`${'m'.repeat(257)}.pt`)]).cut).toBe(true);
 		const many = loadNamesOf(Array.from({ length: 17 }, (_, i) => named(`m${i}.pt`)));
 		expect(many.names).toHaveLength(16);
