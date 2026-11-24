@@ -170,6 +170,20 @@ describe('the models a person can load', () => {
 		expect(await read([finished(1)], [], () => answer(503, {}))).toBe(false);
 	});
 
+	it('expects no output listed when no spoken server loads a file by a name get-storage takes, so the list is not called incomplete', async () => {
+		env.WINDLET_API_URL = API;
+		const ended = { order: TRAINED, phase: 'ended', outcome: 'finished', output_state: 'stored', ended_at: '2026-11-13T14:10:00Z' };
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [], servers: [{ ...SERVER, loads: 'a/b.pt' }] }),
+			[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders: [ended] }),
+			[`${QUERIES}/get-storage?limit=1000`]: () => answer(200, { objects: [], next: null, outputs: [{ order: TRAINED, bytes: 1, files: null, files_truncated: null }] }),
+			[`${QUERIES}/get-menu`]: () => answer(200, {})
+		});
+		const models = (await (await readModels(event(asFetch(fetchFn), '/models'))).json()) as Models;
+		expect(models.models).toEqual([]);
+		expect(models.incomplete).toBe(false);
+	});
+
 	it('asks for no output files when no server is listed', async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, {
