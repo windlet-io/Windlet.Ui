@@ -194,7 +194,22 @@ describe("the Playground's order and the files it reads", () => {
 		expect(sent(fetchFn)[0]).toMatchObject({ type: 'CompleteUpload', dataschema: 'complete-upload/1.0', data: { TenantId: ME, Upload: PLAN.upload } });
 	});
 
+	it("deletes an object with delete-objects and its key, and an order's output with forget-job-output and its order (spec#344)", async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
+		const order = '0f8fad5b-d9cb-469f-a165-70867728950e';
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'delete-objects', key: 'models/checkpoint.pt' }))).status).toBe(201);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'forget-job-output', order }))).status).toBe(201);
+		expect(sent(fetchFn)[0]).toMatchObject({ type: 'DeleteObjects', dataschema: 'delete-objects/1.0', data: { TenantId: ME, Key: 'models/checkpoint.pt' } });
+		expect(sent(fetchFn)[0]?.data).not.toHaveProperty('Prefix');
+		expect(sent(fetchFn)[1]).toMatchObject({ type: 'ForgetJobOutput', dataschema: 'forget-job-output/1.0', data: { TenantId: ME, Order: order } });
+	});
+
 	it.each([
+		['key', { action: 'delete-objects', key: 'orders/x/' }],
+		['key', { action: 'delete-objects', key: '' }],
+		['key', { action: 'delete-objects' }],
+		['order', { action: 'forget-job-output', order: 'not-an-order' }],
 		['key', { action: 'request-upload', key: '/abs', bytes: 1 }],
 		['key', { action: 'request-upload', key: 'orders/x', bytes: 1 }],
 		['bytes', { action: 'request-upload', key: 'k', bytes: 0 }],

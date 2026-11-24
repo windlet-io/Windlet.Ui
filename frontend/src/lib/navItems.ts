@@ -1,4 +1,4 @@
-export type NavId = 'overview' | 'playground' | 'bill' | 'members' | 'nodes' | 'keys';
+export type NavId = 'overview' | 'playground' | 'storage' | 'bill' | 'members' | 'nodes' | 'keys';
 
 export interface NavItem {
 	id: NavId;
@@ -20,6 +20,7 @@ function under(segment: string, deep: boolean): (path: string) => boolean {
 export const ACCOUNT_NAV: NavItem[] = [
 	{ id: 'overview', label: 'Overview', shortLabel: 'Overview', segment: '', accountBound: true, isActive: (p) => under('', false)(p) || under('orders', true)(p) },
 	{ id: 'playground', label: 'Playground', shortLabel: 'Playground', segment: 'playground', accountBound: true, isActive: under('playground', true) },
+	{ id: 'storage', label: 'Storage', shortLabel: 'Storage', segment: 'storage', accountBound: true, isActive: under('storage', true) },
 	{ id: 'nodes', label: 'Nodes', shortLabel: 'Nodes', segment: 'host', accountBound: true, isActive: (p) => under('host', false)(p) || under('host/nodes', true)(p) },
 	{ id: 'keys', label: 'Node keys', shortLabel: 'Keys', segment: 'host/keys', accountBound: true, isActive: under('host/keys', true) }
 ];
@@ -50,6 +51,7 @@ const NAME_OF: Record<string, string> = {
 	account: 'Account',
 	activate: 'Approve an agent',
 	playground: 'Playground',
+	storage: 'Storage',
 	members: 'Members',
 	workspaces: 'Workspaces',
 	host: 'Nodes',
@@ -57,7 +59,7 @@ const NAME_OF: Record<string, string> = {
 };
 
 export function isHomePage(path: string): boolean {
-	return /^\/accounts\/[^/]+(\/(bill|account|activate|playground|members|workspaces|host|host\/keys))?\/?$/.test(path);
+	return /^\/accounts\/[^/]+(\/(bill|account|activate|playground|storage|members|workspaces|host|host\/keys))?\/?$/.test(path);
 }
 
 export function homeTitleOf(path: string): string {

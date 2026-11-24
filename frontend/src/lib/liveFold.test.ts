@@ -106,7 +106,7 @@ describe("an agent's registration", () => {
 		const s = play([approved, claimed, other, approved]);
 		expect(s.registrations).toEqual({ laptop: { id: claimed.id, status: 'claimed' }, desktop: { id: other.id, status: 'approved' } });
 		expect(play([ev(1, 'RegistrationChanged', { status: 'claimed' })]).registrations).toEqual({});
-		expect(play([ev(1, 'StorageChanged', { event: 'ObjectStored' })])).toEqual(EMPTY_LIVE);
+		expect(play([ev(1, 'UnknownChanged', { event: 'Something' })])).toEqual(EMPTY_LIVE);
 	});
 });
 

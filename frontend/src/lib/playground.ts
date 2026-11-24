@@ -28,14 +28,14 @@ export function inputKeyOf(value: string): string | null {
 	return isStorageKey(key) ? key : null;
 }
 
-export function ownKeyOf(fileName: string): string | null {
+export function ownKeyOf(fileName: string, prefix = OWN_PREFIX): string | null {
 	const base = fileName.split(/[\\/]/).pop() ?? '';
 	const clean = base
 		.normalize('NFKD')
 		.replace(/[^A-Za-z0-9._-]+/g, '-')
 		.replace(/^[-.]+|-+$/g, '')
-		.slice(0, KEY_MAX - OWN_PREFIX.length);
-	const key = `${OWN_PREFIX}${clean}`;
+		.slice(0, KEY_MAX - prefix.length);
+	const key = `${prefix}${clean}`;
 	return clean && isStorageKey(key) ? key : null;
 }
 

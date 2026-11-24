@@ -459,13 +459,26 @@ export interface StoredObject {
 	stored_at: string;
 }
 
+export interface StoredOutput {
+	order: string;
+	bytes: number;
+}
+
 export interface Storage {
 	objects: StoredObject[];
 	used_bytes: number;
-	open_uploads_bytes: number;
+	open_uploads_bytes: number | null;
 	quota_bytes: number;
 	over_quota: boolean;
 	next: string | null;
+	outputs?: StoredOutput[] | null;
+}
+
+export interface ObjectUrl {
+	key: string;
+	bytes: number;
+	url: string;
+	expires_at: string;
 }
 
 export interface Playground {

@@ -1,10 +1,11 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelServer, NodeDetail, NodeSettings, Order, OrderTemplate, Playground, Storage, SupportThread, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelServer, NodeDetail, NodeSettings, ObjectUrl, Order, OrderTemplate, Playground, Storage, SupportThread, Usage } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
+import { isStorageKey } from '#lib/playground.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { loadableOf } from '#lib/models.js';
 import { emptyUsage } from './empty';
-import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockModelServers, mockNodeDetail, mockNodes, mockOverview, mockPlayground, mockSupportThread } from './mockData';
+import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockModelServers, mockNodeDetail, mockNodes, mockObjectUrl, mockOverview, mockPlayground, mockStorage, mockSupportThread } from './mockData';
 import { ACCOUNT_BOUND, proxyQueries, proxyRead } from './proxy';
 import { json } from './utils';
 
@@ -58,6 +59,18 @@ export function readPlayground(event: RequestEvent): Promise<Response> {
 		mock: () => mockPlayground(),
 		anonymous: { templates: [], storage: null, menu: null, menuUnavailable: false }
 	});
+}
+
+export const STORAGE_LIMIT = 1000;
+
+export function readStorage(event: RequestEvent): Promise<Response> {
+	return proxyRead<Storage>(event, { query: 'get-storage', params: { limit: String(STORAGE_LIMIT) }, mock: () => mockStorage(), anonymous: ACCOUNT_BOUND });
+}
+
+export function readObjectUrl(event: RequestEvent): Promise<Response> {
+	const key = event.url.searchParams.get('key') ?? '';
+	if (!isStorageKey(key)) return Promise.resolve(json({ error: 'Not found.' }, 404));
+	return proxyRead<ObjectUrl>(event, { query: 'get-object-url', params: { key }, mock: () => mockObjectUrl(key), anonymous: ACCOUNT_BOUND });
 }
 
 export function readBill(event: RequestEvent): Promise<Response> {

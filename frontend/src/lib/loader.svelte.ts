@@ -107,6 +107,10 @@ export class OwnResource<T> {
 		this.rereadOnEachChange(() => live.nodeChanged);
 	}
 
+	rereadOnStorageChanges(): void {
+		this.rereadOnEachChange(() => live.storageChanged);
+	}
+
 	rereadOnOrderChanges(order: () => string | null): void {
 		this.rereadOnEachChange(() => {
 			const mine = order();

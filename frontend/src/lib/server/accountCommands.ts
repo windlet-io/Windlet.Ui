@@ -5,7 +5,7 @@ import { isOrderUuid, isOrderOutput } from '#lib/models.js';
 import { isStorageKey } from '#lib/playground.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
 import { FetchError } from './fetchTyped';
-import { mockClearModelKey, mockCompleteUpload, mockLoadModel, mockMintKey, mockPlaceOrder, mockStopJob, mockRegisterNode, mockRequestUpload, mockRevokeKey, mockRevokeNodeKey, mockSetModelKey, mockSetSetting } from './mockData';
+import { mockClearModelKey, mockCompleteUpload, mockDeleteObject, mockForgetOutput, mockLoadModel, mockMintKey, mockPlaceOrder, mockStopJob, mockRegisterNode, mockRequestUpload, mockRevokeKey, mockRevokeNodeKey, mockSetModelKey, mockSetSetting } from './mockData';
 import { refusalOf, refuseAccount, refuseNotOwnAccount, routeAccount } from './proxy';
 import { sanitiseText, UnencodableInputError } from './sanitise';
 import { sendCloudEventCommand } from './sendCloudEventCommand';
@@ -65,6 +65,8 @@ const COMMANDS = {
 	'stop-job': { type: 'StopJob', dataschema: 'stop-job/1.0' },
 	'request-upload': { type: 'RequestUpload', dataschema: 'request-upload/1.0' },
 	'complete-upload': { type: 'CompleteUpload', dataschema: 'complete-upload/1.0' },
+	'delete-objects': { type: 'DeleteObjects', dataschema: 'delete-objects/1.0' },
+	'forget-job-output': { type: 'ForgetJobOutput', dataschema: 'forget-job-output/1.0' },
 	'submit-feedback': { type: 'SubmitFeedback', dataschema: 'submit-feedback/1.0' },
 	'close-account': { type: 'CloseAccount', dataschema: 'close-account/1.0' }
 } as const;
@@ -84,6 +86,8 @@ type Command =
 	| { action: 'stop-job'; order: string }
 	| { action: 'request-upload'; key: string; bytes: number }
 	| { action: 'complete-upload'; upload: string }
+	| { action: 'delete-objects'; key: string }
+	| { action: 'forget-job-output'; order: string }
 	| { action: 'submit-feedback'; feedbackId: string; message: string; page: string | null; context: Record<string, string>; trail: string[] };
 
 type RunOn = { Size: string } | { Offer: string } | { Filter: string } | { Model: string };
@@ -195,9 +199,11 @@ function uploadOf(body: Record<string, unknown>): Command | string {
 function commandOf(body: unknown): Command | string {
 	if (!body || typeof body !== 'object' || Array.isArray(body)) return NOT_A_COMMAND;
 	const { action, keyId, label, node, name, value, key, feedbackId, message, page, context, trail, order, reason } = body as Record<string, unknown>;
-	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, onboard-node, revoke-node-key, set-setting, set-node-setting, set-model-key, clear-model-key, run-job, stop-job, request-upload, complete-upload, submit-feedback or close-account.';
+	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, onboard-node, revoke-node-key, set-setting, set-node-setting, set-model-key, clear-model-key, run-job, stop-job, request-upload, complete-upload, delete-objects, forget-job-output, submit-feedback or close-account.';
 	if (action === 'request-upload' || action === 'complete-upload') return uploadOf(body as Record<string, unknown>);
 	if (action === 'clear-model-key') return { action };
+	if (action === 'delete-objects') return typeof key === 'string' && isStorageKey(key) ? { action, key } : 'key is the key of one of your objects, as Storage lists it.';
+	if (action === 'forget-job-output') return isOrderUuid(order) ? { action, order } : 'order is the id of one of your orders whose output is stored.';
 	if (action === 'close-account') return closeOf(reason);
 	if (action === 'submit-feedback') return feedbackOf(feedbackId, message, page, context, trail);
 	if (action === 'set-model-key') {
@@ -278,6 +284,10 @@ function payloadOf(command: Command, accountId: string, correlationId: string): 
 			return { TenantId: accountId, Key: command.key, Bytes: command.bytes };
 		case 'complete-upload':
 			return { TenantId: accountId, Upload: command.upload };
+		case 'delete-objects':
+			return { TenantId: accountId, Key: command.key };
+		case 'forget-job-output':
+			return { TenantId: accountId, Order: command.order };
 		case 'submit-feedback':
 			return {
 				FeedbackId: command.feedbackId,
@@ -328,6 +338,14 @@ function mockAnswer(command: Command, accountId: string, correlationId: string):
 		case 'complete-upload': {
 			const completed = mockCompleteUpload(command.upload, correlationId);
 			return typeof completed === 'string' ? json({ error: completed }, 400) : json(completed, 201);
+		}
+		case 'delete-objects': {
+			const deleted = mockDeleteObject(command.key, correlationId);
+			return typeof deleted === 'string' ? json({ error: deleted }, 400) : json(deleted, 201);
+		}
+		case 'forget-job-output': {
+			const forgot = mockForgetOutput(command.order, correlationId);
+			return typeof forgot === 'string' ? json({ error: forgot }, 400) : json(forgot, 201);
 		}
 		case 'submit-feedback':
 		case 'set-node-setting':

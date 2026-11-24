@@ -33,6 +33,7 @@ class Live {
 	support = $state<string | null>(null);
 	account = $state<string | null>(null);
 	nodeChanged = $state<string | null>(null);
+	storageChanged = $state<string | null>(null);
 	workspaceChanged = $state<string | null>(null);
 	orderChanged = $state.raw<Record<string, string>>({});
 	registrations = $state.raw<Record<string, RegistrationTold>>({});
@@ -57,6 +58,7 @@ export function receive(envelope: CloudEventEnvelope): void {
 	live.support = next.support;
 	live.account = next.account;
 	live.nodeChanged = next.nodeChanged;
+	live.storageChanged = next.storageChanged;
 	live.workspaceChanged = next.workspaceChanged;
 	live.orderChanged = next.orderChanged;
 	live.registrations = next.registrations;
@@ -175,6 +177,7 @@ export function disconnectLive(): void {
 	live.support = null;
 	live.account = null;
 	live.nodeChanged = null;
+	live.storageChanged = null;
 	live.workspaceChanged = null;
 	live.orderChanged = {};
 	live.registrations = {};

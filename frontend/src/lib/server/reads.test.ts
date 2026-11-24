@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { menuWithin, readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readNode, readNodes, readOverview, readPlayground } from './reads';
+import { menuWithin, readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readNode, readNodes, readObjectUrl, readOverview, readPlayground, readStorage } from './reads';
 import { forgetSurfaces } from './surface';
 import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_MENU, GET_NODE, GET_NODE_SETTINGS, GET_NODES, GET_ORDERS, GET_SETTINGS, GET_USAGE } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
@@ -126,6 +126,19 @@ describe('the account reads', () => {
 			[`${QUERIES}/get-menu`]: () => answer(200, GET_MENU)
 		});
 		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toEqual({ templates: [{ name: 'couch' }], storage, menu: GET_MENU, menuUnavailable: false });
+	});
+
+	it("serve the Storage page get-storage, outputs and all, and one object's download by its key (spec#344)", async () => {
+		env.WINDLET_API_URL = API;
+		const storage = { objects: [], used_bytes: 4096, open_uploads_bytes: 0, quota_bytes: 2 ** 30, over_quota: false, next: null, outputs: [{ order: 'o-1', bytes: 4096 }] };
+		const url = { key: 'models/checkpoint.pt', bytes: 3, url: 'https://store.test/x', expires_at: '2026-11-24T00:00:00Z' };
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-storage?limit=1000`]: () => answer(200, storage),
+			[`${QUERIES}/get-object-url?key=models%2Fcheckpoint.pt`]: () => answer(200, url)
+		});
+		expect(await (await readStorage(eventFor(asFetch(fetchFn), '/storage'))).json()).toEqual(storage);
+		expect(await (await readObjectUrl(eventFor(asFetch(fetchFn), '/storage?key=models%2Fcheckpoint.pt'))).json()).toEqual(url);
+		expect((await readObjectUrl(eventFor(asFetch(fetchFn), '/storage?key=orders%2Fo-1%2F'))).status, 'never an order output by its key').toBe(404);
 	});
 
 	it('serve the Playground with no storage when get-storage is refused, so every file is sent again', async () => {

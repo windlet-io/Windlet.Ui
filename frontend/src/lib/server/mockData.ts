@@ -1,5 +1,6 @@
 import type {
 	Cash,
+	ObjectUrl,
 	SupportThread,
 	AccountKey,
 	AccountOverview,
@@ -180,6 +181,7 @@ const OUTPUT_FAILED = 'The node could not upload the output: the store refused i
 
 function outputStateOf(run: Run): OutputState {
 	if (run.holder !== 'self' || run.to === null || run.outcome === null || run.outcome === 'lost') return 'none';
+	if (forgotten.has(run.order)) return 'forgotten';
 	return run.order === 'o-0903' ? 'failed' : 'stored';
 }
 
@@ -614,6 +616,7 @@ export function forgetMockState(): void {
 	placed.clear();
 	stored.clear();
 	uploads.clear();
+	forgotten.clear();
 	served.clear();
 }
 
@@ -622,11 +625,34 @@ const UPLOAD_TTL = 15 * MINUTE;
 const stored = new Map<string, { bytes: number; at: number }>();
 const uploads = new Map<string, { key: string; bytes: number; received: number | null; expires: number }>();
 
-export function mockStorage(): Storage {
+const forgotten = new Set<string>();
+
+export function mockStorage(now = Date.now()): Storage {
 	const objects = [...stored].sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, o]) => ({ key, bytes: o.bytes, stored_at: iso(o.at) }));
+	const outputs = ownRuns(now)
+		.filter((r) => outputStateOf(r) === 'stored')
+		.sort((a, b) => (b.to ?? 0) - (a.to ?? 0))
+		.map((r) => ({ order: r.order, bytes: mockJobOutput(r.order, now)?.bytes ?? 0 }));
 	const open = [...uploads.values()].reduce((n, u) => n + u.bytes, 0);
-	const used = objects.reduce((n, o) => n + o.bytes, 0);
-	return { objects, used_bytes: used, open_uploads_bytes: open, quota_bytes: MOCK_QUOTA, over_quota: used > MOCK_QUOTA, next: null };
+	const used = objects.reduce((n, o) => n + o.bytes, 0) + outputs.reduce((n, o) => n + o.bytes, 0);
+	return { objects, used_bytes: used, open_uploads_bytes: open, quota_bytes: MOCK_QUOTA, over_quota: used >= MOCK_QUOTA, next: null, outputs };
+}
+
+export function mockObjectUrl(key: string, now = Date.now()): ObjectUrl | null {
+	const held = stored.get(key);
+	return held ? { key, bytes: held.bytes, url: `data:application/octet-stream;base64,${btoa('mock object ' + key)}`, expires_at: iso(now + 15 * MINUTE) } : null;
+}
+
+export function mockDeleteObject(key: string, correlationId: string): CommandAccepted | string {
+	if (!stored.delete(key)) return 'Key: the account holds no such object. get-storage lists them.';
+	return { id: correlationId, correlationId };
+}
+
+export function mockForgetOutput(order: string, correlationId: string, now = Date.now()): CommandAccepted | string {
+	const run = ownRun(order, now);
+	if (!run || outputStateOf(run) !== 'stored') return "Order: its output is not stored. get-job-output says.";
+	forgotten.add(order);
+	return { id: correlationId, correlationId };
 }
 
 export function mockPlayground(): Playground {
