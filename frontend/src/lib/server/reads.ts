@@ -2,6 +2,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelServer, NodeDetail, NodeSettings, ObjectUrl, Order, OrderTemplate, Playground, Storage, SupportThread, Usage } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { isStorageKey } from '#lib/playground.js';
+import { STORAGE_LIMIT } from '#lib/storage.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { loadableOf } from '#lib/models.js';
 import { emptyUsage } from './empty';
@@ -60,8 +61,6 @@ export function readPlayground(event: RequestEvent): Promise<Response> {
 		anonymous: { templates: [], storage: null, menu: null, menuUnavailable: false }
 	});
 }
-
-export const STORAGE_LIMIT = 1000;
 
 export function readStorage(event: RequestEvent): Promise<Response> {
 	return proxyRead<Storage>(event, { query: 'get-storage', params: { limit: String(STORAGE_LIMIT) }, mock: () => mockStorage(), anonymous: ACCOUNT_BOUND });

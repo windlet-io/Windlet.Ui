@@ -209,7 +209,7 @@ describe("the Playground's order and the files it reads", () => {
 		['key', { action: 'delete-objects', key: 'orders/x/' }],
 		['key', { action: 'delete-objects', key: '' }],
 		['key', { action: 'delete-objects' }],
-		['order', { action: 'forget-job-output', order: 'not-an-order' }],
+		['order', { action: 'forget-job-output', order: 'a/b' }],
 		['key', { action: 'request-upload', key: '/abs', bytes: 1 }],
 		['key', { action: 'request-upload', key: 'orders/x', bytes: 1 }],
 		['bytes', { action: 'request-upload', key: 'k', bytes: 0 }],

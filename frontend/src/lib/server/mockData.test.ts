@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sumByCurrency } from '#lib/numbers.js';
-import { mockAccount, mockBill, mockJobLogs, mockJobStats, mockMenu, mockNodeDetail, mockOrders, mockOverview, mockTemplates } from './mockData';
+import { forgetMockState, mockAccount, mockBill, mockCompleteUpload, mockDeleteObject, mockForgetOutput, mockJobLogs, mockJobStats, mockMenu, mockNodeDetail, mockObjectUrl, mockOrders, mockOverview, mockReceiveUpload, mockRequestUpload, mockStorage, mockTemplates } from './mockData';
 import { argsWith, defaultsOf, playable, valueFault } from '#lib/playground.js';
 import { MOCK_ACCOUNT_ID, MOCK_NODE, MOCK_RETIRED_NODE } from '#lib/mockFixtures.js';
 
@@ -129,5 +129,30 @@ describe('the mock templates', () => {
 			const args = argsWith(t, { ...defaultsOf(t), ...changed });
 			for (const [flag, value] of Object.entries(changed)) expect(args[args.indexOf(flag) + 1]).toBe(value);
 		}
+	});
+});
+
+describe('the mock storage (spec#344)', () => {
+	it("lists the stored outputs beside the objects, counts both, and deletes and forgets them as the API's commands do", () => {
+		forgetMockState();
+		const plan = mockRequestUpload('a', 'models/checkpoint.pt', 3, 'c-1').answer;
+		expect(mockReceiveUpload(plan.upload, 3)).toBe(true);
+		expect(mockCompleteUpload(plan.upload, 'c-2')).toEqual({ id: 'c-2', correlationId: 'c-2' });
+		const storage = mockStorage();
+		expect(storage.objects.map((o) => o.key)).toEqual(['models/checkpoint.pt']);
+		expect(storage.outputs?.length).toBeGreaterThan(0);
+		expect(storage.used_bytes).toBe(3 + (storage.outputs ?? []).reduce((n, o) => n + o.bytes, 0));
+		expect(mockObjectUrl('models/checkpoint.pt')?.bytes).toBe(3);
+
+		const [first] = storage.outputs ?? [];
+		expect(mockForgetOutput(first!.order, 'c-3')).toEqual({ id: 'c-3', correlationId: 'c-3' });
+		expect(mockStorage().outputs?.map((o) => o.order)).not.toContain(first!.order);
+		expect(mockForgetOutput(first!.order, 'c-4')).toContain('not stored');
+
+		expect(mockDeleteObject('models/checkpoint.pt', 'c-5')).toEqual({ id: 'c-5', correlationId: 'c-5' });
+		expect(mockStorage().objects).toEqual([]);
+		expect(mockDeleteObject('models/checkpoint.pt', 'c-6')).toContain('no such object');
+		expect(mockObjectUrl('models/checkpoint.pt')).toBeNull();
+		forgetMockState();
 	});
 });

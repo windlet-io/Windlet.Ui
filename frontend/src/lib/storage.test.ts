@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { applyEnvelope, EMPTY_LIVE } from './liveFold';
 import { ownKeyOf } from './playground';
-import { uploadFault, usedShare } from './storage';
+import { outputsCut, STORAGE_LIMIT, uploadFault, usedShare } from './storage';
 
 describe('the Storage page (spec#344)', () => {
-	it('says how much of the quota is used, never past all of it', () => {
+	it('says how much of the quota is used as served, past all of it when over, and none with no quota', () => {
 		expect(usedShare({ used_bytes: 1, quota_bytes: 4 })).toBe(0.25);
-		expect(usedShare({ used_bytes: 9, quota_bytes: 4 })).toBe(1);
-		expect(usedShare({ used_bytes: 0, quota_bytes: 0 })).toBe(1);
+		expect(usedShare({ used_bytes: 9, quota_bytes: 4 })).toBe(2.25);
+		expect(usedShare({ used_bytes: 0, quota_bytes: 0 })).toBeNull();
+	});
+
+	it('says the outputs are cut once get-storage served as many as it was asked for', () => {
+		const outputs = (n: number) => Array.from({ length: n }, (_, i) => ({ order: `o-${i}`, bytes: 1 }));
+		expect(outputsCut({ outputs: outputs(STORAGE_LIMIT - 1) })).toBe(false);
+		expect(outputsCut({ outputs: outputs(STORAGE_LIMIT) })).toBe(true);
+		expect(outputsCut({ outputs: null })).toBe(false);
 	});
 
 	it('refuses an upload in words before anything is sent', () => {

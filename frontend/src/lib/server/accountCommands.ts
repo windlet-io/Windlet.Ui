@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { CommandAccepted } from '#lib/apiTypes.js';
-import { isNodeName } from '#lib/ids.js';
+import { isNodeName, isOrderId } from '#lib/ids.js';
 import { isOrderUuid, isOrderOutput } from '#lib/models.js';
 import { isStorageKey } from '#lib/playground.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
@@ -203,7 +203,7 @@ function commandOf(body: unknown): Command | string {
 	if (action === 'request-upload' || action === 'complete-upload') return uploadOf(body as Record<string, unknown>);
 	if (action === 'clear-model-key') return { action };
 	if (action === 'delete-objects') return typeof key === 'string' && isStorageKey(key) ? { action, key } : 'key is the key of one of your objects, as Storage lists it.';
-	if (action === 'forget-job-output') return isOrderUuid(order) ? { action, order } : 'order is the id of one of your orders whose output is stored.';
+	if (action === 'forget-job-output') return isOrderId(order) ? { action, order } : 'order is the id of one of your orders whose output is stored.';
 	if (action === 'close-account') return closeOf(reason);
 	if (action === 'submit-feedback') return feedbackOf(feedbackId, message, page, context, trail);
 	if (action === 'set-model-key') {

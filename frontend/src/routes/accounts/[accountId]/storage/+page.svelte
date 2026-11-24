@@ -16,7 +16,7 @@
 	import { accountHref } from '#lib/navItems.js';
 	import { ownKeyOf } from '#lib/playground.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
-	import { uploadFault, usedShare } from '#lib/storage.js';
+	import { outputsCut, uploadFault, usedShare } from '#lib/storage.js';
 	import { putInStorage, uploadMessage } from '#lib/upload.js';
 
 	type Deleting = { kind: 'object'; key: string } | { kind: 'output'; order: string };
@@ -127,10 +127,12 @@
 
 {#if res.data}
 	{@const s = res.data}
+	{@const share = usedShare(s)}
+	{@const cut = outputsCut(s)}
 	<div class="tiles">
-		<StatTile label="Used" value={formatBytes(s.used_bytes)} sub={`${formatPercent(usedShare(s))} of ${formatBytes(s.quota_bytes)}`} />
+		<StatTile label="Used" value={formatBytes(s.used_bytes)} sub={share === null ? 'no quota set' : `${formatPercent(share)} of ${formatBytes(s.quota_bytes)}`} />
 		<StatTile label="Files" value={formatNumber(s.objects.length, 0) + (s.next ? '+' : '')} />
-		<StatTile label="Outputs" value={formatNumber(s.outputs?.length ?? 0, 0)} />
+		<StatTile label="Outputs" value={formatNumber(s.outputs?.length ?? 0, 0) + (cut ? '+' : '')} />
 	</div>
 	{#if s.over_quota}<p class="error" role="status">Your storage is full: new uploads and new orders are refused until you delete something.</p>{/if}
 
@@ -199,6 +201,7 @@
 				</table>
 			</div>
 			<Pager shown={outputs} paging={outputsPaging} label="Pages of outputs" />
+			{#if cut}<p class="notice muted">Only the newest {formatNumber(s.outputs?.length ?? 0, 0)} are listed here; your agent reads any order's with get-job-output.</p>{/if}
 		{/if}
 	</ContentCard>
 {/if}

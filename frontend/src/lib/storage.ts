@@ -1,8 +1,14 @@
 import type { Storage } from './apiTypes';
 import { isStorageKey, OWN_FILE_MAX } from './playground';
 
-export function usedShare(storage: Pick<Storage, 'used_bytes' | 'quota_bytes'>): number {
-	return storage.quota_bytes > 0 ? Math.min(1, storage.used_bytes / storage.quota_bytes) : 1;
+export const STORAGE_LIMIT = 1000;
+
+export function usedShare(storage: Pick<Storage, 'used_bytes' | 'quota_bytes'>): number | null {
+	return storage.quota_bytes > 0 ? storage.used_bytes / storage.quota_bytes : null;
+}
+
+export function outputsCut(storage: Pick<Storage, 'outputs'>): boolean {
+	return (storage.outputs?.length ?? 0) >= STORAGE_LIMIT;
 }
 
 export function uploadFault(key: string, bytes: number | null): string | null {
