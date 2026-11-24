@@ -565,7 +565,7 @@ export function mockTemplates(): OrderTemplate[] {
 			arguments: [
 				{ flag: '--max-steps', title: 'Training steps', description: 'How many steps it trains for. More steps learn more of the text, and past the lowest validation loss the model starts to memorise it rather than learn from it.', type: 'integer', default: '5000', min: 100, max: 30000, example: null },
 				{ flag: '--learning-rate', title: 'Learning rate', description: 'The largest step it takes. It climbs to this over the warm-up steps, then eases down along a cosine curve to a tenth of it by the last step. Too high and the loss jumps about or stops falling; too low and it learns little in the steps it has.', type: 'number', default: '0.001', min: 0.0001, max: 0.01, example: null },
-				{ flag: '--warm-up-steps', title: 'Warm-up steps', description: 'How many steps the learning rate takes to climb from almost nothing to its largest, so the first steps from random weights do not throw the model off course.', type: 'integer', default: '100', min: 0, max: 2000, example: null },
+				{ flag: '--warm-up-steps', title: 'Warm-up steps', description: 'How many steps the learning rate takes to climb from almost nothing to its largest, so the first steps from random weights do not throw the model off course. Keep it well short of the training steps: a warm-up as long as the run only ever climbs and never eases down.', type: 'integer', default: '100', min: 0, max: 2000, example: null },
 				{ flag: '--input-data-path', title: 'Training text', description: 'A plain UTF-8 text file it learns to write like: the first 90% is trained on and the last 10% kept for validation.', type: 'input', default: '/input/shakespeare.txt', min: null, max: null, example: COUCH_EXAMPLE }
 			]
 		},
