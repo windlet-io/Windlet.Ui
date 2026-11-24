@@ -557,13 +557,15 @@ export function mockTemplates(): OrderTemplate[] {
 			title: 'Train a small GPT from scratch',
 			description:
 				'Trains couch, a small character-level GPT, from random weights on a text you give it, Shakespeare to start. Every 100 steps it prints its training and validation loss and a sample of what it writes, charted live in the order\'s Training tab; run it long and the validation loss turns up while the training loss keeps falling, which is overfitting. It keeps the weights of its lowest validation loss in /output as a checkpoint. On an RTX 5090 a step takes about 0.09 s, so 5,000 steps take about 8 minutes and 30,000 about 46; it stops at two hours, room for a card half as fast. Needs a driver that supports CUDA 13.',
-			image: 'ghcr.io/cameronpyne-smith/couch@sha256:ebdfc6989314472fbef148edb17c1549bda21dca35dbb08d2f23ab4496d0da24',
-			args: ['--input-data-path', '/input/shakespeare.txt', '--output-dir', '/output', '--max-steps', '5000'],
+			image: 'ghcr.io/cameronpyne-smith/couch@sha256:a5c04eb2eed4492a8a91b7b5a5cc3b4b663ea956532ee70f99061c1fe89d5beb',
+			args: ['--input-data-path', '/input/shakespeare.txt', '--output-dir', '/output', '--max-steps', '5000', '--learning-rate', '0.001', '--warm-up-steps', '100'],
 			deadline_seconds: 7200,
 			disk_bytes: 2147483648,
 			size: null,
 			arguments: [
 				{ flag: '--max-steps', title: 'Training steps', description: 'How many steps it trains for. More steps learn more of the text, and past the lowest validation loss the model starts to memorise it rather than learn from it.', type: 'integer', default: '5000', min: 100, max: 30000, example: null },
+				{ flag: '--learning-rate', title: 'Learning rate', description: 'The largest step it takes. It climbs to this over the warm-up steps, then eases down along a cosine curve to a tenth of it by the last step. Too high and the loss jumps about or stops falling; too low and it learns little in the steps it has.', type: 'number', default: '0.001', min: 0.0001, max: 0.01, example: null },
+				{ flag: '--warm-up-steps', title: 'Warm-up steps', description: 'How many steps the learning rate takes to climb from almost nothing to its largest, so the first steps from random weights do not throw the model off course.', type: 'integer', default: '100', min: 0, max: 2000, example: null },
 				{ flag: '--input-data-path', title: 'Training text', description: 'A plain UTF-8 text file it learns to write like: the first 90% is trained on and the last 10% kept for validation.', type: 'input', default: '/input/shakespeare.txt', min: null, max: null, example: COUCH_EXAMPLE }
 			]
 		},
