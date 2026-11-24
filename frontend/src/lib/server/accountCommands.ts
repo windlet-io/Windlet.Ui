@@ -6,7 +6,7 @@ import { isStorageKey } from '#lib/playground.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
 import { FetchError } from './fetchTyped';
 import { mockClearModelKey, mockCompleteUpload, mockLoadModel, mockMintKey, mockPlaceOrder, mockStopJob, mockRegisterNode, mockRequestUpload, mockRevokeKey, mockRevokeNodeKey, mockSetModelKey, mockSetSetting } from './mockData';
-import { refusalOf, refuseAccount, routeAccount } from './proxy';
+import { refusalOf, refuseAccount, refuseNotOwnAccount, routeAccount } from './proxy';
 import { sanitiseText, UnencodableInputError } from './sanitise';
 import { sendCloudEventCommand } from './sendCloudEventCommand';
 import { SurfaceError } from './surface';
@@ -15,6 +15,7 @@ import { getApiOrigin, getBestEndpoint, getPublicOrigin, isMockMode, json } from
 
 const LABEL_MAX = 80;
 const VALUE_MAX = 256;
+const REASON_MAX = 200;
 const SETTING_NAME = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$/;
 const NODE_SETTING_NAME = /^[a-z][a-z0-9_]{0,63}$/;
 const NOT_A_COMMAND = 'The request is not a command of the account page.';
@@ -64,7 +65,8 @@ const COMMANDS = {
 	'stop-job': { type: 'StopJob', dataschema: 'stop-job/1.0' },
 	'request-upload': { type: 'RequestUpload', dataschema: 'request-upload/1.0' },
 	'complete-upload': { type: 'CompleteUpload', dataschema: 'complete-upload/1.0' },
-	'submit-feedback': { type: 'SubmitFeedback', dataschema: 'submit-feedback/1.0' }
+	'submit-feedback': { type: 'SubmitFeedback', dataschema: 'submit-feedback/1.0' },
+	'close-account': { type: 'CloseAccount', dataschema: 'close-account/1.0' }
 } as const;
 
 export type AccountAction = keyof typeof COMMANDS;
@@ -77,6 +79,7 @@ type Command =
 	| { action: 'set-node-setting'; node: string; name: string; value: number | null }
 	| { action: 'set-model-key'; key: string }
 	| { action: 'clear-model-key' }
+	| { action: 'close-account'; reason: string }
 	| { action: 'run-job'; on: RunOn; image: string; args: string[]; inputs: string[]; deadlineSeconds: number; maxPricePerSecond: number | null; port: number | null; diskBytes: number | null }
 	| { action: 'stop-job'; order: string }
 	| { action: 'request-upload'; key: string; bytes: number }
@@ -145,6 +148,18 @@ function feedbackOf(feedbackId: unknown, message: unknown, page: unknown, contex
 	return { action: 'submit-feedback', feedbackId, message: words, page: path || null, context: contextOf(context), trail: trailOf(trail) };
 }
 
+function closeOf(reason: unknown): Command | string {
+	const refused = `reason is why you close the account, in at most ${REASON_MAX} characters, or left out.`;
+	if (reason === undefined || reason === null) return { action: 'close-account', reason: '' };
+	if (typeof reason !== 'string' || reason.trim().length > REASON_MAX) return refused;
+	try {
+		return { action: 'close-account', reason: sanitiseText(reason, REASON_MAX) };
+	} catch (err) {
+		if (err instanceof UnencodableInputError) return err.message;
+		throw err;
+	}
+}
+
 function runJobOf(body: Record<string, unknown>): Command | string {
 	const { size, offer, filter, model, image, args, inputs, deadlineSeconds, maxPricePerSecond, port, diskBytes } = body;
 	const on = runOnOf(size, offer, filter, model);
@@ -179,10 +194,11 @@ function uploadOf(body: Record<string, unknown>): Command | string {
 
 function commandOf(body: unknown): Command | string {
 	if (!body || typeof body !== 'object' || Array.isArray(body)) return NOT_A_COMMAND;
-	const { action, keyId, label, node, name, value, key, feedbackId, message, page, context, trail, order } = body as Record<string, unknown>;
-	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, onboard-node, revoke-node-key, set-setting, set-node-setting, set-model-key, clear-model-key, run-job, stop-job, request-upload, complete-upload or submit-feedback.';
+	const { action, keyId, label, node, name, value, key, feedbackId, message, page, context, trail, order, reason } = body as Record<string, unknown>;
+	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, onboard-node, revoke-node-key, set-setting, set-node-setting, set-model-key, clear-model-key, run-job, stop-job, request-upload, complete-upload, submit-feedback or close-account.';
 	if (action === 'request-upload' || action === 'complete-upload') return uploadOf(body as Record<string, unknown>);
 	if (action === 'clear-model-key') return { action };
+	if (action === 'close-account') return closeOf(reason);
 	if (action === 'submit-feedback') return feedbackOf(feedbackId, message, page, context, trail);
 	if (action === 'set-model-key') {
 		const trimmed = typeof key === 'string' ? key.trim() : '';
@@ -241,6 +257,8 @@ function payloadOf(command: Command, accountId: string, correlationId: string): 
 			return { TenantId: accountId, Provider: MODEL_PROVIDER, ProviderKey: command.key };
 		case 'clear-model-key':
 			return { TenantId: accountId, Provider: MODEL_PROVIDER };
+		case 'close-account':
+			return command.reason ? { Reason: command.reason } : {};
 		case 'run-job':
 			return {
 				CorrelationId: correlationId,
@@ -313,6 +331,7 @@ function mockAnswer(command: Command, accountId: string, correlationId: string):
 		}
 		case 'submit-feedback':
 		case 'set-node-setting':
+		case 'close-account':
 			return json({ id: correlationId, correlationId }, 201);
 	}
 }
@@ -339,6 +358,8 @@ export async function sendAccountCommand(event: RequestEvent): Promise<Response>
 	}
 	const command = commandOf(body);
 	if (typeof command === 'string') return json({ error: command }, 400);
+	const notOwn = command.action === 'close-account' ? refuseNotOwnAccount(event) : null;
+	if (notOwn) return notOwn;
 	const accountId = routeAccount(event);
 	const correlationId = crypto.randomUUID();
 	if (isMockMode()) return mockAnswer(command, accountId, correlationId);

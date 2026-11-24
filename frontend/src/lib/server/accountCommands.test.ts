@@ -362,6 +362,48 @@ describe("the account page's commands", () => {
 		]);
 	});
 
+	it('closes the account with close-account, with the reason trimmed or with none, the account left to the route', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { ...KEY_REVOKED, answer: KEY_MINTED.answer }) });
+		const bare = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'close-account', node: 'not-sent' }));
+		const blank = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'close-account', reason: '   ' }));
+		const reasoned = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'close-account', reason: `  moving\u0007 on ${' '.repeat(200)}` }));
+		const longest = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'close-account', reason: 'x'.repeat(200) }));
+		expect([bare.status, blank.status, reasoned.status, longest.status]).toEqual([201, 201, 201, 201]);
+		expect(await bare.json()).toEqual(KEY_REVOKED);
+		expect(sent(fetchFn)).toEqual([
+			expect.objectContaining({ type: 'CloseAccount', dataschema: 'close-account/1.0', data: {} }),
+			expect.objectContaining({ type: 'CloseAccount', dataschema: 'close-account/1.0', data: {} }),
+			expect.objectContaining({ type: 'CloseAccount', dataschema: 'close-account/1.0', data: { Reason: 'moving on' } }),
+			expect.objectContaining({ type: 'CloseAccount', dataschema: 'close-account/1.0', data: { Reason: 'x'.repeat(200) } })
+		]);
+		expect(authorisation(fetchFn)).toEqual(Array(4).fill('Bearer jwt-1'));
+	});
+
+	it('refuses in words a reason past 200 characters or one that is not text, and sends nothing', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, {});
+		for (const reason of ['x'.repeat(201), 7, ['why'], 'half a pair \ud800']) {
+			const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'close-account', reason }));
+			expect(res.status).toBe(400);
+			expect(((await res.json()) as { error: string }).error).not.toBe('');
+		}
+		const long = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'close-account', reason: 'x'.repeat(201) }));
+		expect(((await long.json()) as { error: string }).error).toMatch(/at most 200 characters/);
+		expect(sent(fetchFn)).toEqual([]);
+	});
+
+	it("refuses a close on a workspace's route, which is not the person's own account, and sends nothing", async () => {
+		env.WINDLET_API_URL = API;
+		const workspace = '00000000-0000-4000-8000-000000000002';
+		const fetchFn = servingApi(API, workspace, {});
+		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'close-account' }, { accountId: workspace }));
+		expect(res.status).toBe(403);
+		expect(await res.json()).toEqual({ error: 'This is not your account.' });
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'close-account' }, { isAuthenticated: false }))).status).toBe(401);
+		expect(fetchFn).not.toHaveBeenCalled();
+	});
+
 	it('refuses what is not one line, and neither answer nor log says a model key back when the API refuses it', async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(400, { error: { code: 'REFUSED', message: 'ProviderKey test-not-a-real-key-1234 is wrong' } }) });
@@ -620,6 +662,17 @@ describe("the account page's commands in MOCK_MODE", () => {
 		expect((await send({ action: 'revoke-key', keyId: 'default' })).status).toBe(201);
 		await send({ action: 'mint-key' });
 		expect(agentKeys().map((k) => k.label)).toEqual(['account page']);
+	});
+
+	it('closing answers as accepted and changes nothing', async () => {
+		env.MOCK_MODE = 'true';
+		const before = JSON.stringify(mockAccount(MOCK_ACCOUNT_ID, 0));
+		const res = await send({ action: 'close-account', reason: 'trying it' });
+		expect(res.status).toBe(201);
+		const body = (await res.json()) as { id: string; correlationId: string };
+		expect(body.id).toMatch(UUID);
+		expect(body).toEqual({ id: body.id, correlationId: body.id });
+		expect(JSON.stringify(mockAccount(MOCK_ACCOUNT_ID, 0))).toBe(before);
 	});
 
 	it('refuses onboard-node in words, having no machine to claim it', async () => {

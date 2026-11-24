@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import type { AccountKey, AccountSetting, AccountView, AgentKeyIssued, CommandAccepted } from '#lib/apiTypes.js';
+	import { CLOSE_BUTTON, CLOSE_NOT_SENT, CLOSE_SAYS, CLOSE_TITLE, closeConfirm, closeShows } from '#lib/closeAccount.js';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
@@ -93,6 +94,27 @@
 			settingResets += 1;
 		} finally {
 			settingSending = null;
+		}
+	}
+
+	const canClose = $derived(closeShows(session.user?.accountId, res.data?.account_id));
+	const closeAsked = $derived(closeConfirm(res.data?.email));
+	let closeAsking = $state(false);
+	let closing = $state(false);
+	let closeError = $state('');
+
+	async function closeAccount() {
+		closeAsking = false;
+		if (closing || !canClose) return;
+		closing = true;
+		closeError = '';
+		try {
+			await postOwn<CommandAccepted>(page.url.pathname, { action: 'close-account' });
+			window.location.href = '/logout';
+		} catch (err) {
+			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
+			closeError = err instanceof OwnFetchError ? err.message : CLOSE_NOT_SENT;
+			closing = false;
 		}
 	}
 
@@ -265,8 +287,21 @@
 				</ContentCard>
 			</div>
 		</ContentCard>
+		{#if canClose}
+			<ContentCard title={CLOSE_TITLE}>
+				{#each CLOSE_SAYS as says (says)}
+					<p class="closing">{says}</p>
+				{/each}
+				<button type="button" class="btn-secondary danger" disabled={closing} onclick={() => (closeAsking = true)}>{CLOSE_BUTTON}</button>
+				{#if closeError}<p class="error" role="alert">{closeError}</p>{/if}
+			</ContentCard>
+		{/if}
 	</div>
 {/if}
+
+<ConfirmModal show={closeAsking} title={closeAsked.title} confirmLabel={closeAsked.confirmLabel} variant="danger" onconfirm={() => void closeAccount()} oncancel={() => (closeAsking = false)}>
+	{closeAsked.warning}
+</ConfirmModal>
 
 <ConfirmModal
 	show={modelKeyClearing}
@@ -376,6 +411,17 @@
 		margin: 0;
 		font-size: 0.9rem;
 		color: var(--color-text-hi);
+	}
+
+	.closing {
+		margin: 0 0 10px;
+		max-width: 70ch;
+		font-size: 0.9rem;
+		color: var(--color-text-med);
+	}
+
+	.danger {
+		color: var(--color-danger);
 	}
 
 	.small {
