@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelServer, Order } from './apiTypes';
-import { argsOf, CHAT_MESSAGES_MAX, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, holdsLoad, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
+import { argsOf, CHAT_MESSAGES_MAX, loadableOf, serverFor, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, holdsLoad, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -38,6 +38,15 @@ function order(over: Partial<Order>): Order {
 }
 
 describe('models', () => {
+	it('loads a file by a server whose contract the page speaks, never by one of another version or none, on the Output card as on the Models tab', () => {
+		const later = { ...server, name: 'later', loads: 'model.gguf', contract: '2.0' };
+		const unversioned = { ...server, name: 'unversioned', loads: 'old.pt', contract: null };
+		const files = [{ path: 'checkpoint.pt' }, { path: 'model.gguf' }, { path: 'old.pt' }];
+		expect(loadableOf([server, later, unversioned], files)).toEqual(['checkpoint.pt']);
+		expect(serverFor([later], 'model.gguf')).toBeNull();
+		expect(modelsOfStorage([server, later, unversioned], [{ key: 'm/model.gguf', bytes: 1, stored_at: '2026-11-24T10:00:00Z' }, { key: 'm/old.pt', bytes: 1, stored_at: '2026-11-24T10:00:00Z' }])).toEqual([]);
+	});
+
 	it('finds a file a server loads in an order output, nested or not, and nothing else', () => {
 		const files = [
 			{ path: 'checkpoint.pt', bytes: 40 },

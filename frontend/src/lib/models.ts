@@ -9,11 +9,6 @@ export const CHAT_TOP_K_MAX = 1000;
 export const CHAT_TEMPERATURE_MAX = 2;
 export const CHAT_SENT_BYTES_MAX = 384 * 1024;
 export const FILE_PLACEHOLDER = '{file}';
-/**
- * The versions of the image contract (get-contract, spec#356) whose chat shape this page speaks: POST /v1/chat/completions with
- * messages, max_tokens, temperature and top_k, the reply in choices[0].message.content and a refusal in error.message. A server
- * is offered by the contract it names, never by its own name.
- */
 export const CHAT_CONTRACTS: readonly string[] = ['1.0'];
 
 const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -54,7 +49,7 @@ export function speaks(server: Pick<ModelServer, 'contract'>): boolean {
 
 export function serverFor(servers: ModelServer[], path: string): ModelServer | null {
 	const name = baseName(path);
-	return servers.find((s) => s.loads === name) ?? null;
+	return servers.find((s) => speaks(s) && s.loads === name) ?? null;
 }
 
 export function loadableOf(servers: ModelServer[], files: Pick<OutputFile, 'path'>[]): string[] {
