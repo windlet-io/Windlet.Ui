@@ -33,7 +33,7 @@ const COMMANDS = `${API}/api/best/tenants/${ME}/commands`;
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 const TRAINED = '9c1b2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d';
 const ENDPOINT = `https://${ORDER}.run.windlet.test`;
-const SERVER = { name: 'couch-gpt', title: 'couch GPT', description: 'd', image: `ghcr.io/x/couch-serve@sha256:${'a'.repeat(64)}`, loads: 'checkpoint.pt', args: ['--checkpoint', '{file}'], port: 8080, deadline_seconds: 1800, disk_bytes: 2147483648 };
+const SERVER = { name: 'couch-gpt', title: 'couch GPT', description: 'd', image: `ghcr.io/x/couch-serve@sha256:${'a'.repeat(64)}`, loads: 'checkpoint.pt', args: ['--checkpoint', '{file}'], port: 8080, deadline_seconds: 1800, disk_bytes: 2147483648, contract: '1.0' };
 const CHAT = { order: ORDER, messages: [{ role: 'user', content: 'To be' }], max_tokens: 100, temperature: 0.8, top_k: 40 };
 
 function event(fetchFn: typeof fetch, path: string, body?: unknown, accountId = ME): RequestEvent {
@@ -86,6 +86,29 @@ describe('the models a person can load', () => {
 		expect(models.loaded?.order).toBe(ORDER);
 		expect(models.endedLoads).toEqual(['served-before']);
 		expect(fetchFn.mock.calls.map(([url]) => url)).not.toContain(`${QUERIES}/get-job-output?order=x`);
+	});
+
+	it('offers every server whose contract this page speaks, whatever its name or the file it loads, and leaves out one of another or none', async () => {
+		env.WINDLET_API_URL = API;
+		const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const other = { ...SERVER, name: 'any-server', title: 'Any server', loads: 'weights.bin', args: ['serve', '--weights={file}'], port: 9000 };
+		const later = { ...SERVER, name: 'later-server', loads: 'model.gguf', contract: '2.0' };
+		const unversioned = { ...SERVER, name: 'unversioned', loads: 'old.pt', contract: null };
+		const ended = { order: TRAINED, phase: 'ended', outcome: 'finished', output_state: 'stored', ended_at: '2026-11-13T14:10:00Z' };
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [], servers: [SERVER, other, later, unversioned] }),
+			[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders: [ended] }),
+			[`${QUERIES}/get-job-output?order=${TRAINED}`]: () =>
+				answer(200, { order: TRAINED, state: 'stored', files: [{ path: 'weights.bin', bytes: 40 }, { path: 'model.gguf', bytes: 9 }, { path: 'old.pt', bytes: 3 }] }),
+			[`${QUERIES}/get-storage?limit=1000`]: () => answer(200, { objects: [] }),
+			[`${QUERIES}/get-menu`]: () => answer(200, { own_models: [] })
+		});
+		const models = (await (await readModels(event(asFetch(fetchFn), '/models'))).json()) as Models;
+		expect(models.servers.map((s) => s.name)).toEqual(['couch-gpt', 'any-server']);
+		expect(models.models.map((m) => [m.path, m.server])).toEqual([['weights.bin', 'any-server']]);
+		const said = error.mock.calls.map((c) => String(c[0])).join(' | ');
+		expect(said).toContain('later-server');
+		expect(said).toContain('unversioned');
 	});
 
 	it('says the list is incomplete when an output or the storage could not be read, and not when every read answered', async () => {

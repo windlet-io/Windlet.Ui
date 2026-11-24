@@ -855,7 +855,8 @@ export function mockModelServers(): ModelServer[] {
 			args: ['--checkpoint', '{file}'],
 			port: 8080,
 			deadline_seconds: 1800,
-			disk_bytes: 2 * GIB
+			disk_bytes: 2 * GIB,
+			contract: '1.0'
 		}
 	];
 }

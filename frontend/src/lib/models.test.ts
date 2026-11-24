@@ -13,7 +13,8 @@ const server: ModelServer = {
 	args: ['--checkpoint', '{file}'],
 	port: 8080,
 	deadline_seconds: 1800,
-	disk_bytes: 2 * 1024 ** 3
+	disk_bytes: 2 * 1024 ** 3,
+	contract: '1.0'
 };
 
 function order(over: Partial<Order>): Order {

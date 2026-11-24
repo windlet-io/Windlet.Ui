@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { AccountOrders, JobOutput, Menu, Models, ModelServer, Order, Storage, StoredModel } from '#lib/apiTypes.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
-import { CHAT_CONTENT_MAX, chatOf, cutText, endedLoadsOf, endpointFault, finishedWithOutput, loadedOf, MODELS_LISTED, modelsOfOrder, modelsOfStorage, replyOf, withOutput } from '#lib/models.js';
+import { CHAT_CONTENT_MAX, chatOf, cutText, endedLoadsOf, endpointFault, finishedWithOutput, loadedOf, MODELS_LISTED, modelsOfOrder, modelsOfStorage, replyOf, speaks, withOutput } from '#lib/models.js';
 import { FetchError, fetchRemoteApiWithAuth } from './fetchTyped';
 import { mockChatReply, mockModels, mockServedOrder } from './mockData';
 import { refusalOf, refuseAccount, proxyQueries, routeAccount } from './proxy';
@@ -36,7 +36,10 @@ export function readModels(event: RequestEvent): Promise<Response> {
 				}),
 				menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS)
 			]);
-			const servers = templates.servers ?? [];
+			const listed = templates.servers ?? [];
+			for (const s of listed.filter((s) => !speaks(s)))
+				console.error(`[proxy] ${event.url.pathname}: the server ${s.name} names contract ${s.contract ?? 'none'}, whose chat shape this page does not speak, so it is not offered`);
+			const servers = listed.filter(speaks);
 			const fromOrders: ({ models: StoredModel[]; whole: boolean } | null)[] =
 				servers.length === 0
 					? []

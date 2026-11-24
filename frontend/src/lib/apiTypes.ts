@@ -431,6 +431,8 @@ export interface ModelServer {
 	port: number;
 	deadline_seconds: number;
 	disk_bytes: number;
+	/** The version of the image contract it meets (get-contract, spec#356): the chat shape it answers on its port. */
+	contract: string | null;
 }
 
 export interface StoredModel {
