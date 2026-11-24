@@ -132,19 +132,26 @@ export function signedUpMarked(): boolean {
 }
 
 export interface SignUpFlow {
+	acting: (state: FlowState | undefined) => void;
 	seen: (state: FlowState | undefined) => void;
 	sessionCreated: () => void;
 }
 
 export function signUpFlow(mark: () => void = markSignedUp): SignUpFlow {
 	let registering = false;
+	let inFlight = false;
 	return {
+		acting: (state) => {
+			if (state?.flowName) registering = state.flowName === 'registration';
+			inFlight = true;
+		},
 		seen: (state) => {
 			if (state?.flowName) registering = state.flowName === 'registration';
+			inFlight = false;
 			if (isSignUp(state)) mark();
 		},
 		sessionCreated: () => {
-			if (registering) mark();
+			if (registering && inFlight) mark();
 		}
 	};
 }

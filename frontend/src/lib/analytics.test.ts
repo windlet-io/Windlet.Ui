@@ -33,8 +33,10 @@ describe('the sign-up conversion', () => {
 		let marks = 0;
 		const raced = signUpFlow(() => void marks++);
 		raced.seen({ flowName: 'registration', name: 'registration_init' });
+		raced.acting({ flowName: 'registration', name: 'registration_init' });
 		raced.seen({ flowName: 'registration', name: 'passcode_confirmation' });
 		expect(marks).toBe(0);
+		raced.acting({ flowName: 'registration', name: 'passcode_confirmation' });
 		raced.sessionCreated();
 		expect(marks).toBe(1);
 
@@ -56,6 +58,19 @@ describe('the sign-up conversion', () => {
 		wentBack.seen(undefined);
 		wentBack.sessionCreated();
 		signUpFlow(() => void marks++).sessionCreated();
+		expect(marks).toBe(0);
+	});
+
+	it('is not marked by a session another tab created while this one sat on a registration step', () => {
+		let marks = 0;
+		const idle = signUpFlow(() => void marks++);
+		idle.acting({ flowName: 'registration', name: 'registration_init' });
+		idle.seen({ flowName: 'registration', name: 'passcode_confirmation' });
+		idle.sessionCreated();
+		expect(marks).toBe(0);
+		const signInElsewhere = signUpFlow(() => void marks++);
+		signInElsewhere.acting({ flowName: 'login', name: 'login_init' });
+		signInElsewhere.sessionCreated();
 		expect(marks).toBe(0);
 	});
 

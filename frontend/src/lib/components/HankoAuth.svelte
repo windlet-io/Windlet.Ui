@@ -39,7 +39,7 @@
 						flow.seen(state as FlowState | undefined);
 					})
 				);
-				cleanups.push(hanko.onBeforeStateChange(({ state }) => flow.seen(state as FlowState | undefined)));
+				cleanups.push(hanko.onBeforeStateChange(({ state }) => flow.acting(state as FlowState | undefined)));
 				cleanups.push(
 					hanko.onSessionCreated(() => {
 						flow.sessionCreated();
