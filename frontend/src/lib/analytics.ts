@@ -131,6 +131,24 @@ export function signedUpMarked(): boolean {
 	}
 }
 
+export interface SignUpFlow {
+	seen: (state: FlowState | undefined) => void;
+	sessionCreated: () => void;
+}
+
+export function signUpFlow(mark: () => void = markSignedUp): SignUpFlow {
+	let registering = false;
+	return {
+		seen: (state) => {
+			if (state?.flowName) registering = state.flowName === 'registration';
+			if (isSignUp(state)) mark();
+		},
+		sessionCreated: () => {
+			if (registering) mark();
+		}
+	};
+}
+
 export const SIGN_UP_LANDINGS = ['/accounts', '/activate'];
 export const SIGN_UP_WAIT_MS = 3000;
 

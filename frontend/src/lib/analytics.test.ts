@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { moveAfterSignUp, signUpLanding, layoutReportsSignUp, SIGN_UP_WAIT_MS, signUpReported, forgetNavigation, gtmSnippet, isGtmId, isNewPage, noteNavigation, referrerFor, isSignUp, markSignedUp, pagePath, pageView, primePageView, reportPageView, reportSignUp, SIGNED_UP_KEY, signedUpMarked, startTags } from './analytics';
+import { moveAfterSignUp, signUpFlow, signUpLanding, layoutReportsSignUp, SIGN_UP_WAIT_MS, signUpReported, forgetNavigation, gtmSnippet, isGtmId, isNewPage, noteNavigation, referrerFor, isSignUp, markSignedUp, pagePath, pageView, primePageView, reportPageView, reportSignUp, SIGNED_UP_KEY, signedUpMarked, startTags } from './analytics';
 
 function storage(items: Record<string, string> = {}): Storage {
 	return {
@@ -27,6 +27,36 @@ describe('the sign-up conversion', () => {
 		expect(isSignUp({ flowName: 'login', name: 'success' })).toBe(false);
 		expect(isSignUp({ flowName: 'registration', name: 'passcode_confirmation' })).toBe(false);
 		expect(isSignUp(undefined)).toBe(false);
+	});
+
+	it('is marked when the session is created during a registration, whether or not its success is told before the page leaves', () => {
+		let marks = 0;
+		const raced = signUpFlow(() => void marks++);
+		raced.seen({ flowName: 'registration', name: 'registration_init' });
+		raced.seen({ flowName: 'registration', name: 'passcode_confirmation' });
+		expect(marks).toBe(0);
+		raced.sessionCreated();
+		expect(marks).toBe(1);
+
+		marks = 0;
+		const told = signUpFlow(() => void marks++);
+		told.seen({ flowName: 'registration', name: 'success' });
+		expect(marks).toBe(1);
+	});
+
+	it('is never marked by a sign-in, nor by a registration left for a sign-in', () => {
+		let marks = 0;
+		const signIn = signUpFlow(() => void marks++);
+		signIn.seen({ flowName: 'login', name: 'login_init' });
+		signIn.seen({ flowName: 'login', name: 'success' });
+		signIn.sessionCreated();
+		const wentBack = signUpFlow(() => void marks++);
+		wentBack.seen({ flowName: 'registration', name: 'registration_init' });
+		wentBack.seen({ flowName: 'login', name: 'login_init' });
+		wentBack.seen(undefined);
+		wentBack.sessionCreated();
+		signUpFlow(() => void marks++).sessionCreated();
+		expect(marks).toBe(0);
 	});
 
 	it('is pushed once, on the page after the sign-up, with the email as Google matches it', () => {

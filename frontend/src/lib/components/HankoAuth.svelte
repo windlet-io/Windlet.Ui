@@ -4,7 +4,7 @@
 	import { register } from '@teamhanko/hanko-elements';
 	import { toast } from 'svelte-5-french-toast';
 	import { signInDestination } from '#lib/activation.js';
-	import { isSignUp, markSignedUp, type FlowState } from '#lib/analytics.js';
+	import { signUpFlow, type FlowState } from '#lib/analytics.js';
 	import { HANKO_API_URL } from '#lib/config.js';
 	import type { AuthMode } from '#lib/state/authDrawer.svelte.js';
 
@@ -27,6 +27,7 @@
 			return;
 		}
 		const cleanups: (() => void)[] = [];
+		const flow = signUpFlow();
 		let destroyed = false;
 		register(HANKO_API_URL)
 			.then(({ hanko }) => {
@@ -35,11 +36,13 @@
 					hanko.onAfterStateChange(({ state }) => {
 						const error = (state as { error?: { message?: string; code?: string } } | undefined)?.error;
 						if (error) showFlowError(error);
-						if (isSignUp(state as FlowState | undefined)) markSignedUp();
+						flow.seen(state as FlowState | undefined);
 					})
 				);
+				cleanups.push(hanko.onBeforeStateChange(({ state }) => flow.seen(state as FlowState | undefined)));
 				cleanups.push(
 					hanko.onSessionCreated(() => {
+						flow.sessionCreated();
 						window.location.href = signInDestination(returnTo);
 					})
 				);
