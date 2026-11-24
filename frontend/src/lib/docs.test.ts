@@ -52,9 +52,10 @@ describe('the public docs', () => {
 
 	it("say what a machine needs as the API's onboarding does, and promise no check the installer does not make", () => {
 		const needs = words('connect-a-machine');
-		for (const need of ['Linux on x86_64 with systemd', 'glibc 2.35', 'Linux 5.8', 'NVIDIA container runtime', 'mkfs.ext4', '24 GiB of memory', 'MemTotal', '50 GiB'])
+		for (const need of ['Linux on x86_64 with systemd', 'glibc 2.35', 'Linux 5.8', 'NVIDIA container runtime', 'mkfs.ext4', 'memory_gib', 'MemTotal', '8 GiB stay with the host', '50 GiB'])
 			expect(needs).toContain(need);
 		expect(needs).toContain('It does not check the driver, the NVIDIA runtime, memory or disk');
+		expect(needs, 'no fixed figure beside the answer, which names the memory (spec#334)').not.toContain('24 GiB');
 		expect(codes('connect-a-machine')).toContain('journalctl -u windlet-node');
 	});
 

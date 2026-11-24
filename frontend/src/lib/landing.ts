@@ -48,7 +48,7 @@ export const FAQ: Question[] = [
 	{
 		question: 'What does a machine need?',
 		answer:
-			'Linux on x86_64 with systemd (Ubuntu 22.04 or later), an NVIDIA GPU with its driver, Docker with the NVIDIA container runtime, and at least 24 GiB of memory. When you add a machine, Windlet tells you the disk and memory its card needs for the jobs it takes.'
+			'Linux on x86_64 with systemd (Ubuntu 22.04 or later), an NVIDIA GPU with its driver, Docker with the NVIDIA container runtime, and memory for the system and its jobs: 8 GiB stay with the host and each job run at once holds 4 GiB by default. When you add a machine, Windlet tells you the disk and memory its cards need.'
 	},
 	{
 		question: 'Can my AI agent run the jobs?',

@@ -55,7 +55,7 @@ export function guides(bestEndpoint: string): Guide[] {
 								'An NVIDIA GPU with its driver loaded.',
 								"Docker Engine with the NVIDIA container runtime configured as Docker's nvidia runtime.",
 								'curl, openssl and mkfs.ext4 (e2fsprogs).',
-								"At least 24 GiB of memory, as /proc/meminfo's MemTotal counts it: a machine sold as 24 GB does not reach it.",
+								"The memory the startup script's answer names for your cards (memory_gib), as /proc/meminfo's MemTotal counts it, so a machine sold as that many GB has less: 8 GiB stay with the host, and each job your cards run at once holds 4 GiB of memory by default.",
 								'Disk for the system, its images and its jobs: the startup script comes with the disk and memory each card needs, and 50 GiB stay free while an image is pulled.'
 							]
 						},

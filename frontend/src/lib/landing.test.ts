@@ -23,8 +23,9 @@ describe('what the home page tells a search engine', () => {
 
 	it('says what a machine needs as the API does, the memory floor included, and promises no check the installer does not make', () => {
 		const needs = FAQ.find((q) => q.question === 'What does a machine need?')?.answer ?? '';
-		for (const need of ['Linux on x86_64', 'systemd', 'NVIDIA', 'Docker with the NVIDIA container runtime', '24 GiB of memory']) expect(needs).toContain(need);
+		for (const need of ['Linux on x86_64', 'systemd', 'NVIDIA', 'Docker with the NVIDIA container runtime', '8 GiB stay with the host']) expect(needs).toContain(need);
 		expect(needs).not.toMatch(/checks|names anything missing/);
+		expect(needs, 'the memory is what the answer names, not a fixed 24 GiB (spec#334)').not.toContain('24 GiB');
 	});
 
 	it('writes its structured data so no text in it can close the script', () => {
