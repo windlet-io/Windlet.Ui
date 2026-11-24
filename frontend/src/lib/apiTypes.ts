@@ -463,6 +463,8 @@ export interface StoredObject {
 export interface StoredOutput {
 	order: string;
 	bytes: number;
+	files?: OutputFile[] | null;
+	files_truncated?: boolean | null;
 }
 
 export interface Storage {

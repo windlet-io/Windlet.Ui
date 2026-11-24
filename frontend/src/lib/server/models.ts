@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountOrders, JobOutput, Menu, Models, ModelServer, Order, Storage, StoredModel } from '#lib/apiTypes.js';
+import type { AccountOrders, Menu, Models, ModelServer, Order, Storage } from '#lib/apiTypes.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
-import { CHAT_CONTENT_MAX, chatOf, cutText, endedLoadsOf, endpointFault, finishedWithOutput, loadedOf, MODELS_LISTED, modelsOfOrder, modelsOfStorage, replyOf, speaks, withOutput } from '#lib/models.js';
+import { CHAT_CONTENT_MAX, chatOf, cutText, endedLoadsOf, endpointFault, finishedWithOutput, loadedOf, loadNamesOf, MODELS_LISTED, modelsOfOutputs, modelsOfStorage, replyOf, speaks } from '#lib/models.js';
 import { FetchError, fetchRemoteApiWithAuth } from './fetchTyped';
 import { mockChatReply, mockModels, mockServedOrder } from './mockData';
 import { refusalOf, refuseAccount, proxyQueries, routeAccount } from './proxy';
@@ -11,51 +11,34 @@ import { accountSurface } from './surface';
 import { getApiOrigin, getGatewayDomain, isMockMode, json } from './utils';
 
 export const ORDERS_READ = 200;
-export const OUTPUTS_AT_ONCE = 8;
 export const REPLY_BYTES_MAX = 1024 * 1024;
 
 const NOT_LOADED = 'The model is not loaded: load it again from Models.';
 const NOT_READY = 'The model is still loading. Try again in a moment.';
 const NO_ANSWER = 'The model did not answer. Try again, or unload it and load it again.';
 
-async function inBatches<T, R>(items: T[], size: number, each: (item: T) => Promise<R>): Promise<R[]> {
-	const out: R[] = [];
-	for (let i = 0; i < items.length; i += size) out.push(...(await Promise.all(items.slice(i, i + size).map(each))));
-	return out;
-}
-
 export function readModels(event: RequestEvent): Promise<Response> {
 	return proxyQueries<Models>(event, {
 		read: async (run) => {
-			const [templates, orders, storage, menu] = await Promise.all([
-				run<{ servers?: ModelServer[] }>('get-templates'),
-				run<AccountOrders>('get-orders', { limit: String(ORDERS_READ) }),
-				run<Storage>('get-storage', { limit: String(PLAYGROUND_STORAGE_LIMIT) }).catch((err: unknown) => {
-					console.error(`[proxy] ${event.url.pathname}: get-storage did not answer, so uploaded models are left out: ${err instanceof Error ? err.message : String(err)}`);
+			const offered = run<{ servers?: ModelServer[] }>('get-templates').then(async (templates) => {
+				const listed = templates.servers ?? [];
+				for (const s of listed.filter((s) => !speaks(s)))
+					console.error(`[proxy] ${event.url.pathname}: the server ${s.name} names contract ${s.contract ?? 'none'}, whose chat shape this page does not speak, so it is not offered`);
+				const servers = listed.filter(speaks);
+				const names = loadNamesOf(servers);
+				const storage = await run<Storage>('get-storage', { limit: String(PLAYGROUND_STORAGE_LIMIT), ...(names.names.length > 0 ? { files_named: names.names.join(',') } : {}) }).catch((err: unknown) => {
+					console.error(`[proxy] ${event.url.pathname}: get-storage did not answer, so stored models are left out: ${err instanceof Error ? err.message : String(err)}`);
 					return null;
-				}),
-				menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS)
-			]);
-			const listed = templates.servers ?? [];
-			for (const s of listed.filter((s) => !speaks(s)))
-				console.error(`[proxy] ${event.url.pathname}: the server ${s.name} names contract ${s.contract ?? 'none'}, whose chat shape this page does not speak, so it is not offered`);
-			const servers = listed.filter(speaks);
-			const fromOrders: ({ models: StoredModel[]; whole: boolean } | null)[] =
-				servers.length === 0
-					? []
-					: await inBatches(withOutput(orders.orders), OUTPUTS_AT_ONCE, (o) =>
-							run<JobOutput>('get-job-output', { order: o.order })
-								.then((out) => ({ models: modelsOfOrder(servers, o, out.files), whole: !out.files_truncated }))
-								.catch((err: unknown) => {
-									console.error(`[proxy] ${event.url.pathname}: get-job-output did not answer for an order, so its models are left out: ${err instanceof Error ? err.message : String(err)}`);
-									return null;
-								})
-						);
-			const cut = orders.orders.length >= ORDERS_READ || finishedWithOutput(orders.orders).length > MODELS_LISTED || (storage?.next ?? null) !== null;
+				});
+				return { servers, namesCut: names.cut, storage };
+			});
+			const [{ servers, namesCut, storage }, orders, menu] = await Promise.all([offered, run<AccountOrders>('get-orders', { limit: String(ORDERS_READ) }), menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS)]);
+			const fromOutputs = storage === null ? { models: [], whole: false } : modelsOfOutputs(servers, orders.orders, storage.outputs ?? []);
+			const cut = namesCut || orders.orders.length >= ORDERS_READ || finishedWithOutput(orders.orders).length > MODELS_LISTED || (storage?.next ?? null) !== null;
 			return {
 				servers,
-				models: [...fromOrders.flatMap((read) => read?.models ?? []), ...modelsOfStorage(servers, storage?.objects ?? [])],
-				incomplete: servers.length > 0 && (cut || storage === null || fromOrders.some((read) => read === null || !read.whole)),
+				models: [...fromOutputs.models, ...modelsOfStorage(servers, storage?.objects ?? [])],
+				incomplete: servers.length > 0 && (cut || storage === null || !fromOutputs.whole),
 				loaded: loadedOf(orders.orders),
 				endedLoads: endedLoadsOf(orders.orders),
 				menu: menu.menu,

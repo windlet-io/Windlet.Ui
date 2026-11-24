@@ -34,6 +34,8 @@ const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 const TRAINED = '9c1b2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d';
 const ENDPOINT = `https://${ORDER}.run.windlet.test`;
 const SERVER = { name: 'couch-gpt', title: 'couch GPT', description: 'd', image: `ghcr.io/x/couch-serve@sha256:${'a'.repeat(64)}`, loads: 'checkpoint.pt', args: ['--checkpoint', '{file}'], port: 8080, deadline_seconds: 1800, disk_bytes: 2147483648, contract: '1.0' };
+const NAMED = (names: string) => `${QUERIES}/get-storage?limit=1000&files_named=${encodeURIComponent(names)}`;
+const stored = (order: string, files: { path: string; bytes: number }[], files_truncated = false) => ({ order, bytes: 1, files, files_truncated });
 const CHAT = { order: ORDER, messages: [{ role: 'user', content: 'To be' }], max_tokens: 100, temperature: 0.8, top_k: 40 };
 
 function event(fetchFn: typeof fetch, path: string, body?: unknown, accountId = ME): RequestEvent {
@@ -73,8 +75,7 @@ describe('the models a person can load', () => {
 		const fetchFn = servingApi(API, ME, {
 			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [], servers: [SERVER] }),
 			[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders: [running().order, ended, { ...ended, order: 'x', outcome: 'failed' }, { order: 'served-before', phase: 'ended', outcome: 'stopped', port: 8080 }] }),
-			[`${QUERIES}/get-job-output?order=${TRAINED}`]: () => answer(200, { order: TRAINED, state: 'stored', files: [{ path: 'checkpoint.pt', bytes: 40 }, { path: 'losses.json', bytes: 2 }] }),
-			[`${QUERIES}/get-storage?limit=1000`]: () => answer(200, { objects: [{ key: 'playground/checkpoint.pt', bytes: 9, stored_at: '2026-11-12T10:00:00Z' }] }),
+			[NAMED('checkpoint.pt')]: () => answer(200, { objects: [{ key: 'playground/checkpoint.pt', bytes: 9, stored_at: '2026-11-12T10:00:00Z' }], outputs: [stored(TRAINED, [{ path: 'checkpoint.pt', bytes: 40 }])] }),
 			[`${QUERIES}/get-menu`]: () => answer(200, { own_models: [] })
 		});
 		const models = (await (await readModels(event(asFetch(fetchFn), '/models'))).json()) as Models;
@@ -85,7 +86,22 @@ describe('the models a person can load', () => {
 		]);
 		expect(models.loaded?.order).toBe(ORDER);
 		expect(models.endedLoads).toEqual(['served-before']);
-		expect(fetchFn.mock.calls.map(([url]) => url)).not.toContain(`${QUERIES}/get-job-output?order=x`);
+		expect(fetchFn.mock.calls.some(([url]) => String(url).includes('get-job-output'))).toBe(false);
+	});
+
+	it('reads the models in a few queries however many finished runs the account has, never one per output (spec#357)', async () => {
+		env.WINDLET_API_URL = API;
+		const finished = Array.from({ length: 50 }, (_, i) => ({ order: `${String(i).padStart(8, '0')}-0000-4000-8000-000000000000`, phase: 'ended', outcome: 'finished', output_state: 'stored', ended_at: '2026-11-13T14:10:00Z' }));
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [], servers: [SERVER] }),
+			[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders: finished }),
+			[NAMED('checkpoint.pt')]: () => answer(200, { objects: [], next: null, outputs: finished.map((o) => stored(o.order, [{ path: 'checkpoint.pt', bytes: 40 }])) }),
+			[`${QUERIES}/get-menu`]: () => answer(200, {})
+		});
+		const models = (await (await readModels(event(asFetch(fetchFn), '/models'))).json()) as Models;
+		expect(models.models).toHaveLength(50);
+		expect(models.incomplete).toBe(false);
+		expect(fetchFn.mock.calls.filter(([url]) => String(url).startsWith(QUERIES))).toHaveLength(4);
 	});
 
 	it('offers every server whose contract this page speaks, whatever its name or the file it loads, and leaves out one of another or none', async () => {
@@ -98,9 +114,7 @@ describe('the models a person can load', () => {
 		const fetchFn = servingApi(API, ME, {
 			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [], servers: [SERVER, other, later, unversioned] }),
 			[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders: [ended] }),
-			[`${QUERIES}/get-job-output?order=${TRAINED}`]: () =>
-				answer(200, { order: TRAINED, state: 'stored', files: [{ path: 'weights.bin', bytes: 40 }, { path: 'model.gguf', bytes: 9 }, { path: 'old.pt', bytes: 3 }] }),
-			[`${QUERIES}/get-storage?limit=1000`]: () => answer(200, { objects: [] }),
+			[NAMED('checkpoint.pt,weights.bin')]: () => answer(200, { objects: [], outputs: [stored(TRAINED, [{ path: 'weights.bin', bytes: 40 }])] }),
 			[`${QUERIES}/get-menu`]: () => answer(200, { own_models: [] })
 		});
 		const models = (await (await readModels(event(asFetch(fetchFn), '/models'))).json()) as Models;
@@ -114,37 +128,36 @@ describe('the models a person can load', () => {
 	it('says the list is incomplete when an output or the storage could not be read, and not when every read answered', async () => {
 		env.WINDLET_API_URL = API;
 		const ended = { order: TRAINED, phase: 'ended', outcome: 'finished', output_state: 'stored', ended_at: '2026-11-13T14:10:00Z' };
-		const routes = (output: () => Response, storage: () => Response) =>
+		const routes = (storage: () => Response) =>
 			servingApi(API, ME, {
 				[`${QUERIES}/get-templates`]: () => answer(200, { templates: [], servers: [SERVER] }),
 				[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders: [ended] }),
-				[`${QUERIES}/get-job-output?order=${TRAINED}`]: output,
-				[`${QUERIES}/get-storage?limit=1000`]: storage,
+				[NAMED('checkpoint.pt')]: storage,
 				[`${QUERIES}/get-menu`]: () => answer(200, {})
 			});
-		const read = async (f: ReturnType<typeof servingApi>) => (await (await readModels(event(asFetch(f), '/models'))).json()) as Models;
-		const listing = () => answer(200, { order: TRAINED, state: 'stored', files: [{ path: 'checkpoint.pt', bytes: 40 }] });
-		const objects = () => answer(200, { objects: [], next: null });
-		expect((await read(routes(listing, objects))).incomplete).toBe(false);
-		const cutListing = await read(routes(() => answer(200, { order: TRAINED, state: 'stored', files: [{ path: 'log.txt', bytes: 1 }], files_truncated: true }), objects));
+		const read = async (storage: () => Response) => (await (await readModels(event(asFetch(routes(storage)), '/models'))).json()) as Models;
+		const listing = [stored(TRAINED, [{ path: 'checkpoint.pt', bytes: 40 }])];
+		expect((await read(() => answer(200, { objects: [], next: null, outputs: listing }))).incomplete).toBe(false);
+		const cutListing = await read(() => answer(200, { objects: [], next: null, outputs: [stored(TRAINED, [], true)] }));
 		expect(cutListing.incomplete).toBe(true);
 		expect(cutListing.models).toEqual([]);
-		const lostOutput = await read(routes(() => answer(503, {}), objects));
-		expect(lostOutput.incomplete).toBe(true);
-		expect(lostOutput.models).toEqual([]);
-		expect((await read(routes(listing, () => answer(503, {})))).incomplete).toBe(true);
-		expect((await read(routes(listing, () => answer(200, { objects: [], next: 'k' })))).incomplete).toBe(true);
+		const unlisted = await read(() => answer(200, { objects: [], next: null, outputs: [] }));
+		expect(unlisted.incomplete).toBe(true);
+		expect(unlisted.models).toEqual([]);
+		expect((await read(() => answer(200, { objects: [], next: null, outputs: [{ order: TRAINED, bytes: 1, files: null, files_truncated: null }] }))).incomplete).toBe(true);
+		expect((await read(() => answer(503, {}))).incomplete).toBe(true);
+		expect((await read(() => answer(200, { objects: [], next: 'k', outputs: listing }))).incomplete).toBe(true);
 	});
 
 	it('says the list is incomplete when the orders read or the finished outputs are more than it reads, and never when no server is listed', async () => {
 		env.WINDLET_API_URL = API;
 		const finished = (n: number) => ({ order: `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`, phase: 'ended', outcome: 'finished', output_state: 'stored', ended_at: '2026-11-13T14:10:00Z' });
-		const read = async (orders: unknown[], servers: unknown[] = [SERVER], storage = () => answer(200, { objects: [], next: null })) => {
+		const read = async (orders: unknown[], servers: unknown[] = [SERVER], storage?: () => Response) => {
+			const outputs = orders.map((o) => stored((o as { order: string }).order, []));
 			const f = servingApi(API, ME, {
-				...Object.fromEntries(orders.map((o) => [`${QUERIES}/get-job-output?order=${(o as { order: string }).order}`, () => answer(200, { files: [] })])),
 				[`${QUERIES}/get-templates`]: () => answer(200, { templates: [], servers }),
 				[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders }),
-				[`${QUERIES}/get-storage?limit=1000`]: storage,
+				[servers.length > 0 ? NAMED('checkpoint.pt') : `${QUERIES}/get-storage?limit=1000`]: storage ?? (() => answer(200, { objects: [], next: null, outputs })),
 				[`${QUERIES}/get-menu`]: () => answer(200, {})
 			});
 			return ((await (await readModels(event(asFetch(f), '/models'))).json()) as Models).incomplete;
@@ -157,7 +170,7 @@ describe('the models a person can load', () => {
 		expect(await read([finished(1)], [], () => answer(503, {}))).toBe(false);
 	});
 
-	it('reads no output when no server is listed', async () => {
+	it('asks for no output files when no server is listed', async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, {
 			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [] }),
@@ -166,7 +179,7 @@ describe('the models a person can load', () => {
 		});
 		const models = (await (await readModels(event(asFetch(fetchFn), '/models'))).json()) as Models;
 		expect(models.models).toEqual([]);
-		expect(fetchFn.mock.calls.some(([url]) => String(url).includes('get-job-output'))).toBe(false);
+		expect(fetchFn.mock.calls.some(([url]) => String(url).includes('get-job-output') || String(url).includes('files_named'))).toBe(false);
 	});
 
 	it('loads a model with run-job on a port, its disk and an order output as input, and unloads it with stop-job', async () => {

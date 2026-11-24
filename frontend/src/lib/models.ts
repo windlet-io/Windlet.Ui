@@ -1,4 +1,4 @@
-import type { ModelServer, Order, OutputFile, StoredModel, StoredObject } from './apiTypes';
+import type { ModelServer, Order, OutputFile, StoredModel, StoredObject, StoredOutput } from './apiTypes';
 import { INPUT_ROOT } from './playground';
 
 export const MODELS_LISTED = 50;
@@ -10,6 +10,7 @@ export const CHAT_TEMPERATURE_MAX = 2;
 export const CHAT_SENT_BYTES_MAX = 384 * 1024;
 export const FILE_PLACEHOLDER = '{file}';
 export const CHAT_CONTRACTS: readonly string[] = ['1.0'];
+export const FILE_NAMES_MAX = 16;
 
 const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const ORDER_OUTPUT = /^orders\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/$/;
@@ -76,6 +77,26 @@ export function finishedWithOutput(orders: Order[]): Order[] {
 
 export function withOutput(orders: Order[]): Order[] {
 	return finishedWithOutput(orders).slice(0, MODELS_LISTED);
+}
+
+export function loadNamesOf(servers: ModelServer[]): { names: string[]; cut: boolean } {
+	const all = [...new Set(servers.filter(speaks).map((s) => s.loads))].filter((n) => n.length > 0 && n.length <= 256 && !n.includes('/') && !n.includes(',') && n !== '.' && n !== '..');
+	return { names: all.slice(0, FILE_NAMES_MAX), cut: all.length > FILE_NAMES_MAX };
+}
+
+export function modelsOfOutputs(servers: ModelServer[], orders: Order[], outputs: Pick<StoredOutput, 'order' | 'files' | 'files_truncated'>[]): { models: StoredModel[]; whole: boolean } {
+	const byOrder = new Map(outputs.map((o) => [o.order, o]));
+	let whole = true;
+	const models = withOutput(orders).flatMap((o) => {
+		const out = byOrder.get(o.order);
+		if (!out || !Array.isArray(out.files)) {
+			whole = false;
+			return [];
+		}
+		if (out.files_truncated !== false) whole = false;
+		return modelsOfOrder(servers, o, out.files);
+	});
+	return { models, whole };
 }
 
 export function loadedOf(orders: Order[]): Order | null {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelServer, Order } from './apiTypes';
-import { argsOf, CHAT_MESSAGES_MAX, loadableOf, serverFor, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, holdsLoad, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
+import { argsOf, CHAT_MESSAGES_MAX, loadableOf, loadNamesOf, modelsOfOutputs, serverFor, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, holdsLoad, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -66,6 +66,23 @@ describe('models', () => {
 			{ key: 'playground/shakespeare.txt', bytes: 1, stored_at: '2026-11-12T10:00:00Z' }
 		];
 		expect(modelsOfStorage([server], objects)).toEqual([{ source: 'upload', order: null, key: 'playground/checkpoint.pt', path: 'playground/checkpoint.pt', bytes: 9, at: '2026-11-12T10:00:00Z', server: 'couch-gpt' }]);
+	});
+
+	it('asks get-storage for the file names the servers this page speaks load, each a name and at most 16 (spec#357)', () => {
+		const named = (loads: string, contract: string | null = '1.0') => ({ ...server, loads, contract });
+		expect(loadNamesOf([server, named('checkpoint.pt'), named('model.gguf'), named('old.pt', null), named('a/b.pt'), named('a,b')])).toEqual({ names: ['checkpoint.pt', 'model.gguf'], cut: false });
+		const many = loadNamesOf(Array.from({ length: 17 }, (_, i) => named(`m${i}.pt`)));
+		expect(many.names).toHaveLength(16);
+		expect(many.cut).toBe(true);
+	});
+
+	it("finds the models in the newest finished orders' listed outputs, and is not whole when an output is unlisted or cut", () => {
+		const a = order({ order: 'a' });
+		const files = [{ path: 'checkpoint.pt', bytes: 40 }];
+		expect(modelsOfOutputs([server], [a], [{ order: 'a', files, files_truncated: false }])).toEqual({ models: modelsOfOrder([server], a, files), whole: true });
+		expect(modelsOfOutputs([server], [a], [{ order: 'a', files, files_truncated: true }]).whole).toBe(false);
+		expect(modelsOfOutputs([server], [a], [])).toEqual({ models: [], whole: false });
+		expect(modelsOfOutputs([server], [a, order({ order: 'b', outcome: 'failed' })], [{ order: 'a', files, files_truncated: false }]).whole).toBe(true);
 	});
 
 	it('reads only finished orders whose output is stored', () => {
