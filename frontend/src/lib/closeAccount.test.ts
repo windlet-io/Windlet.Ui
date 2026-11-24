@@ -20,14 +20,16 @@ describe('the Close account card', () => {
 	it('says what closing does, what stays and what to end first, without saying the platform checks it', () => {
 		const words = CLOSE_SAYS.join(' ');
 		expect(CLOSE_SAYS).toHaveLength(3);
-		expect(words).toMatch(/agent key stops working at once/);
+		expect(words).toMatch(/Every agent key and every node key of the account stops working at once/);
 		expect(words).toMatch(/sign-in opens no account/);
-		expect(words).toMatch(/orders and nodes stay until they end/);
+		expect(words).toMatch(/orders and nodes stay on record/);
+		expect(words).toMatch(/A node still running goes dark/);
+		expect(words).toMatch(/are not deleted by closing/);
 		expect(words).toMatch(/conversation with support stays, closed/);
-		expect(words).toMatch(/Nothing checks what the account still holds/);
-		expect(words).toMatch(/Stop/);
-		expect(words).toMatch(/retire/);
-		expect(words).toMatch(/delete your stored files/);
+		expect(words).toMatch(/Nothing ends what the account still holds/);
+		for (const command of ['stop-job', 'retire-node', 'delete-objects', 'forget-job-output']) expect(words).toContain(command);
+		expect(words).toMatch(/hand over or close a workspace you own/);
+		expect(words).not.toMatch(/with Stop/);
 	});
 });
 
@@ -36,6 +38,8 @@ describe('the confirmation of a close', () => {
 		const asked = closeConfirm(' ada@example.test ');
 		expect(asked.title).toBe('Close the account of ada@example.test?');
 		expect(asked.warning).toMatch(/cannot be undone/);
+		expect(asked.warning).toMatch(/node key/);
+		expect(asked.warning).toMatch(/workspace you own is left without its owner/);
 		expect(asked.confirmLabel).toBe('Close account');
 	});
 
