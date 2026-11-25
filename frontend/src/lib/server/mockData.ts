@@ -559,7 +559,7 @@ export function mockTemplates(): OrderTemplate[] {
 			title: 'Train a small GPT from scratch',
 			description:
 				'Trains couch, a small character-level GPT, from random weights on a text you give it, Shakespeare to start. Every 100 steps it prints its training and validation loss and a sample of what it writes, charted live in the order\'s Training tab; run it long and the validation loss turns up while the training loss keeps falling, which is overfitting. It keeps the weights of its lowest validation loss in /output as a checkpoint. On an RTX 5090 a step takes about 0.09 s, so 5,000 steps take about 8 minutes and 30,000 about 46; it stops at two hours, room for a card half as fast. Needs a driver that supports CUDA 13.',
-			image: 'ghcr.io/cameronpyne-smith/couch@sha256:a5c04eb2eed4492a8a91b7b5a5cc3b4b663ea956532ee70f99061c1fe89d5beb',
+			image: 'registry.windlet.io/playground/gpt@sha256:c88b3b90d3a61fbbdc5f6e65f28ce1b94d2cb6b88e71e702c7a289d74b29a5de',
 			args: ['--input-data-path', '/input/shakespeare.txt', '--output-dir', '/output', '--max-steps', '5000', '--learning-rate', '0.001', '--warm-up-steps', '100'],
 			deadline_seconds: 7200,
 			disk_bytes: 2147483648,
@@ -576,7 +576,7 @@ export function mockTemplates(): OrderTemplate[] {
 			title: 'Fine-tune a model to find a planted bug',
 			description:
 				'Fine-tunes Qwen2.5-Coder-1.5B-Instruct, a small open code model, to find a bug planted in a function. It answers with the number of the changed line, or none, and the order\'s Training tab charts how often it finds the planted line and how often it names a line in a function that has no bug.',
-			image: 'ghcr.io/cameronpyne-smith/couch-planted-bugs@sha256:a04f41337acf83f843319a6ca314d7f45d634fe8242b746173befa11b5d8023c',
+			image: 'registry.windlet.io/playground/planted-bugs@sha256:f72f89d43f59c2339aa0e24dfe888cb2c4ced042a93f50cee8e9b005a5ec664c',
 			args: ['--input-data-path', '/input/planted-bugs.jsonl', '--output-dir', '/output', '--steps', '50', '--lr', '0.0002'],
 			deadline_seconds: 3600,
 			disk_bytes: 4294967296,
@@ -850,7 +850,7 @@ export function mockModelServers(): ModelServer[] {
 			name: 'couch-gpt',
 			title: 'couch GPT',
 			description: 'Loads a checkpoint.pt that couch saved and continues the text you give it.',
-			image: `ghcr.io/cameronpyne-smith/couch-serve@sha256:${'0'.repeat(64)}`,
+			image: 'registry.windlet.io/playground/gpt-serve@sha256:0874e7d663dc279b66488745a220ccdf2a5e585513ac9bd31b4a1c644ad50e69',
 			loads: 'checkpoint.pt',
 			args: ['--checkpoint', '{file}'],
 			port: 8080,
