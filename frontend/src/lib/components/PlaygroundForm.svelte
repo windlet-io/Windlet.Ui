@@ -4,7 +4,7 @@
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatBytes, formatDuration, formatNumber, formatTime, shortId } from '#lib/format.js';
 	import { argsWith, cardOf, runJobOf, defaultsOf, INPUT_ROOT, inputKeyOf, inputModeOf, isStored, ownFileFault, ownKeyClash, ownKeyOf, sliderStep, valueFault } from '#lib/playground.js';
-	import { outputKeyOf, resumeArgsOf, resumes, runsFor } from '#lib/resume.js';
+	import { continuing, outputKeyOf, pickedRun, resumes, runsFor } from '#lib/resume.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 	import { previewMessage, readAgain, readExample, readFile, type Reading } from '#lib/preview.js';
 	import { fetchExample, orderMessage, putInStorage, UploadError, uploadMessage } from '#lib/upload.js';
@@ -40,7 +40,7 @@
 	const resumable = $derived(resumes(template));
 	const earlier = $derived(runsFor(template, runs));
 	let from = $state('');
-	const continued = $derived(earlier.some((r) => r.order === from) ? from : '');
+	const continued = $derived(pickedRun(earlier, from));
 	const model = $derived(cardOf(models, picked));
 	let errors = $state<Record<string, string>>({});
 	let refusal = $state('');
@@ -144,14 +144,10 @@
 				if (!keys.includes(key)) keys.push(key);
 			}
 			if (gone.signal.aborted) return;
-			const args = argsWith(template, chosen);
-			if (continued) {
-				args.push(...resumeArgsOf(template, continued));
-				keys.push(outputKeyOf(continued));
-			}
+			const order = continuing(template, continued, argsWith(template, chosen), keys);
 			ordering = true;
 			stage = 'Placing the order…';
-			const placed = await postOwn<{ correlationId: string | null }>(path, runJobOf(template, model, args, keys));
+			const placed = await postOwn<{ correlationId: string | null }>(path, runJobOf(template, model, order.args, order.keys));
 			if (!placed.correlationId) throw new UploadError('The order was placed, but its id did not come back: find it on the overview.');
 			stage = 'Opening the order…';
 			try {
@@ -190,7 +186,7 @@
 			{:else if earlier.length === 0}
 				<p class="hint">{runsIncomplete ? 'Your earlier runs could not be read just now: they show again on the next reading of this page.' : `No run of yours has left a ${template.resume_file} to continue yet.`}</p>
 			{:else if runsIncomplete}
-				<p class="hint">Not all of your earlier runs could be read just now, so some may be missing here.</p>
+				<p class="hint">Not every earlier run of yours is listed here: the newest are, or some could not be read just now.</p>
 			{/if}
 		</div>
 	{/if}

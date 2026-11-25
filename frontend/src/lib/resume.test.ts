@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EarlierRun, Order, OrderTemplate } from './apiTypes';
-import { outputKeyOf, resumeArgsOf, resumeNamesOf, resumes, RUNS_LISTED, runsFor, runsOf } from './resume';
+import { continuing, outputKeyOf, pickedRun, resumeArgsOf, resumeNamesOf, resumes, RUNS_LISTED, runsFor, runsOf } from './resume';
 
 const A = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 const B = '6c1f4e2a-8b3d-4c5e-9f70-1a2b3c4d5e6f';
@@ -85,14 +85,15 @@ describe('resume', () => {
 		expect(runsOf([order({})], [{ order: A, files: [{ path: 'last.pt', bytes: 1 }], files_truncated: true }], ['last.pt'])).toEqual({ runs: [{ order: A, ended_at: '2026-11-25T14:10:00Z', outcome: 'finished', files: ['last.pt'] }], whole: false });
 	});
 
-	it(`lists ${RUNS_LISTED} runs at most, in the order get-orders gives them`, () => {
-		const ids = Array.from({ length: RUNS_LISTED + 3 }, (_, i) => `${String(i).padStart(8, '0')}-0000-4000-8000-000000000000`);
-		const runs = runsOf(
-			ids.map((id) => order({ order: id })),
-			ids.map((id) => ({ order: id, files: [{ path: 'last.pt', bytes: 1 }], files_truncated: false })),
-			['last.pt']
-		).runs;
-		expect(runs.map((r) => r.order)).toEqual(ids.slice(0, RUNS_LISTED));
+	it(`lists ${RUNS_LISTED} runs at most, in the order get-orders gives them, and says when there were more`, () => {
+		const listed = (n: number) => {
+			const ids = Array.from({ length: n }, (_, i) => `${String(i).padStart(8, '0')}-0000-4000-8000-000000000000`);
+			return { ids, found: runsOf(ids.map((id) => order({ order: id })), ids.map((id) => ({ order: id, files: [{ path: 'last.pt', bytes: 1 }], files_truncated: false })), ['last.pt']) };
+		};
+		const more = listed(RUNS_LISTED + 3);
+		expect(more.found.runs.map((r) => r.order)).toEqual(more.ids.slice(0, RUNS_LISTED));
+		expect(more.found.whole).toBe(false);
+		expect(listed(RUNS_LISTED).found.whole).toBe(true);
 	});
 
 	it("offers a template only the runs that hold its own file, and none when it cannot resume", () => {
@@ -108,5 +109,14 @@ describe('resume', () => {
 		expect(resumeArgsOf(couch, A)).toEqual(['--resume', `/input/orders/${A}`]);
 		expect(resumeArgsOf({ resume: ['--from={dir}/last.pt'] }, A)).toEqual([`--from=/input/orders/${A}/last.pt`]);
 		expect(outputKeyOf(A)).toBe(`orders/${A}/`);
+	});
+
+	it("continues a run only while it is offered: resume's args after the template's own, and its output beside the keys read", () => {
+		const runs = [{ order: A }];
+		expect(pickedRun(runs, A)).toBe(A);
+		expect(pickedRun(runs, B), 'a run no longer offered is a new run').toBe('');
+		expect(pickedRun(runs, '')).toBe('');
+		expect(continuing(couch, A, ['--max-steps', '10000'], ['shakespeare.txt'])).toEqual({ args: ['--max-steps', '10000', '--resume', `/input/orders/${A}`], keys: ['shakespeare.txt', `orders/${A}/`] });
+		expect(continuing(couch, '', ['--max-steps', '5000'], ['shakespeare.txt']), 'a new run sends what it did before').toEqual({ args: ['--max-steps', '5000'], keys: ['shakespeare.txt'] });
 	});
 });

@@ -39,7 +39,7 @@ export function runsOf(orders: Order[], outputs: Pick<StoredOutput, 'order' | 'f
 			const held = names.filter((n) => out.files!.some((f) => baseName(f.path) === n));
 			return held.length > 0 ? [{ order: o.order, ended_at: o.ended_at, outcome: o.outcome, files: held }] : [];
 		});
-	return { runs: runs.slice(0, RUNS_LISTED), whole };
+	return { runs: runs.slice(0, RUNS_LISTED), whole: whole && runs.length <= RUNS_LISTED };
 }
 
 export function runsFor(template: Pick<OrderTemplate, 'contract' | 'resume' | 'resume_file'>, runs: EarlierRun[]): EarlierRun[] {
@@ -52,4 +52,12 @@ export function resumeArgsOf(template: Pick<OrderTemplate, 'resume'>, order: str
 
 export function outputKeyOf(order: string): string {
 	return `orders/${order}/`;
+}
+
+export function pickedRun(runs: Pick<EarlierRun, 'order'>[], picked: string): string {
+	return runs.some((r) => r.order === picked) ? picked : '';
+}
+
+export function continuing(template: Pick<OrderTemplate, 'resume'>, run: string, args: string[], keys: string[]): { args: string[]; keys: string[] } {
+	return run ? { args: [...args, ...resumeArgsOf(template, run)], keys: [...keys, outputKeyOf(run)] } : { args, keys };
 }

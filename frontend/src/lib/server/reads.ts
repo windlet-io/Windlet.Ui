@@ -64,7 +64,7 @@ export function readPlayground(event: RequestEvent): Promise<Response> {
 						: null
 				]);
 				const found = !asked ? { runs: [], whole: true } : storage === null || orders === null ? { runs: [], whole: false } : runsOf(orders.orders, storage.outputs ?? [], names.names);
-				const cut = asked && (names.cut || (orders?.orders.length ?? 0) >= RUNS_READ || (storage?.next ?? null) !== null);
+				const cut = asked && (names.cut || (orders?.orders.length ?? 0) >= RUNS_READ || (storage?.outputs?.length ?? 0) >= PLAYGROUND_STORAGE_LIMIT);
 				return { templates: templates.templates, storage, runs: found.runs, runsIncomplete: asked && (cut || !found.whole) };
 			});
 			const [{ templates, storage, runs, runsIncomplete }, menu] = await Promise.all([offered, menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS)]);
