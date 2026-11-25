@@ -197,6 +197,24 @@ describe('the account reads', () => {
 		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toMatchObject({ runs: [{ order: run }], runsIncomplete: false });
 	});
 
+	it('serve the Playground its earlier runs as cut when get-storage lists as many outputs as it was asked for', async () => {
+		env.WINDLET_API_URL = API;
+		const couch = { name: 'couch', contract: '1.0', resume: ['--resume', '{dir}'], resume_file: 'last.pt' };
+		const outputsOf = (n: number) => Array.from({ length: n }, (_, i) => ({ order: `${String(i).padStart(8, '0')}-0000-4000-8000-000000000000`, bytes: 1, files: [], files_truncated: false }));
+		const read = async (n: number) => {
+			const storage = { objects: [], used_bytes: 1, open_uploads_bytes: 0, quota_bytes: 2, over_quota: false, next: null, outputs: outputsOf(n) };
+			const fetchFn = servingApi(API, ME, {
+				[`${QUERIES}/get-templates`]: () => answer(200, { templates: [couch] }),
+				[`${QUERIES}/get-storage?limit=1000&files_named=last.pt`]: () => answer(200, storage),
+				[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders: [] }),
+				[`${QUERIES}/get-menu`]: () => answer(200, GET_MENU)
+			});
+			return ((await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()) as { runsIncomplete: boolean }).runsIncomplete;
+		};
+		expect(await read(1000)).toBe(true);
+		expect(await read(999)).toBe(false);
+	});
+
 	it('serve the Playground with no storage when get-storage is refused, so every file is sent again', async () => {
 		env.WINDLET_API_URL = API;
 		vi.spyOn(console, 'error').mockImplementation(() => {});
