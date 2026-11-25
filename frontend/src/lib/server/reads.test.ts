@@ -125,7 +125,7 @@ describe('the account reads', () => {
 			[`${QUERIES}/get-storage?limit=1000`]: () => answer(200, storage),
 			[`${QUERIES}/get-menu`]: () => answer(200, GET_MENU)
 		});
-		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toEqual({ templates: [{ name: 'couch' }], storage, menu: GET_MENU, menuUnavailable: false });
+		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toEqual({ templates: [{ name: 'couch' }], storage, menu: GET_MENU, menuUnavailable: false, runs: [], runsIncomplete: false });
 	});
 
 	it("serve the Storage page get-storage, outputs and all, and one object's download by its key (spec#344)", async () => {
@@ -139,6 +139,47 @@ describe('the account reads', () => {
 		expect(await (await readStorage(eventFor(asFetch(fetchFn), '/storage'))).json()).toEqual(storage);
 		expect(await (await readObjectUrl(eventFor(asFetch(fetchFn), '/storage?key=models%2Fcheckpoint.pt'))).json()).toEqual(url);
 		expect((await readObjectUrl(eventFor(asFetch(fetchFn), '/storage?key=orders%2Fo-1%2F'))).status, 'never an order output by its key').toBe(404);
+	});
+
+	it("serve the Playground the earlier runs a template continues: get-storage asked for its resume_file and get-orders, the runs whose output holds it (spec#339)", async () => {
+		env.WINDLET_API_URL = API;
+		const run = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
+		const old = '6c1f4e2a-8b3d-4c5e-9f70-1a2b3c4d5e6f';
+		const couch = { name: 'couch', title: 'Train', description: 'Trains.', image: 'gpt', args: ['--max-steps', '5000'], deadline_seconds: 7200, contract: '1.0', resume: ['--resume', '{dir}'], resume_file: 'last.pt', arguments: [{ flag: '--max-steps' }] };
+		const ended = { job: null, cloud: 'c', size: null, phase: 'ended', attempt: 1, queued_at: '2026-11-25T14:00:00Z', started_at: '2026-11-25T14:01:00Z', ended_at: '2026-11-25T14:10:00Z', outcome: 'finished', reason: null, deadline_seconds: 7200, receipt: null, output_state: 'stored' };
+		const storage = {
+			objects: [],
+			used_bytes: 1,
+			open_uploads_bytes: 0,
+			quota_bytes: 2,
+			over_quota: false,
+			next: null,
+			outputs: [
+				{ order: run, bytes: 9, files: [{ path: 'last.pt', bytes: 9 }], files_truncated: false },
+				{ order: old, bytes: 3, files: [], files_truncated: false }
+			]
+		};
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [couch] }),
+			[`${QUERIES}/get-storage?limit=1000&files_named=last.pt`]: () => answer(200, storage),
+			[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders: [{ ...ended, order: run }, { ...ended, order: old }] }),
+			[`${QUERIES}/get-menu`]: () => answer(200, GET_MENU)
+		});
+		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toMatchObject({ runs: [{ order: run, ended_at: '2026-11-25T14:10:00Z', outcome: 'finished', files: ['last.pt'] }], runsIncomplete: false });
+	});
+
+	it('serve the Playground no earlier run, and say so, when get-orders is refused, the templates and storage still served', async () => {
+		env.WINDLET_API_URL = API;
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const couch = { name: 'couch', contract: '1.0', resume: ['--resume', '{dir}'], resume_file: 'last.pt' };
+		const storage = { objects: [], used_bytes: 1, open_uploads_bytes: 0, quota_bytes: 2, over_quota: false, next: null, outputs: [] };
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [couch] }),
+			[`${QUERIES}/get-storage?limit=1000&files_named=last.pt`]: () => answer(200, storage),
+			[`${QUERIES}/get-orders?limit=200`]: () => answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } }),
+			[`${QUERIES}/get-menu`]: () => answer(200, GET_MENU)
+		});
+		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toMatchObject({ templates: [couch], storage, runs: [], runsIncomplete: true });
 	});
 
 	it('serve the Playground with no storage when get-storage is refused, so every file is sent again', async () => {

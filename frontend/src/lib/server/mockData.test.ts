@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { sumByCurrency } from '#lib/numbers.js';
-import { forgetMockState, mockAccount, mockBill, mockCompleteUpload, mockDeleteObject, mockForgetOutput, mockJobLogs, mockJobStats, mockMenu, mockNodeDetail, mockObjectUrl, mockOrders, mockOverview, mockReceiveUpload, mockRequestUpload, mockStorage, mockTemplates } from './mockData';
+import { forgetMockState, MOCK_TRAINED_ORDER, mockAccount, mockBill, mockCompleteUpload, mockDeleteObject, mockForgetOutput, mockJobLogs, mockJobStats, mockMenu, mockNodeDetail, mockObjectUrl, mockOrders, mockOverview, mockPlaceOrder, mockPlayground, mockReceiveUpload, mockRequestUpload, mockStorage, mockTemplates } from './mockData';
 import { argsWith, defaultsOf, playable, valueFault } from '#lib/playground.js';
+import { outputKeyOf, resumeArgsOf, runsFor } from '#lib/resume.js';
 import { MOCK_ACCOUNT_ID, MOCK_NODE, MOCK_RETIRED_NODE } from '#lib/mockFixtures.js';
 
 const NOW = Date.UTC(2026, 9, 22, 12);
@@ -129,6 +130,20 @@ describe('the mock templates', () => {
 			const args = argsWith(t, { ...defaultsOf(t), ...changed });
 			for (const [flag, value] of Object.entries(changed)) expect(args[args.indexOf(flag) + 1]).toBe(value);
 		}
+	});
+});
+
+describe('the mock Playground continuing a run (spec#339)', () => {
+	it("offers couch the trained run that left a last.pt, and places an order that reads its output, but not another order's", () => {
+		forgetMockState();
+		const playground = mockPlayground(NOW);
+		const couch = playground.templates.find((t) => t.name === 'couch')!;
+		expect(runsFor(couch, playground.runs).map((r) => r.order)).toEqual([MOCK_TRAINED_ORDER]);
+		expect(runsFor(playground.templates.find((t) => t.name === 'planted-bugs')!, playground.runs)).toEqual([]);
+		expect(resumeArgsOf(couch, MOCK_TRAINED_ORDER)).toEqual(['--resume', `/input/orders/${MOCK_TRAINED_ORDER}`]);
+		expect(mockPlaceOrder('c-1', [outputKeyOf(MOCK_TRAINED_ORDER)], NOW)).toEqual({ id: 'c-1', correlationId: 'c-1' });
+		expect(mockPlaceOrder('c-2', [outputKeyOf('3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b')], NOW)).toContain('Inputs:');
+		forgetMockState();
 	});
 });
 

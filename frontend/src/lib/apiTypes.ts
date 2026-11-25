@@ -419,6 +419,9 @@ export interface OrderTemplate {
 	disk_bytes?: number | null;
 	size?: string | null;
 	arguments?: TemplateArgument[];
+	contract?: string | null;
+	resume?: string[] | null;
+	resume_file?: string | null;
 }
 
 export interface ModelServer {
@@ -489,6 +492,15 @@ export interface Playground {
 	storage: Storage | null;
 	menu: Menu | null;
 	menuUnavailable: boolean;
+	runs: EarlierRun[];
+	runsIncomplete: boolean;
+}
+
+export interface EarlierRun {
+	order: string;
+	ended_at: string | null;
+	outcome: WorkloadOutcome | null;
+	files: string[];
 }
 
 export interface UploadPlan {

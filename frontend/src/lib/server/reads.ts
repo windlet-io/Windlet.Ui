@@ -5,6 +5,7 @@ import { isStorageKey } from '#lib/playground.js';
 import { STORAGE_LIMIT } from '#lib/storage.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { loadableOf } from '#lib/models.js';
+import { resumeNamesOf, RUNS_READ, runsOf } from '#lib/resume.js';
 import { emptyUsage } from './empty';
 import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockModelServers, mockNodeDetail, mockNodes, mockObjectUrl, mockOverview, mockPlayground, mockStorage, mockSupportThread } from './mockData';
 import { ACCOUNT_BOUND, proxyQueries, proxyRead } from './proxy';
@@ -47,18 +48,30 @@ export const PLAYGROUND_STORAGE_LIMIT = 1000;
 export function readPlayground(event: RequestEvent): Promise<Response> {
 	return proxyQueries<Playground>(event, {
 		read: async (run) => {
-			const [templates, storage, menu] = await Promise.all([
-				run<{ templates: OrderTemplate[] }>('get-templates'),
-				run<Storage>('get-storage', { limit: String(PLAYGROUND_STORAGE_LIMIT) }).catch((err: unknown) => {
-					console.error(`[proxy] ${event.url.pathname}: get-storage did not answer, so every file is sent again: ${err instanceof Error ? err.message : String(err)}`);
-					return null;
-				}),
-				menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS)
-			]);
-			return { templates: templates.templates, storage, menu: menu.menu, menuUnavailable: menu.unavailable };
+			const offered = run<{ templates: OrderTemplate[] }>('get-templates').then(async (templates) => {
+				const names = resumeNamesOf(templates.templates);
+				const asked = names.names.length > 0;
+				const [storage, orders] = await Promise.all([
+					run<Storage>('get-storage', { limit: String(PLAYGROUND_STORAGE_LIMIT), ...(asked ? { files_named: names.names.join(',') } : {}) }).catch((err: unknown) => {
+						console.error(`[proxy] ${event.url.pathname}: get-storage did not answer, so every file is sent again and no earlier run is offered: ${err instanceof Error ? err.message : String(err)}`);
+						return null;
+					}),
+					asked
+						? run<AccountOrders>('get-orders', { limit: String(RUNS_READ) }).catch((err: unknown) => {
+								console.error(`[proxy] ${event.url.pathname}: get-orders did not answer, so no earlier run is offered: ${err instanceof Error ? err.message : String(err)}`);
+								return null;
+							})
+						: null
+				]);
+				const found = !asked ? { runs: [], whole: true } : storage === null || orders === null ? { runs: [], whole: false } : runsOf(orders.orders, storage.outputs ?? [], names.names);
+				const cut = asked && (names.cut || (orders?.orders.length ?? 0) >= RUNS_READ || (storage?.next ?? null) !== null);
+				return { templates: templates.templates, storage, runs: found.runs, runsIncomplete: asked && (cut || !found.whole) };
+			});
+			const [{ templates, storage, runs, runsIncomplete }, menu] = await Promise.all([offered, menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS)]);
+			return { templates, storage, menu: menu.menu, menuUnavailable: menu.unavailable, runs, runsIncomplete };
 		},
 		mock: () => mockPlayground(),
-		anonymous: { templates: [], storage: null, menu: null, menuUnavailable: false }
+		anonymous: { templates: [], storage: null, menu: null, menuUnavailable: false, runs: [], runsIncomplete: false }
 	});
 }
 

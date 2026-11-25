@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+import type { EarlierRun, Order, OrderTemplate } from './apiTypes';
+import { outputKeyOf, resumeArgsOf, resumeNamesOf, resumes, RUNS_LISTED, runsFor, runsOf } from './resume';
+
+const A = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
+const B = '6c1f4e2a-8b3d-4c5e-9f70-1a2b3c4d5e6f';
+
+const couch: OrderTemplate = {
+	name: 'couch',
+	title: 'Train a small GPT',
+	description: 'Trains.',
+	image: `registry.windlet.io/playground/gpt@sha256:${'a'.repeat(64)}`,
+	args: ['--input-data-path', '/input/shakespeare.txt', '--max-steps', '5000'],
+	deadline_seconds: 7200,
+	contract: '1.0',
+	resume: ['--resume', '{dir}'],
+	resume_file: 'last.pt'
+};
+
+function order(over: Partial<Order>): Order {
+	return {
+		job: null,
+		order: A,
+		cloud: 'c',
+		size: null,
+		phase: 'ended',
+		attempt: 1,
+		queued_at: '2026-11-25T14:00:00Z',
+		started_at: '2026-11-25T14:01:00Z',
+		ended_at: '2026-11-25T14:10:00Z',
+		outcome: 'finished',
+		reason: null,
+		deadline_seconds: 7200,
+		receipt: null,
+		output_state: 'stored',
+		...over
+	};
+}
+
+describe('resume', () => {
+	it('offers a resume only for a template of a contract this page speaks that says how and by which file', () => {
+		expect(resumes(couch)).toBe(true);
+		expect(resumes({ ...couch, contract: '2.0' }), 'a contract this page does not speak').toBe(false);
+		expect(resumes({ ...couch, contract: null })).toBe(false);
+		expect(resumes({ ...couch, resume: null })).toBe(false);
+		expect(resumes({ ...couch, resume: [] }), '{dir} once').toBe(false);
+		expect(resumes({ ...couch, resume: ['--a', '{dir}', '--b', '{dir}'] })).toBe(false);
+		expect(resumes({ ...couch, resume: ['--from={dir}/x'] }), 'the folder may sit inside an argument').toBe(true);
+		expect(resumes({ ...couch, resume_file: null })).toBe(false);
+		expect(resumes({ ...couch, resume_file: 'runs/last.pt' }), 'files_named finds a file by its name alone').toBe(false);
+		expect(resumes({ ...couch, resume_file: 'a,b' })).toBe(false);
+	});
+
+	it('asks get-storage for the files of the templates that resume, each once', () => {
+		expect(resumeNamesOf([couch, { ...couch, name: 'other' }, { ...couch, name: 'fresh', resume: null, resume_file: null }])).toEqual({ names: ['last.pt'], cut: false });
+		expect(resumeNamesOf([{ ...couch, resume: null }])).toEqual({ names: [], cut: false });
+	});
+
+	it("lists the ended runs whose stored output holds a file asked, by that file's name wherever it sits in the output", () => {
+		const orders = [order({ order: A }), order({ order: B, outcome: 'failed' })];
+		const outputs = [
+			{ order: A, files: [{ path: '20261125-1401/last.pt', bytes: 9 }, { path: 'checkpoint.pt', bytes: 3 }], files_truncated: false },
+			{ order: B, files: [{ path: 'last.pt', bytes: 9 }], files_truncated: false }
+		];
+		expect(runsOf(orders, outputs, ['last.pt'])).toEqual({
+			runs: [
+				{ order: A, ended_at: '2026-11-25T14:10:00Z', outcome: 'finished', files: ['last.pt'] },
+				{ order: B, ended_at: '2026-11-25T14:10:00Z', outcome: 'failed', files: ['last.pt'] }
+			],
+			whole: true
+		});
+	});
+
+	it('leaves out a run with no such file, one still running, one with no stored output and an id that is no order', () => {
+		const outputs = [{ order: A, files: [{ path: 'checkpoint.pt', bytes: 3 }], files_truncated: false }];
+		expect(runsOf([order({ order: A })], outputs, ['last.pt']).runs, 'a run of 0.1.0 left no last.pt').toEqual([]);
+		expect(runsOf([order({ phase: 'running', outcome: null })], [{ order: A, files: [{ path: 'last.pt', bytes: 1 }], files_truncated: false }], ['last.pt']).runs).toEqual([]);
+		expect(runsOf([order({ output_state: 'forgotten' })], [], ['last.pt'])).toEqual({ runs: [], whole: true });
+		expect(runsOf([order({ order: 'o-1' })], [{ order: 'o-1', files: [{ path: 'last.pt', bytes: 1 }], files_truncated: false }], ['last.pt']).runs).toEqual([]);
+	});
+
+	it('says the list may be short when an output is not listed or its files were cut', () => {
+		expect(runsOf([order({})], [], ['last.pt']).whole).toBe(false);
+		expect(runsOf([order({})], [{ order: A, files: null }], ['last.pt']).whole).toBe(false);
+		expect(runsOf([order({})], [{ order: A, files: [{ path: 'last.pt', bytes: 1 }], files_truncated: true }], ['last.pt'])).toEqual({ runs: [{ order: A, ended_at: '2026-11-25T14:10:00Z', outcome: 'finished', files: ['last.pt'] }], whole: false });
+	});
+
+	it(`lists ${RUNS_LISTED} runs at most, in the order get-orders gives them`, () => {
+		const ids = Array.from({ length: RUNS_LISTED + 3 }, (_, i) => `${String(i).padStart(8, '0')}-0000-4000-8000-000000000000`);
+		const runs = runsOf(
+			ids.map((id) => order({ order: id })),
+			ids.map((id) => ({ order: id, files: [{ path: 'last.pt', bytes: 1 }], files_truncated: false })),
+			['last.pt']
+		).runs;
+		expect(runs.map((r) => r.order)).toEqual(ids.slice(0, RUNS_LISTED));
+	});
+
+	it("offers a template only the runs that hold its own file, and none when it cannot resume", () => {
+		const runs: EarlierRun[] = [
+			{ order: A, ended_at: null, outcome: 'finished', files: ['last.pt'] },
+			{ order: B, ended_at: null, outcome: 'finished', files: ['state.bin'] }
+		];
+		expect(runsFor(couch, runs).map((r) => r.order)).toEqual([A]);
+		expect(runsFor({ ...couch, contract: '2.0' }, runs)).toEqual([]);
+	});
+
+	it("fills {dir} with the folder the run's output unpacks to, and reads that output as an input", () => {
+		expect(resumeArgsOf(couch, A)).toEqual(['--resume', `/input/orders/${A}`]);
+		expect(resumeArgsOf({ resume: ['--from={dir}/last.pt'] }, A)).toEqual([`--from=/input/orders/${A}/last.pt`]);
+		expect(outputKeyOf(A)).toBe(`orders/${A}/`);
+	});
+});

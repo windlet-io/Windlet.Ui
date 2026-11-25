@@ -80,10 +80,14 @@ export function withOutput(orders: Order[]): Order[] {
 	return finishedWithOutput(orders).slice(0, MODELS_LISTED);
 }
 
-export function loadNamesOf(servers: ModelServer[]): { names: string[]; cut: boolean } {
-	const named = [...new Set(servers.filter(speaks).map((s) => s.loads))].filter((n) => n.length > 0 && !n.includes('/') && n !== '.' && n !== '..');
+export function namesToAsk(files: string[]): { names: string[]; cut: boolean } {
+	const named = [...new Set(files)].filter((n) => n.length > 0 && !n.includes('/') && n !== '.' && n !== '..');
 	const all = named.filter((n) => n.length <= 256 && !n.includes(',') && !SPACED_ENDS.test(n));
 	return { names: all.slice(0, FILE_NAMES_MAX), cut: all.length > FILE_NAMES_MAX || all.length < named.length };
+}
+
+export function loadNamesOf(servers: ModelServer[]): { names: string[]; cut: boolean } {
+	return namesToAsk(servers.filter(speaks).map((s) => s.loads));
 }
 
 export function modelsOfOutputs(servers: ModelServer[], orders: Order[], outputs: Pick<StoredOutput, 'order' | 'files' | 'files_truncated'>[]): { models: StoredModel[]; whole: boolean } {

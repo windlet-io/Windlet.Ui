@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import type { OrderTemplate, OwnModel, StoredObject, TemplateArgument } from '#lib/apiTypes.js';
+	import type { EarlierRun, OrderTemplate, OwnModel, StoredObject, TemplateArgument } from '#lib/apiTypes.js';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
-	import { formatBytes, formatDuration, formatNumber } from '#lib/format.js';
+	import { formatBytes, formatDuration, formatNumber, formatTime, shortId } from '#lib/format.js';
 	import { argsWith, cardOf, runJobOf, defaultsOf, INPUT_ROOT, inputKeyOf, inputModeOf, isStored, ownFileFault, ownKeyClash, ownKeyOf, sliderStep, valueFault } from '#lib/playground.js';
+	import { outputKeyOf, resumeArgsOf, resumes, runsFor } from '#lib/resume.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 	import { previewMessage, readAgain, readExample, readFile, type Reading } from '#lib/preview.js';
 	import { fetchExample, orderMessage, putInStorage, UploadError, uploadMessage } from '#lib/upload.js';
@@ -12,13 +13,15 @@
 		template: OrderTemplate;
 		models: OwnModel[];
 		stored: StoredObject[];
+		runs: EarlierRun[];
+		runsIncomplete: boolean;
 		menuUnavailable: boolean;
 		path: string;
 		onplaced: (order: string) => void | Promise<void>;
 		onbusy: (busy: boolean) => void;
 	}
 
-	let { template, models, stored, menuUnavailable, path, onplaced, onbusy }: Props = $props();
+	let { template, models, stored, runs, runsIncomplete, menuUnavailable, path, onplaced, onbusy }: Props = $props();
 
 	const gone = new AbortController();
 	onMount(() => () => {
@@ -34,6 +37,10 @@
 	let sources = $state<Record<string, 'example' | 'own'>>(untrack(() => Object.fromEntries((template.arguments ?? []).filter((a) => a.type === 'input').map((a) => [a.flag, a.example ? 'example' : 'own']))));
 	let files = $state<Record<string, File | null>>({});
 	let picked = $state('');
+	const resumable = $derived(resumes(template));
+	const earlier = $derived(runsFor(template, runs));
+	let from = $state('');
+	const continued = $derived(earlier.some((r) => r.order === from) ? from : '');
 	const model = $derived(cardOf(models, picked));
 	let errors = $state<Record<string, string>>({});
 	let refusal = $state('');
@@ -137,9 +144,14 @@
 				if (!keys.includes(key)) keys.push(key);
 			}
 			if (gone.signal.aborted) return;
+			const args = argsWith(template, chosen);
+			if (continued) {
+				args.push(...resumeArgsOf(template, continued));
+				keys.push(outputKeyOf(continued));
+			}
 			ordering = true;
 			stage = 'Placing the order…';
-			const placed = await postOwn<{ correlationId: string | null }>(path, runJobOf(template, model, argsWith(template, chosen), keys));
+			const placed = await postOwn<{ correlationId: string | null }>(path, runJobOf(template, model, args, keys));
 			if (!placed.correlationId) throw new UploadError('The order was placed, but its id did not come back: find it on the overview.');
 			stage = 'Opening the order…';
 			try {
@@ -164,6 +176,25 @@
 		void place();
 	}}
 >
+	{#if resumable}
+		<div class="field">
+			<label for="start-from">Start from</label>
+			<select id="start-from" disabled={sending} bind:value={from}>
+				<option value="">A new run, from random weights</option>
+				{#each earlier as r (r.order)}
+					<option value={r.order}>Order {shortId(r.order, 8)}, {formatTime(r.ended_at)}{r.outcome === 'finished' ? '' : `, ${r.outcome ?? 'ended'}`}</option>
+				{/each}
+			</select>
+			{#if continued}
+				<p class="hint">It reads that order's output, {outputKeyOf(continued)}, and carries on from its {template.resume_file}.</p>
+			{:else if earlier.length === 0}
+				<p class="hint">{runsIncomplete ? 'Your earlier runs could not be read just now: they show again on the next reading of this page.' : `No run of yours has left a ${template.resume_file} to continue yet.`}</p>
+			{:else if runsIncomplete}
+				<p class="hint">Not all of your earlier runs could be read just now, so some may be missing here.</p>
+			{/if}
+		</div>
+	{/if}
+
 	{#each settable as a (a.flag)}
 		{@const step = sliderStep(a)}
 		<div class="field">
@@ -335,7 +366,8 @@
 		accent-color: var(--color-success);
 	}
 
-	.field input:not([type='range']) {
+	.field input:not([type='range']),
+	.field select {
 		box-sizing: border-box;
 		width: 100%;
 		min-width: 0;
@@ -518,7 +550,8 @@
 			grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 		}
 
-		.field input:not([type='range']) {
+		.field input:not([type='range']),
+		.field select {
 			font-size: 0.9rem;
 		}
 	}

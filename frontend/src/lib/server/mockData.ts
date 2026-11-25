@@ -11,6 +11,7 @@ import type {
 	AgentKeyIssued,
 	CommandAccepted,
 	CommandAnswered,
+	EarlierRun,
 	IssuedKey,
 	Filter,
 	Menu,
@@ -59,9 +60,10 @@ import {
 	mockRtx5090,
 	mockSizePrice
 } from '#lib/mockFixtures.js';
-import { type ChatMessage, modelsOfOrder, modelsOfStorage } from '#lib/models.js';
+import { baseName, type ChatMessage, isOrderOutput, modelsOfOrder, modelsOfStorage } from '#lib/models.js';
 import { sumByCurrency } from '#lib/numbers.js';
 import { NOT_BILLED } from '#lib/phases.js';
+import { outputKeyOf, resumeNamesOf } from '#lib/resume.js';
 
 export { isMockMode } from './utils';
 
@@ -470,6 +472,7 @@ export function mockJobLogs(order: string, page: { after: number; fromEnd: boole
 const MOCK_FILES: Record<string, { path: string; bytes: number }[]> = {
 	'o-0901': [
 		{ path: 'checkpoint.pt', bytes: 40_812_211 },
+		{ path: 'last.pt', bytes: 122_436_633 },
 		{ path: 'losses.json', bytes: 18_442 },
 		{ path: 'sample.txt', bytes: 2_048 }
 	],
@@ -478,6 +481,7 @@ const MOCK_FILES: Record<string, { path: string; bytes: number }[]> = {
 
 const PLACED_FILES = [
 	{ path: 'checkpoint.pt', bytes: 43_113_013 },
+	{ path: 'last.pt', bytes: 129_339_039 },
 	{ path: 'losses.json', bytes: 6_115 }
 ];
 
@@ -558,14 +562,17 @@ export function mockTemplates(): OrderTemplate[] {
 			name: 'couch',
 			title: 'Train a small GPT from scratch',
 			description:
-				'Trains couch, a small character-level GPT, from random weights on a text you give it, Shakespeare to start. Every 100 steps it prints its training and validation loss and a sample of what it writes, charted live in the order\'s Training tab; run it long and the validation loss turns up while the training loss keeps falling, which is overfitting. It keeps the weights of its lowest validation loss in /output as a checkpoint. On an RTX 5090 a step takes about 0.09 s, so 5,000 steps take about 8 minutes and 30,000 about 46; it stops at two hours, room for a card half as fast. Needs a driver that supports CUDA 13.',
-			image: 'registry.windlet.io/playground/gpt@sha256:c88b3b90d3a61fbbdc5f6e65f28ce1b94d2cb6b88e71e702c7a289d74b29a5de',
+				'Trains couch, a small character-level GPT, from random weights on a text you give it, Shakespeare to start. Every 100 steps it prints its training and validation loss and a sample of what it writes, charted live in the order\'s Training tab; run it long and the validation loss turns up while the training loss keeps falling, which is overfitting. It keeps the weights of its lowest validation loss in /output as a checkpoint. On an RTX 5090 a step takes about 0.09 s, so 5,000 steps take about 8 minutes and 30,000 about 46; it stops at two hours, room for a card half as fast. It can continue an earlier couch run from that order\'s output: it keeps the run\'s weights, the optimiser\'s state and the step it reached, and Training steps is the total, not the steps added: to add 5,000 steps to a run of 5,000, set Training steps to 10,000, and it must be more than the steps the run reached. Give it the same text, learning rate and warm-up to follow the run\'s schedule. Needs a driver that supports CUDA 13.',
+			image: 'registry.windlet.io/playground/gpt@sha256:a8dc8775e93d48d7716c062deec8a0f35813846699640a2ab5f9f95896397c3b',
 			args: ['--input-data-path', '/input/shakespeare.txt', '--output-dir', '/output', '--max-steps', '5000', '--learning-rate', '0.001', '--warm-up-steps', '100'],
 			deadline_seconds: 7200,
 			disk_bytes: 2147483648,
 			size: null,
+			contract: '1.0',
+			resume: ['--resume', '{dir}'],
+			resume_file: 'last.pt',
 			arguments: [
-				{ flag: '--max-steps', title: 'Training steps', description: 'How many steps it trains for. More steps learn more of the text, and past the lowest validation loss the model starts to memorise it rather than learn from it.', type: 'integer', default: '5000', min: 100, max: 30000, example: null },
+				{ flag: '--max-steps', title: 'Training steps', description: 'How many steps it trains for, counted from the start of a run it continues, so more than the steps that run reached. More steps learn more of the text, and past the lowest validation loss the model starts to memorise it rather than learn from it.', type: 'integer', default: '5000', min: 100, max: 30000, example: null },
 				{ flag: '--learning-rate', title: 'Learning rate', description: 'The largest step it takes. It climbs to this over the warm-up steps, then eases down along a cosine curve to a tenth of it by the last step. Too high and the loss jumps about or stops falling; too low and it learns little in the steps it has.', type: 'number', default: '0.001', min: 0.0001, max: 0.01, example: null },
 				{ flag: '--warm-up-steps', title: 'Warm-up steps', description: 'How many steps the learning rate takes to climb from almost nothing to its largest, so the first steps from random weights do not throw the model off course. Keep it well short of the training steps: a warm-up as long as the run only ever climbs and never eases down.', type: 'integer', default: '100', min: 0, max: 2000, example: null },
 				{ flag: '--input-data-path', title: 'Training text', description: 'A plain UTF-8 text file it learns to write like: the first 90% is trained on and the last 10% kept for validation.', type: 'input', default: '/input/shakespeare.txt', min: null, max: null, example: COUCH_EXAMPLE }
@@ -576,7 +583,7 @@ export function mockTemplates(): OrderTemplate[] {
 			title: 'Fine-tune a model to find a planted bug',
 			description:
 				'Fine-tunes Qwen2.5-Coder-1.5B-Instruct, a small open code model, to find a bug planted in a function. It answers with the number of the changed line, or none, and the order\'s Training tab charts how often it finds the planted line and how often it names a line in a function that has no bug.',
-			image: 'registry.windlet.io/playground/planted-bugs@sha256:f72f89d43f59c2339aa0e24dfe888cb2c4ced042a93f50cee8e9b005a5ec664c',
+			image: 'registry.windlet.io/playground/planted-bugs@sha256:22ad56a3aa653255bee5ffb1a5cae2a72f8b607eb83296adc36ae226da96d1d6',
 			args: ['--input-data-path', '/input/planted-bugs.jsonl', '--output-dir', '/output', '--steps', '50', '--lr', '0.0002'],
 			deadline_seconds: 3600,
 			disk_bytes: 4294967296,
@@ -655,8 +662,23 @@ export function mockForgetOutput(order: string, correlationId: string, now = Dat
 	return { id: correlationId, correlationId };
 }
 
-export function mockPlayground(): Playground {
-	return { templates: mockTemplates(), storage: mockStorage(), menu: { ...mockMenu(), charged: false, own_models: [mockOwnModel()] }, menuUnavailable: false };
+export function mockPlayground(now = Date.now()): Playground {
+	return { templates: mockTemplates(), storage: mockStorage(now), menu: { ...mockMenu(), charged: false, own_models: [mockOwnModel()] }, menuUnavailable: false, runs: mockEarlierRuns(now), runsIncomplete: false };
+}
+
+function mockEarlierRuns(now: number): EarlierRun[] {
+	const names = resumeNamesOf(mockTemplates()).names;
+	const trained = [
+		...placedRuns(now)
+			.filter((r) => r.outcome === 'finished' && r.to !== null)
+			.sort((a, b) => b.to! - a.to!)
+			.map((r) => ({ order: r.order, ended_at: iso(r.to!), files: PLACED_FILES })),
+		{ order: MOCK_TRAINED_ORDER, ended_at: iso(windowFrom(now) + 2 * DAY + 22.5 * HOUR), files: MOCK_FILES['o-0901'] ?? [] }
+	];
+	return trained.flatMap((t) => {
+		const held = names.filter((n) => t.files.some((f) => baseName(f.path) === n));
+		return held.length > 0 ? [{ order: t.order, ended_at: t.ended_at, outcome: 'finished' as const, files: held }] : [];
+	});
 }
 
 function mockOwnModel(): OwnModel {
@@ -692,7 +714,7 @@ export function mockCompleteUpload(upload: string, correlationId: string, now = 
 }
 
 export function mockPlaceOrder(correlationId: string, inputs: string[], now = Date.now()): CommandAccepted | string {
-	const missing = inputs.find((key) => !stored.has(key));
+	const missing = inputs.find((key) => (isOrderOutput(key) ? !mockEarlierRuns(now).some((r) => outputKeyOf(r.order) === key) : !stored.has(key)));
 	if (missing) return `Inputs: ${missing} is not in your storage.`;
 	placed.set(correlationId, now);
 	return { id: correlationId, correlationId };
@@ -850,7 +872,7 @@ export function mockModelServers(): ModelServer[] {
 			name: 'couch-gpt',
 			title: 'couch GPT',
 			description: 'Loads a checkpoint.pt that couch saved and continues the text you give it.',
-			image: 'registry.windlet.io/playground/gpt-serve@sha256:0874e7d663dc279b66488745a220ccdf2a5e585513ac9bd31b4a1c644ad50e69',
+			image: 'registry.windlet.io/playground/gpt-serve@sha256:ec845b82961affceefc2a52ef57397d28c003a54fad9c5c422407ee34cc12893',
 			loads: 'checkpoint.pt',
 			args: ['--checkpoint', '{file}'],
 			port: 8080,
