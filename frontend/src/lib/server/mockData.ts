@@ -516,7 +516,7 @@ export function mockJobStats(order: string, now = Date.now()): JobStats | null {
 
 const COUCH_EXAMPLE = {
 	title: 'Shakespeare (1.1 MB)',
-	url: 'https://raw.githubusercontent.com/karpathy/char-rnn/6f9487a6fe5b420b7ca9afb0d7c078e37c1d1b4e/data/tinyshakespeare/input.txt',
+	url: 'https://windlet.io/examples/shakespeare-v1.txt',
 	bytes: 1115394,
 	sha256: '86c4e6aa9db7c042ec79f339dcb96d42b0075e16b8fc2e86bf0ca57e2dc565ed'
 };
@@ -560,7 +560,7 @@ export function mockTemplates(): OrderTemplate[] {
 			arguments: [
 				{ flag: '--steps', title: 'Training steps', description: 'How many steps it trains for, each on about 85 functions.', type: 'integer', default: '50', min: 10, max: 500, example: null },
 				{ flag: '--lr', title: 'Learning rate', description: 'How far each step moves the adapter.', type: 'number', default: '0.0002', min: 0.00001, max: 0.001, example: null },
-				{ flag: '--input-data-path', title: 'Functions', description: 'A JSON Lines file with one function per line.', type: 'input', default: '/input/planted-bugs.jsonl', min: null, max: null, example: { title: 'Planted bugs in 38 open-source repositories (11.6 MB)', url: 'https://raw.githubusercontent.com/cameronpyne-smith/couch/90e0dd57011b78b8b6c29939c9225965872f94c7/projects/planted_bugs/data/planted-bugs.jsonl', bytes: 11619038, sha256: '3c2c52380f26b9b0af2d5e3998f6603a8324dc580a0c2c6b038274feb49dd3d4' } }
+				{ flag: '--input-data-path', title: 'Functions', description: 'A JSON Lines file with one function per line.', type: 'input', default: '/input/planted-bugs.jsonl', min: null, max: null, example: { title: 'Planted bugs in 38 open-source repositories (11.6 MB)', url: 'https://windlet.io/examples/planted-bugs-v1.jsonl', bytes: 11619038, sha256: '3c2c52380f26b9b0af2d5e3998f6603a8324dc580a0c2c6b038274feb49dd3d4' } }
 			]
 		}
 	];
