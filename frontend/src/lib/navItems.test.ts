@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountIdOf, ACCOUNT_NAV, backLinkOf, breadcrumbOf, homeTitleOf, isHomePage, movedToHost, navItemsOf } from './navItems';
+import { accountIdOf, ACCOUNT_NAV, backLinkOf, breadcrumbOf, homeTitleOf, isHomePage, movedToHost, navItemsOf, showsVisitorNav, VISITOR_LINKS } from './navItems';
 
 const A = '/accounts/00000000-0000-4000-8000-000000000001';
 
@@ -98,5 +98,18 @@ describe('navigation', () => {
 		expect(accountIdOf(`${A}/bill`)).toBe('00000000-0000-4000-8000-000000000001');
 		expect(accountIdOf('/accounts/currentUser')).toBeNull();
 		expect(accountIdOf('/')).toBeNull();
+	});
+});
+
+describe("a visitor's header (spec#363)", () => {
+	it('offers Docs and Security to whoever is not signed in on a public page', () => {
+		expect(VISITOR_LINKS.map((l) => l.href)).toEqual(['/docs', '/security']);
+		for (const state of ['anonymous', 'unknown', 'loading']) expect(showsVisitorNav('/', state)).toBe(true);
+		expect(showsVisitorNav('/docs/connect-a-machine', 'anonymous')).toBe(true);
+	});
+
+	it("keeps the account's tabs for a signed-in person and on an account's page", () => {
+		expect(showsVisitorNav('/', 'authenticated')).toBe(false);
+		expect(showsVisitorNav('/accounts/a1/playground', 'anonymous')).toBe(false);
 	});
 });

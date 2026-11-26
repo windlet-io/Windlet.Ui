@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { DOCS_PATH, GUIDE_INDEX, guideHref } from '#lib/docs.js';
-	import { FAQ, POINTS, TRY_IT } from '#lib/landing.js';
+	import { FAQ, ON_YOUR_MACHINE, STEPS, TRY_IT } from '#lib/landing.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import ConnectCard from './ConnectCard.svelte';
+	import HeroRun from './HeroRun.svelte';
 
 	interface Props {
 		bestEndpoint: string;
@@ -15,28 +16,58 @@
 
 <main class="landing">
 	<section class="hero">
-		<h1>Run AI jobs on your team's own GPUs.</h1>
-		<p class="lead">
-			Connect the GPU machines you already have with one command. Your team and their AI agents run training and inference on them from the
-			terminal, with live logs. <strong>Free.</strong>
-		</p>
-		<div class="cta">
-			{#if dashboardHref}
-				<a class="btn-primary" href={dashboardHref}>Open your account</a>
-			{:else}
-				<button type="button" class="btn-primary" onclick={() => openAuthDrawer('registration')}>Connect a machine, free</button>
-				<button type="button" class="btn-secondary" onclick={() => openAuthDrawer('login')}>Sign in</button>
-			{/if}
+		<div class="pitch">
+			<h1>Run AI jobs on your team's own GPUs.</h1>
+			<p class="lead">
+				Connect the GPU machines you already have with one command, alone or as a team. You and your AI agents then train, fine-tune and serve
+				models on them from the terminal, with live logs and charts. <strong>Free while in beta.</strong>
+			</p>
+			<div class="cta">
+				{#if dashboardHref}
+					<a class="btn-primary" href={dashboardHref}>Open your account</a>
+				{:else}
+					<button type="button" class="btn-primary" onclick={() => openAuthDrawer('registration')}>Get started, free</button>
+					<a class="btn-secondary" href="#how">How it works</a>
+				{/if}
+			</div>
 		</div>
+		<HeroRun />
 	</section>
 
-	<section class="how" aria-label="How it works">
-		{#each POINTS as point (point.title)}
-			<div>
-				<h2>{point.title}</h2>
-				<p>{point.text}</p>
+	<section class="how" id="how" aria-labelledby="how-title">
+		<h2 id="how-title">How it works</h2>
+		<ol class="steps">
+			{#each STEPS as step, i (step.title)}
+				<li>
+					<span class="n" aria-hidden="true">{i + 1}</span>
+					<div>
+						<h3>{step.title}</h3>
+						<p>{step.text}</p>
+					</div>
+				</li>
+			{/each}
+		</ol>
+		{#if !dashboardHref}
+			<div class="cta">
+				<button type="button" class="btn-primary" onclick={() => openAuthDrawer('registration')}>Create your account</button>
+				<span class="aside">or let your agent do it: the commands below sign you up too.</span>
 			</div>
-		{/each}
+		{/if}
+	</section>
+
+	<ConnectCard {bestEndpoint} />
+
+	<section class="machine" aria-labelledby="machine-title">
+		<h2 id="machine-title">What runs on your machine</h2>
+		<ul>
+			{#each ON_YOUR_MACHINE as point (point.title)}
+				<li>
+					<h3>{point.title}</h3>
+					<p>{point.text}</p>
+				</li>
+			{/each}
+		</ul>
+		<p class="more"><a href="/security">How we keep your machines, files and keys safe</a></p>
 	</section>
 
 	<section class="try" aria-labelledby="try-title">
@@ -46,12 +77,8 @@
 		</div>
 		{#if playgroundHref}
 			<a class="btn-secondary" href={playgroundHref}>Open the Playground</a>
-		{:else}
-			<button type="button" class="btn-secondary" onclick={() => openAuthDrawer('registration')}>Create an account</button>
 		{/if}
 	</section>
-
-	<ConnectCard {bestEndpoint} />
 
 	<section class="faq" aria-labelledby="faq-title">
 		<h2 id="faq-title">Questions</h2>
@@ -81,12 +108,19 @@
 	.landing {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 24px;
+		gap: 32px;
 		padding: 24px 16px 48px;
 		box-sizing: border-box;
 		width: 100%;
 		max-width: 1100px;
 		margin: 0 auto;
+	}
+
+	.hero {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 24px;
+		align-items: center;
 	}
 
 	.hero h1 {
@@ -112,27 +146,80 @@
 	.cta {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 10px;
+		align-items: center;
+		gap: 10px 14px;
 		margin-top: 20px;
 	}
 
-	.how {
+	.aside {
+		font-size: 0.88rem;
+		color: var(--color-text-lo);
+	}
+
+	section > h2,
+	.faq h2,
+	.guides h2 {
+		margin: 0 0 12px;
+		font-size: 1.15rem;
+	}
+
+	.steps {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 20px;
+		gap: 16px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
 
-	.how h2,
-	.try h2 {
-		margin: 0 0 6px;
-		font-size: 1.05rem;
+	.steps li {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 12px;
+		align-items: start;
 	}
 
-	.how p,
+	.n {
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		background: var(--color-accent);
+		color: var(--color-canvas);
+		font-weight: 700;
+		font-size: 0.9rem;
+	}
+
+	h3 {
+		margin: 2px 0 4px;
+		font-size: 1rem;
+	}
+
+	.steps p,
+	.machine p,
 	.try p {
 		margin: 0;
 		line-height: 1.55;
 		color: var(--color-text-med);
+	}
+
+	.machine ul {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.machine li {
+		padding-left: 12px;
+		border-left: 2px solid var(--color-border);
+	}
+
+	.machine .more {
+		margin-top: 14px;
 	}
 
 	.try {
@@ -146,13 +233,13 @@
 		background: var(--color-surface-subtle);
 	}
 
-	.try p {
-		max-width: 680px;
+	.try h2 {
+		margin: 0 0 6px;
+		font-size: 1.05rem;
 	}
 
-	.faq h2 {
-		margin: 0 0 8px;
-		font-size: 1.05rem;
+	.try p {
+		max-width: 680px;
 	}
 
 	.faq details {
@@ -176,11 +263,6 @@
 		color: var(--color-text-med);
 	}
 
-	.guides h2 {
-		margin: 0 0 8px;
-		font-size: 1.05rem;
-	}
-
 	.guides h2 a {
 		color: inherit;
 	}
@@ -202,16 +284,26 @@
 	@media (min-width: 769px) {
 		.landing {
 			padding: 48px 24px 64px;
-			gap: 32px;
+			gap: 48px;
+		}
+
+		.hero {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+			gap: 40px;
 		}
 
 		.hero h1 {
 			font-size: 2.8rem;
 		}
 
-		.how {
+		.steps {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 			gap: 32px;
+		}
+
+		.machine ul {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 20px 32px;
 		}
 
 		.try {

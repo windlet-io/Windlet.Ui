@@ -15,24 +15,79 @@ export interface Point {
 	text: string;
 }
 
-export const POINTS: Point[] = [
+/** The three steps to a first job, in the order a visitor takes them. */
+export const STEPS: Point[] = [
 	{
-		title: 'One command per machine',
-		text: "Paste one command on a Linux box with an NVIDIA GPU. It joins your workspace and takes only your team's jobs."
+		title: 'Create an account',
+		text: 'Free while in beta. Work alone, or make a workspace and invite your team.'
 	},
 	{
-		title: 'Your team, your machines',
-		text: 'Invite people to a workspace, and see who ran what on which GPU and how busy each one is.'
+		title: 'Paste one command on a GPU machine',
+		text: 'On a Linux box with an NVIDIA GPU, the one command your account gives you joins it to your account or workspace. From then on it takes only your jobs.'
 	},
 	{
-		title: 'Built for agents',
-		text: 'Claude or any MCP assistant starts a job, follows its logs and fetches its results. No SSH, no shared passwords.'
+		title: 'Run jobs from the terminal or your agent',
+		text: 'Start a job, follow its logs live and fetch its results, from best, the command line, or from Claude or any MCP assistant you approve. No SSH, no shared passwords.'
 	}
 ];
 
+/** What the one command puts on a machine, as Windlet.Node's README says it. */
+export const ON_YOUR_MACHINE: Point[] = [
+	{
+		title: 'One service, not root',
+		text: 'The command installs windlet-node as a system service that runs under a user of its own, never as root.'
+	},
+	{
+		title: 'No open port',
+		text: 'The machine serves nothing inbound: it connects out to Windlet, and a job that answers on a port does so down a tunnel the machine itself opens.'
+	},
+	{
+		title: 'Each job in a closed container',
+		text: 'A job runs as an unprivileged user, reads only its own inputs and writes only its own output and scratch space, with no network unless it asks for one.'
+	},
+	{
+		title: 'Only your jobs',
+		text: "A machine takes the jobs of your account or workspace and nobody else's: you, the people you invite and the agents you approve."
+	}
+];
+
+/**
+ * A real couch run on windlet.io, read from its Training tab: 2,000 steps on an A100 40GB in spec#339's proof, at the template's
+ * settings of the day. Each reading is [step, loss, val_loss].
+ */
+export const HERO_RUN = {
+	model: 'NVIDIA A100 40GB',
+	steps: 2000,
+	readings: [
+		[0, 4.19, 4.199],
+		[100, 2.422, 2.45],
+		[200, 2.034, 2.112],
+		[300, 1.715, 1.878],
+		[400, 1.54, 1.739],
+		[500, 1.423, 1.626],
+		[600, 1.344, 1.567],
+		[700, 1.294, 1.546],
+		[800, 1.232, 1.518],
+		[900, 1.189, 1.501],
+		[1000, 1.153, 1.474],
+		[1100, 1.112, 1.499],
+		[1200, 1.067, 1.499],
+		[1300, 1.024, 1.507],
+		[1400, 0.981, 1.529],
+		[1500, 0.951, 1.538],
+		[1600, 0.922, 1.542],
+		[1700, 0.88, 1.573],
+		[1800, 0.861, 1.589],
+		[1900, 0.825, 1.592]
+	] as const satisfies readonly (readonly [number, number, number])[]
+};
+
+/** The hero's chart starts past the first fall, so the two losses parting stays legible at its height. */
+export const HERO_FROM = 200;
+
 export const TRY_IT: Point = {
 	title: 'Train a small GPT on your own card',
-	text: "Once a machine is on, the Playground trains a GPT from scratch on Shakespeare. Watch its loss fall, then watch it overfit. About 8 minutes on an RTX 5090."
+	text: "Once a machine is on, the Playground trains a GPT from scratch on Shakespeare, charted live as above. About 8 minutes on an RTX 5090."
 };
 
 export interface Question {
