@@ -53,8 +53,8 @@ export function runsFor(template: Pick<OrderTemplate, 'contract' | 'resume' | 'r
 
 export function startFromHint(file: string, listed: number, short: RunsShort): string | null {
 	if (short === 'unread') return listed === 0 ? 'Your earlier runs could not be read just now: they show again on the next reading of this page.' : 'Some of your earlier runs could not be read just now: they show again on the next reading of this page.';
-	if (short === 'unlisted') return `The files of some of your runs are not all listed, so a run that left a ${file} may be missing here. Your agent reads one run's files with get-job-output.`;
-	if (short === 'newest') return listed === 0 ? `None of your newest runs has left a ${file} to continue. Your agent finds older ones with get-storage, files_named=${file}.` : `Only your newest runs are listed here. Your agent finds older ones with get-storage, files_named=${file}.`;
+	if (short === 'unlisted') return `The files of some of your runs are not all listed, so a run that left a ${file} may be missing here. Your agent reads one run's files with get-job-output, and finds the runs that hold it with get-storage, files_named=${file}.`;
+	if (short === 'newest') return listed === 0 ? `No run listed here has left a ${file} to continue, and not all your runs were read. Your agent finds the ones that hold it with get-storage, files_named=${file}.` : `Only your newest runs are listed here. Your agent finds older ones with get-storage, files_named=${file}.`;
 	return listed === 0 ? `No run of yours has left a ${file} to continue yet.` : null;
 }
 

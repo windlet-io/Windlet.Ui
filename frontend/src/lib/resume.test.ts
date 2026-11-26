@@ -126,9 +126,11 @@ describe('resume', () => {
 		expect(startFromHint('last.pt', 2, 'unread')).toContain('Some of your earlier runs could not be read');
 		const unlisted = startFromHint('last.pt', 0, 'unlisted');
 		expect(unlisted).toContain('not all listed');
+		expect(unlisted).toContain('files_named=last.pt');
 		expect(unlisted).not.toContain('newest');
 		const cut = startFromHint('last.pt', 0, 'newest');
-		expect(cut).toContain('None of your newest runs has left a last.pt');
+		expect(cut).toContain('No run listed here has left a last.pt');
+		expect(cut).toContain('not all your runs were read');
 		expect(cut).toContain('files_named=last.pt');
 		expect(cut).not.toContain('next reading');
 		expect(startFromHint('last.pt', 2, 'newest')).toContain('Only your newest runs are listed');

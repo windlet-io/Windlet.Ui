@@ -663,7 +663,7 @@ export function mockForgetOutput(order: string, correlationId: string, now = Dat
 }
 
 export function mockPlayground(now = Date.now()): Playground {
-	return { templates: mockTemplates(), storage: mockStorage(now), menu: { ...mockMenu(), charged: false, own_models: [mockOwnModel()] }, menuUnavailable: false, runs: mockEarlierRuns(now), runsIncomplete: false, runsShort: null };
+	return { templates: mockTemplates(), storage: mockStorage(now), menu: { ...mockMenu(), charged: false, own_models: [mockOwnModel()] }, menuUnavailable: false, runs: mockEarlierRuns(now), runsShort: null };
 }
 
 function mockEarlierRuns(now: number): EarlierRun[] {

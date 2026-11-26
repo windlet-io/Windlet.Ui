@@ -493,7 +493,6 @@ export interface Playground {
 	menu: Menu | null;
 	menuUnavailable: boolean;
 	runs: EarlierRun[];
-	runsIncomplete: boolean;
 	runsShort: RunsShort;
 }
 
