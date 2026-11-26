@@ -13,6 +13,7 @@
 	import { accountHref } from '#lib/navItems.js';
 	import { session } from '#lib/state/session.svelte.js';
 	import { loadWorkspaces } from '#lib/state/workspaces.svelte.js';
+	import { endAsk } from '#lib/workspaceEnd.js';
 
 	interface Pending {
 		title: string;
@@ -118,16 +119,12 @@
 	function askEnd() {
 		pending = owner
 			? {
-					title: `Close ${name}?`,
-					warning: 'Closing ends it for everyone: nobody works in it any more, and what it stores is removed. Hand it over first if it should go on without you. It cannot be undone.',
-					confirmLabel: 'Close it',
+					...endAsk(true, name),
 					variant: 'danger',
 					run: () => void depart('close')
 				}
 			: {
-					title: `Leave ${name}?`,
-					warning: 'It stops opening to you and your agents. Only a new invitation brings you back.',
-					confirmLabel: 'Leave',
+					...endAsk(false, name),
 					variant: 'danger',
 					run: () => void depart('leave')
 				};
@@ -143,7 +140,7 @@
 
 {#if res.data}
 	<div class="page">
-		<PageIntro label="Your role here" text={intro} />
+		<PageIntro label={`Your role: ${roleName(res.data.standing ?? 'member')}`} text={intro} />
 		{#if actionError}<p class="error" role="alert">{actionError}</p>{/if}
 
 		<ContentCard title="People">
