@@ -46,7 +46,7 @@ export function beforeStart(order: Pick<Order, 'phase' | 'started_at' | 'ended_a
 		notice:
 			order.phase === 'queued'
 				? (order.attempt ?? 1) > 1
-					? `Its node failed it before it started, so it waits for a node that has not tried it. If none takes it in time it ends at no charge. To try again at once, your agent stops it with stop-job and orders it again. ${UNTIL_IT_STARTS}`
+					? `Its node failed it before it started, so it waits for a node that has not tried it. If none takes it in time it ends at no charge. To try again at once, stop it (Stop, or your agent's stop-job) and order it again. ${UNTIL_IT_STARTS}`
 					: `Waiting for a node to take this order and get it ready. ${UNTIL_IT_STARTS}`
 				: `Its node is getting the image and the inputs ready, which can take many minutes when they are large. ${UNTIL_IT_STARTS}`,
 		logs: 'What the workload writes shows up here once it starts.',

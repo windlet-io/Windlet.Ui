@@ -109,7 +109,7 @@
 			<EmptyState title="No order running" description={anyOffered ? 'Drag a row of the menu here, or tap its Order.' : 'Nothing is on offer right now. When something is, drag it here from the menu, or tap its Order.'} />
 		{:else}
 			{#if tab === 'live'}
-				<OrderTable orders={liveShown.items} showStop hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
+				<OrderTable orders={liveShown.items} stopIn={accountId} hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
 				<Pager shown={liveShown} paging={livePaging} label="Pages of live orders" />
 			{:else if ended.length === 0}
 				<EmptyState title="Nothing has ended yet" />

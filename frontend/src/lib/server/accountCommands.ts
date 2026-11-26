@@ -211,7 +211,7 @@ function commandOf(body: unknown): Command | string {
 		return trimmed.length >= MODEL_KEY_MIN && trimmed.length <= MODEL_KEY_MAX && !/\s/.test(trimmed) ? { action, key: trimmed } : NOT_A_MODEL_KEY;
 	}
 	if (action === 'run-job') return runJobOf(body as Record<string, unknown>);
-	if (action === 'stop-job') return isOrderUuid(order) ? { action, order } : 'order is the id of one of your orders that runs.';
+	if (action === 'stop-job') return isOrderUuid(order) ? { action, order } : 'order is the id of one of your orders that has not ended.';
 	if (action === 'revoke-key') return typeof keyId === 'string' && KEY_ID.test(keyId) ? { action, keyId } : 'keyId is the id of one of the keys the account page lists.';
 	if (action === 'set-setting') {
 		if (typeof name !== 'string' || name.length > 64 || !SETTING_NAME.test(name)) return 'name is a setting the account page lists, such as node.upgrades.';

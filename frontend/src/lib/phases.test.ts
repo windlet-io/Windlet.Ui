@@ -230,7 +230,7 @@ describe('beforeStart', () => {
 		const words = beforeStart({ phase: 'queued', started_at: null, ended_at: null, attempt: 2 });
 		expect(words?.notice).toContain('a node that has not tried it');
 		expect(words?.notice).toContain('in time it ends at no charge');
-		expect(words?.notice).toContain('your agent stops it with stop-job');
+		expect(words?.notice).toContain("stop it (Stop, or your agent's stop-job)");
 	});
 
 	it('says nothing of a node failing it on a first attempt, told or not', () => {

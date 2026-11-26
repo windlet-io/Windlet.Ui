@@ -13,6 +13,8 @@
 	import ReceiptLine from '#lib/components/ReceiptLine.svelte';
 	import SeriesChart from '#lib/components/SeriesChart.svelte';
 	import StatTile from '#lib/components/StatTile.svelte';
+	import StopOrder from '#lib/components/StopOrder.svelte';
+	import { stoppable } from '#lib/stopOrder.js';
 	import Tabs from '#lib/components/Tabs.svelte';
 	import { fitTable } from '#lib/fitTable.js';
 	import { beforeStart, earlierAttempts, exitNotice, fetchingNotice, waitsForNotice } from '#lib/phases.js';
@@ -118,6 +120,7 @@
 			<span class="muted">queued {formatTime(order.queued_at)}</span>
 			{#if order.started_at}<span class="muted">started {formatTime(order.started_at)}</span>{/if}
 			{#if order.ended_at}<span class="muted">ended {formatTime(order.ended_at)}</span>{/if}
+			{#if stoppable(order) && page.params.accountId}<span class="stop"><StopOrder accountId={page.params.accountId} {order} /></span>{/if}
 		</div>
 		{#if fetching ?? before?.notice}<p class="reason muted">{fetching ?? before?.notice}</p>{/if}
 		{#if waits}<p class="reason muted">{waits}</p>{/if}
@@ -237,6 +240,10 @@
 		align-items: center;
 		gap: 8px 12px;
 		font-size: 0.85rem;
+	}
+
+	.stop {
+		margin-left: auto;
 	}
 
 	.reason {

@@ -7,14 +7,15 @@
 	import { orderedAs } from '#lib/receipt.js';
 	import { quotedNow } from '#lib/state/live.svelte.js';
 	import { clock } from '#lib/state/clock.svelte.js';
-	import MockAction from './MockAction.svelte';
+	import { stoppable } from '#lib/stopOrder.js';
 	import PhaseChip from './PhaseChip.svelte';
 	import ReceiptLine from './ReceiptLine.svelte';
+	import StopOrder from './StopOrder.svelte';
 
-	let { orders, showStop = false, hrefOf }: { orders: Order[]; showStop?: boolean; hrefOf?: (o: Order) => string } = $props();
+	let { orders, stopIn, hrefOf }: { orders: Order[]; stopIn?: string; hrefOf?: (o: Order) => string } = $props();
 
 	const quoted = $derived(quotedNow());
-	const columns = $derived(7 + (quoted ? 1 : 0) + (showStop ? 1 : 0));
+	const columns = $derived(7 + (quoted ? 1 : 0) + (stopIn ? 1 : 0));
 </script>
 
 <div class="table-scroll" {@attach fitTable}>
@@ -29,7 +30,7 @@
 				<th class="right">Running time</th>
 				<th>Receipt</th>
 				{#if quoted}<th class="right">Cost</th>{/if}
-				{#if showStop}<th></th>{/if}
+				{#if stopIn}<th></th>{/if}
 			</tr>
 		</thead>
 		<tbody>
@@ -45,7 +46,7 @@
 						{#if o.receipt}<ReceiptLine receipt={o.receipt} />{:else}<span class="muted">when placed</span>{/if}
 					</td>
 					{#if quoted}<td data-label="Cost" class="num right">{o.receipt ? formatMoney(o.billed ? o.billed.cost : costSoFar(o.receipt, o.started_at, o.ended_at, clock.now), o.receipt.currency) : '—'}</td>{/if}
-					{#if showStop}<td data-label="" class="action"><MockAction label="Stop" command={`stop-job naming ${o.order}`} /></td>{/if}
+					{#if stopIn}<td data-label="" class="action">{#if stoppable(o)}<StopOrder accountId={stopIn} order={o} />{/if}</td>{/if}
 				</tr>
 				{@const waits = waitsForNotice(o)}
 				{#if waits}
@@ -62,11 +63,6 @@
 <style>
 	.reason {
 		white-space: normal;
-		font-size: 0.78rem;
-	}
-
-	.action :global(.mock-action) {
-		padding: 5px 10px;
 		font-size: 0.78rem;
 	}
 </style>
