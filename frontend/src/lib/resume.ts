@@ -46,6 +46,12 @@ export function runsFor(template: Pick<OrderTemplate, 'contract' | 'resume' | 'r
 	return resumes(template) ? runs.filter((r) => r.files.includes(template.resume_file!)) : [];
 }
 
+export function startFromHint(file: string, listed: number, incomplete: boolean, unread: boolean): string | null {
+	if (unread) return listed === 0 ? 'Your earlier runs could not be read just now: they show again on the next reading of this page.' : 'Some of your earlier runs could not be read just now: they show again on the next reading of this page.';
+	if (incomplete) return listed === 0 ? `None of your newest runs has left a ${file} to continue. Your agent finds older ones with get-storage, files_named=${file}.` : `Only your newest runs are listed here. Your agent finds older ones with get-storage, files_named=${file}.`;
+	return listed === 0 ? `No run of yours has left a ${file} to continue yet.` : null;
+}
+
 export function resumeArgsOf(template: Pick<OrderTemplate, 'resume'>, order: string): string[] {
 	return (template.resume ?? []).map((a) => a.replaceAll(DIR_PLACEHOLDER, `${INPUT_ROOT}orders/${order}`));
 }

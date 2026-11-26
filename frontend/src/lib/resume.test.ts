@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EarlierRun, Order, OrderTemplate } from './apiTypes';
-import { continuing, outputKeyOf, pickedRun, resumeArgsOf, resumeNamesOf, resumes, RUNS_LISTED, runsFor, runsOf } from './resume';
+import { continuing, outputKeyOf, pickedRun, resumeArgsOf, resumeNamesOf, resumes, RUNS_LISTED, runsFor, runsOf, startFromHint } from './resume';
 
 const A = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 const B = '6c1f4e2a-8b3d-4c5e-9f70-1a2b3c4d5e6f';
@@ -118,5 +118,17 @@ describe('resume', () => {
 		expect(pickedRun(runs, '')).toBe('');
 		expect(continuing(couch, A, ['--max-steps', '10000'], ['shakespeare.txt'])).toEqual({ args: ['--max-steps', '10000', '--resume', `/input/orders/${A}`], keys: ['shakespeare.txt', `orders/${A}/`] });
 		expect(continuing(couch, '', ['--max-steps', '5000'], ['shakespeare.txt']), 'a new run sends what it did before').toEqual({ args: ['--max-steps', '5000'], keys: ['shakespeare.txt'] });
+	});
+
+	it('tells a failed read of the earlier runs apart from a list cut at the newest, and says nothing when every run is listed', () => {
+		expect(startFromHint('last.pt', 0, true, true)).toContain('could not be read just now');
+		expect(startFromHint('last.pt', 2, true, true)).toContain('Some of your earlier runs could not be read');
+		const cut = startFromHint('last.pt', 0, true, false);
+		expect(cut).toContain('None of your newest runs has left a last.pt');
+		expect(cut).toContain('files_named=last.pt');
+		expect(cut).not.toContain('next reading');
+		expect(startFromHint('last.pt', 2, true, false)).toContain('Only your newest runs are listed');
+		expect(startFromHint('last.pt', 0, false, false)).toBe('No run of yours has left a last.pt to continue yet.');
+		expect(startFromHint('last.pt', 2, false, false)).toBeNull();
 	});
 });

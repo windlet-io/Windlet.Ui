@@ -125,7 +125,7 @@ describe('the account reads', () => {
 			[`${QUERIES}/get-storage?limit=1000`]: () => answer(200, storage),
 			[`${QUERIES}/get-menu`]: () => answer(200, GET_MENU)
 		});
-		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toEqual({ templates: [{ name: 'couch' }], storage, menu: GET_MENU, menuUnavailable: false, runs: [], runsIncomplete: false });
+		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toEqual({ templates: [{ name: 'couch' }], storage, menu: GET_MENU, menuUnavailable: false, runs: [], runsIncomplete: false, runsUnread: false });
 	});
 
 	it("serve the Storage page get-storage, outputs and all, and one object's download by its key (spec#344)", async () => {
@@ -179,7 +179,7 @@ describe('the account reads', () => {
 			[`${QUERIES}/get-orders?limit=200`]: () => answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } }),
 			[`${QUERIES}/get-menu`]: () => answer(200, GET_MENU)
 		});
-		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toMatchObject({ templates: [couch], storage, runs: [], runsIncomplete: true });
+		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toMatchObject({ templates: [couch], storage, runs: [], runsIncomplete: true, runsUnread: true });
 	});
 
 	it("serve the Playground its earlier runs as whole when the objects go on past the page, since next pages the objects and not the outputs", async () => {
@@ -209,10 +209,10 @@ describe('the account reads', () => {
 				[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders: [] }),
 				[`${QUERIES}/get-menu`]: () => answer(200, GET_MENU)
 			});
-			return ((await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()) as { runsIncomplete: boolean }).runsIncomplete;
+			return (await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()) as { runsIncomplete: boolean; runsUnread: boolean };
 		};
-		expect(await read(1000)).toBe(true);
-		expect(await read(999)).toBe(false);
+		expect(await read(1000)).toMatchObject({ runsIncomplete: true, runsUnread: false });
+		expect(await read(999)).toMatchObject({ runsIncomplete: false, runsUnread: false });
 	});
 
 	it('serve the Playground with no storage when get-storage is refused, so every file is sent again', async () => {

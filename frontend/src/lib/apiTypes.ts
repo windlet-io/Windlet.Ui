@@ -494,6 +494,7 @@ export interface Playground {
 	menuUnavailable: boolean;
 	runs: EarlierRun[];
 	runsIncomplete: boolean;
+	runsUnread: boolean;
 }
 
 export interface EarlierRun {

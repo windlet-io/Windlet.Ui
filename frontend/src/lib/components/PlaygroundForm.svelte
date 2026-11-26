@@ -4,7 +4,7 @@
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatBytes, formatDuration, formatNumber, formatTime, shortId } from '#lib/format.js';
 	import { argsWith, cardOf, runJobOf, defaultsOf, INPUT_ROOT, inputKeyOf, inputModeOf, isStored, ownFileFault, ownKeyClash, ownKeyOf, sliderStep, valueFault } from '#lib/playground.js';
-	import { continuing, outputKeyOf, pickedRun, resumes, runsFor } from '#lib/resume.js';
+	import { continuing, outputKeyOf, pickedRun, resumes, runsFor, startFromHint } from '#lib/resume.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 	import { previewMessage, readAgain, readExample, readFile, type Reading } from '#lib/preview.js';
 	import { fetchExample, orderMessage, putInStorage, UploadError, uploadMessage } from '#lib/upload.js';
@@ -15,13 +15,14 @@
 		stored: StoredObject[];
 		runs: EarlierRun[];
 		runsIncomplete: boolean;
+		runsUnread: boolean;
 		menuUnavailable: boolean;
 		path: string;
 		onplaced: (order: string) => void | Promise<void>;
 		onbusy: (busy: boolean) => void;
 	}
 
-	let { template, models, stored, runs, runsIncomplete, menuUnavailable, path, onplaced, onbusy }: Props = $props();
+	let { template, models, stored, runs, runsIncomplete, runsUnread, menuUnavailable, path, onplaced, onbusy }: Props = $props();
 
 	const gone = new AbortController();
 	onMount(() => () => {
@@ -176,17 +177,16 @@
 		<div class="field">
 			<label for="start-from">Start from</label>
 			<select id="start-from" disabled={sending} bind:value={from}>
-				<option value="">A new run, from random weights</option>
+				<option value="">A new run</option>
 				{#each earlier as r (r.order)}
 					<option value={r.order}>Order {shortId(r.order, 8)}, {formatTime(r.ended_at)}{r.outcome === 'finished' ? '' : `, ${r.outcome ?? 'ended'}`}</option>
 				{/each}
 			</select>
 			{#if continued}
-				<p class="hint">It reads that order's output, {outputKeyOf(continued)}, and carries on from its {template.resume_file}.</p>
-			{:else if earlier.length === 0}
-				<p class="hint">{runsIncomplete ? 'Your earlier runs could not be read just now: they show again on the next reading of this page.' : `No run of yours has left a ${template.resume_file} to continue yet.`}</p>
-			{:else if runsIncomplete}
-				<p class="hint">Not every earlier run of yours is listed here: the newest are, or some could not be read just now.</p>
+				<p class="hint">It reads that order's output, {outputKeyOf(continued)}, and carries on from its {template.resume_file}. Steps such as Training steps are the run's total, so set them past what that run reached.</p>
+			{:else}
+				{@const hint = startFromHint(template.resume_file ?? '', earlier.length, runsIncomplete, runsUnread)}
+				{#if hint}<p class="hint">{hint}</p>{/if}
 			{/if}
 		</div>
 	{/if}
