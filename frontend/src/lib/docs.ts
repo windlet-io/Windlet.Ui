@@ -246,6 +246,7 @@ export function guides(bestEndpoint: string): Guide[] {
 								'Open Playground in your account: it opens on Train a small GPT from scratch.',
 								'Set Training steps, from 100 to 30,000: 5,000 to start.',
 								'Leave Learning rate (0.0001 to 0.01, 0.001 by default) and Warm-up steps (0 to 2,000, 100 by default) as they are to start. The rate climbs over the warm-up, then eases down to a tenth of itself by the last step; keep the warm-up well short of the training steps.',
+								'Leave Dropout (0 to 0.5, 0.2 by default), Weight decay (0 to 0.5, 0.1 by default) and Patience (0 to 50, 5 by default) as they are to start. The first two hold off overfitting; Patience ends the run once its validation loss has not fallen for that many evaluations, one every 100 steps, and 0 trains to the last step.',
 								'Choose the training text: the Shakespeare example (1.1 MB), or a plain UTF-8 text file of yours, up to 1 GiB.',
 								'Under Run it on, pick your card, and choose Train. The order opens: follow it in its Training tab.'
 							]
@@ -266,7 +267,7 @@ export function guides(bestEndpoint: string): Guide[] {
 					blocks: [
 						{
 							kind: 'p',
-							text: 'Both losses fall at first, and the samples turn from noise into words. Run it long and the validation loss turns up while the training loss keeps falling: the model is memorising the text rather than learning from it. That is overfitting, and the checkpoint keeps the weights from before it began.'
+							text: 'Both losses fall at first, and the samples turn from noise into words. Run it long and the validation loss turns up while the training loss keeps falling: the model is memorising the text rather than learning from it. That is overfitting, and the checkpoint keeps the weights from before it began. Raise Dropout or Weight decay to hold it off longer. With Patience the run ends itself once it has stopped improving, and says so in its last lines, so the card is free sooner.'
 						}
 					]
 				},
