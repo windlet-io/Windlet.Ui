@@ -109,6 +109,29 @@ describe('the account reads', () => {
 		expect(await res.json()).toMatchObject({ orders: GET_ORDERS.orders, menu: null, menuUnavailable: true });
 	});
 
+	it('serve the overview with no members when list-workspace-members is refused, the orders still shown', async () => {
+		env.WINDLET_API_URL = API;
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-orders`]: () => answer(200, GET_ORDERS),
+			[`${QUERIES}/get-menu`]: () => answer(200, GET_MENU),
+			[`${QUERIES}/list-workspace-members`]: () => answer(403, { error: { code: 'FORBIDDEN', message: 'Not a workspace member.' } })
+		});
+		const res = await readOverview(eventFor(asFetch(fetchFn)));
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({ orders: GET_ORDERS.orders, members: [] });
+	});
+
+	it('answer a signed-out visitor with the empty overview, members included', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, {});
+		const anonymous = eventFor(asFetch(fetchFn));
+		anonymous.locals.isAuthenticated = false;
+		const res = await readOverview(anonymous);
+		expect(await res.json()).toEqual({ orders: [], menu: null, menuUnavailable: false, templates: [], members: [] });
+		expect(asked(fetchFn)).toEqual([]);
+	});
+
 	it('refuse the whole overview when get-orders is refused', async () => {
 		env.WINDLET_API_URL = API;
 		vi.spyOn(console, 'error').mockImplementation(() => {});
