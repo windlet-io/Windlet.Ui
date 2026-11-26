@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
+	import { page } from '$app/state';
 	import InfoToggle from '#lib/components/InfoToggle.svelte';
 	import { linkedTo, openWhenLinked } from '#lib/state/linked.js';
-	import { readChoice, writeChoice } from '#lib/state/remembered.js';
+	import { aboutKeyOf, readChoice, writeChoice } from '#lib/state/remembered.js';
 
 	interface Props {
 		title?: string;
@@ -20,15 +21,18 @@
 
 	const id = $props.id();
 	const ABOUT = ['shown', 'hidden'] as const;
-	const aboutKey = $derived(`about:${title}`);
+	const aboutKey = $derived(aboutKeyOf(page.route.id, title));
 	let shown = $state(false);
 	const FOLD = ['open', 'closed'] as const;
 	const foldKey = $derived(`fold:${title}`);
 	let foldedAway = $state(false);
 	const closed = $derived(foldedAway && !open);
 
-	onMount(() => {
+	$effect(() => {
 		if (info) shown = readChoice(aboutKey, ABOUT, 'hidden') === 'shown';
+	});
+
+	onMount(() => {
 		if (collapsible) foldedAway = readChoice(foldKey, FOLD, 'open') === 'closed' && !linkedTo(location.hash, anchor);
 		return collapsible ? openWhenLinked(anchor, () => (foldedAway = false), window) : undefined;
 	});

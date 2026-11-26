@@ -197,7 +197,7 @@
 
 {#if res.data}
 	{#if loaded}
-		<ContentCard title={ready ? 'Loaded model' : 'Loading the model…'} subtitle={ready ? `It holds one of your cards until you unload it${until ? ` or ${formatClock(until)}` : ''}.` : 'Its machine is starting it: the first load on a machine downloads its image, which takes a few minutes.'} info>
+		<ContentCard title={ready ? 'Loaded model' : 'Loading the model…'} subtitle={ready ? `It holds one of your cards until you unload it${until ? ` or ${formatClock(until)}` : ''}.` : 'Its machine is starting it: the first load on a machine downloads its image, which takes a few minutes.'}>
 			<div class="loaded">
 				{#if ready}
 					<div class="chat" bind:this={log} aria-live="polite">
@@ -245,7 +245,7 @@
 	{/if}
 
 	{#if starting && !loaded && placed}
-		<ContentCard title="Loading the model…" subtitle="Its order is placed and shows here as soon as the platform has it." info>
+		<ContentCard title="Loading the model…" subtitle="Its order is placed and shows here as soon as the platform has it.">
 			<div class="foot placed">
 				<span class="hint">Order <a href={accountHref(accountId, `orders/${placed}`)}>{shortId(placed ?? '')}</a> · <button class="link" type="button" onclick={readPlaced}>Read again</button></span>
 				<button class="btn-secondary" type="button" disabled={busy !== '' || stopped === placed} onclick={unload}>{busy === 'unload' || stopped === placed ? 'Stopping…' : 'Stop'}</button>

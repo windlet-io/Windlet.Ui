@@ -25,6 +25,10 @@ export function initialChoice<T extends string>(hash: string, key: string | unde
 	return key ? readChoice(key, allowed, fallback) : fallback;
 }
 
+export function aboutKeyOf(route: string | null, title: string): string {
+	return route ? `about:${route}:${title}` : `about:${title}`;
+}
+
 export function writeChoice(key: string, value: string): void {
 	try {
 		localStorage.setItem(CHOICE_PREFIX + key, value);

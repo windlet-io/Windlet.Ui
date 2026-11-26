@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CHOICE_PREFIX, initialChoice, readChoice, readText, writeChoice } from './remembered';
+import { aboutKeyOf, CHOICE_PREFIX, initialChoice, readChoice, readText, writeChoice } from './remembered';
 
 function storage(items: Record<string, string> = {}): Storage {
 	return {
@@ -47,6 +47,14 @@ describe('a choice the browser remembers', () => {
 		expect(initialChoice('', 'orders-view', views, 'live')).toBe('ended');
 		expect(initialChoice('#unknown', 'orders-view', views, 'live')).toBe('ended');
 		expect(initialChoice('', undefined, views, 'live')).toBe('live');
+	});
+});
+
+describe("where a card's (i) is remembered", () => {
+	it('is its page and its title, so two pages with a card of one title keep their own', () => {
+		expect(aboutKeyOf('/accounts/[accountId]/account', 'Settings')).not.toBe(aboutKeyOf('/accounts/[accountId]/host/nodes/[id]', 'Settings'));
+		expect(aboutKeyOf('/accounts/[accountId]/account', 'Settings')).toBe(aboutKeyOf('/accounts/[accountId]/account', 'Settings'));
+		expect(aboutKeyOf(null, 'Settings')).toBe('about:Settings');
 	});
 });
 

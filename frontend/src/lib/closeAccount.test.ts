@@ -28,6 +28,7 @@ describe('the Close account card', () => {
 		expect(words).toMatch(/conversation with support stays, closed/);
 		expect(words).toMatch(/Nothing ends what the account still holds/);
 		for (const command of ['stop-job', 'retire-node', 'delete-objects', 'forget-job-output']) expect(words).toContain(command);
+		for (const command of ['stop-job', 'retire-node', 'delete-objects', 'forget-job-output']) expect(closeConfirm(null).first).toContain(command);
 		expect(words).toMatch(/hand over or close a workspace you own/);
 		expect(words).not.toMatch(/with Stop/);
 	});

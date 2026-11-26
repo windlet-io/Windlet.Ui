@@ -299,7 +299,8 @@
 {/if}
 
 <ConfirmModal show={closeAsking} title={closeAsked.title} confirmLabel={closeAsked.confirmLabel} variant="danger" onconfirm={() => void closeAccount()} oncancel={() => (closeAsking = false)}>
-	{closeAsked.warning}
+	<p class="confirm-says">{closeAsked.warning}</p>
+	<p class="confirm-says">{closeAsked.first}</p>
 </ConfirmModal>
 
 <ConfirmModal
@@ -380,6 +381,10 @@
 		font-size: 0.9rem;
 		color: var(--color-text-hi);
 		cursor: pointer;
+	}
+
+	.confirm-says {
+		margin: 0 0 8px;
 	}
 
 	.key-held {
