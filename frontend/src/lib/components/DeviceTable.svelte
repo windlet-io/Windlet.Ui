@@ -2,6 +2,7 @@
 	import type { Device } from '#lib/apiTypes.js';
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatBytes, formatCompute, formatReading, formatTime } from '#lib/format.js';
+	import { shortDeviceId } from '#lib/nodes.js';
 
 	let { devices }: { devices: Device[] } = $props();
 </script>
@@ -10,28 +11,26 @@
 	<table class="data-table">
 		<thead>
 			<tr>
+				<th>Card</th>
 				<th>Device</th>
-				<th>Name</th>
 				<th>Compute</th>
 				<th class="right">Memory free / total</th>
 				<th class="right">Util</th>
 				<th class="right">Temp</th>
 				<th class="right">Power</th>
-				<th>Isolation</th>
 				<th>Availability</th>
 			</tr>
 		</thead>
 		<tbody>
 			{#each devices as d (d.id)}
 				<tr>
-					<td data-label="Device" class="mono">{d.id}{#if d.slicing === 'mig'} <span class="chip neutral">MIG</span>{/if}</td>
-					<td data-label="Name">{d.name}</td>
+					<td data-label="Card">{d.name}{#if d.slicing === 'mig'} <span class="chip neutral">MIG</span>{/if}</td>
+					<td data-label="Device" class="mono" title={d.id}>{shortDeviceId(d.id)}</td>
 					<td data-label="Compute">{d.compute.map((c) => formatCompute(c)).join(', ')}</td>
 					<td data-label="Memory free / total" class="num right">{formatBytes(d.memory.free_bytes)} / {formatBytes(d.memory.total_bytes)}</td>
 					<td data-label="Util" class="num right">{formatReading(d.utilisation_pct, '%')}</td>
 					<td data-label="Temp" class="num right">{formatReading(d.temperature_c, ' °C')}</td>
 					<td data-label="Power" class="num right">{formatReading(d.power_w, ' W')}</td>
-					<td data-label="Isolation" class="mono">{d.isolation ?? 'process'}</td>
 					<td data-label="Availability">
 						{#if d.availability?.state === 'busy'}
 							<span class="busy">

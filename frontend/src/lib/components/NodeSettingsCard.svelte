@@ -6,7 +6,7 @@
 	import SettingGrid from '#lib/components/SettingGrid.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
 	import { NODE_INSTALL_COMMAND } from '#lib/nodeInstall.js';
-	import { groupId, settingsNow, settingsOfGroup } from '#lib/nodeSettings.js';
+	import { groupId, pinnedApart, settingNow, settingsNow, settingsOfGroup } from '#lib/nodeSettings.js';
 
 	interface Props {
 		settings: NodeSettings | null;
@@ -45,12 +45,28 @@
 		<Tabs {tabs} bind:active={() => active, (id) => (picked = id)} label="Groups of settings" wrap />
 		{#each shown.groups as group (group)}
 			{@const tab = groupId(group)}
+			{@const split = pinnedApart(settingsOfGroup(shown.settings, group))}
 			<div id={`panel-${tab}`} class="pane" role="tabpanel" aria-labelledby={`tab-${tab}`} hidden={active !== tab}>
-				<SettingGrid>
-					{#each settingsOfGroup(shown.settings, group) as setting (setting.name)}
-						<NodeSettingRow {setting} {node} {onchanged} />
-					{/each}
-				</SettingGrid>
+				{#if split.changeable.length > 0}
+					<SettingGrid>
+						{#each split.changeable as setting (setting.name)}
+							<NodeSettingRow {setting} {node} {onchanged} />
+						{/each}
+					</SettingGrid>
+				{/if}
+				{#if split.pinned.length > 0}
+					<div class="pinned" class:alone={split.changeable.length === 0}>
+						<p class="pinned-title">Kept in the machine's env file, so not changed here</p>
+						<dl>
+							{#each split.pinned as setting (setting.name)}
+								<div class="pinned-row">
+									<dt title={setting.description}>{setting.label}</dt>
+									<dd>{settingNow(setting, setting.value)}</dd>
+								</div>
+							{/each}
+						</dl>
+					</div>
+				{/if}
 			</div>
 		{/each}
 		<p class="hint">Your agent does the same with get-node-settings and set-node-setting.</p>
@@ -85,6 +101,48 @@
 
 	.pane[hidden] {
 		display: none;
+	}
+
+	.pinned {
+		margin-top: 14px;
+		font-size: 0.85rem;
+	}
+
+	.pinned.alone {
+		margin-top: 0;
+	}
+
+	.pinned-title {
+		margin: 0 0 6px;
+		color: var(--color-text-lo);
+		font-size: 0.78rem;
+	}
+
+	.pinned dl {
+		margin: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+		gap: 4px 16px;
+	}
+
+	.pinned-row {
+		display: flex;
+		justify-content: space-between;
+		gap: 10px;
+		padding: 4px 0;
+		border-bottom: 1px solid var(--color-border);
+		min-width: 0;
+	}
+
+	.pinned dt {
+		color: var(--color-text-med);
+		overflow-wrap: anywhere;
+	}
+
+	.pinned dd {
+		margin: 0;
+		color: var(--color-text-hi);
+		white-space: nowrap;
 	}
 
 	.hint {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Node } from './apiTypes';
 import { mockHostCpu, mockRtx5090 } from './mockFixtures';
-import { applyNodeState, deviceSizes, DRAINING, floorRows, floorsMissed, floorsShown, HELD, IDLE_NOTICE, idleSince, nodeBadge, retiredLast, shortBuild, stopText } from './nodes';
+import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, nodeBadge, nodeDetails, retiredApart, shortBuild, shortDeviceId } from './nodes';
 
 const node: Node = {
 	name: 'node-a1',
@@ -57,9 +57,10 @@ describe('an idle node', () => {
 		for (const state of ['lost', 'registered'] as const) expect(idleSince({ state, status: 'open', idle_since: since })).toBeNull();
 	});
 
-	it('says a rented machine is charged until deleted, and what to do', () => {
-		expect(IDLE_NOTICE).toContain('charged by its provider until you delete it');
+	it('says a rented machine is charged until deleted and what to do, without saying every node is rented, since the API does not tell', () => {
+		expect(IDLE_NOTICE).toContain('If it is a machine you rent, its provider charges for it until it is deleted');
 		expect(IDLE_NOTICE).toContain('ask your agent to give it back');
+		expect(IDLE_NOTICE).not.toContain('A machine you rent is charged');
 		expect(IDLE_NOTICE).not.toContain('here');
 	});
 });
@@ -102,109 +103,37 @@ describe('a retired node', () => {
 		expect(shortBuild(undefined)).toBeNull();
 	});
 
-	it('comes after the nodes still serving, each side in its own order', () => {
+	it('is set apart from the nodes still serving, a closed one among them, each side in its own order', () => {
 		const a = { ...node, name: 'a', status: 'retired' as const };
 		const b = { ...node, name: 'b' };
 		const c = { ...node, name: 'c', status: 'retired' as const };
 		const d = { ...node, name: 'd', status: 'closed' as const };
-		expect(retiredLast([a, b, c, d]).map((n) => n.name)).toEqual(['b', 'd', 'a', 'c']);
+		const apart = retiredApart([a, b, c, d]);
+		expect(apart.serving.map((n) => n.name)).toEqual(['b', 'd']);
+		expect(apart.retired.map((n) => n.name)).toEqual(['a', 'c']);
 	});
 });
 
-describe('deviceSizes', () => {
-	const GIB = 1024 ** 3;
-
-	it('says the size each device sells as and what the next one needs, leaving out the CPU', () => {
-		const lines = deviceSizes({
-			devices: [mockRtx5090(), mockHostCpu()],
-			sizes: [
-				{ device: 'gpu-0', sells_as: ['small'], next: { size: 'medium', stopped_by: [{ floor: 'host_memory', needs_bytes: 24 * GIB, has_bytes: 16 * GIB }] } },
-				{ device: 'cpu', sells_as: [], next: { size: 'small', stopped_by: [{ floor: 'compute', needs_compute: 'cuda 12', has_compute: null }] } }
-			]
-		});
-		expect(lines).toEqual([
-			{ device: 'gpu-0', name: 'NVIDIA GeForce RTX 5090', sellsAs: 'small', next: 'medium', stops: ['24 GiB of host memory for its jobs, 16 GiB given (WINDLET_JOB_MEMORY)'] }
-		]);
+describe("what a node's page reads first (spec#366)", () => {
+	it('shortens a GPU id for the table, keeping a short one whole', () => {
+		expect(shortDeviceId('GPU-461205f8-3c5c-6e9d-93c9-06512b890b38')).toBe('GPU-461205f8…');
+		expect(shortDeviceId('gpu-0')).toBe('gpu-0');
+		expect(shortDeviceId('MIG-0123456789')).toBe('MIG-0123456789');
 	});
 
-	it('names the largest size a device sells as, and no next one past the menu', () => {
-		const [line] = deviceSizes({ devices: [mockRtx5090()], sizes: [{ device: 'gpu-0', sells_as: ['medium', 'large'], next: null }] });
-		expect(line).toMatchObject({ sellsAs: 'large', next: null, stops: [] });
+	it("counts the cards for orders and those its owner holds, never the host's CPU", () => {
+		const free = mockRtx5090({ availability: { state: 'free' } });
+		const held = mockRtx5090({ id: 'gpu-1', availability: { state: 'busy' } });
+		expect(cardsOf([free, held, mockHostCpu()])).toEqual({ cards: 2, held: 1 });
+		expect(cardsOf([free])).toEqual({ cards: 1, held: 0 });
+		expect(heldText(0)).toBe('none held by its owner');
+		expect(heldText(1)).toBe('1 held by its owner');
 	});
 
-	it('says nothing for a node that told no sizes, as one read before the platform did', () => {
-		expect(deviceSizes({ devices: [mockRtx5090()] })).toEqual([]);
-	});
-
-	it('words each floor by what is missing', () => {
-		expect(stopText({ floor: 'device_memory', needs_bytes: 77.6 * GIB, has_bytes: 31.8 * GIB })).toBe('46 GiB more device memory');
-		expect(stopText({ floor: 'host_memory', needs_bytes: 32 * GIB, has_bytes: null })).toBe('32 GiB of host memory for its jobs; the node does not say what it gives');
-		expect(stopText({ floor: 'compute', needs_compute: 'cuda 12.8', has_compute: 'cuda 12.4' })).toBe('cuda 12.8, the device has cuda 12.4');
-		expect(stopText({ floor: 'compute', needs_compute: 'cuda 12', has_compute: null })).toBe('cuda 12, which the device lacks');
-		expect(stopText({ floor: 'device_memory', needs_bytes: null, has_bytes: 31.8 * GIB })).toBe('more device memory');
-		expect(stopText({ floor: 'host_memory', needs_bytes: null, has_bytes: 16 * GIB })).toBe('more host memory for its jobs, 16 GiB given (WINDLET_JOB_MEMORY)');
-		expect(stopText({ floor: 'disk', needs_bytes: 200 * GIB, has_bytes: 116 * GIB })).toBe('200 GiB of free disk for its jobs, 116 GiB free');
-		expect(stopText({ floor: 'disk', needs_bytes: null, has_bytes: null })).toBe('more free disk for its jobs');
-	});
-});
-
-describe('floorRows', () => {
-	const GiB = 1024 ** 3;
-	const node = {
-		floors: [
-			{ size: 'small', met: true, floors: [{ floor: 'host_memory' as const, needs: 16 * GiB, has: 64 * GiB, met: true }] },
-			{
-				size: 'large',
-				met: false,
-				floors: [
-					{ floor: 'host_memory' as const, needs: 28 * GiB, has: 64 * GiB, met: true },
-					{ floor: 'image_room' as const, needs: 50 * GiB, has: 5 * GiB, met: false },
-					{ floor: 'download' as const, needs: 15_000_000, has: null, met: false }
-				]
-			}
-		]
-	};
-
-	it('lays each size out with what the node has of what it needs, and names only the floors some size has', () => {
-		const rows = floorRows(node);
-		expect(rows.map((r) => [r.size, r.met])).toEqual([
-			['small', true],
-			['large', false]
-		]);
-		expect(rows[1]!.cells.image_room).toEqual({ floor: 'image_room', met: false, text: '5 GiB of 50 GiB' });
-		expect(rows[1]!.cells.download?.text).toBe('not said of 14 MiB/s');
-		expect(rows[0]!.cells.image_room).toBeUndefined();
-		expect(floorsShown(rows)).toEqual(['host_memory', 'image_room', 'download']);
-		expect(floorsMissed(rows)).toEqual(['image_room', 'download']);
-	});
-
-	it('shows a missed floor apart from its need when rounding would make them read the same', () => {
-		const [row] = floorRows({ floors: [{ size: 'xlarge', met: false, floors: [{ floor: 'image_room', needs: 50 * GiB, has: 49.6 * GiB, met: false }, { floor: 'download', needs: 13_000_000, has: 12_530_000, met: false }] }] });
-		expect(row!.cells.image_room?.text).toBe('49.6 GiB of 50 GiB');
-		expect(row!.cells.download?.text).toBe('11.9 MiB/s of 12.4 MiB/s');
-		expect(stopText({ floor: 'image_room', needs_bytes: 50 * GiB, has_bytes: 49.6 * GiB })).toContain('of 50 GiB, 49.6 GiB now');
-	});
-
-	it('never reads a missed floor as its need or above it, however close', () => {
-		const [row] = floorRows({ floors: [{ size: 'xlarge', met: false, floors: [{ floor: 'image_room', needs: 50 * GiB, has: 50 * GiB - 2 * 1024 ** 2, met: false }] }] });
-		expect(row!.cells.image_room?.text).toBe('49.998 GiB of 50 GiB');
-		expect(stopText({ floor: 'download', needs_bytes: 13_000_000, has_bytes: 12_600_000 })).toBe('a link of 12.4 MiB/s, 12 MiB/s measured');
-		expect(stopText({ floor: 'image_room', needs_bytes: 50.4 * GiB, has_bytes: 50.2 * GiB })).toContain('an image of 50.4 GiB, 50.2 GiB now');
-		expect(stopText({ floor: 'image_room', needs_bytes: 50 * GiB, has_bytes: 50 * GiB - 1 })).toContain('of 50 GiB, 49.999999999 GiB now');
-		const [edge] = floorRows({ floors: [{ size: 'small', met: false, floors: [{ floor: 'image_room', needs: GiB, has: GiB - 100 * 1024, met: false }] }] });
-		expect(edge!.cells.image_room?.text).toBe('0.9999 GiB of 1 GiB');
-		expect(stopText({ floor: 'download', needs_bytes: 1024 ** 2, has_bytes: 1024 ** 2 - 1 })).toBe('a link of 1 MiB/s, 0.999999 MiB/s measured');
-		expect(stopText({ floor: 'image_room', needs_bytes: 1.04 * GiB, has_bytes: 1023.7 * 1024 ** 2 })).toContain('an image of 1.04 GiB, 1 GiB now');
-		expect(stopText({ floor: 'image_room', needs_bytes: 50 * GiB, has_bytes: 500 * 1024 ** 2 })).toContain('an image of 50 GiB, 500 MiB now');
-	});
-
-	it('is nothing for a node read before floors were served', () => {
-		expect(floorRows({})).toEqual([]);
-		expect(floorsShown([])).toEqual([]);
-	});
-
-	it('words the new stops with what raises them', () => {
-		expect(stopText({ floor: 'image_room', needs_bytes: 50 * GiB, has_bytes: 5 * GiB })).toContain('WINDLET_IMAGE_BOUND');
-		expect(stopText({ floor: 'download', needs_bytes: 15_000_000, has_bytes: null })).toBe('a link of 14 MiB/s; the node measured none');
+	it('puts registered, driver, build and contract on one line, leaving out what the node has not said', () => {
+		const date = (iso: string) => iso.slice(0, 10);
+		expect(nodeDetails({ registered_at: '2026-11-24T20:00:00Z', driver: '580.159.03', build: 'c95e8f9e4e85d0dc', contract: 2 }, date)).toEqual(['registered 2026-11-24', 'driver 580.159.03', 'build c95e8f9', 'contract 2']);
+		expect(nodeDetails({ registered_at: '2026-11-24T20:00:00Z', driver: null, build: null, contract: null }, date)).toEqual(['registered 2026-11-24']);
+		expect(nodeDetails({ registered_at: '2026-11-24T20:00:00Z', driver: null, contract: 0 }, date)).toEqual(['registered 2026-11-24', 'contract 0']);
 	});
 });

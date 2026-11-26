@@ -85,8 +85,7 @@
 	}
 </script>
 
-<SettingTile title={setting.label} target={setting.pinned || flag ? undefined : `${id}-field`} about={[setting.description]}>
-	{#snippet side()}{#if setting.pinned}<span class="chip neutral">Pinned</span>{/if}{/snippet}
+<SettingTile title={setting.label} target={flag ? undefined : `${id}-field`} about={[setting.description]}>
 	<p class="now">
 		Runs on now: <strong>{settingNow(setting, setting.value)}</strong>{#if setting.set !== null}; you set <strong>{settingNow(setting, setting.set)}</strong>{:else}, the machine's own{/if}
 	</p>
@@ -94,26 +93,22 @@
 		<p class="refused" role="status"><strong>The node would not take it.</strong> {setting.refused}</p>
 	{/if}
 	<div class="control">
-		{#if setting.pinned}
-			<p class="hint">The machine's owner keeps this in the machine's env file, so it is not changed here.</p>
+		{#if flag}
+			<button type="button" class="switch" class:on role="switch" aria-checked={on} aria-label={setting.label} disabled={sending} onclick={toggle}>
+				<span class="thumb"></span>
+			</button>
 		{:else}
-			{#if flag}
-				<button type="button" class="switch" class:on role="switch" aria-checked={on} aria-label={setting.label} disabled={sending} onclick={toggle}>
-					<span class="thumb"></span>
-				</button>
-			{:else}
-				<form class="field" onsubmit={save}>
-					<input id={`${id}-field`} type="text" inputmode={scale.whole ? 'numeric' : 'decimal'} autocomplete="off" aria-invalid={error !== ''} value={text} disabled={sending} oninput={(e) => edit(e.currentTarget.value)} />
-					<span class="unit">{scale.many}</span>
-					<button type="submit" class="btn-secondary small" disabled={sending || !changed}>{sending ? 'Saving…' : 'Save'}</button>
-				</form>
-			{/if}
-			{#if setting.set !== null}
-				<button type="button" class="use-own" disabled={sending} onclick={() => send(null)}>Use the machine's own</button>
-			{/if}
-			{#if error}<p class="error" role="alert">{error}</p>{/if}
-			{#if sent !== undefined}<p class="hint" role="status">Saved.</p>{/if}
+			<form class="field" onsubmit={save}>
+				<input id={`${id}-field`} type="text" inputmode={scale.whole ? 'numeric' : 'decimal'} autocomplete="off" aria-invalid={error !== ''} value={text} disabled={sending} oninput={(e) => edit(e.currentTarget.value)} />
+				<span class="unit">{scale.many}</span>
+				<button type="submit" class="btn-secondary small" disabled={sending || !changed}>{sending ? 'Saving…' : 'Save'}</button>
+			</form>
 		{/if}
+		{#if setting.set !== null}
+			<button type="button" class="use-own" disabled={sending} onclick={() => send(null)}>Use the machine's own</button>
+		{/if}
+		{#if error}<p class="error" role="alert">{error}</p>{/if}
+		{#if sent !== undefined}<p class="hint" role="status">Saved.</p>{/if}
 	</div>
 </SettingTile>
 

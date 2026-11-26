@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NodeSetting, NodeSettings } from './apiTypes';
-import { boundsText, draftDiffers, fieldText, groupId, parseSetting, scaleOf, settingAlreadyAsked, settingNow, settingsNow, settingsOfGroup } from './nodeSettings';
+import { boundsText, draftDiffers, fieldText, groupId, parseSetting, scaleOf, settingAlreadyAsked, pinnedApart, settingNow, settingsNow, settingsOfGroup } from './nodeSettings';
 
 const GIB = 1024 ** 3;
 const MOST_BYTES = 2 ** 50;
@@ -178,6 +178,13 @@ describe('the groups', () => {
 
 	it('lists a group by what it holds', () => {
 		expect(settingsOfGroup([bytes, setting({ name: 'busy', group: 'Sharing with your own use' })], 'Images')).toEqual([bytes]);
+	});
+
+	it("sets apart what the machine's env file pins, which is read here and never changed, keeping each side's order (spec#366)", () => {
+		const pinnedFlag = setting({ name: 'speed_test', unit: 'flag', pinned: true });
+		const pinnedBytes = setting({ name: 'image_bound_bytes', pinned: true });
+		expect(pinnedApart([pinnedFlag, bytes, pinnedBytes, flag])).toEqual({ changeable: [bytes, flag], pinned: [pinnedFlag, pinnedBytes] });
+		expect(pinnedApart([bytes])).toEqual({ changeable: [bytes], pinned: [] });
 	});
 });
 

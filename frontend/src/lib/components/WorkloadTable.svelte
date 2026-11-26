@@ -3,6 +3,7 @@
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatDuration, formatPrice, formatTime } from '#lib/format.js';
 	import { liveSeconds } from '#lib/numbers.js';
+	import { shortDeviceId } from '#lib/nodes.js';
 	import { orderedAs } from '#lib/receipt.js';
 	import { quotedNow } from '#lib/state/live.svelte.js';
 	import { clock } from '#lib/state/clock.svelte.js';
@@ -32,7 +33,7 @@
 				<tr>
 					<td data-label="Account">{#if w.holder === 'self'}<span class="chip neutral">yours</span>{:else}<span class="mono">{w.holder}</span>{/if}</td>
 					<td data-label="Size" class="mono">{orderedAs(w) ?? '—'}</td>
-					<td data-label="Device" class="mono">{w.device ?? '—'}</td>
+					<td data-label="Device" class="mono" title={w.device ?? undefined}>{w.device ? shortDeviceId(w.device) : '—'}</td>
 					<td data-label="Phase"><PhaseChip phase={w.phase} outcome={w.outcome} /></td>
 					<td data-label="Started" class="num">{formatTime(w.started_at ?? w.queued_at)}</td>
 					<td data-label="Ended" class="num">{formatTime(w.ended_at)}</td>

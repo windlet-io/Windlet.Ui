@@ -83,6 +83,10 @@ export function settingsOfGroup(settings: NodeSetting[], group: string): NodeSet
 	return settings.filter((s) => s.group === group);
 }
 
+export function pinnedApart(settings: NodeSetting[]): { changeable: NodeSetting[]; pinned: NodeSetting[] } {
+	return { changeable: settings.filter((s) => !s.pinned), pinned: settings.filter((s) => s.pinned) };
+}
+
 export function draftDiffers(draft: string, recorded: string, asked: number | null | undefined): boolean {
 	const typed = draft.trim();
 	return typed !== '' && (asked !== undefined || typed !== recorded);

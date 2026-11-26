@@ -11,13 +11,14 @@
 		badge?: string;
 		info?: boolean;
 		collapsible?: boolean;
+		startFolded?: boolean;
 		open?: boolean;
 		anchor?: string;
 		actions?: Snippet;
 		children?: Snippet;
 	}
 
-	let { title = '', subtitle = '', badge = '', info = false, collapsible = false, open = false, anchor, actions, children }: Props = $props();
+	let { title = '', subtitle = '', badge = '', info = false, collapsible = false, startFolded = false, open = false, anchor, actions, children }: Props = $props();
 
 	const id = $props.id();
 	const ABOUT = ['shown', 'hidden'] as const;
@@ -33,7 +34,7 @@
 	});
 
 	onMount(() => {
-		if (collapsible) foldedAway = readChoice(foldKey, FOLD, 'open') === 'closed' && !linkedTo(location.hash, anchor);
+		if (collapsible) foldedAway = readChoice(foldKey, FOLD, startFolded ? 'closed' : 'open') === 'closed' && !linkedTo(location.hash, anchor);
 		return collapsible ? openWhenLinked(anchor, () => (foldedAway = false), window) : undefined;
 	});
 
