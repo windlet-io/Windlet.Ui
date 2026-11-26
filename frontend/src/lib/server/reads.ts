@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelServer, NodeDetail, NodeSettings, ObjectUrl, Order, OrderTemplate, Playground, Storage, SupportThread, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelServer, NodeDetail, NodeSettings, ObjectUrl, Order, OrderTemplate, Playground, RunsShort, Storage, SupportThread, Usage } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { isStorageKey } from '#lib/playground.js';
 import { STORAGE_LIMIT } from '#lib/storage.js';
@@ -66,7 +66,8 @@ export function readPlayground(event: RequestEvent): Promise<Response> {
 				const unread = storage === null || orders === null;
 				const found = !asked || unread ? { runs: [], whole: !asked, unlisted: false } : runsOf(orders.orders, storage.outputs ?? [], names.names);
 				const cut = asked && (names.cut || (orders?.orders.length ?? 0) >= RUNS_READ || (storage?.outputs?.length ?? 0) >= PLAYGROUND_STORAGE_LIMIT);
-				return { templates: templates.templates, storage, runs: found.runs, runsShort: !asked ? null : unread ? 'unread' : found.unlisted ? 'unlisted' : cut || !found.whole ? 'newest' : null };
+				const runsShort: RunsShort = !asked ? null : unread ? 'unread' : found.unlisted ? 'unlisted' : cut || !found.whole ? 'newest' : null;
+				return { templates: templates.templates, storage, runs: found.runs, runsShort };
 			});
 			const [{ templates, storage, runs, runsShort }, menu] = await Promise.all([offered, menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS)]);
 			return { templates, storage, menu: menu.menu, menuUnavailable: menu.unavailable, runs, runsShort };
