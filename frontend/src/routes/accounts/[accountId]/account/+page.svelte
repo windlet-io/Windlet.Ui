@@ -180,7 +180,7 @@
 				</ContentCard>
 			</div>
 			<div id="panel-agent" class="tab-pane" role="tabpanel" aria-labelledby="tab-agent" hidden={section !== 'agent'}>
-				<ContentCard title="Agent keys" subtitle="The keys your agents hold on Windlet's BEST surface, up to 10, one per machine or service. A new sign-in or a key you mint adds one, and the others keep working. A key is shown once, when it is minted." info>
+				<ContentCard title="Agent keys" subtitle="The keys your agents hold on Windlet's BEST surface, up to 10, one per machine or service. A new sign-in or a key you mint adds one, and the others keep working. A key is shown once, when it is minted.">
 					{#if agentIssued}
 						<IssuedKey
 							answer={agentIssued}
@@ -234,7 +234,7 @@
 			</div>
 			{#if ownAccount}
 				<div id="panel-console" class="tab-pane" role="tabpanel" aria-labelledby="tab-console" hidden={section !== 'console'}>
-					<ContentCard title="OpenAI key" subtitle="The Console runs on Windlet's key. Add your own and it runs on yours instead, and OpenAI bills you. It is kept encrypted and never shown again." info>
+					<ContentCard title="OpenAI key" subtitle="The Console runs on Windlet's key. Add your own and it runs on yours instead, and OpenAI bills you. It is kept encrypted and never shown again.">
 						{#if !res.data.model_keys}
 							<p class="hint">Whether you hold a key could not be read just now. Reload the page to try again.</p>
 						{:else}

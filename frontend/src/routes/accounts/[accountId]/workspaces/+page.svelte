@@ -70,7 +70,7 @@
 		{#if actionError}<p class="error" role="alert">{actionError}</p>{/if}
 
 		{#if invitations.length > 0}
-			<ContentCard title="Invitations" subtitle="Joining shows your email address to the workspace's people." info>
+			<ContentCard title="Invitations" subtitle="Joining shows your email address to the workspace's people.">
 				<ul class="rows">
 					{#each invitations as i (i.invitation_id)}
 						<li class="row">
