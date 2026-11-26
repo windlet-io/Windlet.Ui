@@ -119,7 +119,7 @@
 		pending = owner
 			? {
 					title: `Close ${name}?`,
-					warning: 'Closing ends it for everyone: nobody works in it any more, and what it stores is removed. It cannot be undone.',
+					warning: 'Closing ends it for everyone: nobody works in it any more, and what it stores is removed. Hand it over first if it should go on without you. It cannot be undone.',
 					confirmLabel: 'Close it',
 					variant: 'danger',
 					run: () => void depart('close')

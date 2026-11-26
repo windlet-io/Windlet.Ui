@@ -85,7 +85,7 @@
 	}
 </script>
 
-<SettingTile title={setting.label} target={setting.pinned ? undefined : `${id}-field`} about={[setting.description]}>
+<SettingTile title={setting.label} target={setting.pinned || flag ? undefined : `${id}-field`} about={[setting.description]}>
 	{#snippet side()}{#if setting.pinned}<span class="chip neutral">Pinned</span>{/if}{/snippet}
 	<p class="now">
 		Runs on now: <strong>{settingNow(setting, setting.value)}</strong>{#if setting.set !== null}; you set <strong>{settingNow(setting, setting.set)}</strong>{:else}, the machine's own{/if}
@@ -98,7 +98,7 @@
 			<p class="hint">The machine's owner keeps this in the machine's env file, so it is not changed here.</p>
 		{:else}
 			{#if flag}
-				<button type="button" id={`${id}-field`} class="switch" class:on role="switch" aria-checked={on} aria-label={setting.label} disabled={sending} onclick={toggle}>
+				<button type="button" class="switch" class:on role="switch" aria-checked={on} aria-label={setting.label} disabled={sending} onclick={toggle}>
 					<span class="thumb"></span>
 				</button>
 			{:else}
