@@ -93,7 +93,7 @@ describe('the public docs', () => {
 
 	it('say what the Playground now offers beside the run: its settings, the Models tab, the output and the fine-tune (spec#345)', () => {
 		const text = words('train-a-small-gpt');
-		for (const fact of ['Learning rate', '0.0001 to 0.01', 'Warm-up steps', '0 to 2,000', 'Models tab', 'Your models', 'Talk to a small GPT', 'One model is loaded at a time', 'output.tar.gz', 'Fine-tune a model to find a planted bug', 'LoRA', 'an hour'])
+		for (const fact of ['Learning rate', '0.0001 to 0.01', 'Warm-up steps', '0 to 2,000', 'Dropout', '0 to 0.5, 0.2 by default', 'Weight decay', '0 to 0.5, 0.1 by default', 'Patience', '0 to 50, 5 by default', 'one every 100 steps', 'Models tab', 'Your models', 'Talk to a small GPT', 'One model is loaded at a time', 'output.tar.gz', 'Fine-tune a model to find a planted bug', 'LoRA', 'an hour'])
 			expect(text).toContain(fact);
 	});
 
