@@ -4,8 +4,6 @@
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatBytes, formatCompute } from '#lib/format.js';
 	import { ownRoom, sizeNow } from '#lib/menu.js';
-	import { endSizeDrag, startPickDrag } from '#lib/state/sizeDrag.svelte.js';
-	import Grip from './Grip.svelte';
 
 	let { models, onpick }: { models: OwnModel[]; onpick?: (pick: OrderPick) => void } = $props();
 </script>
@@ -14,7 +12,7 @@
 	<table class="data-table">
 		<thead>
 			<tr>
-				<th>Your machines' cards</th>
+				<th>Card</th>
 				<th class="right">Device memory</th>
 				<th>Compute</th>
 				<th class="right">Disk</th>
@@ -25,11 +23,11 @@
 		<tbody>
 			{#each models as m (m.model)}
 				{@const now = sizeNow(ownRoom(m))}
-				{@const draggable = onpick !== undefined && now !== 'not-offered'}
-				<tr class:unavailable={now === 'not-offered'} class:draggable {draggable} ondragstart={(e) => draggable && startPickDrag(e, { kind: 'model', id: m.model }, m.model)} ondragend={endSizeDrag}>
+				{@const orderable = onpick !== undefined && now !== 'not-offered'}
+				<tr class:unavailable={now === 'not-offered'}>
 					<td data-label="Card" class="wide">
 						<span class="cell">
-							<span class="name">{#if draggable}<Grip inline />{/if}{m.model}</span>
+							<span class="name">{m.model}</span>
 							<span class="muted desc">On your own machines, at no price.</span>
 						</span>
 					</td>
@@ -47,7 +45,7 @@
 					</td>
 					{#if onpick}
 						<td data-label="" class="action">
-							{#if draggable}<button type="button" class="btn-secondary order" aria-label={`Order ${m.model}`} onclick={() => onpick({ kind: 'model', id: m.model })}>Order</button>{/if}
+							{#if orderable}<button type="button" class="btn-secondary order" aria-label={`Order ${m.model}`} onclick={() => onpick({ kind: 'model', id: m.model })}>Order</button>{/if}
 						</td>
 					{/if}
 				</tr>
@@ -60,14 +58,6 @@
 	.order {
 		padding: 5px 10px;
 		font-size: 0.78rem;
-	}
-
-	tr.draggable {
-		cursor: grab;
-	}
-
-	tr.draggable:active {
-		cursor: grabbing;
 	}
 
 	.cell {

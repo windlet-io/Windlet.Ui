@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { cardOf, cardsFree, emailsOf, imageName, placedBy, shortOrderId } from './orderRows';
+
+const OWN = { asked: 'own', accepted: [{ offer: 'own', model: 'NVIDIA GeForce RTX 5090', price_per_second: 0 }], offer: 'own', model: 'NVIDIA GeForce RTX 5090', price_per_second: 0, currency: 'EUR' };
+const ME = 'me-0001';
+const MARIA = 'maria-0002';
+const emails = emailsOf([
+	{ member_id: ME, email: 'me@example.test', role: 'owner', joined_at: null },
+	{ member_id: MARIA, email: 'maria@example.test', role: 'member', joined_at: null }
+]);
+
+describe("an order's row on the overview (spec#369)", () => {
+	it('shortens an order id to its first eight characters, the link still the whole order', () => {
+		expect(shortOrderId('7b598eae-527e-4f97-b599-4dd7b7bc9fa9')).toBe('7b598eae');
+		expect(shortOrderId('o-0901')).toBe('o-0901');
+	});
+
+	it('names what ran by its image, without its registry and path, and a digest by its first twelve', () => {
+		expect(imageName('registry.windlet.io/synion/trainer:2026-11-25')).toBe('trainer:2026-11-25');
+		expect(imageName('busybox:1.37')).toBe('busybox:1.37');
+		expect(imageName('ghcr.io/team/bench@sha256:0123456789abcdef0123')).toBe('bench@0123456789ab');
+		expect(imageName(null)).toBeNull();
+		expect(imageName('')).toBeNull();
+	});
+
+	it('says who placed it as list-workspace-members names them, and You for the person reading', () => {
+		expect(placedBy({ ordered_by: MARIA, ordered_by_kind: 'agent', ordered_by_key: 'k-1', ordered_by_key_label: 'best-cli on bdd' }, emails, ME)).toEqual({ who: 'maria@example.test', how: 'Their agent, key best-cli on bdd' });
+		expect(placedBy({ ordered_by: ME, ordered_by_kind: 'agent', ordered_by_key: 'k-2', ordered_by_key_label: null }, emails, ME)).toEqual({ who: 'You', how: 'Your agent, a key with no label' });
+		expect(placedBy({ ordered_by: ME, ordered_by_kind: 'person', ordered_by_key: null }, emails, ME)).toEqual({ who: 'You', how: 'On a page' });
+		expect(placedBy({ ordered_by: 'gone-0003', ordered_by_kind: 'agent', ordered_by_key: null }, emails, ME)).toEqual({ who: 'Someone not named', how: 'Their agent' });
+	});
+
+	it('says nothing of who for an order taken before senders were recorded', () => {
+		expect(placedBy({}, emails, ME)).toBeNull();
+		expect(placedBy({ ordered_by: null, ordered_by_kind: null }, emails, ME)).toBeNull();
+	});
+
+	it("names the card it ran on: an own card's model, else what the receipt names", () => {
+		expect(cardOf({ size: null, receipt: OWN })).toBe('NVIDIA GeForce RTX 5090');
+		expect(cardOf({ size: 'small', receipt: { size: 'small', price_per_second: 0.001, currency: 'EUR' } })).toBe('small');
+		expect(cardOf({ size: 'small', receipt: null })).toBe('small');
+		expect(cardOf({ size: null, receipt: null })).toBe('—');
+	});
+
+	it("counts the team's cards free now across its machines, and none when it has no own card", () => {
+		const card = { model: 'RTX 5090', memory_bytes: 1, compute: { api: 'cuda', version: '13.0' }, disk_bytes: null };
+		expect(cardsFree({ own_models: [{ ...card, devices: 1, devices_free: 0 }, { ...card, model: 'A100', devices: 2, devices_free: 2 }] })).toEqual({ free: 2, total: 3 });
+		expect(cardsFree({ own_models: [] })).toBeNull();
+		expect(cardsFree(null)).toBeNull();
+	});
+});

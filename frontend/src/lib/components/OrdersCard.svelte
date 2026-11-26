@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import type { Menu, Order, OrderTemplate } from '#lib/apiTypes.js';
+	import type { Menu, Order, OrderTemplate, WorkspaceMember } from '#lib/apiTypes.js';
 	import { pickOfDrag, targetOf, type OrderPick } from '#lib/catalogue.js';
 	import { orderableMenu, quotesPrices } from '#lib/menu.js';
 	import { accountHref } from '#lib/navItems.js';
+	import { emailsOf } from '#lib/orderRows.js';
 	import { pickable, SIZE_DRAG_TYPE } from '#lib/orderForm.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
 	import { sizeDrag } from '#lib/state/sizeDrag.svelte.js';
@@ -21,11 +22,15 @@
 		menu: Menu | null;
 		templates: OrderTemplate[];
 		picked: OrderPick | null;
+		members?: WorkspaceMember[];
+		me?: string | null;
 		onpick: (pick: OrderPick | null) => void;
 		onplaced: () => void;
 	}
 
-	let { accountId, live, ended, menu, templates, picked, onpick, onplaced }: Props = $props();
+	let { accountId, live, ended, menu, templates, picked, members = [], me = null, onpick, onplaced }: Props = $props();
+
+	const emails = $derived(emailsOf(members));
 
 	let tab = $state('live');
 	let over = $state(false);
@@ -106,15 +111,15 @@
 				/>
 			{/key}
 		{:else if tab === 'live' && live.length === 0}
-			<EmptyState title="No order running" description={anyOffered ? 'Drag a row of the menu here, or tap its Order.' : 'Nothing is on offer right now. When something is, drag it here from the menu, or tap its Order.'} />
+			<EmptyState title="No order running" description={anyOffered ? 'Tap Order on a card below, or run a template from the Playground.' : 'No card is up to take an order right now. Once one is, tap its Order below.'} />
 		{:else}
 			{#if tab === 'live'}
-				<OrderTable orders={liveShown.items} stopIn={accountId} hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
+				<OrderTable orders={liveShown.items} stopIn={accountId} {emails} {me} hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
 				<Pager shown={liveShown} paging={livePaging} label="Pages of live orders" />
 			{:else if ended.length === 0}
 				<EmptyState title="Nothing has ended yet" />
 			{:else}
-				<OrderTable orders={endedShown.items} hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
+				<OrderTable orders={endedShown.items} {emails} {me} hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
 				<Pager shown={endedShown} paging={endedPaging} label="Pages of ended orders" />
 			{/if}
 		{/if}

@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelServer, NodeDetail, NodeSettings, ObjectUrl, Order, OrderTemplate, Playground, RunsShort, Storage, SupportThread, Usage } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelServer, NodeDetail, NodeSettings, ObjectUrl, Order, OrderTemplate, Playground, RunsShort, Storage, SupportThread, Usage, WorkspacePeople } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { isStorageKey } from '#lib/playground.js';
 import { STORAGE_LIMIT } from '#lib/storage.js';
@@ -31,15 +31,16 @@ export function menuWithin(reading: Promise<Menu>, ms: number): Promise<{ menu: 
 export function readOverview(event: RequestEvent): Promise<Response> {
 	return proxyQueries<AccountOverview>(event, {
 		read: async (run) => {
-			const [orders, menu, templates] = await Promise.all([
+			const [orders, menu, templates, people] = await Promise.all([
 				run<AccountOrders>('get-orders'),
 				menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS),
-				run<{ templates: OrderTemplate[] }>('get-templates').catch(() => ({ templates: [] }))
+				run<{ templates: OrderTemplate[] }>('get-templates').catch(() => ({ templates: [] })),
+				run<WorkspacePeople>('list-workspace-members').catch(() => ({ members: [] }))
 			]);
-			return { orders: orders.orders, menu: menu.menu, menuUnavailable: menu.unavailable, templates: templates.templates };
+			return { orders: orders.orders, menu: menu.menu, menuUnavailable: menu.unavailable, templates: templates.templates, members: people.members };
 		},
 		mock: () => mockOverview(),
-		anonymous: { orders: [], menu: null, menuUnavailable: false, templates: [] }
+		anonymous: { orders: [], menu: null, menuUnavailable: false, templates: [], members: [] }
 	});
 }
 

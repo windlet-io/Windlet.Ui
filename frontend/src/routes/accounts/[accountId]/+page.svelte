@@ -11,6 +11,8 @@
 	import { factsSince, foldOrders } from '#lib/liveFold.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { live } from '#lib/state/live.svelte.js';
+	import { session } from '#lib/state/session.svelte.js';
+	import { cardsFree } from '#lib/orderRows.js';
 
 	const QUEUED: ReadonlySet<string> = new Set(['JobQueued']);
 	const res = new OwnResource<AccountOverview>();
@@ -37,6 +39,8 @@
 			running: orders.filter((o) => o.phase === 'running').length
 		};
 	});
+	const menu = $derived(live.menu ?? res.data?.menu ?? null);
+	const free = $derived(cardsFree(menu));
 </script>
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see your orders and workloads." />
@@ -44,23 +48,29 @@
 {#if res.data && view}
 	<div class="page">
 		<div class="stat-grid">
-			<StatTile label="Orders live" value={String(view.live.length)} sub="queued, pulling or running" live={view.live.length > 0} />
-			<StatTile label="Running" value={String(view.running)} sub="workloads running now" />
+			{#if free}
+				<StatTile label="Cards free" value={`${free.free} / ${free.total}`} sub="on your machines, to take an order now" live={free.free > 0} />
+			{:else}
+				<StatTile label="Orders live" value={String(view.live.length)} sub="queued, pulling or running" live={view.live.length > 0} />
+			{/if}
+			<StatTile label="Running now" value={String(view.running)} sub={view.live.length > view.running ? `${view.live.length - view.running} more waiting or getting ready` : 'orders running on a card'} live={view.running > 0} />
 		</div>
 
 		<OrdersCard
 			{accountId}
 			live={view.live}
 			ended={view.ended}
-			menu={live.menu ?? res.data.menu}
+			{menu}
 			templates={res.data.templates}
+			members={res.data.members ?? []}
+			me={session.user?.accountId ?? null}
 			{picked}
 			onpick={(pick) => (picked = pick)}
 			onplaced={() => void res.refresh()}
 		/>
 
 		<MenuCard
-			menu={live.menu ?? res.data.menu}
+			{menu}
 			floors={false}
 			unavailable={res.data.menuUnavailable}
 			unavailableText="Your orders are current; the menu shows again on the next reading."

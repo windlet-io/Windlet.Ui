@@ -78,7 +78,7 @@ describe('the account reads', () => {
 		expect((await readSupport(anonymous)).status).toBe(401);
 	});
 
-	it('compose the overview from get-orders and get-templates, asked together, with its own menu beside them, and never ask for usage or the nodes', async () => {
+	it('compose the overview from get-orders and get-templates, asked together, with its own menu and the workspace members beside them, and never ask for usage or the nodes', async () => {
 		env.WINDLET_API_URL = API;
 		const release: (() => void)[] = [];
 		const held = (body: unknown) => () =>
@@ -89,11 +89,12 @@ describe('the account reads', () => {
 		const fetchFn = servingApi(API, ME, {
 			[`${QUERIES}/get-orders`]: held(GET_ORDERS),
 			[`${QUERIES}/get-templates`]: held({ templates: [{ name: 'hello' }] }),
-			[`${QUERIES}/get-menu`]: () => answer(200, GET_MENU)
+			[`${QUERIES}/get-menu`]: () => answer(200, GET_MENU),
+			[`${QUERIES}/list-workspace-members`]: () => answer(200, { members: [{ member_id: ME, email: 'me@example.test', role: 'owner', joined_at: null }] })
 		});
 		const res = await readOverview(eventFor(asFetch(fetchFn)));
-		expect(await res.json()).toEqual({ orders: GET_ORDERS.orders, menu: GET_MENU, menuUnavailable: false, templates: [{ name: 'hello' }] });
-		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-menu`, `${QUERIES}/get-orders`, `${QUERIES}/get-templates`]);
+		expect(await res.json()).toEqual({ orders: GET_ORDERS.orders, menu: GET_MENU, menuUnavailable: false, templates: [{ name: 'hello' }], members: [{ member_id: ME, email: 'me@example.test', role: 'owner', joined_at: null }] });
+		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-menu`, `${QUERIES}/get-orders`, `${QUERIES}/get-templates`, `${QUERIES}/list-workspace-members`]);
 	});
 
 	it('serve the overview when the menu cannot be read, saying so', async () => {

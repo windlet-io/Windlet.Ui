@@ -237,6 +237,11 @@ export interface Order {
 	cloud: string;
 	size: string | null;
 	asked?: string | null;
+	image?: string | null;
+	ordered_by?: string | null;
+	ordered_by_kind?: 'person' | 'agent' | null;
+	ordered_by_key?: string | null;
+	ordered_by_key_label?: string | null;
 	phase: WorkloadPhase;
 	attempt: number;
 	attempts?: OrderAttempt[];
@@ -516,6 +521,7 @@ export interface UploadPlan {
 
 export interface AccountOverview {
 	orders: Order[];
+	members?: WorkspaceMember[];
 	menu: Menu | null;
 	menuUnavailable: boolean;
 	templates: OrderTemplate[];

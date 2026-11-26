@@ -41,12 +41,12 @@
 	const shown = $derived(shownView(menuView.current, has));
 	const disk = $derived(orderable && priced ? extraDisk(orderable.menu) : null);
 	const subtitle = $derived(priced ? `${own.length > 0 ? `${OWN} ` : ''}${shown === 'catalogue' ? CATALOGUE : SIZES}` : OWN);
-	const badge = $derived(orderable ? `${orderable.ownNow + (priced ? (shown === 'catalogue' ? orderable.offersNow : orderable.now) : 0)} now` : undefined);
+	const badge = $derived(orderable && priced ? `${orderable.ownNow + (shown === 'catalogue' ? orderable.offersNow : orderable.now)} now` : undefined);
 	const sizePick = $derived(onpick ? (size: string) => onpick({ kind: 'size', id: size }) : undefined);
 </script>
 
 <ContentCard
-	title="Menu"
+	title={priced ? 'Menu' : 'Your cards'}
 	info
 	collapsible
 	{anchor}
