@@ -13,7 +13,7 @@
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { factsSince, foldNodeWorkloads, layNodeStates } from '#lib/liveFold.js';
 	import { layNodeReadings } from '#lib/nodeReadings.js';
-	import { cardsOf, heldText, IDLE_NOTICE, idleSince, nodeBadge, nodeDetails, shortBuild } from '#lib/nodes.js';
+	import { cardsOf, heldText, IDLE_NOTICE, idleSince, nodeBadge, nodeDetails, ordersBlocked, shortBuild } from '#lib/nodes.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { live as liveFacts } from '#lib/state/live.svelte.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
@@ -40,6 +40,7 @@
 {#if res.data && node}
 	{@const n = node}
 	{@const badge = nodeBadge(n)}
+	{@const blocked = ordersBlocked(n)}
 	<div class="page">
 		{#if badge.held && n.held}
 			<div class="notice danger" role="alert">
@@ -60,8 +61,8 @@
 		{/if}
 		<div class="stat-grid">
 			<StatTile label="State" value={badge.label} sub={`${badge.closed ? 'closed to orders, ' : ''}${n.observed_at ? `seen ${formatTime(n.observed_at)}` : 'not heard yet'}`} live={badge.live} />
-			{#if badge.noOrders}
-				<StatTile label="Cards for orders" value="—" sub={badge.noOrders} />
+			{#if blocked}
+				<StatTile label="Cards for orders" value="—" sub={blocked} />
 			{:else}
 				<StatTile label="Cards for orders" value={`${cards.cards - cards.held} / ${cards.cards}`} sub={heldText(cards.held)} />
 			{/if}

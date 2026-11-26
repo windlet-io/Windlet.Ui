@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Node } from './apiTypes';
 import { mockHostCpu, mockRtx5090 } from './mockFixtures';
-import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, nodeBadge, nodeDetails, retiredApart, shortBuild, shortDeviceId } from './nodes';
+import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, nodeBadge, nodeDetails, NOT_UP, ordersBlocked, retiredApart, shortBuild, shortDeviceId } from './nodes';
 
 const node: Node = {
 	name: 'node-a1',
@@ -128,6 +128,14 @@ describe("what a node's page reads first (spec#366)", () => {
 		expect(cardsOf([free])).toEqual({ cards: 1, held: 0 });
 		expect(heldText(0)).toBe('none held by its owner');
 		expect(heldText(1)).toBe('1 held by its owner');
+	});
+
+	it('offers no card for orders on a node that is not up, since the market places only on nodes up, its status reason first', () => {
+		expect(ordersBlocked({ state: 'up', status: 'open' })).toBeNull();
+		expect(ordersBlocked({ state: 'lost', status: 'open' })).toBe(NOT_UP.lost);
+		expect(ordersBlocked({ state: 'registered', status: 'open' })).toBe(NOT_UP.registered);
+		expect(ordersBlocked({ state: 'lost', status: 'closed' })).toBe('closed: no order is placed on it');
+		expect(ordersBlocked({ state: 'up', status: 'open', draining: true })).toBe(DRAINING);
 	});
 
 	it('puts registered, driver, build and contract on one line, leaving out what the node has not said', () => {

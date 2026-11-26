@@ -90,6 +90,15 @@ export function heldText(held: number): string {
 	return held === 0 ? 'none held by its owner' : `${held} held by its owner`;
 }
 
+export const NOT_UP: Record<Exclude<NodeState, 'up'>, string> = {
+	registered: 'not heard yet: no order is placed on it',
+	lost: 'lost: no order is placed on it'
+};
+
+export function ordersBlocked(node: Pick<Node, 'state' | 'status' | 'held' | 'draining'>): string | null {
+	return nodeBadge(node).noOrders ?? (node.state === 'up' ? null : NOT_UP[node.state]);
+}
+
 export function nodeDetails(node: Pick<Node, 'registered_at' | 'driver' | 'build' | 'contract'>, date: (iso: string) => string): string[] {
 	return [
 		`registered ${date(node.registered_at)}`,
