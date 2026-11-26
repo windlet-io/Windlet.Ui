@@ -5,6 +5,7 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import NodeCard from '#lib/components/NodeCard.svelte';
+	import PageIntro from '#lib/components/PageIntro.svelte';
 	import Pager from '#lib/components/Pager.svelte';
 	import TeamUsage from '#lib/components/TeamUsage.svelte';
 	import { OwnResource } from '#lib/loader.svelte.js';
@@ -28,7 +29,7 @@
 	const nodesShown = $derived(nodePaging.of(nodes));
 </script>
 
-<p class="intro">A node is a GPU machine of yours connected to Windlet. It runs this account's jobs.</p>
+<PageIntro label="About Nodes" text="A node is a GPU machine of yours connected to Windlet. It runs this account's jobs." />
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see your nodes." />
 
@@ -54,14 +55,6 @@
 {/if}
 
 <style>
-	.intro {
-		margin: 0;
-		padding-left: 1rem;
-		font-size: 0.9rem;
-		color: var(--color-text-med);
-		max-width: 70ch;
-	}
-
 	.nodes {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));

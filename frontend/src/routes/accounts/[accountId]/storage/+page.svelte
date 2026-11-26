@@ -4,6 +4,7 @@
 	import type { JobOutput, ObjectUrl, Storage } from '#lib/apiTypes.js';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import ContentCard from '#lib/components/ContentCard.svelte';
+	import PageIntro from '#lib/components/PageIntro.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import Pager from '#lib/components/Pager.svelte';
@@ -121,7 +122,7 @@
 	}
 </script>
 
-<p class="intro">What your account stores: the files you or your agent uploaded, which an order reads under /input, and what your orders left in /output. Everything here counts toward the quota.</p>
+<PageIntro label="About Storage" text="What your account stores: the files you or your agent uploaded, which an order reads under /input, and what your orders left in /output. Everything here counts toward the quota." />
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see what your account stores." />
 
@@ -136,7 +137,7 @@
 	</div>
 	{#if s.over_quota}<p class="error" role="status">Your storage is full: new uploads and new orders are refused until you delete something.</p>{/if}
 
-	<ContentCard title="Upload a file" subtitle="Up to 1 GiB from this page. A model file named as a server loads it, such as checkpoint.pt, shows in the Playground's Models tab.">
+	<ContentCard title="Upload a file" subtitle="Up to 1 GiB from this page. A model file named as a server loads it, such as checkpoint.pt, shows in the Playground's Models tab." info>
 		<div class="upload">
 			<label class="field">
 				<span>File</span>
@@ -152,7 +153,7 @@
 		{#if uploaded}<p class="notice muted" role="status">Stored as {uploaded}. An order reads it at /input/{uploaded}.</p>{/if}
 	</ContentCard>
 
-	<ContentCard title="Files" subtitle="What you or your agent uploaded, by key">
+	<ContentCard title="Files" subtitle="What you or your agent uploaded, by key" info>
 		{#if s.objects.length === 0}
 			<EmptyState title="No files" description="Upload one above, or have your agent upload it with request-upload." />
 		{:else}
@@ -179,7 +180,7 @@
 		{/if}
 	</ContentCard>
 
-	<ContentCard title="Orders' outputs" subtitle="What each order left in /output, stored as one archive, newest first">
+	<ContentCard title="Orders' outputs" subtitle="What each order left in /output, stored as one archive, newest first" info>
 		{#if (s.outputs?.length ?? 0) === 0}
 			<EmptyState title="No stored outputs" description="An order that writes to /output stores it here when it ends." />
 		{:else}
@@ -219,14 +220,6 @@
 />
 
 <style>
-	.intro {
-		margin: 0;
-		padding-left: 1rem;
-		font-size: 0.9rem;
-		color: var(--color-text-med);
-		max-width: 70ch;
-	}
-
 	.tiles {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));

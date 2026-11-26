@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import type { EarlierRun, OrderTemplate, OwnModel, RunsShort, StoredObject, TemplateArgument } from '#lib/apiTypes.js';
-	import InfoToggle from '#lib/components/InfoToggle.svelte';
+	import SettingGrid from '#lib/components/SettingGrid.svelte';
+	import SettingTile from '#lib/components/SettingTile.svelte';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatBytes, formatDuration, formatTime, shortId } from '#lib/format.js';
 	import { argsWith, cardOf, runJobOf, defaultsOf, INPUT_ROOT, inputKeyOf, inputModeOf, isStored, ownFileFault, ownKeyClash, ownKeyOf, rangeOf, sliderStep, valueFault } from '#lib/playground.js';
@@ -50,11 +51,6 @@
 	const sending = $derived(stage !== '');
 
 	let opened = $state<Record<string, 'example' | 'own' | null>>({});
-	let about = $state<Record<string, boolean>>({});
-
-	function toggleAbout(key: string) {
-		about[key] = !about[key];
-	}
 	let exampleReads = $state<Record<string, Reading>>({});
 	let ownReads = $state<Record<string, { file: File; reading: Reading }>>({});
 
@@ -171,10 +167,6 @@
 	}
 </script>
 
-{#snippet info(key: string, title: string)}
-	<InfoToggle shown={about[key] === true} controls={`about-${key}`} label={about[key] ? `Hide about ${title}` : `About ${title}`} ontoggle={() => toggleAbout(key)} />
-{/snippet}
-
 <form
 	class="form"
 	onsubmit={(e) => {
@@ -183,150 +175,132 @@
 	}}
 >
 	{#if resumable}
-		<div class="tile field">
-			<label for="start-from">Start from</label>
-			<select id="start-from" disabled={sending} bind:value={from}>
-				<option value="">A new run</option>
-				{#each earlier as r (r.order)}
-					<option value={r.order}>Order {shortId(r.order, 8)}, {formatTime(r.ended_at)}{r.outcome === 'finished' ? '' : `, ${r.outcome ?? 'ended'}`}</option>
-				{/each}
-			</select>
-			{#if continued}
-				<p class="hint">It reads that order's output, {outputKeyOf(continued)}, and carries on from its {template.resume_file}. Steps such as Training steps are the run's total, so set them past what that run reached.</p>
-			{:else}
-				{@const hint = startFromHint(template.resume_file ?? '', earlier.length, runsShort)}
-				{#if hint}<p class="hint">{hint}</p>{/if}
-			{/if}
-		</div>
+		<SettingTile title="Start from" target="start-from">
+			<div class="field">
+				<select id="start-from" disabled={sending} bind:value={from}>
+					<option value="">A new run</option>
+					{#each earlier as r (r.order)}
+						<option value={r.order}>Order {shortId(r.order, 8)}, {formatTime(r.ended_at)}{r.outcome === 'finished' ? '' : `, ${r.outcome ?? 'ended'}`}</option>
+					{/each}
+				</select>
+				{#if continued}
+					<p class="hint">It reads that order's output, {outputKeyOf(continued)}, and carries on from its {template.resume_file}. Steps such as Training steps are the run's total, so set them past what that run reached.</p>
+				{:else}
+					{@const hint = startFromHint(template.resume_file ?? '', earlier.length, runsShort)}
+					{#if hint}<p class="hint">{hint}</p>{/if}
+				{/if}
+			</div>
+		</SettingTile>
 	{/if}
 
 	{#if settable.length > 0}
-	<div class="settings">
-		{#each settable as a (a.flag)}
-			{@const step = sliderStep(a)}
-			{@const range = rangeOf(a)}
-			<div class="tile field">
-				<div class="head">
-					<label for={`arg-${a.flag}`}>{a.title}</label>
-					{#if a.description || range}{@render info(a.flag, a.title)}{/if}
-				</div>
-				{#if a.description || range}
-					<div class="about" id={`about-${a.flag}`} hidden={about[a.flag] !== true}>
-						{#if a.description}<p>{a.description}</p>{/if}
-						{#if range}<p>{range}</p>{/if}
+		<SettingGrid>
+			{#each settable as a (a.flag)}
+				{@const step = sliderStep(a)}
+				<SettingTile title={a.title} target={`arg-${a.flag}`} about={[a.description, rangeOf(a)]}>
+					<div class="field">
+						{#if step !== null && a.min !== null && a.max !== null}
+							<div class="slide">
+								<input
+									type="range"
+									min={a.min}
+									max={a.max}
+									{step}
+									value={Number(values[a.flag]) || a.min}
+									aria-label={a.title}
+									disabled={sending}
+									oninput={(e) => (values[a.flag] = (e.currentTarget as HTMLInputElement).value)}
+								/>
+								<input id={`arg-${a.flag}`} class="number" inputmode={inputModeOf(a)} autocomplete="off" disabled={sending} bind:value={values[a.flag]} />
+							</div>
+						{:else}
+							<input id={`arg-${a.flag}`} inputmode={inputModeOf(a)} autocomplete="off" spellcheck="false" disabled={sending} bind:value={values[a.flag]} />
+						{/if}
+						{#if errors[a.flag]}<p class="error" role="alert">{errors[a.flag]}</p>{/if}
 					</div>
-				{/if}
-				<div class="control">
-					{#if step !== null && a.min !== null && a.max !== null}
-						<div class="slide">
-							<input
-								type="range"
-								min={a.min}
-								max={a.max}
-								{step}
-								value={Number(values[a.flag]) || a.min}
-								aria-label={a.title}
-								disabled={sending}
-								oninput={(e) => (values[a.flag] = (e.currentTarget as HTMLInputElement).value)}
-							/>
-							<input id={`arg-${a.flag}`} class="number" inputmode={inputModeOf(a)} autocomplete="off" disabled={sending} bind:value={values[a.flag]} />
-						</div>
-					{:else}
-						<input id={`arg-${a.flag}`} inputmode={inputModeOf(a)} autocomplete="off" spellcheck="false" disabled={sending} bind:value={values[a.flag]} />
-					{/if}
-					{#if errors[a.flag]}<p class="error" role="alert">{errors[a.flag]}</p>{/if}
-				</div>
-			</div>
-		{/each}
-	</div>
+				</SettingTile>
+			{/each}
+		</SettingGrid>
 	{/if}
 
 	{#each inputs as a (a.flag)}
-		<div class="tile">
-			<fieldset>
-				<legend class="head"><span>{a.title}</span>{#if a.description}{@render info(a.flag, a.title)}{/if}</legend>
-				{#if a.description}<p class="about" id={`about-${a.flag}`} hidden={about[a.flag] !== true}>{a.description}</p>{/if}
-				<div class="choices">
-					{#if a.example}
-						<label class="choice" class:on={sources[a.flag] === 'example'}>
-							<input type="radio" name={`src-${a.flag}`} value="example" disabled={sending} bind:group={sources[a.flag]} />
-							<span class="title">{a.example.title}</span>
-							<span class="what">{exampleStored(a) ? `Already in your storage as ${inputKeyOf(a.default)}.` : `Downloaded from its source and put in your storage as ${inputKeyOf(a.default)}.`}</span>
-							<button class="peek" type="button" aria-expanded={opened[a.flag] === 'example'} onclick={() => togglePreview(a, 'example')}>Preview</button>
-						</label>
-					{/if}
-					<label class="choice" class:on={sources[a.flag] === 'own'}>
-						<input type="radio" name={`src-${a.flag}`} value="own" disabled={sending} bind:group={sources[a.flag]} />
-						<span class="title">A file of yours</span>
-						<span class="what">Put in your storage under playground/, up to 1 GiB.</span>
-						{#if files[a.flag]}<button class="peek" type="button" aria-expanded={opened[a.flag] === 'own'} onclick={() => togglePreview(a, 'own')}>Preview</button>{/if}
+		<SettingTile title={a.title} about={[a.description]}>
+			<div class="choices">
+				{#if a.example}
+					<label class="choice" class:on={sources[a.flag] === 'example'}>
+						<input type="radio" name={`src-${a.flag}`} value="example" disabled={sending} bind:group={sources[a.flag]} />
+						<span class="title">{a.example.title}</span>
+						<span class="what">{exampleStored(a) ? `Already in your storage as ${inputKeyOf(a.default)}.` : `Downloaded from its source and put in your storage as ${inputKeyOf(a.default)}.`}</span>
+						<button class="peek" type="button" aria-expanded={opened[a.flag] === 'example'} onclick={() => togglePreview(a, 'example')}>Preview</button>
 					</label>
-				</div>
-				{#if opened[a.flag] === 'example' || (opened[a.flag] === 'own' && files[a.flag])}
-					{@const reading = readingOf(a, opened[a.flag]!)}
-					<div class="preview">
-						{#if reading === null}
-							<p class="hint">Reading…</p>
-						{:else if 'failed' in reading}
-							<p class="error">{reading.failed}</p>
+				{/if}
+				<label class="choice" class:on={sources[a.flag] === 'own'}>
+					<input type="radio" name={`src-${a.flag}`} value="own" disabled={sending} bind:group={sources[a.flag]} />
+					<span class="title">A file of yours</span>
+					<span class="what">Put in your storage under playground/, up to 1 GiB.</span>
+					{#if files[a.flag]}<button class="peek" type="button" aria-expanded={opened[a.flag] === 'own'} onclick={() => togglePreview(a, 'own')}>Preview</button>{/if}
+				</label>
+			</div>
+			{#if opened[a.flag] === 'example' || (opened[a.flag] === 'own' && files[a.flag])}
+				{@const reading = readingOf(a, opened[a.flag]!)}
+				<div class="preview">
+					{#if reading === null}
+						<p class="hint">Reading…</p>
+					{:else if 'failed' in reading}
+						<p class="error">{reading.failed}</p>
+					{:else}
+						<p class="hint">{reading.preview.header}</p>
+						{#if reading.preview.kind === 'rows'}
+							{#each reading.preview.rows as row, i (i)}
+								<div class="row">
+									{#if row.line}<p class="line">{row.line}</p>{/if}
+									{#each row.blocks as b (b.key)}
+										<span class="key">{b.key}</span>
+										<pre>{b.value}</pre>
+									{/each}
+								</div>
+							{/each}
 						{:else}
-							<p class="hint">{reading.preview.header}</p>
-							{#if reading.preview.kind === 'rows'}
-								{#each reading.preview.rows as row, i (i)}
-									<div class="row">
-										{#if row.line}<p class="line">{row.line}</p>{/if}
-										{#each row.blocks as b (b.key)}
-											<span class="key">{b.key}</span>
-											<pre>{b.value}</pre>
-										{/each}
-									</div>
-								{/each}
-							{:else}
-								<pre>{reading.preview.text}</pre>
-							{/if}
+							<pre>{reading.preview.text}</pre>
 						{/if}
-					</div>
-				{/if}
-				{#if sources[a.flag] === 'own'}
-					<input
-						class="file"
-						type="file"
-						aria-label={`${a.title}: a file of yours`}
-						disabled={sending}
-						onchange={(e) => {
-							files[a.flag] = (e.currentTarget as HTMLInputElement).files?.[0] ?? null;
-							errors = { ...errors, [a.flag]: '' };
-							if (opened[a.flag] === 'own') void read(a, 'own');
-						}}
-					/>
-					{#if files[a.flag]}<p class="hint">{files[a.flag]!.name} · {formatBytes(files[a.flag]!.size)}</p>{/if}
-				{/if}
-				{#if errors[a.flag]}<p class="error" role="alert">{errors[a.flag]}</p>{/if}
-			</fieldset>
-		</div>
-	{/each}
-
-	<div class="tile">
-		<fieldset>
-			<legend class="head"><span>Run it on</span>{#if models.length > 0}{@render info('run-on', 'Run it on')}{/if}</legend>
-			{#if models.length > 0}<p class="about" id="about-run-on" hidden={about['run-on'] !== true}>Whoever runs that machine can read the files it reads and what it writes, as on any node.</p>{/if}
-			{#if models.length === 0 && menuUnavailable}
-				<p class="what">Your cards could not be read just now: they show again on the next reading of this page.</p>
-			{:else if models.length === 0}
-				<p class="what">No machine of yours is on yet: bring one on under Nodes, and its cards show here.</p>
-			{:else}
-				<div class="chips">
-					{#each models as m (m.model)}
-						<label class="pill" class:on={model === m.model}>
-							<input type="radio" name="model" value={m.model} checked={model === m.model} disabled={sending} onchange={() => (picked = m.model)} />
-							{m.model} <span class="muted">· {formatBytes(m.memory_bytes)} · {m.devices_free} of {m.devices} free</span>
-						</label>
-					{/each}
+					{/if}
 				</div>
 			{/if}
-			{#if errors.model}<p class="error" role="alert">{errors.model}</p>{/if}
-		</fieldset>
-	</div>
+			{#if sources[a.flag] === 'own'}
+				<input
+					class="file"
+					type="file"
+					aria-label={`${a.title}: a file of yours`}
+					disabled={sending}
+					onchange={(e) => {
+						files[a.flag] = (e.currentTarget as HTMLInputElement).files?.[0] ?? null;
+						errors = { ...errors, [a.flag]: '' };
+						if (opened[a.flag] === 'own') void read(a, 'own');
+					}}
+				/>
+				{#if files[a.flag]}<p class="hint">{files[a.flag]!.name} · {formatBytes(files[a.flag]!.size)}</p>{/if}
+			{/if}
+			{#if errors[a.flag]}<p class="error" role="alert">{errors[a.flag]}</p>{/if}
+		</SettingTile>
+	{/each}
+
+	<SettingTile title="Run it on" about={models.length > 0 ? ['Whoever runs that machine can read the files it reads and what it writes, as on any node.'] : []}>
+		{#if models.length === 0 && menuUnavailable}
+			<p class="what">Your cards could not be read just now: they show again on the next reading of this page.</p>
+		{:else if models.length === 0}
+			<p class="what">No machine of yours is on yet: bring one on under Nodes, and its cards show here.</p>
+		{:else}
+			<div class="chips">
+				{#each models as m (m.model)}
+					<label class="pill" class:on={model === m.model}>
+						<input type="radio" name="model" value={m.model} checked={model === m.model} disabled={sending} onchange={() => (picked = m.model)} />
+						{m.model} <span class="muted">· {formatBytes(m.memory_bytes)} · {m.devices_free} of {m.devices} free</span>
+					</label>
+				{/each}
+			</div>
+		{/if}
+		{#if errors.model}<p class="error" role="alert">{errors.model}</p>{/if}
+	</SettingTile>
 
 	{#if refusal}<p class="error" role="alert">{refusal}</p>{/if}
 
@@ -338,72 +312,9 @@
 
 <style>
 	.form {
-		container: playground / inline-size;
 		display: grid;
 		gap: 12px;
 		padding: 12px;
-	}
-
-	.settings {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 12px;
-	}
-
-	.tile {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		padding: 12px;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-card);
-	}
-
-	.head {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		width: 100%;
-		margin-bottom: 6px;
-	}
-
-	.head label {
-		margin-bottom: 0;
-	}
-
-	.about {
-		margin: 0 0 8px;
-		font-size: 0.8rem;
-		line-height: 1.4;
-		color: var(--color-text-lo);
-	}
-
-	.about p {
-		margin: 0 0 4px;
-	}
-
-	.about[hidden] {
-		display: none;
-	}
-
-	.control {
-		margin-top: auto;
-	}
-
-	fieldset {
-		min-width: 0;
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-
-	legend,
-	.field label {
-		padding: 0;
-		margin-bottom: 4px;
-		font-size: 0.9rem;
-		font-weight: 600;
-		color: var(--color-text-hi);
 	}
 
 	.field {
@@ -608,18 +519,6 @@
 	.cost {
 		font-size: 0.85rem;
 		color: var(--color-text-med);
-	}
-
-	@container playground (min-width: 560px) {
-		.settings {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-
-	@container playground (min-width: 900px) {
-		.settings {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-		}
 	}
 
 	@media (min-width: 641px) {

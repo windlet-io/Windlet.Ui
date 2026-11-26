@@ -3,6 +3,7 @@
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import CopyLine from '#lib/components/CopyLine.svelte';
 	import NodeSettingRow from '#lib/components/NodeSettingRow.svelte';
+	import SettingGrid from '#lib/components/SettingGrid.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
 	import { NODE_INSTALL_COMMAND } from '#lib/nodeInstall.js';
 	import { groupId, settingsNow, settingsOfGroup } from '#lib/nodeSettings.js';
@@ -23,7 +24,7 @@
 	const active = $derived(picked ?? tabs[0]?.id ?? '');
 </script>
 
-<ContentCard title="Settings" subtitle="What this node offers and how it behaves, changed from here instead of the machine's env file.">
+<ContentCard title="Settings" subtitle="What this node offers and how it behaves, changed from here instead of the machine's env file." info>
 	{#if !shown}
 		<p class="hint">The settings could not be read just now. Reload the page to try again.</p>
 	{:else if !shown.takes_settings && !reporting}
@@ -45,9 +46,11 @@
 		{#each shown.groups as group (group)}
 			{@const tab = groupId(group)}
 			<div id={`panel-${tab}`} class="pane" role="tabpanel" aria-labelledby={`tab-${tab}`} hidden={active !== tab}>
-				{#each settingsOfGroup(shown.settings, group) as setting (setting.name)}
-					<NodeSettingRow {setting} {node} {onchanged} />
-				{/each}
+				<SettingGrid>
+					{#each settingsOfGroup(shown.settings, group) as setting (setting.name)}
+						<NodeSettingRow {setting} {node} {onchanged} />
+					{/each}
+				</SettingGrid>
 			</div>
 		{/each}
 		<p class="hint">Your agent does the same with get-node-settings and set-node-setting.</p>
@@ -76,7 +79,7 @@
 	}
 
 	.pane {
-		container: node-settings / inline-size;
+		padding-top: 12px;
 		min-width: 0;
 	}
 

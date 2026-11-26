@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import type { Playground } from '#lib/apiTypes.js';
 	import ContentCard from '#lib/components/ContentCard.svelte';
+	import PageIntro from '#lib/components/PageIntro.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import ModelsPanel from '#lib/components/ModelsPanel.svelte';
@@ -62,7 +63,7 @@
 	}
 </script>
 
-<p class="intro">Try your GPUs on a ready job: pick what to run, change what it explains, and it runs on one of your machines as an ordinary order you can follow live. Then load what it trained and talk to it.</p>
+<PageIntro label="About the Playground" text="Try your GPUs on a ready job: pick what to run, change what it explains, and it runs on one of your machines as an ordinary order you can follow live. Then load what it trained and talk to it." />
 
 <div class="sections">
 	<Tabs tabs={SECTIONS} bind:active={section} label="Playground" />
@@ -103,14 +104,6 @@
 </div>
 
 <style>
-	.intro {
-		margin: 0;
-		padding-left: 1rem;
-		font-size: 0.9rem;
-		color: var(--color-text-med);
-		max-width: 70ch;
-	}
-
 	.sections {
 		flex-shrink: 0;
 	}

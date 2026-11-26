@@ -70,7 +70,7 @@
 		{#if actionError}<p class="error" role="alert">{actionError}</p>{/if}
 
 		{#if invitations.length > 0}
-			<ContentCard title="Invitations" subtitle="Joining shows your email address to the workspace's people.">
+			<ContentCard title="Invitations" subtitle="Joining shows your email address to the workspace's people." info>
 				<ul class="rows">
 					{#each invitations as i (i.invitation_id)}
 						<li class="row">
@@ -90,7 +90,7 @@
 			</ContentCard>
 		{/if}
 
-		<ContentCard title="Where you work" subtitle="A workspace is an account several people work in: the same machines, images, data and orders for everyone in it. Your own account stays yours.">
+		<ContentCard title="Where you work" subtitle="A workspace is an account several people work in: the same machines, images, data and orders for everyone in it. Your own account stays yours." info>
 			<ul class="rows">
 				<li class="row">
 					<div class="what">
@@ -117,7 +117,7 @@
 			{/if}
 		</ContentCard>
 
-		<ContentCard title="Open a workspace" subtitle="You own it, and invite the people you work with.">
+		<ContentCard title="Open a workspace" subtitle="You own it, and invite the people you work with." info>
 			<form
 				class="line"
 				onsubmit={(e) => {

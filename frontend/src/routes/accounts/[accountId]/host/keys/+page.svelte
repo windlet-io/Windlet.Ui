@@ -111,7 +111,7 @@
 {#if res.data}
 	<div class="page">
 		<BringMachineOn onsent={() => void res.refresh()} />
-		<ContentCard title="Node keys" subtitle="One key per node you host, held by the node. A key is shown once, when it is minted, with the steps that install the node.">
+		<ContentCard title="Node keys" subtitle="One key per node you host, held by the node. A key is shown once, when it is minted, with the steps that install the node." info>
 			{#if nodeIssued}
 				<IssuedKey
 					answer={nodeIssued}

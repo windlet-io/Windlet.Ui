@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import type { CommandAccepted, NodeSetting } from '#lib/apiTypes.js';
+	import SettingTile from '#lib/components/SettingTile.svelte';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { draftDiffers, fieldText, parseSetting, scaleOf, settingAlreadyAsked, settingNow, type SettingScale } from '#lib/nodeSettings.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
@@ -84,31 +85,25 @@
 	}
 </script>
 
-<div class="setting">
-	<div class="words">
-		<p class="name">
-			<span id={`${id}-label`}>{setting.label}</span>
-			{#if setting.pinned}<span class="chip neutral">Pinned</span>{/if}
-		</p>
-		<p class="hint">{setting.description}</p>
-		<p class="now">
-			Runs on now: <strong>{settingNow(setting, setting.value)}</strong>{#if setting.set !== null}; you set <strong>{settingNow(setting, setting.set)}</strong>{:else}, the machine's own{/if}
-		</p>
-		{#if setting.refused}
-			<p class="refused" role="status"><strong>The node would not take it.</strong> {setting.refused}</p>
-		{/if}
-	</div>
+<SettingTile title={setting.label} target={setting.pinned ? undefined : `${id}-field`} about={[setting.description]}>
+	{#snippet side()}{#if setting.pinned}<span class="chip neutral">Pinned</span>{/if}{/snippet}
+	<p class="now">
+		Runs on now: <strong>{settingNow(setting, setting.value)}</strong>{#if setting.set !== null}; you set <strong>{settingNow(setting, setting.set)}</strong>{:else}, the machine's own{/if}
+	</p>
+	{#if setting.refused}
+		<p class="refused" role="status"><strong>The node would not take it.</strong> {setting.refused}</p>
+	{/if}
 	<div class="control">
 		{#if setting.pinned}
 			<p class="hint">The machine's owner keeps this in the machine's env file, so it is not changed here.</p>
 		{:else}
 			{#if flag}
-				<button type="button" class="switch" class:on role="switch" aria-checked={on} aria-labelledby={`${id}-label`} disabled={sending} onclick={toggle}>
+				<button type="button" id={`${id}-field`} class="switch" class:on role="switch" aria-checked={on} aria-label={setting.label} disabled={sending} onclick={toggle}>
 					<span class="thumb"></span>
 				</button>
 			{:else}
 				<form class="field" onsubmit={save}>
-					<input type="text" inputmode={scale.whole ? 'numeric' : 'decimal'} autocomplete="off" aria-labelledby={`${id}-label`} aria-invalid={error !== ''} value={text} disabled={sending} oninput={(e) => edit(e.currentTarget.value)} />
+					<input id={`${id}-field`} type="text" inputmode={scale.whole ? 'numeric' : 'decimal'} autocomplete="off" aria-invalid={error !== ''} value={text} disabled={sending} oninput={(e) => edit(e.currentTarget.value)} />
 					<span class="unit">{scale.many}</span>
 					<button type="submit" class="btn-secondary small" disabled={sending || !changed}>{sending ? 'Saving…' : 'Save'}</button>
 				</form>
@@ -120,31 +115,12 @@
 			{#if sent !== undefined}<p class="hint" role="status">Saved.</p>{/if}
 		{/if}
 	</div>
-</div>
+</SettingTile>
 
 <style>
-	.setting {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 10px;
-		padding: 12px 0;
-		border-top: 1px solid var(--color-border);
-	}
-
-	.words,
 	.control {
 		min-width: 0;
-	}
-
-	.name {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 8px;
-		margin: 0;
-		font-weight: 600;
-		font-size: 0.9rem;
-		color: var(--color-text-hi);
+		margin-top: 10px;
 	}
 
 	.hint,
@@ -264,13 +240,6 @@
 	@media (prefers-reduced-motion: reduce) {
 		.thumb {
 			transition: none;
-		}
-	}
-
-	@container node-settings (min-width: 620px) {
-		.setting {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 260px);
-			gap: 24px;
 		}
 	}
 

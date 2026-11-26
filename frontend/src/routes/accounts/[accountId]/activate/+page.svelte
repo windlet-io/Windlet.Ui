@@ -115,7 +115,7 @@
 				</div>
 			</ContentCard>
 		{:else}
-			<ContentCard title="An agent is asking to work on your account" subtitle="Enter the code it showed you, then approve or deny.">
+			<ContentCard title="An agent is asking to work on your account" subtitle="Enter the code it showed you, then approve or deny." info>
 				<form
 					class="lookup"
 					onsubmit={(e) => {

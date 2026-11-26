@@ -52,7 +52,7 @@
 			</div>
 		{/if}
 
-		<ContentCard title="Spending cap" subtitle="What all your orders may cost together">
+		<ContentCard title="Spending cap" subtitle="What all your orders may cost together" info>
 			{#snippet actions()}
 				<MockAction label="Change" command="set-spending-cap" />
 			{/snippet}
@@ -75,7 +75,7 @@
 			{/if}
 		</ContentCard>
 
-		<ContentCard title="Usage per order" subtitle="Seconds from JobStarted to its end, at its receipt's price">
+		<ContentCard title="Usage per order" subtitle="Seconds from JobStarted to its end, at its receipt's price" info>
 			{#if view.jobs.length === 0}
 				<EmptyState title="No orders in this period" />
 			{:else}

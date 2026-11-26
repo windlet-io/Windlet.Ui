@@ -5,6 +5,7 @@
 	import type { WorkspaceMember, WorkspacePeopleRead } from '#lib/apiTypes.js';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import ContentCard from '#lib/components/ContentCard.svelte';
+	import PageIntro from '#lib/components/PageIntro.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatDate } from '#lib/format.js';
@@ -142,7 +143,7 @@
 
 {#if res.data}
 	<div class="page">
-		<p class="intro">{intro}</p>
+		<PageIntro label="Your role here" text={intro} />
 		{#if actionError}<p class="error" role="alert">{actionError}</p>{/if}
 
 		<ContentCard title="People">
@@ -169,7 +170,7 @@
 			</ul>
 		</ContentCard>
 
-		<ContentCard title="Invite someone" subtitle="They find the invitation on their Workspaces page once they sign in with this address.">
+		<ContentCard title="Invite someone" subtitle="They find the invitation on their Workspaces page once they sign in with this address." info>
 			<form
 				class="line"
 				onsubmit={(e) => {
@@ -198,7 +199,7 @@
 			{/if}
 		</ContentCard>
 
-		<ContentCard title={owner ? 'Close the workspace' : 'Leave the workspace'} subtitle={owner ? 'Hand it over first if it should go on without you.' : 'It stops opening to you and your agents.'}>
+		<ContentCard title={owner ? 'Close the workspace' : 'Leave the workspace'} subtitle={owner ? 'Hand it over first if it should go on without you.' : 'It stops opening to you and your agents.'} info>
 			<button type="button" class="btn-secondary danger" disabled={!!busy} onclick={askEnd}>{owner ? 'Close it…' : 'Leave…'}</button>
 		</ContentCard>
 	</div>
@@ -213,14 +214,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
-	}
-
-	.intro {
-		margin: 0;
-		padding-left: 1rem;
-		max-width: 70ch;
-		font-size: 0.9rem;
-		color: var(--color-text-med);
 	}
 
 	.error {

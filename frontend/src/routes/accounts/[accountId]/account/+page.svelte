@@ -10,6 +10,8 @@
 	import IssuedKey from '#lib/components/IssuedKey.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import Pager from '#lib/components/Pager.svelte';
+	import SettingGrid from '#lib/components/SettingGrid.svelte';
+	import SettingTile from '#lib/components/SettingTile.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { fitTable } from '#lib/fitTable.js';
@@ -158,7 +160,7 @@
 
 {#if res.data}
 	<div class="page">
-		<ContentCard title="Account" subtitle="This account, how you sign in, the keys your agents hold, what the Console runs on and how the account behaves.">
+		<ContentCard title="Account" subtitle="This account, how you sign in, the keys your agents hold, what the Console runs on and how the account behaves." info>
 			<Tabs tabs={sections} bind:active={section} label="Account" />
 			<div id="panel-details" class="tab-pane" role="tabpanel" aria-labelledby="tab-details" hidden={section !== 'details'}>
 				<ContentCard title="This account">
@@ -173,12 +175,12 @@
 						<dd>{formatDate(res.data.created_at)}</dd>
 					</dl>
 				</ContentCard>
-				<ContentCard title="Sign-in methods" subtitle="How you sign in. Open one to change it.">
+				<ContentCard title="Sign-in methods" subtitle="How you sign in. Open one to change it." info>
 					<HankoProfile />
 				</ContentCard>
 			</div>
 			<div id="panel-agent" class="tab-pane" role="tabpanel" aria-labelledby="tab-agent" hidden={section !== 'agent'}>
-				<ContentCard title="Agent keys" subtitle="The keys your agents hold on Windlet's BEST surface, up to 10, one per machine or service. A new sign-in or a key you mint adds one, and the others keep working. A key is shown once, when it is minted.">
+				<ContentCard title="Agent keys" subtitle="The keys your agents hold on Windlet's BEST surface, up to 10, one per machine or service. A new sign-in or a key you mint adds one, and the others keep working. A key is shown once, when it is minted." info>
 					{#if agentIssued}
 						<IssuedKey
 							answer={agentIssued}
@@ -232,7 +234,7 @@
 			</div>
 			{#if ownAccount}
 				<div id="panel-console" class="tab-pane" role="tabpanel" aria-labelledby="tab-console" hidden={section !== 'console'}>
-					<ContentCard title="OpenAI key" subtitle="The Console runs on Windlet's key. Add your own and it runs on yours instead, and OpenAI bills you. It is kept encrypted and never shown again.">
+					<ContentCard title="OpenAI key" subtitle="The Console runs on Windlet's key. Add your own and it runs on yours instead, and OpenAI bills you. It is kept encrypted and never shown again." info>
 						{#if !res.data.model_keys}
 							<p class="hint">Whether you hold a key could not be read just now. Reload the page to try again.</p>
 						{:else}
@@ -261,37 +263,34 @@
 				</div>
 			{/if}
 			<div id="panel-settings" class="tab-pane" role="tabpanel" aria-labelledby="tab-settings" hidden={section !== 'settings'}>
-				<ContentCard title="Settings" subtitle="How this account behaves. Your agent reads and changes the same settings, with get-settings and set-setting.">
+				<ContentCard title="Settings" subtitle="How this account behaves. Your agent reads and changes the same settings, with get-settings and set-setting." info>
 					{#if !res.data.settings}
 						<p class="hint">The settings could not be read just now. Reload the page to try again.</p>
 					{:else}
-						{#each res.data.settings as s (s.name)}
-							<fieldset class="setting" disabled={settingSending !== null}>
-								<legend>{s.label}</legend>
-								<p class="hint">{s.description}</p>
-								{#key settingResets}
-									<div class="choices">
-										{#each s.values as v (v)}
-											<label class="choice">
-												<input type="radio" name={s.name} value={v} checked={s.value === v} onchange={() => choose(s, v)} />
-												{valueLabel(s, v)}
-											</label>
-										{/each}
-									</div>
-								{/key}
-								<p class="hint">{settingSending === s.name ? 'Saving…' : settingLine(s, res.data.account_id)}</p>
-							</fieldset>
-						{/each}
+						<SettingGrid>
+							{#each res.data.settings as s (s.name)}
+								<SettingTile title={s.label} about={[s.description]}>
+									{#key settingResets}
+										<div class="choices">
+											{#each s.values as v (v)}
+												<label class="choice">
+													<input type="radio" name={s.name} value={v} checked={s.value === v} disabled={settingSending !== null} onchange={() => choose(s, v)} />
+													{valueLabel(s, v)}
+												</label>
+											{/each}
+										</div>
+									{/key}
+									<p class="hint">{settingSending === s.name ? 'Saving…' : settingLine(s, res.data.account_id)}</p>
+								</SettingTile>
+							{/each}
+						</SettingGrid>
 						{#if settingError}<p class="error" role="alert">{settingError}</p>{/if}
 					{/if}
 				</ContentCard>
 			</div>
 		</ContentCard>
 		{#if canClose}
-			<ContentCard title={CLOSE_TITLE}>
-				{#each CLOSE_SAYS as says (says)}
-					<p class="closing">{says}</p>
-				{/each}
+			<ContentCard title={CLOSE_TITLE} subtitle={CLOSE_SAYS.join(' ')} info>
 				<button type="button" class="btn-secondary danger" disabled={closing} onclick={() => (closeAsking = true)}>{CLOSE_BUTTON}</button>
 				{#if closeError}<p class="error" role="alert">{closeError}</p>{/if}
 			</ContentCard>
@@ -368,29 +367,10 @@
 		}
 	}
 
-	.setting {
-		border: 0;
-		margin: 0;
-		padding: 0;
-		min-width: 0;
-	}
-
-	.setting legend {
-		padding: 0;
-		font-weight: 600;
-		font-size: 0.9rem;
-		color: var(--color-text-hi);
-	}
-
-	.setting > .hint:first-of-type {
-		margin-top: 4px;
-	}
-
 	.choices {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 8px 18px;
-		margin-top: 10px;
 	}
 
 	.choice {
@@ -411,13 +391,6 @@
 		margin: 0;
 		font-size: 0.9rem;
 		color: var(--color-text-hi);
-	}
-
-	.closing {
-		margin: 0 0 10px;
-		max-width: 70ch;
-		font-size: 0.9rem;
-		color: var(--color-text-med);
 	}
 
 	.danger {

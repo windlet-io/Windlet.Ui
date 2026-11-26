@@ -85,7 +85,7 @@
 
 		{#if deviceSizes(n).length > 0}
 			{@const sizes = deviceSizes(n)}
-			<ContentCard title="Sizes" subtitle="What each device runs as, and what the next size needs">
+			<ContentCard title="Sizes" subtitle="What each device runs as, and what the next size needs" info>
 				<ul class="sizes">
 					{#each sizes as s (s.device)}
 						<li>
@@ -98,7 +98,7 @@
 		{/if}
 
 		{#if floors.length > 0 && floorColumns.length > 0}
-			<ContentCard title="Floors" subtitle="What each size asks of this node, against what it has now. A size it misses is not offered here until it meets it.">
+			<ContentCard title="Floors" subtitle="What each size asks of this node, against what it has now. A size it misses is not offered here until it meets it." info>
 				<p class="figures">
 					Pulls images up to <strong>{n.image_bound_bytes == null ? 'no bound said' : formatBytes(n.image_bound_bytes)}</strong> (WINDLET_IMAGE_BOUND) with
 					<strong>{n.image_room_bytes == null ? 'no room said' : formatBytes(n.image_room_bytes)}</strong> free for them;
@@ -146,7 +146,7 @@
 			<NodeSettingsCard settings={res.data.settings ?? null} said={n.settings_said} node={n.name} reporting={n.state === 'up' && n.observed_at !== null} onchanged={() => res.refresh()} />
 		{/if}
 
-		<ContentCard title="Workloads on this node" subtitle="Live first, as the platform places them">
+		<ContentCard title="Workloads on this node" subtitle="Live first, as the platform places them" info>
 			{#if live.length === 0 && ended.length === 0}
 				<EmptyState title="Nothing has run here" description="A workload placed on this node shows up here, from queued to ended." />
 			{:else}

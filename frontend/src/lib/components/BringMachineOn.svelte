@@ -40,7 +40,7 @@
 	}
 </script>
 
-<ContentCard title="Bring a machine on" subtitle="One paste: name the node, then run the script on the machine as root. The machine makes its own key, claims the node, and takes this account's orders with nothing more to do.">
+<ContentCard title="Bring a machine on" subtitle="One paste: name the node, then run the script on the machine as root. The machine makes its own key, claims the node, and takes this account's orders with nothing more to do." info>
 	{#if issued}
 		<section class="script" aria-label="The startup script for {issued.node}">
 			<p class="warn">Shown once, and it holds a token that works once, until {formatTime(issued.expires_at)}. Keep it where only you can read it.</p>

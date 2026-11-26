@@ -148,7 +148,7 @@
 
 		{#if shownTab === 'logs'}
 			<div id="panel-logs" role="tabpanel" aria-labelledby="tab-logs">
-				<ContentCard title="Logs" subtitle="Standard output and error, as the workload wrote them">
+				<ContentCard title="Logs" subtitle="Standard output and error, as the workload wrote them" info>
 					<JobLogsView path={`${page.url.pathname}/logs`} order={order.order} before={before?.logs ?? null} />
 				</ContentCard>
 			</div>

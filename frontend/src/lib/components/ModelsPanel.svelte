@@ -4,6 +4,8 @@
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
+	import SettingGrid from '#lib/components/SettingGrid.svelte';
+	import SettingTile from '#lib/components/SettingTile.svelte';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatBytes, formatClock, formatDate, formatDuration, shortId } from '#lib/format.js';
 	import { endsOf } from '#lib/liveFold.js';
@@ -195,7 +197,7 @@
 
 {#if res.data}
 	{#if loaded}
-		<ContentCard title={ready ? 'Loaded model' : 'Loading the model…'} subtitle={ready ? `It holds one of your cards until you unload it${until ? ` or ${formatClock(until)}` : ''}.` : 'Its machine is starting it: the first load on a machine downloads its image, which takes a few minutes.'}>
+		<ContentCard title={ready ? 'Loaded model' : 'Loading the model…'} subtitle={ready ? `It holds one of your cards until you unload it${until ? ` or ${formatClock(until)}` : ''}.` : 'Its machine is starting it: the first load on a machine downloads its image, which takes a few minutes.'} info>
 			<div class="loaded">
 				{#if ready}
 					<div class="chat" bind:this={log} aria-live="polite">
@@ -217,23 +219,20 @@
 					</form>
 					{#if messages.length > 0}<p class="hint"><button class="link" type="button" onclick={newConversation}>New conversation</button></p>{/if}
 					{#if chatError}<p class="error" role="alert">{chatError}</p>{/if}
-					<div class="settings">
-						<label class="setting">
-							<span class="name">Length <span class="value">{settings.max_tokens}</span></span>
-							<input type="range" min={LENGTH_MIN} max={LENGTH_MAX} step={LENGTH_MIN} bind:value={settings.max_tokens} />
-							<span class="what">How much it writes at most, in tokens: characters for a character-level model.</span>
-						</label>
-						<label class="setting">
-							<span class="name">Temperature <span class="value">{settings.temperature.toFixed(1)}</span></span>
-							<input type="range" min="0" max={CHAT_TEMPERATURE_MAX} step="0.1" bind:value={settings.temperature} />
-							<span class="what">Lower is safer and repeats itself; higher is wilder. At 0 it always picks its likeliest next token.</span>
-						</label>
-						<label class="setting">
-							<span class="name">Top-k <span class="value">{settings.top_k}</span></span>
-							<input type="range" min="1" max={TOP_K_MAX} step="1" bind:value={settings.top_k} />
-							<span class="what">How many of its likeliest next tokens it picks among. At 1 the same message always gets the same answer.</span>
-						</label>
-					</div>
+					<SettingGrid>
+						<SettingTile title="Length" target="chat-length" about={['How much it writes at most, in tokens: characters for a character-level model.', `${LENGTH_MIN} to ${LENGTH_MAX}, ${CHAT_DEFAULTS.max_tokens} to start`]}>
+							{#snippet side()}{settings.max_tokens}{/snippet}
+							<input id="chat-length" type="range" min={LENGTH_MIN} max={LENGTH_MAX} step={LENGTH_MIN} bind:value={settings.max_tokens} />
+						</SettingTile>
+						<SettingTile title="Temperature" target="chat-temperature" about={['Lower is safer and repeats itself; higher is wilder. At 0 it always picks its likeliest next token.', `0 to ${CHAT_TEMPERATURE_MAX}, ${CHAT_DEFAULTS.temperature} to start`]}>
+							{#snippet side()}{settings.temperature.toFixed(1)}{/snippet}
+							<input id="chat-temperature" type="range" min="0" max={CHAT_TEMPERATURE_MAX} step="0.1" bind:value={settings.temperature} />
+						</SettingTile>
+						<SettingTile title="Top-k" target="chat-top-k" about={['How many of its likeliest next tokens it picks among. At 1 the same message always gets the same answer.', `1 to ${TOP_K_MAX}, ${CHAT_DEFAULTS.top_k} to start`]}>
+							{#snippet side()}{settings.top_k}{/snippet}
+							<input id="chat-top-k" type="range" min="1" max={TOP_K_MAX} step="1" bind:value={settings.top_k} />
+						</SettingTile>
+					</SettingGrid>
 				{:else}
 					<p class="hint">Started {formatClock(loaded.queued_at)} · {loaded.phase === 'pulling' ? 'downloading its image' : loaded.phase === 'queued' ? 'waiting for your card' : 'starting'}</p>
 				{/if}
@@ -246,7 +245,7 @@
 	{/if}
 
 	{#if starting && !loaded && placed}
-		<ContentCard title="Loading the model…" subtitle="Its order is placed and shows here as soon as the platform has it.">
+		<ContentCard title="Loading the model…" subtitle="Its order is placed and shows here as soon as the platform has it." info>
 			<div class="foot placed">
 				<span class="hint">Order <a href={accountHref(accountId, `orders/${placed}`)}>{shortId(placed ?? '')}</a> · <button class="link" type="button" onclick={readPlaced}>Read again</button></span>
 				<button class="btn-secondary" type="button" disabled={busy !== '' || stopped === placed} onclick={unload}>{busy === 'unload' || stopped === placed ? 'Stopping…' : 'Stop'}</button>
@@ -256,7 +255,7 @@
 
 	{#if refusal}<p class="error" role="alert">{refusal}</p>{/if}
 
-	<ContentCard title="Your models" subtitle="Models your orders trained, and model files you put in your storage. Load one to talk to it; one is loaded at a time.">
+	<ContentCard title="Your models" subtitle="Models your orders trained, and model files you put in your storage. Load one to talk to it; one is loaded at a time." info>
 		{#if servers.length === 0}
 			<EmptyState title="Nothing can load a model yet" description="Windlet lists no model server just now." />
 		{:else if res.data.models.length === 0 && res.data.incomplete}
@@ -351,34 +350,9 @@
 		resize: vertical;
 	}
 
-	.settings {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-		gap: 12px;
-	}
-
-	.setting {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		min-width: 0;
-	}
-
-	.setting input[type='range'] {
+	input[type='range'] {
 		width: 100%;
 		accent-color: var(--color-success);
-	}
-
-	.name {
-		font-size: 0.85rem;
-		font-weight: 600;
-		color: var(--color-text-hi);
-	}
-
-	.value {
-		font-weight: 400;
-		color: var(--color-text-med);
-		font-variant-numeric: tabular-nums;
 	}
 
 	.what,
