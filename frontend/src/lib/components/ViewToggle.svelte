@@ -17,13 +17,14 @@
 		label: string;
 		hash?: boolean;
 		remember?: string;
+		prefer?: string;
 		onselect?: (id: string) => void;
 	}
 
-	let { views, active = $bindable(), label, hash = false, remember, onselect }: Props = $props();
+	let { views, active = $bindable(), label, hash = false, remember, prefer, onselect }: Props = $props();
 
 	onMount(() => {
-		active = initialChoice(hash ? location.hash : '', remember, views.map((v) => v.id), active);
+		active = initialChoice(hash ? location.hash : '', remember, views.map((v) => v.id), active, prefer);
 	});
 
 	function select(id: string) {

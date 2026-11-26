@@ -48,6 +48,15 @@ describe('a choice the browser remembers', () => {
 		expect(initialChoice('#unknown', 'orders-view', views, 'live')).toBe('ended');
 		expect(initialChoice('', undefined, views, 'live')).toBe('live');
 	});
+
+	it('opens on the view a card prefers over the remembered one, unless the link names one', () => {
+		vi.stubGlobal('localStorage', storage({ [CHOICE_PREFIX + 'orders-view']: 'ended' }));
+		const views: readonly string[] = ['live', 'ended'];
+		expect(initialChoice('', 'orders-view', views, 'live', 'live')).toBe('live');
+		expect(initialChoice('#ended', 'orders-view', views, 'live', 'live')).toBe('ended');
+		expect(initialChoice('', 'orders-view', views, 'live', undefined)).toBe('ended');
+		expect(initialChoice('', 'orders-view', views, 'live', 'gone')).toBe('ended');
+	});
 });
 
 describe("where a card's (i) is remembered", () => {

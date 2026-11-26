@@ -138,6 +138,7 @@
 		label="Show the orders"
 		hash
 		remember="orders-view"
+		prefer={live.length > 0 ? 'live' : undefined}
 	/>
 {/snippet}
 

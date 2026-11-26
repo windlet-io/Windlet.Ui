@@ -19,9 +19,10 @@ export function readText(key: string): string | null {
 	}
 }
 
-export function initialChoice<T extends string>(hash: string, key: string | undefined, allowed: readonly T[], fallback: T): T {
+export function initialChoice<T extends string>(hash: string, key: string | undefined, allowed: readonly T[], fallback: T, prefer?: T): T {
 	const linked = allowed.find((a) => a === hash.replace(/^#/, ''));
 	if (linked) return linked;
+	if (prefer && allowed.includes(prefer)) return prefer;
 	return key ? readChoice(key, allowed, fallback) : fallback;
 }
 
