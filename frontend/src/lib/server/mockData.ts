@@ -139,7 +139,19 @@ function placedRuns(now: number): Run[] {
 	});
 }
 
+const stoppedOwn = new Map<string, number>();
+
+function stoppedAsAsked(run: Run): Run {
+	const at = stoppedOwn.get(run.order);
+	if (at === undefined || (run.to !== null && run.to <= at)) return run;
+	return { ...run, to: Math.max(at, run.from), outcome: 'stopped' };
+}
+
 function ownRuns(now: number): Run[] {
+	return ownRunsAsPlaced(now).map(stoppedAsAsked);
+}
+
+function ownRunsAsPlaced(now: number): Run[] {
 	const start = windowFrom(now);
 	return [
 		...placedRuns(now),
@@ -624,6 +636,7 @@ export function forgetMockState(): void {
 	nodeKeys.clear();
 	liveBase = null;
 	placed.clear();
+	stoppedOwn.clear();
 	stored.clear();
 	uploads.clear();
 	forgotten.clear();
@@ -936,8 +949,12 @@ export function mockLoadModel(correlationId: string, now = Date.now()): CommandA
 
 export function mockStopJob(order: string, now = Date.now()): CommandAccepted | string {
 	const run = served.get(order);
-	if (!run || run.to !== null) return 'The order is not one of yours that runs.';
-	run.to = now;
+	if (run && run.to === null) {
+		run.to = now;
+		return { id: order, correlationId: order };
+	}
+	if (!ownRuns(now).some((r) => r.order === order && r.to === null)) return 'The order is not one of yours that has not ended.';
+	stoppedOwn.set(order, now);
 	return { id: order, correlationId: order };
 }
 

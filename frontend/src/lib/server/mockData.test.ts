@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sumByCurrency } from '#lib/numbers.js';
-import { forgetMockState, MOCK_TRAINED_ORDER, mockAccount, mockBill, mockCompleteUpload, mockDeleteObject, mockForgetOutput, mockJobLogs, mockJobStats, mockMenu, mockNodeDetail, mockObjectUrl, mockOrders, mockOverview, mockPlaceOrder, mockPlayground, mockReceiveUpload, mockRequestUpload, mockStorage, mockTemplates } from './mockData';
+import { forgetMockState, MOCK_TRAINED_ORDER, mockAccount, mockBill, mockCompleteUpload, mockDeleteObject, mockForgetOutput, mockJobLogs, mockJobStats, mockMenu, mockNodeDetail, mockObjectUrl, mockOrders, mockOverview, mockPlaceOrder, mockPlayground, mockReceiveUpload, mockRequestUpload, mockStopJob, mockStorage, mockTemplates } from './mockData';
 import { argsWith, defaultsOf, playable, valueFault } from '#lib/playground.js';
 import { outputKeyOf, resumeArgsOf, runsFor } from '#lib/resume.js';
 import { MOCK_ACCOUNT_ID, MOCK_NODE, MOCK_RETIRED_NODE } from '#lib/mockFixtures.js';
@@ -168,6 +168,23 @@ describe('the mock storage (spec#344)', () => {
 		expect(mockStorage().objects).toEqual([]);
 		expect(mockDeleteObject('models/checkpoint.pt', 'c-6')).toContain('no such object');
 		expect(mockObjectUrl('models/checkpoint.pt')).toBeNull();
+		forgetMockState();
+	});
+});
+
+describe('the mock stop-job (spec#365)', () => {
+	it("stops the fixture's live order and one placed, and refuses one that has ended", () => {
+		forgetMockState();
+		expect(mockStopJob('o-0904', NOW)).toEqual({ id: 'o-0904', correlationId: 'o-0904' });
+		const live = mockOrders(NOW + 1000).orders.find((o) => o.order === 'o-0904');
+		expect(live?.outcome).toBe('stopped');
+		expect(live?.ended_at).not.toBeNull();
+		expect(mockStopJob('o-0904', NOW + 2000)).toBe('The order is not one of yours that has not ended.');
+		expect(mockStopJob('o-0901', NOW)).toBe('The order is not one of yours that has not ended.');
+		const placed = '0f6d3c1e-7a2b-4c5d-8e9f-a0b1c2d3e4f5';
+		expect(mockPlaceOrder(placed, [], NOW)).toEqual({ id: placed, correlationId: placed });
+		expect(mockStopJob(placed, NOW + 60_000)).toEqual({ id: placed, correlationId: placed });
+		expect(mockOrders(NOW + 120_000).orders.find((o) => o.order === placed)?.outcome).toBe('stopped');
 		forgetMockState();
 	});
 });
