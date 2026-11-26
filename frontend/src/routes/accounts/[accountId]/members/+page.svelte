@@ -107,7 +107,7 @@
 		}
 		pending = {
 			title: `Make ${m.email ?? 'this member'} an admin?`,
-			warning: 'An admin, and their agents, can bring machines onto this workspace and retire them.',
+			warning: 'An admin, and their agents, manage every machine on this workspace, whoever brought it on: they can close and retire any of them.',
 			confirmLabel: 'Make admin',
 			variant: 'default',
 			run: () => void changed('role', { memberId: m.member_id, roleId }, `role-${m.member_id}`)
