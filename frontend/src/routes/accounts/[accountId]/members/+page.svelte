@@ -39,8 +39,8 @@
 		owner
 			? 'You own this workspace: its settings are yours, and so are who stays in it and who is an admin.'
 			: res.data?.standing === 'admin'
-				? 'You are an admin: you and your agents bring machines on and retire them.'
-				: 'You are a member: you run jobs here and invite people. Its owner and admins bring machines on.'
+				? 'You are an admin: you and your agents manage every machine here, whoever brought it on.'
+				: 'You are a member: you run jobs here, invite people and bring machines of your own on. Its owner and admins manage every machine.'
 	);
 
 	$effect(() => {
