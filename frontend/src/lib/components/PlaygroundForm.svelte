@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import type { EarlierRun, OrderTemplate, OwnModel, StoredObject, TemplateArgument } from '#lib/apiTypes.js';
+	import type { EarlierRun, OrderTemplate, OwnModel, RunsShort, StoredObject, TemplateArgument } from '#lib/apiTypes.js';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatBytes, formatDuration, formatNumber, formatTime, shortId } from '#lib/format.js';
 	import { argsWith, cardOf, runJobOf, defaultsOf, INPUT_ROOT, inputKeyOf, inputModeOf, isStored, ownFileFault, ownKeyClash, ownKeyOf, sliderStep, valueFault } from '#lib/playground.js';
@@ -14,15 +14,14 @@
 		models: OwnModel[];
 		stored: StoredObject[];
 		runs: EarlierRun[];
-		runsIncomplete: boolean;
-		runsUnread: boolean;
+		runsShort: RunsShort;
 		menuUnavailable: boolean;
 		path: string;
 		onplaced: (order: string) => void | Promise<void>;
 		onbusy: (busy: boolean) => void;
 	}
 
-	let { template, models, stored, runs, runsIncomplete, runsUnread, menuUnavailable, path, onplaced, onbusy }: Props = $props();
+	let { template, models, stored, runs, runsShort, menuUnavailable, path, onplaced, onbusy }: Props = $props();
 
 	const gone = new AbortController();
 	onMount(() => () => {
@@ -185,7 +184,7 @@
 			{#if continued}
 				<p class="hint">It reads that order's output, {outputKeyOf(continued)}, and carries on from its {template.resume_file}. Steps such as Training steps are the run's total, so set them past what that run reached.</p>
 			{:else}
-				{@const hint = startFromHint(template.resume_file ?? '', earlier.length, runsIncomplete, runsUnread)}
+				{@const hint = startFromHint(template.resume_file ?? '', earlier.length, runsShort)}
 				{#if hint}<p class="hint">{hint}</p>{/if}
 			{/if}
 		</div>

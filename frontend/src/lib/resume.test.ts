@@ -67,7 +67,8 @@ describe('resume', () => {
 				{ order: A, ended_at: '2026-11-25T14:10:00Z', outcome: 'finished', files: ['last.pt'] },
 				{ order: B, ended_at: '2026-11-25T14:10:00Z', outcome: 'failed', files: ['last.pt'] }
 			],
-			whole: true
+			whole: true,
+			unlisted: false
 		});
 	});
 
@@ -75,14 +76,14 @@ describe('resume', () => {
 		const outputs = [{ order: A, files: [{ path: 'checkpoint.pt', bytes: 3 }], files_truncated: false }];
 		expect(runsOf([order({ order: A })], outputs, ['last.pt']).runs, 'a run of 0.1.0 left no last.pt').toEqual([]);
 		expect(runsOf([order({ phase: 'running', outcome: null })], [{ order: A, files: [{ path: 'last.pt', bytes: 1 }], files_truncated: false }], ['last.pt']).runs).toEqual([]);
-		expect(runsOf([order({ output_state: 'forgotten' })], [], ['last.pt'])).toEqual({ runs: [], whole: true });
+		expect(runsOf([order({ output_state: 'forgotten' })], [], ['last.pt'])).toEqual({ runs: [], whole: true, unlisted: false });
 		expect(runsOf([order({ order: 'o-1' })], [{ order: 'o-1', files: [{ path: 'last.pt', bytes: 1 }], files_truncated: false }], ['last.pt']).runs).toEqual([]);
 	});
 
 	it('says the list may be short when an output is not listed or its files were cut', () => {
-		expect(runsOf([order({})], [], ['last.pt']).whole).toBe(false);
-		expect(runsOf([order({})], [{ order: A, files: null }], ['last.pt']).whole).toBe(false);
-		expect(runsOf([order({})], [{ order: A, files: [{ path: 'last.pt', bytes: 1 }], files_truncated: true }], ['last.pt'])).toEqual({ runs: [{ order: A, ended_at: '2026-11-25T14:10:00Z', outcome: 'finished', files: ['last.pt'] }], whole: false });
+		expect(runsOf([order({})], [], ['last.pt'])).toMatchObject({ whole: false, unlisted: true });
+		expect(runsOf([order({})], [{ order: A, files: null }], ['last.pt'])).toMatchObject({ whole: false, unlisted: true });
+		expect(runsOf([order({})], [{ order: A, files: [{ path: 'last.pt', bytes: 1 }], files_truncated: true }], ['last.pt'])).toEqual({ runs: [{ order: A, ended_at: '2026-11-25T14:10:00Z', outcome: 'finished', files: ['last.pt'] }], whole: false, unlisted: true });
 	});
 
 	it(`lists ${RUNS_LISTED} runs at most, in the order get-orders gives them, and says when there were more`, () => {
@@ -92,7 +93,7 @@ describe('resume', () => {
 		};
 		const more = listed(RUNS_LISTED + 3);
 		expect(more.found.runs.map((r) => r.order)).toEqual(more.ids.slice(0, RUNS_LISTED));
-		expect(more.found.whole).toBe(false);
+		expect(more.found).toMatchObject({ whole: false, unlisted: false });
 		expect(listed(RUNS_LISTED).found.whole).toBe(true);
 	});
 
@@ -120,15 +121,18 @@ describe('resume', () => {
 		expect(continuing(couch, '', ['--max-steps', '5000'], ['shakespeare.txt']), 'a new run sends what it did before').toEqual({ args: ['--max-steps', '5000'], keys: ['shakespeare.txt'] });
 	});
 
-	it('tells a failed read of the earlier runs apart from a list cut at the newest, and says nothing when every run is listed', () => {
-		expect(startFromHint('last.pt', 0, true, true)).toContain('could not be read just now');
-		expect(startFromHint('last.pt', 2, true, true)).toContain('Some of your earlier runs could not be read');
-		const cut = startFromHint('last.pt', 0, true, false);
+	it('tells a failed read, a run whose files are not all listed and a list cut at the newest apart, and says nothing when every run is listed', () => {
+		expect(startFromHint('last.pt', 0, 'unread')).toContain('could not be read just now');
+		expect(startFromHint('last.pt', 2, 'unread')).toContain('Some of your earlier runs could not be read');
+		const unlisted = startFromHint('last.pt', 0, 'unlisted');
+		expect(unlisted).toContain('not all listed');
+		expect(unlisted).not.toContain('newest');
+		const cut = startFromHint('last.pt', 0, 'newest');
 		expect(cut).toContain('None of your newest runs has left a last.pt');
 		expect(cut).toContain('files_named=last.pt');
 		expect(cut).not.toContain('next reading');
-		expect(startFromHint('last.pt', 2, true, false)).toContain('Only your newest runs are listed');
-		expect(startFromHint('last.pt', 0, false, false)).toBe('No run of yours has left a last.pt to continue yet.');
-		expect(startFromHint('last.pt', 2, false, false)).toBeNull();
+		expect(startFromHint('last.pt', 2, 'newest')).toContain('Only your newest runs are listed');
+		expect(startFromHint('last.pt', 0, null)).toBe('No run of yours has left a last.pt to continue yet.');
+		expect(startFromHint('last.pt', 2, null)).toBeNull();
 	});
 });

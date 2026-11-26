@@ -63,15 +63,16 @@ export function readPlayground(event: RequestEvent): Promise<Response> {
 							})
 						: null
 				]);
-				const found = !asked ? { runs: [], whole: true } : storage === null || orders === null ? { runs: [], whole: false } : runsOf(orders.orders, storage.outputs ?? [], names.names);
+				const unread = storage === null || orders === null;
+				const found = !asked || unread ? { runs: [], whole: !asked, unlisted: false } : runsOf(orders.orders, storage.outputs ?? [], names.names);
 				const cut = asked && (names.cut || (orders?.orders.length ?? 0) >= RUNS_READ || (storage?.outputs?.length ?? 0) >= PLAYGROUND_STORAGE_LIMIT);
-				return { templates: templates.templates, storage, runs: found.runs, runsIncomplete: asked && (cut || !found.whole), runsUnread: asked && (storage === null || orders === null) };
+				return { templates: templates.templates, storage, runs: found.runs, runsIncomplete: asked && (cut || !found.whole), runsShort: !asked ? null : unread ? 'unread' : found.unlisted ? 'unlisted' : cut || !found.whole ? 'newest' : null };
 			});
-			const [{ templates, storage, runs, runsIncomplete, runsUnread }, menu] = await Promise.all([offered, menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS)]);
-			return { templates, storage, menu: menu.menu, menuUnavailable: menu.unavailable, runs, runsIncomplete, runsUnread };
+			const [{ templates, storage, runs, runsIncomplete, runsShort }, menu] = await Promise.all([offered, menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS)]);
+			return { templates, storage, menu: menu.menu, menuUnavailable: menu.unavailable, runs, runsIncomplete, runsShort };
 		},
 		mock: () => mockPlayground(),
-		anonymous: { templates: [], storage: null, menu: null, menuUnavailable: false, runs: [], runsIncomplete: false, runsUnread: false }
+		anonymous: { templates: [], storage: null, menu: null, menuUnavailable: false, runs: [], runsIncomplete: false, runsShort: null }
 	});
 }
 

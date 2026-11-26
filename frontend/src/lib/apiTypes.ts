@@ -494,8 +494,10 @@ export interface Playground {
 	menuUnavailable: boolean;
 	runs: EarlierRun[];
 	runsIncomplete: boolean;
-	runsUnread: boolean;
+	runsShort: RunsShort;
 }
+
+export type RunsShort = 'unread' | 'unlisted' | 'newest' | null;
 
 export interface EarlierRun {
 	order: string;

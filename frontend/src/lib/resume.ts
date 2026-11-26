@@ -1,4 +1,4 @@
-import type { EarlierRun, Order, OrderTemplate, StoredOutput } from './apiTypes';
+import type { EarlierRun, Order, OrderTemplate, RunsShort, StoredOutput } from './apiTypes';
 import { baseName, isOrderUuid, namesToAsk } from './models';
 import { INPUT_ROOT } from './playground';
 
@@ -24,31 +24,37 @@ export function resumeNamesOf(templates: OrderTemplate[]): { names: string[]; cu
 	return namesToAsk(templates.filter(resumes).map((t) => t.resume_file!));
 }
 
-export function runsOf(orders: Order[], outputs: Pick<StoredOutput, 'order' | 'files' | 'files_truncated'>[], names: string[]): { runs: EarlierRun[]; whole: boolean } {
+export function runsOf(orders: Order[], outputs: Pick<StoredOutput, 'order' | 'files' | 'files_truncated'>[], names: string[]): { runs: EarlierRun[]; whole: boolean; unlisted: boolean } {
 	const byOrder = new Map(outputs.map((o) => [o.order, o]));
 	let whole = true;
+	let unlisted = false;
 	const runs = orders
 		.filter((o) => o.phase === 'ended' && o.output_state === 'stored' && isOrderUuid(o.order))
 		.flatMap((o) => {
 			const out = byOrder.get(o.order);
 			if (!out || !Array.isArray(out.files)) {
 				whole = false;
+				unlisted = true;
 				return [];
 			}
-			if (out.files_truncated !== false) whole = false;
+			if (out.files_truncated !== false) {
+				whole = false;
+				unlisted = true;
+			}
 			const held = names.filter((n) => out.files!.some((f) => baseName(f.path) === n));
 			return held.length > 0 ? [{ order: o.order, ended_at: o.ended_at, outcome: o.outcome, files: held }] : [];
 		});
-	return { runs: runs.slice(0, RUNS_LISTED), whole: whole && runs.length <= RUNS_LISTED };
+	return { runs: runs.slice(0, RUNS_LISTED), whole: whole && runs.length <= RUNS_LISTED, unlisted };
 }
 
 export function runsFor(template: Pick<OrderTemplate, 'contract' | 'resume' | 'resume_file'>, runs: EarlierRun[]): EarlierRun[] {
 	return resumes(template) ? runs.filter((r) => r.files.includes(template.resume_file!)) : [];
 }
 
-export function startFromHint(file: string, listed: number, incomplete: boolean, unread: boolean): string | null {
-	if (unread) return listed === 0 ? 'Your earlier runs could not be read just now: they show again on the next reading of this page.' : 'Some of your earlier runs could not be read just now: they show again on the next reading of this page.';
-	if (incomplete) return listed === 0 ? `None of your newest runs has left a ${file} to continue. Your agent finds older ones with get-storage, files_named=${file}.` : `Only your newest runs are listed here. Your agent finds older ones with get-storage, files_named=${file}.`;
+export function startFromHint(file: string, listed: number, short: RunsShort): string | null {
+	if (short === 'unread') return listed === 0 ? 'Your earlier runs could not be read just now: they show again on the next reading of this page.' : 'Some of your earlier runs could not be read just now: they show again on the next reading of this page.';
+	if (short === 'unlisted') return `The files of some of your runs are not all listed, so a run that left a ${file} may be missing here. Your agent reads one run's files with get-job-output.`;
+	if (short === 'newest') return listed === 0 ? `None of your newest runs has left a ${file} to continue. Your agent finds older ones with get-storage, files_named=${file}.` : `Only your newest runs are listed here. Your agent finds older ones with get-storage, files_named=${file}.`;
 	return listed === 0 ? `No run of yours has left a ${file} to continue yet.` : null;
 }
 
