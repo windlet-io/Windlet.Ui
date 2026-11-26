@@ -1,3 +1,5 @@
+import type { SessionState } from '#lib/state/session.svelte.js';
+
 export type NavId = 'overview' | 'playground' | 'storage' | 'bill' | 'members' | 'nodes' | 'keys';
 
 export interface NavItem {
@@ -95,13 +97,12 @@ export function backLinkOf(path: string): Crumb | null {
 	return crumbs[crumbs.length - 2] ?? null;
 }
 
-/** What a signed-out visitor is offered in the header on a public page, in place of the account's locked tabs (spec#363). */
 export const VISITOR_LINKS: readonly { href: string; label: string }[] = [
 	{ href: '/docs', label: 'Docs' },
 	{ href: '/security', label: 'Security' }
 ];
 
-/** A visitor's header is shown to whoever is not signed in, on any page but an account's, whose own page asks them to sign in. */
-export function showsVisitorNav(path: string, state: string): boolean {
-	return state !== 'authenticated' && !path.startsWith('/accounts/');
+export function primaryNavOf(path: string, state: SessionState): 'account' | 'visitor' | 'none' {
+	if (path.startsWith('/accounts/') || state === 'authenticated') return 'account';
+	return state === 'anonymous' ? 'visitor' : 'none';
 }

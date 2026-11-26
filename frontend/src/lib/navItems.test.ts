@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountIdOf, ACCOUNT_NAV, backLinkOf, breadcrumbOf, homeTitleOf, isHomePage, movedToHost, navItemsOf, showsVisitorNav, VISITOR_LINKS } from './navItems';
+import { accountIdOf, ACCOUNT_NAV, backLinkOf, breadcrumbOf, homeTitleOf, isHomePage, movedToHost, navItemsOf, primaryNavOf, VISITOR_LINKS } from './navItems';
 
 const A = '/accounts/00000000-0000-4000-8000-000000000001';
 
@@ -102,14 +102,20 @@ describe('navigation', () => {
 });
 
 describe("a visitor's header (spec#363)", () => {
-	it('offers Docs and Security to whoever is not signed in on a public page', () => {
+	it('offers Docs and Security to whoever is signed out on a public page', () => {
 		expect(VISITOR_LINKS.map((l) => l.href)).toEqual(['/docs', '/security']);
-		for (const state of ['anonymous', 'unknown', 'loading']) expect(showsVisitorNav('/', state)).toBe(true);
-		expect(showsVisitorNav('/docs/connect-a-machine', 'anonymous')).toBe(true);
+		expect(primaryNavOf('/', 'anonymous')).toBe('visitor');
+		expect(primaryNavOf('/docs/connect-a-machine', 'anonymous')).toBe('visitor');
 	});
 
 	it("keeps the account's tabs for a signed-in person and on an account's page", () => {
-		expect(showsVisitorNav('/', 'authenticated')).toBe(false);
-		expect(showsVisitorNav('/accounts/a1/playground', 'anonymous')).toBe(false);
+		expect(primaryNavOf('/', 'authenticated')).toBe('account');
+		expect(primaryNavOf('/accounts/a1/playground', 'anonymous')).toBe('account');
+		expect(primaryNavOf('/accounts/a1/playground', 'pending')).toBe('account');
+	});
+
+	it('offers neither on a public page while the session is still being read, so a signed-in person is never offered Sign in', () => {
+		expect(primaryNavOf('/', 'pending')).toBe('none');
+		expect(primaryNavOf('/docs', 'pending')).toBe('none');
 	});
 });

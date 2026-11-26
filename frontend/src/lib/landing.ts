@@ -15,7 +15,6 @@ export interface Point {
 	text: string;
 }
 
-/** The three steps to a first job, in the order a visitor takes them. */
 export const STEPS: Point[] = [
 	{
 		title: 'Create an account',
@@ -31,7 +30,6 @@ export const STEPS: Point[] = [
 	}
 ];
 
-/** What the one command puts on a machine, as Windlet.Node's README says it. */
 export const ON_YOUR_MACHINE: Point[] = [
 	{
 		title: 'One service, not root',
@@ -51,10 +49,6 @@ export const ON_YOUR_MACHINE: Point[] = [
 	}
 ];
 
-/**
- * A real couch run on windlet.io, read from its Training tab: 2,000 steps on an A100 40GB in spec#339's proof, at the template's
- * settings of the day. Each reading is [step, loss, val_loss].
- */
 export const HERO_RUN = {
 	model: 'NVIDIA A100 40GB',
 	steps: 2000,
@@ -82,12 +76,11 @@ export const HERO_RUN = {
 	] as const satisfies readonly (readonly [number, number, number])[]
 };
 
-/** The hero's chart starts past the first fall, so the two losses parting stays legible at its height. */
 export const HERO_FROM = 200;
 
 export const TRY_IT: Point = {
 	title: 'Train a small GPT on your own card',
-	text: "Once a machine is on, the Playground trains a GPT from scratch on Shakespeare, charted live as above. About 8 minutes on an RTX 5090."
+	text: "Once a machine is on, the Playground trains a GPT from scratch on Shakespeare, charted live in the order's Training tab like the run above. About 8 minutes on an RTX 5090."
 };
 
 export interface Question {

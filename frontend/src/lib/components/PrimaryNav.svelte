@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { accountHref, accountIdOf, navItemsOf, showsVisitorNav, VISITOR_LINKS, type NavItem } from '#lib/navItems.js';
+	import { accountHref, accountIdOf, navItemsOf, primaryNavOf, VISITOR_LINKS, type NavItem } from '#lib/navItems.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
 	import { inWorkspace } from '#lib/state/workspaces.svelte.js';
@@ -10,7 +10,7 @@
 	const path = $derived(page.url.pathname);
 	const accountId = $derived(accountIdOf(path) ?? session.user?.accountId ?? '');
 	const isAnonymous = $derived(session.state === 'anonymous');
-	const visitor = $derived(showsVisitorNav(path, session.state));
+	const shown = $derived(primaryNavOf(path, session.state));
 
 	async function onItemClick(e: MouseEvent, item: NavItem) {
 		if (item.accountBound && isAnonymous) {
@@ -28,14 +28,14 @@
 </script>
 
 <nav class="pnav" aria-label="Primary">
-	{#if visitor}
+	{#if shown === 'visitor'}
 		{#each VISITOR_LINKS as link (link.href)}
 			<a class="pnav-item" class:active={path === link.href || path.startsWith(`${link.href}/`)} href={link.href} aria-current={path === link.href ? 'page' : undefined}>
 				<span class="pnav-label visitor">{link.label}</span>
 			</a>
 		{/each}
 		<button type="button" class="pnav-item signin" onclick={() => openAuthDrawer('login')}>Sign in</button>
-	{:else}
+	{:else if shown === 'account'}
 	{#each navItemsOf(inWorkspace(path)) as item (item.id)}
 		<a
 			class="pnav-item"

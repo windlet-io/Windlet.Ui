@@ -15,9 +15,9 @@
 
 <figure class="hero-run">
 	<div class="bar">
-		<span class="state"><span class="dot" aria-hidden="true"></span>Training</span>
+		<span class="state"><span class="dot" aria-hidden="true"></span>A finished run</span>
 		<span class="card">{HERO_RUN.model}</span>
-		<span class="steps">step {formatNumber(last[0], 0)} of {formatNumber(HERO_RUN.steps, 0)}</span>
+		<span class="steps">{formatNumber(HERO_RUN.steps, 0)} steps</span>
 	</div>
 	<SeriesChart
 		title="loss"
@@ -32,7 +32,7 @@
 		mark={{ x: best[0], label: `best, step ${formatNumber(best[0], 0)}` }}
 	/>
 	<figcaption>
-		A real run's Training tab: a small GPT on Shakespeare. The validation loss is lowest at step {formatNumber(best[0], 0)}, then turns up
+		The Training tab of a real run, recorded: a small GPT on Shakespeare. The validation loss is lowest at step {formatNumber(best[0], 0)}, then turns up
 		while the training loss keeps falling. The run keeps the best weights.
 	</figcaption>
 </figure>
