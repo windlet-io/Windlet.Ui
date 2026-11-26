@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardOf, cardsFree, emailsOf, imageName, placedBy, shortOrderId } from './orderRows';
+import { cardOf, cardsFree, emailsOf, imageName, menuTitle, placedBy, runningSub, shortOrderId, whyOf } from './orderRows';
 
 const OWN = { asked: 'own', accepted: [{ offer: 'own', model: 'NVIDIA GeForce RTX 5090', price_per_second: 0 }], offer: 'own', model: 'NVIDIA GeForce RTX 5090', price_per_second: 0, currency: 'EUR' };
 const ME = 'me-0001';
@@ -27,7 +27,7 @@ describe("an order's row on the overview (spec#369)", () => {
 		expect(placedBy({ ordered_by: MARIA, ordered_by_kind: 'agent', ordered_by_key: 'k-1', ordered_by_key_label: 'best-cli on bdd' }, emails, ME)).toEqual({ who: 'maria@example.test', how: 'Their agent, key best-cli on bdd' });
 		expect(placedBy({ ordered_by: ME, ordered_by_kind: 'agent', ordered_by_key: 'k-2', ordered_by_key_label: null }, emails, ME)).toEqual({ who: 'You', how: 'Your agent, a key with no label' });
 		expect(placedBy({ ordered_by: ME, ordered_by_kind: 'person', ordered_by_key: null }, emails, ME)).toEqual({ who: 'You', how: 'On a page' });
-		expect(placedBy({ ordered_by: 'gone-0003', ordered_by_kind: 'agent', ordered_by_key: null }, emails, ME)).toEqual({ who: 'Someone not named', how: 'Their agent' });
+		expect(placedBy({ ordered_by: 'gone-0003', ordered_by_kind: 'agent', ordered_by_key: null }, emails, ME)).toEqual({ who: 'Another member', how: 'Their agent' });
 	});
 
 	it('says nothing of who for an order taken before senders were recorded', () => {
@@ -40,6 +40,26 @@ describe("an order's row on the overview (spec#369)", () => {
 		expect(cardOf({ size: 'small', receipt: { size: 'small', price_per_second: 0.001, currency: 'EUR' } })).toBe('small');
 		expect(cardOf({ size: 'small', receipt: null })).toBe('small');
 		expect(cardOf({ size: null, receipt: null })).toBe('—');
+	});
+
+	it('says why an ended order did not finish, a stopped one included, and nothing for one that finished or has not ended', () => {
+		expect(whyOf({ outcome: 'failed', reason: 'exit 1' })).toBe('exit 1');
+		expect(whyOf({ outcome: 'lost', reason: 'node lost' })).toBe('node lost');
+		expect(whyOf({ outcome: 'stopped', reason: 'Stopped by its sender.' })).toBe('Stopped by its sender.');
+		expect(whyOf({ outcome: 'finished', reason: 'done' })).toBeNull();
+		expect(whyOf({ outcome: null, reason: 'requeued' })).toBeNull();
+		expect(whyOf({ outcome: 'failed', reason: null })).toBeNull();
+	});
+
+	it('says under Running now how many more orders wait or get ready', () => {
+		expect(runningSub(3, 1)).toBe('2 more waiting or getting ready');
+		expect(runningSub(1, 1)).toBe('orders running on a card');
+		expect(runningSub(0, 0)).toBe('orders running on a card');
+	});
+
+	it('calls the menu Your cards while it quotes no price', () => {
+		expect(menuTitle(false)).toBe('Your cards');
+		expect(menuTitle(true)).toBe('Menu');
 	});
 
 	it("counts the team's cards free now across its machines, and none when it has no own card", () => {

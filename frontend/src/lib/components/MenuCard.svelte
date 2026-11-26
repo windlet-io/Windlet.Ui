@@ -3,6 +3,7 @@
 	import type { OrderPick } from '#lib/catalogue.js';
 	import { formatBytes, formatPrice } from '#lib/format.js';
 	import { binsOf, extraDisk, menuBody, orderableMenu } from '#lib/menu.js';
+	import { menuTitle } from '#lib/orderRows.js';
 	import { menuView, shownView, viewsOf } from '#lib/state/menuView.svelte.js';
 	import ContentCard from './ContentCard.svelte';
 	import EmptyState from './EmptyState.svelte';
@@ -46,7 +47,7 @@
 </script>
 
 <ContentCard
-	title={priced ? 'Menu' : 'Your cards'}
+	title={menuTitle(priced)}
 	info
 	collapsible
 	{anchor}

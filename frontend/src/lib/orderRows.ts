@@ -27,12 +27,24 @@ export function emailsOf(members: WorkspaceMember[] | null | undefined): Map<str
 export function placedBy(o: Pick<Order, 'ordered_by' | 'ordered_by_kind' | 'ordered_by_key' | 'ordered_by_key_label'>, emails: Map<string, string | null>, me: string | null | undefined): PlacedBy | null {
 	if (!o.ordered_by && !o.ordered_by_kind) return null;
 	const mine = !!me && o.ordered_by === me;
-	const who = mine ? 'You' : ((o.ordered_by ? emails.get(o.ordered_by) : null) ?? (o.ordered_by ? 'Someone not named' : 'Not recorded'));
+	const who = mine ? 'You' : ((o.ordered_by ? emails.get(o.ordered_by) : null) ?? (o.ordered_by ? 'Another member' : 'Not recorded'));
 	if (o.ordered_by_kind === 'person') return { who, how: 'On a page' };
 	if (o.ordered_by_kind !== 'agent') return { who, how: '—' };
 	const agent = mine ? 'Your agent' : 'Their agent';
 	if (!o.ordered_by_key) return { who, how: agent };
 	return { who, how: o.ordered_by_key_label ? `${agent}, key ${o.ordered_by_key_label}` : `${agent}, a key with no label` };
+}
+
+export function whyOf(o: Pick<Order, 'outcome' | 'reason'>): string | null {
+	return o.reason && o.outcome && o.outcome !== 'finished' ? o.reason : null;
+}
+
+export function runningSub(live: number, running: number): string {
+	return live > running ? `${live - running} more waiting or getting ready` : 'orders running on a card';
+}
+
+export function menuTitle(priced: boolean): string {
+	return priced ? 'Menu' : 'Your cards';
 }
 
 export function cardOf(o: Pick<Order, 'size' | 'asked' | 'receipt'>): string {

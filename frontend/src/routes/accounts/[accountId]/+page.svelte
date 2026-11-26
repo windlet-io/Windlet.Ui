@@ -12,7 +12,7 @@
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { live } from '#lib/state/live.svelte.js';
 	import { session } from '#lib/state/session.svelte.js';
-	import { cardsFree } from '#lib/orderRows.js';
+	import { cardsFree, runningSub } from '#lib/orderRows.js';
 
 	const QUEUED: ReadonlySet<string> = new Set(['JobQueued']);
 	const res = new OwnResource<AccountOverview>();
@@ -53,7 +53,7 @@
 			{:else}
 				<StatTile label="Orders live" value={String(view.live.length)} sub="queued, pulling or running" live={view.live.length > 0} />
 			{/if}
-			<StatTile label="Running now" value={String(view.running)} sub={view.live.length > view.running ? `${view.live.length - view.running} more waiting or getting ready` : 'orders running on a card'} live={view.running > 0} />
+			<StatTile label="Running now" value={String(view.running)} sub={runningSub(view.live.length, view.running)} live={view.running > 0} />
 		</div>
 
 		<OrdersCard

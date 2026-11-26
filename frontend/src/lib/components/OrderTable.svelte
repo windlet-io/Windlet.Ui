@@ -3,7 +3,7 @@
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatDuration, formatMoney, formatTime } from '#lib/format.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
-	import { cardOf, imageName, placedBy, shortOrderId } from '#lib/orderRows.js';
+	import { cardOf, imageName, placedBy, shortOrderId, whyOf } from '#lib/orderRows.js';
 	import { waitsForNotice } from '#lib/phases.js';
 	import { quotedNow } from '#lib/state/live.svelte.js';
 	import { clock } from '#lib/state/clock.svelte.js';
@@ -52,7 +52,7 @@
 						{#if by}<span class="who"><span>{by.who}</span><span class="muted small">{by.how}</span></span>{:else}<span class="muted">—</span>{/if}
 					</td>
 					<td data-label="Card">{#if quoted && o.receipt}<ReceiptLine receipt={o.receipt} />{:else}{cardOf(o)}{/if}</td>
-					<td data-label="Phase" title={o.outcome === 'stopped' ? (o.reason ?? undefined) : undefined}><PhaseChip phase={o.phase} outcome={o.outcome} /></td>
+					<td data-label="Phase"><PhaseChip phase={o.phase} outcome={o.outcome} /></td>
 					<td data-label="Started" class="num">{#if o.started_at}{formatTime(o.started_at)}{:else}<span class="muted">queued {formatTime(o.queued_at)}</span>{/if}</td>
 					<td data-label="Running time" class="num right">{o.started_at ? formatDuration(liveSeconds(o.started_at, o.ended_at, clock.now)) : '—'}</td>
 					{#if quoted}<td data-label="Cost" class="num right">{o.receipt ? formatMoney(o.billed ? o.billed.cost : costSoFar(o.receipt, o.started_at, o.ended_at, clock.now), o.receipt.currency) : '—'}</td>{/if}
@@ -62,8 +62,9 @@
 				{#if waits}
 					<tr><td class="wide muted reason" data-label="Waits for" colspan={columns}>{waits}</td></tr>
 				{/if}
-				{#if o.reason && (o.outcome === 'failed' || o.outcome === 'lost')}
-					<tr><td class="wide muted reason" data-label="Why" colspan={columns}>{o.reason}</td></tr>
+				{@const why = whyOf(o)}
+				{#if why}
+					<tr><td class="wide muted reason" data-label="Why" colspan={columns}>{why}</td></tr>
 				{/if}
 			{/each}
 		</tbody>
