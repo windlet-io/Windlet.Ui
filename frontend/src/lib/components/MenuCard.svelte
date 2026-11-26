@@ -47,7 +47,7 @@
 </script>
 
 <ContentCard
-	title={menuTitle(priced)}
+	title={menuTitle(body)}
 	info
 	collapsible
 	{anchor}

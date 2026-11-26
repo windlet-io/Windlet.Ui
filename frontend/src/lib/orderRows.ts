@@ -1,4 +1,5 @@
 import type { Menu, Order, WorkspaceMember } from './apiTypes.js';
+import type { MenuBody } from './menu.js';
 import { orderedAs, ownCard, receiptView, unpricedName } from './receipt.js';
 
 export interface PlacedBy {
@@ -43,8 +44,8 @@ export function runningSub(live: number, running: number): string {
 	return live > running ? `${live - running} more waiting or getting ready` : 'orders running on a card';
 }
 
-export function menuTitle(priced: boolean): string {
-	return priced ? 'Menu' : 'Your cards';
+export function menuTitle(body: MenuBody): string {
+	return body === 'own' ? 'Your cards' : 'Menu';
 }
 
 export function cardOf(o: Pick<Order, 'size' | 'asked' | 'receipt'>): string {
