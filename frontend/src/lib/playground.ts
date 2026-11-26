@@ -1,4 +1,5 @@
 import type { OrderTemplate, OwnModel, StoredObject, TemplateArgument, TemplateExample } from './apiTypes';
+import { formatLocale, formatNumber } from './format';
 
 export const INPUT_ROOT = '/input/';
 export const OWN_PREFIX = 'playground/';
@@ -76,6 +77,13 @@ export function valueFault(argument: TemplateArgument, value: string): string | 
 	if (!shape.test(value) || !Number.isFinite(number)) return `${argument.title} is ${what}${range}.`;
 	if ((argument.min !== null && number < argument.min) || (argument.max !== null && number > argument.max)) return `${argument.title} is ${what}${range}.`;
 	return null;
+}
+
+export function rangeOf(argument: TemplateArgument, locale = formatLocale()): string | null {
+	if (argument.min === null || argument.max === null) return null;
+	const show = (n: number) => (argument.type === 'integer' ? formatNumber(n, 0, locale) : String(n));
+	const from = argument.default === '' || !Number.isFinite(Number(argument.default)) ? '' : `, ${show(Number(argument.default))} to start`;
+	return `${show(argument.min)} to ${show(argument.max)}${from}`;
 }
 
 export function inputModeOf(argument: Pick<TemplateArgument, 'type'>): 'numeric' | 'decimal' | undefined {

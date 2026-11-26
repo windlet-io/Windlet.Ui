@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderTemplate, TemplateArgument } from './apiTypes';
-import { argsWith, cardOf, runJobOf, ownKeyClash, defaultsOf, exampleFault, inputKeyOf, inputModeOf, isStorageKey, isStored, ownFileFault, ownKeyOf, playable, sliderStep, valueFault } from './playground';
+import { argsWith, cardOf, runJobOf, ownKeyClash, defaultsOf, exampleFault, inputKeyOf, inputModeOf, isStorageKey, isStored, ownFileFault, ownKeyOf, playable, rangeOf, sliderStep, valueFault } from './playground';
 
 const STEPS: TemplateArgument = { flag: '--max-steps', title: 'Training steps', description: 'How long.', type: 'integer', default: '5000', min: 100, max: 30000 };
 const EXAMPLE = { title: 'Shakespeare (1.1 MB)', url: 'https://example.org/v1/input.txt', bytes: 1115394, sha256: 'a'.repeat(64) };
@@ -71,6 +71,19 @@ describe('a value of an argument', () => {
 		expect(valueFault(name, 'my run')).toBeNull();
 		expect(valueFault(name, '--rm')).not.toBeNull();
 		expect(valueFault(name, '')).not.toBeNull();
+	});
+});
+
+describe('the range an argument shows behind its (i)', () => {
+	it('is its bounds and its default, a whole number grouped as the reader reads numbers', () => {
+		expect(rangeOf(STEPS, 'en-GB')).toBe('100 to 30,000, 5,000 to start');
+		expect(rangeOf({ ...STEPS, type: 'number', min: 0, max: 0.5, default: '0.2' }, 'en-GB')).toBe('0 to 0.5, 0.2 to start');
+	});
+
+	it('leaves out a default that is no number, and is none with no bounds', () => {
+		expect(rangeOf({ ...STEPS, default: '' }, 'en-GB')).toBe('100 to 30,000');
+		expect(rangeOf({ ...STEPS, max: null }, 'en-GB')).toBeNull();
+		expect(rangeOf(TEXT, 'en-GB')).toBeNull();
 	});
 });
 

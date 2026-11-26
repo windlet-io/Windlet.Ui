@@ -94,7 +94,7 @@
 				</div>
 			{/if}
 			{#key template.name}
-				<ContentCard title={template.title} subtitle={template.description}>
+				<ContentCard title={template.title} subtitle={template.description} info>
 					<PlaygroundForm {template} {models} stored={res.data.storage?.objects ?? []} runs={res.data.runs} runsShort={res.data.runsShort} menuUnavailable={res.data.menuUnavailable} {path} onplaced={opened} onbusy={(b) => (busy = b)} />
 				</ContentCard>
 			{/key}
