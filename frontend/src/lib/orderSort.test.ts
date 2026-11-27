@@ -58,7 +58,11 @@ describe('the order of the orders', () => {
 		const whole = order({ order: 'w', ended_at: '2026-11-13T15:00:00Z' });
 		const offset = order({ order: 'x', ended_at: '2026-11-13T16:20:00+01:00' });
 		expect(sortOrders([whole, offset, half], LAST_CHANGED_FIRST, whoOf, NOW).map((o) => o.order)).toEqual(['x', 'h', 'w']);
-		expect(sortOrders([half, whole], { column: 'started', descending: true }, whoOf, NOW).map((o) => o.order)).toEqual(['h', 'w']);
+		const later = order({ order: 'l', started_at: '2026-11-13T10:00:00-01:00', ended_at: '2026-11-13T10:00:00Z' });
+		const sooner = order({ order: 's', started_at: '2026-11-13T10:30:00Z', ended_at: '2026-11-13T12:00:00Z' });
+		expect(sortOrders([sooner, later], { column: 'started', descending: true }, whoOf, NOW).map((o) => o.order)).toEqual(['l', 's']);
+		expect(sortOrders([later, sooner], { column: 'started', descending: false }, whoOf, NOW).map((o) => o.order)).toEqual(['s', 'l']);
+		expect(sortOrders([order({ order: 'n', ended_at: 'not a time' }), whole], LAST_CHANGED_FIRST, whoOf, NOW).map((o) => o.order)).toEqual(['w', 'n']);
 	});
 
 	it('turns a column around on a second click, and opens a time newest first', () => {

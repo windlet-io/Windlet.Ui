@@ -13,7 +13,7 @@ export const LAST_CHANGED_FIRST: OrderSort = { column: 'changed', descending: tr
 
 const COLUMNS: readonly OrderColumn[] = ['changed', 'order', 'what', 'who', 'card', 'phase', 'started', 'running'];
 
-const instant = (iso: string): number => Date.parse(iso);
+const instant = (iso: string): number => Date.parse(iso) || 0;
 
 type Row = Pick<Order, 'order' | 'image' | 'phase' | 'outcome' | 'queued_at' | 'started_at' | 'ended_at' | 'size' | 'asked' | 'receipt' | 'reason'>;
 

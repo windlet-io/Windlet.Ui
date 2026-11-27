@@ -4,7 +4,7 @@ import type { WorkspaceEntry } from '#lib/apiTypes.js';
 import { fetchOwn } from '#lib/fetchOwn.js';
 import { live } from './live.svelte';
 import { setUser } from './session.svelte';
-import { inWorkspace, isShut, loadWorkspaces, recheckWorkspaces, rememberShown, rereadWorkspacesOnStream, shownAccount, workspaceNameOf, workspaces } from './workspaces.svelte';
+import { inWorkspace, isShut, loadWorkspaces, recheckWorkspaces, rememberShown, rereadWorkspacesOnStream, shownAccount, whenWorkspacesRead, workspaceNameOf, workspaces } from './workspaces.svelte';
 
 vi.mock('#lib/fetchOwn.js', () => ({ fetchOwn: vi.fn() }));
 
@@ -90,6 +90,29 @@ describe('which account a page is showing', () => {
 		rememberShown('/docs');
 		expect(items['windlet-choice:workspace:me']).toBeUndefined();
 		vi.unstubAllGlobals();
+	});
+
+	it('waits for the list to be read, however many reads race, and no longer than its bound', async () => {
+		vi.useFakeTimers();
+		signedIn(null);
+		let resolved = false;
+		const waited = whenWorkspacesRead(3000).then(() => (resolved = true));
+		vi.mocked(fetchOwn).mockResolvedValue({ workspaces: [entry], invitations: [] });
+		const first = loadWorkspaces(ME);
+		const second = loadWorkspaces(ME);
+		await first;
+		await second;
+		await waited;
+		expect(resolved).toBe(true);
+		expect(workspaces.loaded).toBe(true);
+		signedIn(null);
+		let late = false;
+		const bounded = whenWorkspacesRead(3000).then(() => (late = true));
+		await vi.advanceTimersByTimeAsync(2999);
+		expect(late).toBe(false);
+		await vi.advanceTimersByTimeAsync(1);
+		await bounded;
+		expect(late).toBe(true);
 	});
 
 	it('shuts nothing before the list is read, which leaves the answer to the API', () => {

@@ -17,6 +17,22 @@ const RETRIES = 3;
 const RETRY_MS = 5000;
 
 let asked = 0;
+let waiting: (() => void)[] = [];
+
+export const WORKSPACES_WAIT_MS = 3000;
+
+export function whenWorkspacesRead(ms = WORKSPACES_WAIT_MS): Promise<void> {
+	if (workspaces.loaded) return Promise.resolve();
+	return new Promise((resolve) => {
+		const done = () => {
+			clearTimeout(timer);
+			waiting = waiting.filter((w) => w !== done);
+			resolve();
+		};
+		const timer = setTimeout(done, ms);
+		waiting.push(done);
+	});
+}
 
 export async function loadWorkspaces(own: string, retries = RETRIES): Promise<void> {
 	const ticket = ++asked;
@@ -26,6 +42,7 @@ export async function loadWorkspaces(own: string, retries = RETRIES): Promise<vo
 		workspaces.list = read.workspaces;
 		workspaces.invitations = read.invitations;
 		workspaces.loaded = true;
+		[...waiting].forEach((w) => w());
 	} catch {
 		if (ticket === asked && retries > 0) setTimeout(() => void loadWorkspaces(own, retries - 1), RETRY_MS);
 	}
