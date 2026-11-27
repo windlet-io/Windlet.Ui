@@ -47,11 +47,6 @@ describe('fieldOfRefusal', () => {
 });
 
 const GB = 1024 ** 3;
-const SIZES = [
-	{ name: 'small', memory_bytes: 8 * GB, compute: { api: 'cuda' } },
-	{ name: 'medium', memory_bytes: 24 * GB, compute: { api: 'cuda' } },
-	{ name: 'large', memory_bytes: 32 * GB, compute: { api: 'cuda' } }
-];
 const OWN_CARD = { model: 'NVIDIA H100 80GB HBM3', memory_bytes: 80 * GB, compute: { api: 'cuda' }, disk_bytes: null, devices: 1, devices_free: 1 };
 const byModel: PickTarget = { kind: 'model', model: OWN_CARD };
 
@@ -64,12 +59,11 @@ describe('the run-job an order form sends', () => {
 });
 
 describe('templateFitsTarget', () => {
-	it("fits a template to an own card by its memory and compute, and keeps one whose size the menu does not list, since an order by model names no size", () => {
-		expect(templateFitsTarget({}, byModel, SIZES)).toBe(true);
-		expect(templateFitsTarget({ size: 'large' }, byModel, SIZES)).toBe(true);
-		expect(templateFitsTarget({ size: 'large' }, { kind: 'model', model: { ...OWN_CARD, memory_bytes: 16 * GB } }, SIZES)).toBe(false);
-		expect(templateFitsTarget({ size: 'large' }, { kind: 'model', model: { ...OWN_CARD, compute: { api: 'rocm' } } }, SIZES)).toBe(false);
-		expect(templateFitsTarget({ size: 'medium' }, byModel, [])).toBe(true);
+	it('fits a template to an own card by the device memory it needs, and one that names none to any card', () => {
+		expect(templateFitsTarget({}, byModel)).toBe(true);
+		expect(templateFitsTarget({ memory_bytes: null }, byModel)).toBe(true);
+		expect(templateFitsTarget({ memory_bytes: 32 * GB }, byModel)).toBe(true);
+		expect(templateFitsTarget({ memory_bytes: 32 * GB }, { kind: 'model', model: { ...OWN_CARD, memory_bytes: 16 * GB } })).toBe(false);
 	});
 });
 

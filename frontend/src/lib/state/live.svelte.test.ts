@@ -4,12 +4,12 @@ import { connectLive, disconnectLive, hear, live, quotedNow } from './live.svelt
 import { recheckSession, session, setUser } from './session.svelte';
 import { formatSseFrame } from '#lib/sse.js';
 
-const menu = (sizes: unknown[]): string =>
-	`data: ${JSON.stringify({ specversion: '1.0', source: 'io.windlet.platform', type: 'Menu', time: '2026-10-29T10:00:00Z', data: { cloud: 'windlet', currency: 'EUR', sizes } })}
+const menu = (own_models: unknown[], currency: unknown = 'EUR'): string =>
+	`data: ${JSON.stringify({ specversion: '1.0', source: 'io.windlet.platform', type: 'Menu', time: '2026-10-29T10:00:00Z', data: { cloud: 'windlet', currency, own_models } })}
 
 `;
 
-const small = { name: 'small', memory_bytes: 8589934592, compute: { api: 'cuda', version: '12' }, share: 1, price_per_second: 0.00004, offered: true, available_now: true };
+const card = { model: 'NVIDIA GeForce RTX 5090', memory_bytes: 34190917632, compute: { api: 'cuda' }, disk_bytes: 53687091200, devices: 1, devices_free: 1 };
 
 const queued = (id: string, order: string): string =>
 	formatSseFrame({ id, type: 'JobQueued', time: '2026-10-23T10:00:00.000Z', data: { order, attempt: 1 } });
@@ -266,7 +266,7 @@ describe('the live stream', () => {
 							async start(controller) {
 								controller.enqueue(new TextEncoder().encode(`retry: 1
 
-${menu([small])}${menu([{ name: 'small' }])}`));
+${menu([card])}${menu([card], 7)}`));
 								await held;
 								controller.close();
 							}
@@ -282,7 +282,7 @@ ${menu([small])}${menu([{ name: 'small' }])}`));
 							start(controller) {
 								controller.enqueue(new TextEncoder().encode(`retry: 1
 
-${menu([{ ...small, available_now: false }])}`));
+${menu([{ ...card, devices_free: 0 }])}`));
 							}
 						}),
 						{ status: 200, headers: { 'Content-Type': 'text/event-stream' } }
@@ -295,7 +295,7 @@ ${menu([{ ...small, available_now: false }])}`));
 		const seq = live.seq;
 		connectLive('acc');
 		await vi.advanceTimersByTimeAsync(0);
-		expect(live.menu?.sizes).toEqual([small]);
+		expect(live.menu?.own_models).toEqual([card]);
 		expect(live.seq).toBe(seq);
 		release();
 		await vi.advanceTimersByTimeAsync(0);
@@ -305,7 +305,7 @@ ${menu([{ ...small, available_now: false }])}`));
 		disconnectLive();
 		connectLive('acc');
 		await vi.advanceTimersByTimeAsync(0);
-		expect(live.menu?.sizes[0]?.available_now).toBe(false);
+		expect(live.menu?.own_models?.[0]?.devices_free).toBe(0);
 		disconnectLive();
 		expect(live.menu).toBeNull();
 	});

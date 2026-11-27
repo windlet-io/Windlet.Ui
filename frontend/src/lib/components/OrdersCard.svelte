@@ -108,7 +108,6 @@
 			{#key `${picked?.kind}:${picked?.id}`}
 				<OrderPicker
 					{target}
-					sizes={orderable.menu.sizes}
 					{templates}
 					path={accountHref(accountId)}
 					oncancel={() => onpick(null)}

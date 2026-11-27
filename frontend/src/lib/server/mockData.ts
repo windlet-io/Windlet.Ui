@@ -49,7 +49,6 @@ import {
 	MOCK_NODE,
 	MOCK_REGISTRATION_ID,
 	MOCK_RETIRED_NODE,
-	MOCK_SIZES,
 	MOCK_USER_CODE,
 	GIB,
 	mockHostCpu,
@@ -249,7 +248,6 @@ export function mockMenu(): Menu {
 		cloud: MOCK_CLOUD,
 		charged: true,
 		currency: MOCK_CURRENCY,
-		sizes: MOCK_SIZES.map((s) => ({ ...s, offered: s.name !== 'xlarge', available_now: s.name === 'small' || s.name === 'medium', short_of: s.name === 'large' ? ['disk'] : [] })),
 		own_models: [mockOwnModel()]
 	};
 }
@@ -538,7 +536,7 @@ const COUCH_EXAMPLE = {
 
 export function mockTemplates(): OrderTemplate[] {
 	return [
-		{ name: 'hello', title: 'Hello test', description: 'Prints hello and ends.', image: 'busybox', args: ['echo', 'hello'], deadline_seconds: 300, size: null, arguments: [] },
+		{ name: 'hello', title: 'Hello test', description: 'Prints hello and ends.', image: 'busybox', args: ['echo', 'hello'], deadline_seconds: 300, memory_bytes: null, arguments: [] },
 		{
 			name: 'couch',
 			title: 'Train a small GPT from scratch',
@@ -548,7 +546,7 @@ export function mockTemplates(): OrderTemplate[] {
 			args: ['--input-data-path', '/input/shakespeare.txt', '--output-dir', '/output', '--max-steps', '5000', '--learning-rate', '0.001', '--warm-up-steps', '100', '--dropout', '0.2', '--weight-decay', '0.1', '--patience', '5'],
 			deadline_seconds: 7200,
 			disk_bytes: 2147483648,
-			size: null,
+			memory_bytes: null,
 			contract: '1.0',
 			resume: ['--resume', '{dir}'],
 			resume_file: 'last.pt',
@@ -571,7 +569,7 @@ export function mockTemplates(): OrderTemplate[] {
 			args: ['--input-data-path', '/input/planted-bugs.jsonl', '--output-dir', '/output', '--steps', '50', '--lr', '0.0002'],
 			deadline_seconds: 3600,
 			disk_bytes: 4294967296,
-			size: null,
+			memory_bytes: null,
 			arguments: [
 				{ flag: '--steps', title: 'Training steps', description: 'How many steps it trains for, each on about 85 functions.', type: 'integer', default: '50', min: 10, max: 500, example: null },
 				{ flag: '--lr', title: 'Learning rate', description: 'How far each step moves the adapter.', type: 'number', default: '0.0002', min: 0.00001, max: 0.001, example: null },

@@ -12,14 +12,14 @@ const COUCH: OrderTemplate = {
 	image: 'ghcr.io/x/couch@sha256:' + 'b'.repeat(64),
 	args: ['--input-data-path', '/input/shakespeare.txt', '--output-dir', '/output', '--max-steps', '5000'],
 	deadline_seconds: 3600,
-	size: null,
+	memory_bytes: null,
 	arguments: [STEPS, TEXT]
 };
 
 describe('the templates the Playground offers', () => {
 	it('are those with arguments to change, and no stack', () => {
 		const hello: OrderTemplate = { name: 'hello', title: 'Hello', description: 'Says hello.', image: 'busybox', args: ['echo', 'hi'], deadline_seconds: 60, arguments: [] };
-		const stack: OrderTemplate = { ...COUCH, name: 'qwen', size: 'large' };
+		const stack: OrderTemplate = { ...COUCH, name: 'qwen', memory_bytes: 32 * 1024 ** 3 };
 		const old: OrderTemplate = { name: 'old', title: 'Old', description: 'From before arguments.', image: 'busybox', args: [], deadline_seconds: 60 };
 		expect(playable([hello, COUCH, stack, old]).map((t) => t.name)).toEqual(['couch']);
 	});

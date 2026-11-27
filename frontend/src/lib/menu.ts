@@ -1,17 +1,21 @@
-import type { Menu, OwnModel, Size } from './apiTypes';
+import type { Menu, OwnModel } from './apiTypes';
 
-export type SizeNow = 'now' | 'queue' | 'not-offered';
+export type CardNow = 'now' | 'queue' | 'not-offered';
 
-export function sizeNow(size: Pick<Size, 'offered' | 'available_now'>): SizeNow {
-	if (size.available_now) return 'now';
-	return size.offered ? 'queue' : 'not-offered';
+export interface Room {
+	offered: boolean;
+	available_now: boolean;
+}
+
+export function cardNow(room: Room): CardNow {
+	if (room.available_now) return 'now';
+	return room.offered ? 'queue' : 'not-offered';
 }
 
 export function menuOf(data: Record<string, unknown>): Menu | null {
-	const { cloud, currency, sizes } = data;
-	if (typeof cloud !== 'string' || !(typeof currency === 'string' || currency === null) || !Array.isArray(sizes)) return null;
-	if (!sizes.every(isSize)) return null;
-	const menu: Menu = { cloud, currency, sizes };
+	const { cloud, currency } = data;
+	if (typeof cloud !== 'string' || !(typeof currency === 'string' || currency === null)) return null;
+	const menu: Menu = { cloud, currency };
 	if (typeof data.charged === 'boolean') menu.charged = data.charged;
 	if (Array.isArray(data.own_models) && data.own_models.every(isOwnModel)) menu.own_models = data.own_models;
 	return menu;
@@ -28,9 +32,7 @@ export function menuBody(menu: Menu | null, ownCount: number, unavailable: boole
 	return ownCount > 0 ? 'own' : 'empty';
 }
 
-const optional = (v: unknown, type: 'string' | 'number') => v === undefined || typeof v === type;
-const nullable = (v: unknown, type: 'string' | 'number') => v === null || optional(v, type);
-const strings = (v: unknown) => Array.isArray(v) && v.every((r) => typeof r === 'string');
+const nullable = (v: unknown, type: 'string' | 'number') => v === null || v === undefined || typeof v === type;
 
 function isCompute(v: unknown): boolean {
 	if (!v || typeof v !== 'object') return false;
@@ -52,31 +54,8 @@ function isOwnModel(v: unknown): v is OwnModel {
 	);
 }
 
-export function ownRoom(model: Pick<OwnModel, 'devices' | 'devices_free'>): Pick<Size, 'offered' | 'available_now'> {
+export function ownRoom(model: Pick<OwnModel, 'devices' | 'devices_free'>): Room {
 	return { offered: model.devices > 0, available_now: model.devices_free > 0 };
-}
-
-function isSize(v: unknown): v is Size {
-	if (!v || typeof v !== 'object') return false;
-	const s = v as Record<string, unknown>;
-	const compute = s.compute as Record<string, unknown> | null | undefined;
-	return (
-		typeof s.name === 'string' &&
-		typeof s.offered === 'boolean' &&
-		typeof s.available_now === 'boolean' &&
-		typeof s.price_per_second === 'number' &&
-		typeof s.memory_bytes === 'number' &&
-		typeof s.share === 'number' &&
-		!!compute &&
-		typeof compute.api === 'string' &&
-		optional(s.description, 'string') &&
-		optional(s.host_memory_bytes, 'number') &&
-		optional(s.disk_bytes, 'number') &&
-		(s.free_share === null || optional(s.free_share, 'number')) &&
-		(s.short_of === undefined || (Array.isArray(s.short_of) && s.short_of.every((r) => typeof r === 'string'))) &&
-		optional(s.devices, 'number') &&
-		optional(s.devices_free, 'number')
-	);
 }
 
 export interface OrderableMenu {

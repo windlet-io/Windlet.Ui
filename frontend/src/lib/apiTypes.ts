@@ -5,23 +5,6 @@ export interface Compute {
 	version?: string | null;
 }
 
-export interface Size {
-	name: string;
-	description?: string;
-	memory_bytes: number;
-	compute: Compute;
-	host_memory_bytes?: number;
-	share: number;
-	price_per_second: number;
-	disk_bytes?: number;
-	offered: boolean;
-	available_now: boolean;
-	free_share?: number | null;
-	short_of?: string[];
-	devices?: number;
-	devices_free?: number;
-}
-
 export interface OwnModel {
 	model: string;
 	memory_bytes: number;
@@ -35,7 +18,6 @@ export interface Menu {
 	cloud: string;
 	charged?: boolean;
 	currency: string | null;
-	sizes: Size[];
 	own_models?: OwnModel[];
 }
 
@@ -375,7 +357,7 @@ export interface OrderTemplate {
 	args: string[];
 	deadline_seconds: number;
 	disk_bytes?: number | null;
-	size?: string | null;
+	memory_bytes?: number | null;
 	arguments?: TemplateArgument[];
 	contract?: string | null;
 	resume?: string[] | null;

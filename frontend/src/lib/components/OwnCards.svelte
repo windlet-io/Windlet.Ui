@@ -3,7 +3,7 @@
 	import type { OrderPick } from '#lib/catalogue.js';
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatBytes, formatCompute } from '#lib/format.js';
-	import { ownRoom, sizeNow } from '#lib/menu.js';
+	import { cardNow, ownRoom } from '#lib/menu.js';
 
 	let { models, onpick, machinesOf, nodeHref }: { models: OwnModel[]; onpick?: (pick: OrderPick) => void; machinesOf?: (model: string) => string[]; nodeHref?: (node: string) => string } = $props();
 </script>
@@ -22,7 +22,7 @@
 		</thead>
 		<tbody>
 			{#each models as m (m.model)}
-				{@const now = sizeNow(ownRoom(m))}
+				{@const now = cardNow(ownRoom(m))}
 				{@const orderable = onpick !== undefined && now !== 'not-offered'}
 				{@const machines = nodeHref ? (machinesOf?.(m.model) ?? []) : []}
 				<tr class:unavailable={now === 'not-offered'}>

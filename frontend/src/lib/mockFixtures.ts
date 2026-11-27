@@ -1,4 +1,4 @@
-import type { Device, Size } from './apiTypes';
+import type { Device } from './apiTypes';
 
 export const MOCK_ACCOUNT_ID = '00000000-0000-4000-8000-000000000001';
 export const MOCK_CLOUD = 'windlet';
@@ -13,7 +13,18 @@ export const MOCK_CONNECTION = 'windlet-dev';
 
 export const GIB = 1024 ** 3;
 
-export const MOCK_SIZES: Omit<Size, 'offered' | 'available_now'>[] = [
+export interface MockSize {
+	name: string;
+	description: string;
+	memory_bytes: number;
+	compute: { api: string; version: string };
+	host_memory_bytes: number;
+	share: number;
+	price_per_second: number;
+	disk_bytes: number;
+}
+
+export const MOCK_SIZES: MockSize[] = [
 	{
 		name: 'small',
 		description: 'Inference of small models, notebooks, short fine-tunes.',

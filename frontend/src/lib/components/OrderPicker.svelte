@@ -1,27 +1,26 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import type { OrderTemplate, Size } from '#lib/apiTypes.js';
+	import type { OrderTemplate } from '#lib/apiTypes.js';
 	import type { OrderPick, PickTarget } from '#lib/catalogue.js';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatBytes } from '#lib/format.js';
-	import { ownRoom, sizeNow, whyNoRoom } from '#lib/menu.js';
+	import { cardNow, ownRoom, whyNoRoom } from '#lib/menu.js';
 	import { checkOwn, DEADLINES, deadlineFor, fieldOfRefusal, readsNoFile, runJobBody, splitCommand, templateFitsTarget, type OwnErrors } from '#lib/orderForm.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 
 	interface Props {
 		target: PickTarget;
-		sizes: Size[];
 		templates: OrderTemplate[];
 		path: string;
 		onplaced: () => void;
 		oncancel: () => void;
 	}
 
-	let { target, sizes, templates, path, onplaced, oncancel }: Props = $props();
+	let { target, templates, path, onplaced, oncancel }: Props = $props();
 
 	const OWN = 'own';
-	const fitting = $derived(templates.filter((t) => readsNoFile(t) && templateFitsTarget(t, target, sizes)));
-	const first = untrack(() => templates.find((t) => readsNoFile(t) && templateFitsTarget(t, target, sizes)));
+	const fitting = $derived(templates.filter((t) => readsNoFile(t) && templateFitsTarget(t, target)));
+	const first = untrack(() => templates.find((t) => readsNoFile(t) && templateFitsTarget(t, target)));
 	const pick = $derived<OrderPick>({ kind: 'model', id: target.model.model });
 	const room = $derived({ ...ownRoom(target.model), short_of: [] as string[] });
 
@@ -74,7 +73,7 @@
 	<div class="chosen">
 		<span class="name">{target.model.model}</span>
 		<span class="muted">{formatBytes(target.model.memory_bytes)} · on your own machines</span>
-		{#if sizeNow(room) === 'queue'}<span class="chip warning">{whyNoRoom(room.short_of) ? `Queues: ${whyNoRoom(room.short_of)}` : 'Queues for a card'}</span>{/if}
+		{#if cardNow(room) === 'queue'}<span class="chip warning">{whyNoRoom(room.short_of) ? `Queues: ${whyNoRoom(room.short_of)}` : 'Queues for a card'}</span>{/if}
 		<button type="button" class="close" aria-label="Close without ordering" disabled={sending} onclick={oncancel}>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
 		</button>

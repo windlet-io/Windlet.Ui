@@ -14,7 +14,7 @@ const TEXT_MAX = 1024;
 export type InputChoice = { kind: 'example' } | { kind: 'own'; file: File | null };
 
 export function playable(templates: OrderTemplate[]): OrderTemplate[] {
-	return templates.filter((t) => !t.size && (t.arguments?.length ?? 0) > 0);
+	return templates.filter((t) => !t.memory_bytes && (t.arguments?.length ?? 0) > 0);
 }
 
 export function isStorageKey(key: string): boolean {

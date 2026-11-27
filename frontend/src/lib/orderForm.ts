@@ -1,4 +1,4 @@
-import type { OrderTemplate, Size } from './apiTypes';
+import type { OrderTemplate } from './apiTypes';
 import type { OrderPick, PickTarget } from './catalogue';
 
 export const DEADLINES = [
@@ -17,11 +17,8 @@ export function readsNoFile(template: Pick<OrderTemplate, 'arguments'>): boolean
 	return !(template.arguments ?? []).some((a) => a.type === 'input');
 }
 
-export function templateFitsTarget(template: Pick<OrderTemplate, 'size'>, target: PickTarget, sizes: Pick<Size, 'name' | 'memory_bytes' | 'compute'>[]): boolean {
-	if (!template.size) return true;
-	const needs = sizes.find((s) => s.name === template.size);
-	if (!needs) return true;
-	return target.model.memory_bytes >= needs.memory_bytes && target.model.compute.api === needs.compute.api;
+export function templateFitsTarget(template: Pick<OrderTemplate, 'memory_bytes'>, target: PickTarget): boolean {
+	return !template.memory_bytes || target.model.memory_bytes >= template.memory_bytes;
 }
 
 export function splitCommand(line: string): string[] | null {
