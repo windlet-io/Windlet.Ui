@@ -63,6 +63,9 @@ describe('the order of the orders', () => {
 		expect(sortOrders([sooner, later], { column: 'started', descending: true }, whoOf, NOW).map((o) => o.order)).toEqual(['l', 's']);
 		expect(sortOrders([later, sooner], { column: 'started', descending: false }, whoOf, NOW).map((o) => o.order)).toEqual(['s', 'l']);
 		expect(sortOrders([order({ order: 'n', ended_at: 'not a time' }), whole], LAST_CHANGED_FIRST, whoOf, NOW).map((o) => o.order)).toEqual(['w', 'n']);
+		const broken = order({ order: 'n', started_at: 'not a time' });
+		expect(sortOrders([broken, failed, running], { column: 'running', descending: true }, whoOf, NOW).map((o) => o.order)).toEqual(['c', 'b', 'n']);
+		expect(sortOrders([broken, failed, running], { column: 'running', descending: false }, whoOf, NOW).map((o) => o.order)).toEqual(['b', 'c', 'n']);
 	});
 
 	it('turns a column around on a second click, and opens a time newest first', () => {

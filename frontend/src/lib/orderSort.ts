@@ -41,8 +41,10 @@ function keyOf(o: Row, column: OrderColumn, who: (o: Row) => string | null, now:
 			return phaseOf(o);
 		case 'started':
 			return instant(o.started_at ?? o.queued_at);
-		case 'running':
-			return o.started_at ? liveSeconds(o.started_at, o.ended_at, now) : null;
+		case 'running': {
+			const seconds = o.started_at ? liveSeconds(o.started_at, o.ended_at, now) : NaN;
+			return Number.isFinite(seconds) ? seconds : null;
+		}
 	}
 }
 
