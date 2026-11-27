@@ -33,7 +33,7 @@ const COMMANDS: Record<string, { type: string; schema: string; fields: (body: Bo
 		}
 	},
 	leave: { type: 'LeaveWorkspace', schema: 'leave-workspace', fields: () => ({}) },
-	close: { type: 'CloseWorkspace', schema: 'close-workspace', fields: () => ({ Reason: 'Closed by its owner on the Members page' }) }
+	close: { type: 'CloseWorkspace', schema: 'close-workspace', fields: () => ({ Reason: 'Closed by its owner on its pages' }) }
 };
 
 export function readWorkspaces(event: RequestEvent): Promise<Response> {

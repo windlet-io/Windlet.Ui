@@ -4,7 +4,7 @@ import type { WorkspaceEntry } from '#lib/apiTypes.js';
 import { fetchOwn } from '#lib/fetchOwn.js';
 import { live } from './live.svelte';
 import { setUser } from './session.svelte';
-import { inWorkspace, isShut, loadWorkspaces, recheckWorkspaces, rereadWorkspacesOnStream, shownAccount, workspaceNameOf, workspaces } from './workspaces.svelte';
+import { inWorkspace, isShut, loadWorkspaces, recheckWorkspaces, rememberShown, rereadWorkspacesOnStream, shownAccount, workspaceNameOf, workspaces } from './workspaces.svelte';
 
 vi.mock('#lib/fetchOwn.js', () => ({ fetchOwn: vi.fn() }));
 
@@ -51,6 +51,29 @@ describe('which account a page is showing', () => {
 		expect(isShut(ELSEWHERE)).toBe(true);
 		expect(shownAccount(`/accounts/${ELSEWHERE}`)).toBe(ME);
 		expect(inWorkspace(`/accounts/${ELSEWHERE}`)).toBe(false);
+	});
+
+	it('stays the workspace last opened on a page whose address names no account, until another is opened', () => {
+		const items: Record<string, string> = {};
+		vi.stubGlobal('localStorage', { getItem: (k: string) => items[k] ?? null, setItem: (k: string, v: string) => void (items[k] = v), removeItem: () => undefined, clear: () => undefined, key: () => null, length: 0 });
+		signedIn([entry]);
+		expect(shownAccount('/')).toBe(ME);
+		rememberShown(`/accounts/${SPACE}/orders/x`);
+		expect(shownAccount('/')).toBe(SPACE);
+		expect(shownAccount('/docs')).toBe(SPACE);
+		expect(inWorkspace('/')).toBe(true);
+		rememberShown('/docs');
+		expect(shownAccount('/')).toBe(SPACE);
+		rememberShown(`/accounts/${ELSEWHERE}`);
+		expect(shownAccount('/')).toBe(SPACE);
+		rememberShown(`/accounts/${ME}/bill`);
+		expect(shownAccount('/')).toBe(ME);
+		rememberShown(`/accounts/${SPACE}`);
+		setUser({ accountId: 'someone-else', email: 'b@example.com', authenticated: true });
+		expect(shownAccount('/')).toBe('someone-else');
+		signedIn([]);
+		expect(shownAccount('/')).toBe(ME);
+		vi.unstubAllGlobals();
 	});
 
 	it('shuts nothing before the list is read, which leaves the answer to the API', () => {

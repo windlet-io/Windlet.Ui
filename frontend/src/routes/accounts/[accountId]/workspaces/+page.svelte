@@ -2,7 +2,8 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import type { WorkspaceList } from '#lib/apiTypes.js';
+	import type { WorkspaceEntry, WorkspaceList } from '#lib/apiTypes.js';
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
@@ -12,6 +13,7 @@
 	import { accountHref } from '#lib/navItems.js';
 	import { session } from '#lib/state/session.svelte.js';
 	import { loadWorkspaces } from '#lib/state/workspaces.svelte.js';
+	import { endAsk, type EndAsk } from '#lib/workspaceEnd.js';
 
 	const res = new OwnResource<WorkspaceList>();
 	res.rereadOnWorkspaceChanges();
@@ -25,6 +27,7 @@
 	let busy = $state('');
 	let actionError = $state('');
 	let opening = $state<string | null>(null);
+	let ending = $state<(EndAsk & { workspace: WorkspaceEntry; owner: boolean }) | null>(null);
 
 	const standing = (role: string) => (role === 'owner' ? 'You own it' : role === 'admin' ? 'You are an admin' : 'You are a member');
 
@@ -47,6 +50,29 @@
 				opening = done.correlationId ?? done.id;
 			}
 			void loadWorkspaces(own);
+			void res.refresh();
+		} catch (err) {
+			actionError = err instanceof OwnFetchError ? err.message : 'That could not be done right now. Try again in a moment.';
+		} finally {
+			busy = '';
+		}
+	}
+
+	function askEnd(w: WorkspaceEntry) {
+		const owner = w.role === 'owner';
+		ending = { ...endAsk(owner, w.name ?? 'this workspace'), workspace: w, owner };
+	}
+
+	async function end() {
+		const asked = ending;
+		ending = null;
+		if (!asked || busy) return;
+		const key = `end-${asked.workspace.workspace_id}`;
+		busy = key;
+		actionError = '';
+		try {
+			await postOwn(accountHref(asked.workspace.workspace_id, 'members'), { action: asked.owner ? 'close' : 'leave' });
+			await loadWorkspaces(own);
 			void res.refresh();
 		} catch (err) {
 			actionError = err instanceof OwnFetchError ? err.message : 'That could not be done right now. Try again in a moment.';
@@ -106,6 +132,9 @@
 							<span class="sub">{standing(w.role)} · since {formatDate(w.joined_at)}</span>
 						</div>
 						<div class="actions">
+							<button type="button" class="btn-secondary small danger" disabled={!!busy} onclick={() => askEnd(w)}>
+								{busy === `end-${w.workspace_id}` ? (w.role === 'owner' ? 'Closing…' : 'Leaving…') : w.role === 'owner' ? 'Close…' : 'Leave…'}
+							</button>
 							<a class="btn-secondary small" href={accountHref(w.workspace_id, 'members')}>People</a>
 							<a class="btn-primary small" href={accountHref(w.workspace_id)}>Open</a>
 						</div>
@@ -132,7 +161,15 @@
 	</div>
 {/if}
 
+<ConfirmModal show={ending !== null} title={ending?.title ?? ''} confirmLabel={ending?.confirmLabel ?? 'Confirm'} variant="danger" onconfirm={() => void end()} oncancel={() => (ending = null)}>
+	{ending?.warning ?? ''}
+</ConfirmModal>
+
 <style>
+	.danger {
+		color: var(--color-danger);
+	}
+
 	.page {
 		display: flex;
 		flex-direction: column;

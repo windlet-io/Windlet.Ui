@@ -21,7 +21,7 @@
 	import { consent, loadConsent } from '#lib/consent.svelte.js';
 	import { consoleView } from '#lib/state/console.svelte.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
-	import { shownAccount } from '#lib/state/workspaces.svelte.js';
+	import { rememberShown, shownAccount } from '#lib/state/workspaces.svelte.js';
 	import { initTheme } from '#lib/state/theme.svelte.js';
 	import { recordAction } from '#lib/support.js';
 
@@ -36,6 +36,8 @@
 				if (session.user?.authenticated) reportSignUp(session.user.email, consent.status === 'accepted');
 			});
 	});
+
+	$effect(() => rememberShown(page.url.pathname));
 
 	afterNavigate(({ from, to, type }) => {
 		if (type !== 'enter' && to?.route.id) recordAction(`opened ${to.route.id}`);

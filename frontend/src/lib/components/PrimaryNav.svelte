@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { accountHref, accountIdOf, navItemsOf, primaryNavOf, VISITOR_LINKS, type NavItem } from '#lib/navItems.js';
+	import { accountHref, navItemsOf, primaryNavOf, VISITOR_LINKS, type NavItem } from '#lib/navItems.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
-	import { inWorkspace } from '#lib/state/workspaces.svelte.js';
+	import { inWorkspace, shownAccount } from '#lib/state/workspaces.svelte.js';
 	import NavIcon from './NavIcon.svelte';
 
 	const path = $derived(page.url.pathname);
-	const accountId = $derived(accountIdOf(path) ?? session.user?.accountId ?? '');
+	const accountId = $derived(shownAccount(path));
 	const isAnonymous = $derived(session.state === 'anonymous');
 	const shown = $derived(primaryNavOf(path, session.state));
 
@@ -22,7 +22,7 @@
 			e.preventDefault();
 			await ensureUserLoaded();
 			if (session.state !== 'authenticated' || !session.user) openAuthDrawer('login');
-			else await goto(accountHref(session.user.accountId, item.segment));
+			else await goto(accountHref(shownAccount(path), item.segment));
 		}
 	}
 </script>

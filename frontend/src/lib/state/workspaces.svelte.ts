@@ -2,6 +2,7 @@ import type { InvitationToMe, WorkspaceEntry, WorkspaceList } from '#lib/apiType
 import { fetchOwn } from '#lib/fetchOwn.js';
 import { accountHref, accountIdOf } from '#lib/navItems.js';
 import { live } from './live.svelte';
+import { readText, writeChoice } from './remembered';
 import { session } from './session.svelte';
 
 class Workspaces {
@@ -45,8 +46,14 @@ export function rereadWorkspacesOnStream(own: () => string | null | undefined): 
 
 export function shownAccount(path: string): string {
 	const own = session.user?.accountId ?? '';
-	const routed = accountIdOf(path) ?? own;
+	const routed = accountIdOf(path) ?? (own ? (readText(`workspace:${own}`) ?? own) : own);
 	return isShut(routed) ? own : routed;
+}
+
+export function rememberShown(path: string): void {
+	const own = session.user?.accountId;
+	const routed = accountIdOf(path);
+	if (own && routed && !isShut(routed)) writeChoice(`workspace:${own}`, routed);
 }
 
 export function inWorkspace(path: string): boolean {

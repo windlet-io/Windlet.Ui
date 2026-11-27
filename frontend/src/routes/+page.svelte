@@ -9,11 +9,12 @@
 	import { LANDING_DESCRIPTION, LANDING_TITLE, landingJsonLd } from '#lib/landing.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
+	import { shownAccount } from '#lib/state/workspaces.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	const accountId = $derived(session.state === 'authenticated' && session.user ? session.user.accountId : null);
+	const accountId = $derived(session.state === 'authenticated' && session.user ? shownAccount(page.url.pathname) : null);
 	const dashboardHref = $derived(accountId ? accountHref(accountId) : null);
 	const playgroundHref = $derived(accountId ? accountHref(accountId, 'playground') : null);
 

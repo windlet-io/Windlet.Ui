@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { accountHref, accountIdOf } from '#lib/navItems.js';
+	import { accountHref } from '#lib/navItems.js';
 	import { session } from '#lib/state/session.svelte.js';
-	import { workspaces } from '#lib/state/workspaces.svelte.js';
+	import { shownAccount, workspaces } from '#lib/state/workspaces.svelte.js';
 
 	let open = $state(false);
 
 	const own = $derived(session.user?.accountId ?? '');
-	const current = $derived(accountIdOf(page.url.pathname) ?? own);
+	const current = $derived(shownAccount(page.url.pathname));
 	const shown = $derived(current === own ? 'Your account' : (workspaces.list.find((w) => w.workspace_id === current)?.name ?? 'Workspace'));
 	const waiting = $derived(workspaces.invitations.length);
 
