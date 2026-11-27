@@ -4,6 +4,7 @@
 	import { formatDuration, formatMoney, formatTime } from '#lib/format.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
 	import { cardOf, imageName, placedBy, shortOrderId, whyOf } from '#lib/orderRows.js';
+	import type { OrderColumn, OrderSort } from '#lib/orderSort.js';
 	import { waitsForNotice } from '#lib/phases.js';
 	import { quotedNow } from '#lib/state/live.svelte.js';
 	import { clock } from '#lib/state/clock.svelte.js';
@@ -18,9 +19,23 @@
 		hrefOf?: (o: Order) => string;
 		emails?: Map<string, string | null>;
 		me?: string | null;
+		sort?: OrderSort;
+		onsort?: (column: OrderColumn) => void;
 	}
 
-	let { orders, stopIn, hrefOf, emails = new Map(), me = null }: Props = $props();
+	let { orders, stopIn, hrefOf, emails = new Map(), me = null, sort, onsort }: Props = $props();
+
+	const HEADERS: { column: OrderColumn; label: string; right?: boolean }[] = [
+		{ column: 'order', label: 'Order' },
+		{ column: 'what', label: 'What' },
+		{ column: 'who', label: 'Who' },
+		{ column: 'card', label: 'Card' },
+		{ column: 'phase', label: 'Phase' },
+		{ column: 'started', label: 'Started' },
+		{ column: 'running', label: 'Running time', right: true }
+	];
+
+	const ariaSort = (column: OrderColumn) => (sort?.column === column ? (sort.descending ? 'descending' : 'ascending') : undefined);
 
 	const quoted = $derived(quotedNow());
 	const columns = $derived(7 + (quoted ? 1 : 0) + (stopIn ? 1 : 0));
@@ -30,13 +45,15 @@
 	<table class="data-table">
 		<thead>
 			<tr>
-				<th>Order</th>
-				<th>What</th>
-				<th>Who</th>
-				<th>Card</th>
-				<th>Phase</th>
-				<th>Started</th>
-				<th class="right">Running time</th>
+				{#each HEADERS as h (h.column)}
+					<th class:right={h.right} aria-sort={ariaSort(h.column)}>
+						{#if onsort}
+							<button type="button" class="sort" class:on={sort?.column === h.column} onclick={() => onsort(h.column)}>{h.label}<span class="arrow" aria-hidden="true">{sort?.column === h.column ? (sort.descending ? '↓' : '↑') : '↕'}</span></button>
+						{:else}
+							{h.label}
+						{/if}
+					</th>
+				{/each}
 				{#if quoted}<th class="right">Cost</th>{/if}
 				{#if stopIn}<th></th>{/if}
 			</tr>
@@ -72,6 +89,39 @@
 </div>
 
 <style>
+	.sort {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-transform: inherit;
+		letter-spacing: inherit;
+		cursor: pointer;
+	}
+
+	.sort:hover,
+	.sort.on {
+		color: var(--color-text-hi);
+	}
+
+	.sort:focus-visible {
+		outline: 2px solid var(--color-success);
+		outline-offset: 2px;
+	}
+
+	.arrow {
+		opacity: 0.45;
+		font-size: 0.9em;
+	}
+
+	.sort.on .arrow {
+		opacity: 1;
+	}
+
 	.reason {
 		white-space: normal;
 		font-size: 0.78rem;

@@ -45,7 +45,7 @@ export function runningSub(live: number, running: number): string {
 }
 
 export function menuTitle(body: MenuBody): string {
-	return body === 'own' ? 'Your cards' : 'Menu';
+	return body === 'priced' ? 'Menu' : 'Your cards';
 }
 
 export function cardOf(o: Pick<Order, 'size' | 'asked' | 'receipt'>): string {

@@ -4,7 +4,10 @@
 	import { pickOfDrag, targetOf, type OrderPick } from '#lib/catalogue.js';
 	import { orderableMenu, quotesPrices } from '#lib/menu.js';
 	import { accountHref } from '#lib/navItems.js';
-	import { emailsOf } from '#lib/orderRows.js';
+	import { emailsOf, placedBy } from '#lib/orderRows.js';
+	import { nextSort, ordersShown, sortOf, sortText, type OrderColumn, type OrderSort } from '#lib/orderSort.js';
+	import { clock } from '#lib/state/clock.svelte.js';
+	import { readText, writeChoice } from '#lib/state/remembered.js';
 	import { pickable, SIZE_DRAG_TYPE } from '#lib/orderForm.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
 	import { sizeDrag } from '#lib/state/sizeDrag.svelte.js';
@@ -38,8 +41,33 @@
 	const livePaging = new Paging('orders-live');
 	const endedPaging = new Paging('orders-ended');
 
-	const liveShown = $derived(livePaging.of(live));
-	const endedShown = $derived(endedPaging.of(ended));
+	let query = $state('');
+	let liveSort = $state<OrderSort>(sortOf(readText('orders-sort:live')));
+	let endedSort = $state<OrderSort>(sortOf(readText('orders-sort:ended')));
+	const whoOf = (o: Order) => placedBy(o, emails, me)?.who ?? '';
+	const liveRows = $derived(ordersShown(live, query, liveSort, whoOf, clock.now));
+	const endedRows = $derived(ordersShown(ended, query, endedSort, whoOf, clock.now));
+	const liveShown = $derived(livePaging.of(liveRows));
+	const endedShown = $derived(endedPaging.of(endedRows));
+	const listed = $derived(tab === 'live' ? live.length : ended.length);
+
+	function sortLive(column: OrderColumn) {
+		liveSort = nextSort(liveSort, column);
+		writeChoice('orders-sort:live', sortText(liveSort));
+		livePaging.page = 1;
+	}
+
+	function sortEnded(column: OrderColumn) {
+		endedSort = nextSort(endedSort, column);
+		writeChoice('orders-sort:ended', sortText(endedSort));
+		endedPaging.page = 1;
+	}
+
+	function search(text: string) {
+		query = text;
+		livePaging.page = 1;
+		endedPaging.page = 1;
+	}
 
 	$effect(() => {
 		livePaging.page = liveShown.page;
@@ -113,13 +141,22 @@
 		{:else if tab === 'live' && live.length === 0}
 			<EmptyState title="No order running" description={anyOffered ? 'Tap Order on a card below, or run a template from the Playground.' : 'No card is up to take an order right now. Once one is, tap its Order below.'} />
 		{:else}
+			{#if listed > 0}
+				<input class="search" type="search" placeholder="Search orders: id, image, who, card, phase or why" aria-label="Search the orders" value={query} oninput={(e) => search(e.currentTarget.value)} />
+			{/if}
 			{#if tab === 'live'}
-				<OrderTable orders={liveShown.items} stopIn={accountId} {emails} {me} hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
-				<Pager shown={liveShown} paging={livePaging} label="Pages of live orders" />
+				{#if liveRows.length === 0}
+					<EmptyState title="No live order matches" description="Clear the search to see every live order." />
+				{:else}
+					<OrderTable orders={liveShown.items} stopIn={accountId} {emails} {me} hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} sort={liveSort} onsort={sortLive} />
+					<Pager shown={liveShown} paging={livePaging} label="Pages of live orders" />
+				{/if}
 			{:else if ended.length === 0}
 				<EmptyState title="Nothing has ended yet" />
+			{:else if endedRows.length === 0}
+				<EmptyState title="No ended order matches" description="Clear the search to see every ended order." />
 			{:else}
-				<OrderTable orders={endedShown.items} {emails} {me} hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} />
+				<OrderTable orders={endedShown.items} {emails} {me} hrefOf={(o) => accountHref(accountId, `orders/${o.order}`)} sort={endedSort} onsort={sortEnded} />
 				<Pager shown={endedShown} paging={endedPaging} label="Pages of ended orders" />
 			{/if}
 		{/if}
@@ -145,6 +182,24 @@
 <style>
 	.panel {
 		margin-top: 12px;
+	}
+
+	.search {
+		width: 100%;
+		max-width: 420px;
+		margin-bottom: 10px;
+		padding: 7px 12px;
+		border: 1px solid var(--color-border);
+		border-radius: 999px;
+		background: var(--color-surface-tint);
+		color: var(--color-text-hi);
+		font: inherit;
+		font-size: 0.82rem;
+	}
+
+	.search:focus-visible {
+		outline: 2px solid var(--color-success);
+		outline-offset: 1px;
 	}
 
 	.drop {

@@ -57,11 +57,11 @@ describe("an order's row on the overview (spec#369)", () => {
 		expect(runningSub(0, 0)).toBe('orders running on a card');
 	});
 
-	it('calls the menu Your cards only while it shows own cards at no price', () => {
+	it('calls the menu Your cards unless it quotes prices, an empty or unread one included', () => {
 		expect(menuTitle('own')).toBe('Your cards');
 		expect(menuTitle('priced')).toBe('Menu');
-		expect(menuTitle('empty')).toBe('Menu');
-		expect(menuTitle('unavailable')).toBe('Menu');
+		expect(menuTitle('empty')).toBe('Your cards');
+		expect(menuTitle('unavailable')).toBe('Your cards');
 	});
 
 	it("counts the team's cards free now across its machines, and none when it has no own card", () => {
