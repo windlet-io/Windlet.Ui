@@ -4,7 +4,7 @@
 	import { formatDuration, formatPrice, formatTime } from '#lib/format.js';
 	import { liveSeconds } from '#lib/numbers.js';
 	import { shortDeviceId } from '#lib/nodes.js';
-	import { orderedAs } from '#lib/receipt.js';
+	import { cardOf } from '#lib/orderRows.js';
 	import { quotedNow } from '#lib/state/live.svelte.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import PhaseChip from './PhaseChip.svelte';
@@ -19,7 +19,7 @@
 		<thead>
 			<tr>
 				<th>Account</th>
-				<th>Size</th>
+				<th>Card</th>
 				<th>Device</th>
 				<th>Phase</th>
 				<th>Started</th>
@@ -32,7 +32,7 @@
 			{#each workloads as w (w.order)}
 				<tr>
 					<td data-label="Account">{#if w.holder === 'self'}<span class="chip neutral">yours</span>{:else}<span class="mono">{w.holder}</span>{/if}</td>
-					<td data-label="Size" class="mono">{orderedAs(w) ?? '—'}</td>
+					<td data-label="Card" class="mono">{cardOf(w)}</td>
 					<td data-label="Device" class="mono" title={w.device ?? undefined}>{w.device ? shortDeviceId(w.device) : '—'}</td>
 					<td data-label="Phase"><PhaseChip phase={w.phase} outcome={w.outcome} /></td>
 					<td data-label="Started" class="num">{formatTime(w.started_at ?? w.queued_at)}</td>
