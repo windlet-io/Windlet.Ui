@@ -18,49 +18,6 @@ export interface Size {
 	available_now: boolean;
 	free_share?: number | null;
 	short_of?: string[];
-	download_bytes_per_second?: { low: number; high: number; measured_since: string } | null;
-	devices?: number;
-	devices_free?: number;
-}
-
-export interface PriceRange {
-	low: number;
-	high: number;
-}
-
-export interface Offer {
-	id: string;
-	model: string;
-	title: string;
-	description?: string | null;
-	memory_bytes: number;
-	compute: Compute;
-	host_memory_bytes?: number | null;
-	disk_bytes?: number | null;
-	price_per_second: number;
-	price_per_hour: number;
-	offered: boolean;
-	available_now: boolean;
-	free_share?: number | null;
-	short_of: string[];
-	devices?: number;
-	devices_free?: number;
-}
-
-export interface Filter {
-	id: string;
-	description?: string | null;
-	memory_bytes: number;
-	compute: Compute;
-	host_memory_bytes?: number | null;
-	disk_bytes?: number | null;
-	offers: string[];
-	price_per_second: PriceRange | null;
-	price_per_hour: PriceRange | null;
-	offered: boolean;
-	available_now: boolean;
-	free_share?: number | null;
-	short_of: string[];
 	devices?: number;
 	devices_free?: number;
 }
@@ -80,10 +37,6 @@ export interface Menu {
 	currency: string | null;
 	sizes: Size[];
 	own_models?: OwnModel[];
-	offers?: Offer[];
-	filters?: Filter[];
-	max_disk_bytes?: number | null;
-	extra_disk_price_per_gib_second?: number | null;
 }
 
 export interface DeviceAvailability {

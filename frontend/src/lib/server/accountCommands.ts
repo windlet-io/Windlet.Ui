@@ -30,7 +30,6 @@ const DISK_BYTES_MAX = 1024 ** 4;
 const UPLOAD_BYTES_MAX = 1024 ** 3;
 const UPLOAD_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const NO_UPLOAD = 'The Windlet API answered without the upload. Try again.';
-const SIZE_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const MODEL_MAX = 128;
 const NOT_A_NODE_NAME = 'A node name is one word of lowercase letters, digits and hyphens, such as lab-a.';
 const NO_KEY = 'The Windlet API answered without the key. Try again.';
@@ -82,7 +81,7 @@ type Command =
 	| { action: 'set-model-key'; key: string }
 	| { action: 'clear-model-key' }
 	| { action: 'close-account'; reason: string }
-	| { action: 'run-job'; on: RunOn; image: string; args: string[]; inputs: string[]; deadlineSeconds: number; maxPricePerSecond: number | null; port: number | null; diskBytes: number | null }
+	| { action: 'run-job'; on: RunOn; image: string; args: string[]; inputs: string[]; deadlineSeconds: number; port: number | null; diskBytes: number | null }
 	| { action: 'stop-job'; order: string }
 	| { action: 'request-upload'; key: string; bytes: number }
 	| { action: 'complete-upload'; upload: string }
@@ -90,7 +89,7 @@ type Command =
 	| { action: 'forget-job-output'; order: string }
 	| { action: 'submit-feedback'; feedbackId: string; message: string; page: string | null; context: Record<string, string>; trail: string[] };
 
-type RunOn = { Size: string } | { Offer: string } | { Filter: string } | { Model: string };
+type RunOn = { Model: string };
 
 function modelOf(model: unknown): RunOn | string {
 	const refused = `Model is a card's model as the menu lists it under your machines, at most ${MODEL_MAX} characters.`;
@@ -105,12 +104,8 @@ function modelOf(model: unknown): RunOn | string {
 }
 
 function runOnOf(size: unknown, offer: unknown, filter: unknown, model: unknown): RunOn | string {
-	const named = [size, offer, filter, model].filter((v) => v !== undefined && v !== null).length;
-	if (named !== 1) return 'Name one of Model, Size, Offer or Filter from the menu.';
-	if (model !== undefined && model !== null) return modelOf(model);
-	if (size !== undefined && size !== null) return typeof size === 'string' && SIZE_NAME.test(size) ? { Size: size } : 'Size is a name from the menu.';
-	if (offer !== undefined && offer !== null) return typeof offer === 'string' && SIZE_NAME.test(offer) ? { Offer: offer } : "Offer is an offer's id from the menu.";
-	return typeof filter === 'string' && SIZE_NAME.test(filter) ? { Filter: filter } : "Filter is a filter's id from the menu.";
+	if ([size, offer, filter].some((v) => v !== undefined && v !== null)) return 'Model names the card to run on: an order names no Size, Offer or Filter.';
+	return modelOf(model);
 }
 
 function isAction(value: unknown): value is AccountAction {
@@ -173,15 +168,14 @@ function runJobOf(body: Record<string, unknown>): Command | string {
 	const keys = inputs ?? [];
 	if (!Array.isArray(keys) || keys.length > INPUTS_MAX || !keys.every((k) => typeof k === 'string' && (isStorageKey(k) || isOrderOutput(k))) || new Set(keys).size !== keys.length) return `Inputs are at most ${INPUTS_MAX} different keys of your storage, such as data/train.txt, or an order's output, such as orders/<its id>/.`;
 	if (typeof deadlineSeconds !== 'number' || !Number.isInteger(deadlineSeconds) || deadlineSeconds < 1 || deadlineSeconds > DEADLINE_MAX) return `DeadlineSeconds is a whole number from 1 to ${DEADLINE_MAX}.`;
-	const most = maxPricePerSecond ?? null;
-	if (most !== null && (typeof most !== 'number' || !Number.isFinite(most) || most < 0)) return 'MaxPricePerSecond is a price per second, 0 or more.';
+	if (maxPricePerSecond !== undefined && maxPricePerSecond !== null) return 'MaxPricePerSecond is not taken: a card of your own has no price.';
 	const listens = port ?? null;
 	if (listens !== null && (typeof listens !== 'number' || !Number.isInteger(listens) || listens < PORT_MIN || listens > PORT_MAX)) return `Port is a whole number from ${PORT_MIN} to ${PORT_MAX}.`;
 	const disk = diskBytes ?? null;
 	if (disk !== null && (typeof disk !== 'number' || !Number.isSafeInteger(disk) || disk < 1 || disk > DISK_BYTES_MAX)) return 'DiskBytes is the disk the job is given, in bytes, up to 1 TiB.';
 	try {
 		const clean = sanitiseText(image, IMAGE_MAX);
-		return clean ? { action: 'run-job', on, image: clean, args: args as string[], inputs: keys as string[], deadlineSeconds, maxPricePerSecond: most, port: listens, diskBytes: disk } : 'Image is a reference such as busybox.';
+		return clean ? { action: 'run-job', on, image: clean, args: args as string[], inputs: keys as string[], deadlineSeconds, port: listens, diskBytes: disk } : 'Image is a reference such as busybox.';
 	} catch (err) {
 		if (err instanceof UnencodableInputError) return err.message;
 		throw err;
@@ -274,7 +268,6 @@ function payloadOf(command: Command, accountId: string, correlationId: string): 
 				...(command.args.length > 0 ? { Args: command.args } : {}),
 				...(command.inputs.length > 0 ? { Inputs: command.inputs } : {}),
 				DeadlineSeconds: command.deadlineSeconds,
-				...(command.maxPricePerSecond !== null ? { MaxPricePerSecond: command.maxPricePerSecond } : {}),
 				...(command.port !== null ? { Port: command.port } : {}),
 				...(command.diskBytes !== null ? { DiskBytes: command.diskBytes } : {})
 			};

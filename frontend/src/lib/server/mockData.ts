@@ -13,7 +13,6 @@ import type {
 	CommandAnswered,
 	EarlierRun,
 	IssuedKey,
-	Filter,
 	Menu,
 	JobLogLine,
 	JobLogs,
@@ -26,7 +25,6 @@ import type {
 	Node,
 	NodeDetail,
 	NodeKeyIssued,
-	Offer,
 	Order,
 	OrderBilled,
 	OrderTemplate,
@@ -51,8 +49,6 @@ import {
 	MOCK_NODE,
 	MOCK_REGISTRATION_ID,
 	MOCK_RETIRED_NODE,
-	MOCK_FILTERS,
-	MOCK_OFFERS,
 	MOCK_SIZES,
 	MOCK_USER_CODE,
 	GIB,
@@ -248,40 +244,13 @@ function usageJobOf(run: Run, now: number): UsageJob {
 	};
 }
 
-const MOCK_OFFER_ROOM: Record<string, Pick<Offer, 'offered' | 'available_now' | 'free_share' | 'short_of'>> = {
-	'rtx-3090': { offered: true, available_now: false, free_share: 0, short_of: ['booked'] },
-	'rtx-4090': { offered: false, available_now: false, free_share: null, short_of: [] },
-	'rtx-5090': { offered: true, available_now: true, free_share: 1, short_of: [] },
-	'a100-80gb': { offered: false, available_now: false, free_share: null, short_of: [] }
-};
-
-function mockCatalogue(): Pick<Menu, 'offers' | 'filters'> {
-	const offers: Offer[] = MOCK_OFFERS.map((o) => ({ ...o, price_per_hour: Math.round(o.price_per_second * 3600 * 1e6) / 1e6, ...MOCK_OFFER_ROOM[o.id]! }));
-	const filters: Filter[] = MOCK_FILTERS.map((f) => {
-		const takes = f.offers.flatMap((id) => offers.filter((o) => o.id === id));
-		const on = takes.filter((o) => o.offered);
-		const prices = takes.map((o) => o.price_per_second);
-		const range = (k: number) => (prices.length ? { low: Math.min(...prices) * k, high: Math.max(...prices) * k } : null);
-		return {
-			...f,
-			price_per_second: range(1),
-			price_per_hour: range(3600),
-			offered: on.length > 0,
-			available_now: on.some((o) => o.available_now),
-			free_share: on.length ? on.filter((o) => o.available_now).length / on.length : null,
-			short_of: on.length && !on.some((o) => o.available_now) ? ['booked'] : []
-		};
-	});
-	return { offers, filters };
-}
-
 export function mockMenu(): Menu {
 	return {
 		cloud: MOCK_CLOUD,
 		charged: true,
 		currency: MOCK_CURRENCY,
 		sizes: MOCK_SIZES.map((s) => ({ ...s, offered: s.name !== 'xlarge', available_now: s.name === 'small' || s.name === 'medium', short_of: s.name === 'large' ? ['disk'] : [] })),
-		...mockCatalogue()
+		own_models: [mockOwnModel()]
 	};
 }
 

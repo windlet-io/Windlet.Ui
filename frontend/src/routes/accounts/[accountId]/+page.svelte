@@ -74,7 +74,6 @@
 
 		<MenuCard
 			{menu}
-			floors={false}
 			unavailable={res.data.menuUnavailable}
 			unavailableText="Your orders are current; the menu shows again on the next reading."
 			emptyTitle="No cards onboarded yet"

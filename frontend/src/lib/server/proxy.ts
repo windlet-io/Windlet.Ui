@@ -1,11 +1,8 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { Menu } from '#lib/apiTypes.js';
 import { isAccountId } from '#lib/ids.js';
-import type { PublicMenuUrls } from '#lib/state/publicMenu.js';
 import { fetchRemoteApiWithAuth, fetchTyped, FetchError } from './fetchTyped';
-import { mockMenu } from './mockData';
-import { accountSurface, publicSurface, type QueryParams } from './surface';
-import { getApiOrigin, getPublicOrigin, isMockMode, json } from './utils';
+import { accountSurface, type QueryParams } from './surface';
+import { getApiOrigin, isMockMode, json } from './utils';
 
 export const ACCOUNT_BOUND = Symbol('account-bound');
 
@@ -89,50 +86,5 @@ export function apiErrorText(err: FetchError): string | null {
 		return typeof message === 'string' && message ? message.slice(0, 300) : null;
 	} catch {
 		return null;
-	}
-}
-
-export interface MenuRead {
-	menu: Menu | null;
-	unavailable: boolean;
-}
-
-export function readMenuWithin(fetchFn: typeof fetch, ms: number): Promise<MenuRead> {
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	const late = new Promise<MenuRead>((resolve) => {
-		timer = setTimeout(() => resolve({ menu: null, unavailable: true }), ms);
-	});
-	return Promise.race([readMenu(fetchFn), late]).finally(() => clearTimeout(timer));
-}
-
-export async function publicMenuUrls(fetchFn: typeof fetch): Promise<PublicMenuUrls | null> {
-	const publicOrigin = getPublicOrigin();
-	if (isMockMode() || !publicOrigin) return null;
-	const origin = getApiOrigin();
-	if (!origin) return null;
-	try {
-		const surface = await publicSurface(fetchFn, origin);
-		if (!surface.events) return null;
-		const onEndpoint = (at: string) => {
-			const url = new URL(at);
-			return new URL(`${url.pathname}${url.search}`, publicOrigin).href;
-		};
-		return { stream: onEndpoint(surface.events), menu: onEndpoint(surface.query('get-menu')) };
-	} catch (err) {
-		console.error(`[proxy] the public stream: ${err instanceof Error ? err.message : String(err)}`);
-		return null;
-	}
-}
-
-export async function readMenu(fetchFn: typeof fetch): Promise<MenuRead> {
-	if (isMockMode()) return { menu: mockMenu(), unavailable: false };
-	const origin = getApiOrigin();
-	if (!origin) return { menu: null, unavailable: false };
-	try {
-		const surface = await publicSurface(fetchFn, origin);
-		return { menu: await fetchTyped<Menu>(fetchFn, surface.query('get-menu'), { headers: { Accept: 'application/json' } }), unavailable: false };
-	} catch (err) {
-		console.error(`[proxy] get-menu: ${err instanceof Error ? err.message : String(err)}`);
-		return { menu: null, unavailable: true };
 	}
 }

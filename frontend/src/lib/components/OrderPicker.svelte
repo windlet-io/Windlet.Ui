@@ -1,71 +1,40 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import type { Menu, OrderTemplate } from '#lib/apiTypes.js';
+	import type { OrderTemplate, Size } from '#lib/apiTypes.js';
 	import type { OrderPick, PickTarget } from '#lib/catalogue.js';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
-	import { formatBytes, formatMoney, formatPrice } from '#lib/format.js';
-	import { ownRoom, quotesPrices, sizeNow, whyNoRoom } from '#lib/menu.js';
-	import { perHour } from '#lib/numbers.js';
-	import {
-		checkMost,
-		checkOwn,
-		DEADLINES,
-		deadlineFor,
-		fieldOfRefusal,
-		highestPrice,
-		mostItCosts,
-		mostPerSecondFor,
-		readsNoFile,
-		capPrices,
-		refusedMost,
-		runJobBody,
-		splitCommand,
-		templateFitsTarget,
-		type OwnErrors
-	} from '#lib/orderForm.js';
+	import { formatBytes } from '#lib/format.js';
+	import { ownRoom, sizeNow, whyNoRoom } from '#lib/menu.js';
+	import { checkOwn, DEADLINES, deadlineFor, fieldOfRefusal, readsNoFile, runJobBody, splitCommand, templateFitsTarget, type OwnErrors } from '#lib/orderForm.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 
 	interface Props {
 		target: PickTarget;
-		menu: Menu & { currency: string };
+		sizes: Size[];
 		templates: OrderTemplate[];
 		path: string;
 		onplaced: () => void;
 		oncancel: () => void;
 	}
 
-	let { target, menu, templates, path, onplaced, oncancel }: Props = $props();
+	let { target, sizes, templates, path, onplaced, oncancel }: Props = $props();
 
 	const OWN = 'own';
-	const fitting = $derived(templates.filter((t) => readsNoFile(t) && templateFitsTarget(t, target, menu.sizes)));
-	const first = untrack(() => templates.find((t) => readsNoFile(t) && templateFitsTarget(t, target, menu.sizes)));
-	const pick = $derived<OrderPick>(
-		target.kind === 'size'
-			? { kind: 'size', id: target.size.name }
-			: target.kind === 'offer'
-				? { kind: 'offer', id: target.offer.id }
-				: target.kind === 'model'
-					? { kind: 'model', id: target.model.model }
-					: { kind: 'filter', id: target.filter.id }
-	);
-	const room = $derived(target.kind === 'size' ? target.size : target.kind === 'offer' ? target.offer : target.kind === 'model' ? { ...ownRoom(target.model), short_of: [] } : target.filter);
-	const quoted = $derived(quotesPrices(menu));
-	const priced = $derived(quoted && (target.kind === 'offer' || target.kind === 'filter'));
+	const fitting = $derived(templates.filter((t) => readsNoFile(t) && templateFitsTarget(t, target, sizes)));
+	const first = untrack(() => templates.find((t) => readsNoFile(t) && templateFitsTarget(t, target, sizes)));
+	const pick = $derived<OrderPick>({ kind: 'model', id: target.model.model });
+	const room = $derived({ ...ownRoom(target.model), short_of: [] as string[] });
 
 	let choice = $state(first?.name ?? OWN);
 	let deadline = $state(first ? deadlineFor(first.deadline_seconds) : DEADLINES[0].seconds);
 	let image = $state('');
 	let command = $state('');
-	let most = $state('');
 	let sending = $state(false);
 	let errors = $state<OwnErrors>({});
 	let refusal = $state('');
 
 	const template = $derived(fitting.find((t) => t.name === choice) ?? null);
 	const own = $derived(template === null);
-	const prices = $derived(capPrices(target, menu.offers ?? []));
-	const mostPerSecond = $derived(priced ? mostPerSecondFor(most, prices) : null);
-	const atMost = $derived(highestPrice(target, mostPerSecond));
 
 	function choose(name: string, seconds?: number) {
 		choice = name;
@@ -77,26 +46,17 @@
 	async function place() {
 		if (sending) return;
 		refusal = '';
-		errors = { ...(own ? checkOwn(image, command) : {}), ...(priced ? checkMost(most) : {}) };
+		errors = own ? checkOwn(image, command) : {};
 		if (Object.keys(errors).length > 0) return;
 		sending = true;
 		try {
-			await postOwn(
-				path,
-				runJobBody(
-					pick,
-					{ image: template ? template.image : image.trim(), args: template ? template.args : (splitCommand(command) ?? []), deadlineSeconds: deadline },
-					mostPerSecond
-				)
-			);
+			await postOwn(path, runJobBody(pick, { image: template ? template.image : image.trim(), args: template ? template.args : (splitCommand(command) ?? []), deadlineSeconds: deadline }));
 			onplaced();
 		} catch (err) {
 			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
 			const message = err instanceof OwnFetchError ? err.message : 'The order could not be sent. Check your connection and try again.';
-			const field = fieldOfRefusal(message);
-			const shown = field === 'most' ? (priced ? field : null) : own ? field : null;
-			if (shown === 'most') errors = { most: refusedMost(message, most, prices, menu.currency) };
-			else if (shown) errors = { [shown]: message };
+			const field = own ? fieldOfRefusal(message) : null;
+			if (field) errors = { [field]: message };
 			else refusal = message;
 		} finally {
 			sending = false;
@@ -112,32 +72,13 @@
 	}}
 >
 	<div class="chosen">
-		{#if target.kind === 'size'}
-			<span class="mono name">{target.size.name}</span>
-			<span class="muted">{formatBytes(target.size.memory_bytes)}{#if quoted} · {formatPrice(perHour(target.size.price_per_second), menu.currency)}/h{/if}</span>
-		{:else if target.kind === 'model'}
-			<span class="name">{target.model.model}</span>
-			<span class="muted">{formatBytes(target.model.memory_bytes)} · on your own machines</span>
-		{:else if target.kind === 'offer'}
-			<span class="name">{target.offer.model}</span>
-			<span class="muted">{formatBytes(target.offer.memory_bytes)}{#if quoted} · <span title={`${formatPrice(target.offer.price_per_second, menu.currency)}/s`}>{formatPrice(target.offer.price_per_hour, menu.currency)}/h</span>{/if}</span>
-		{:else}
-			<span class="mono name">{target.filter.id}</span>
-			{#if quoted && target.filter.price_per_hour && target.filter.price_per_second}
-				<span class="muted" title={`${formatPrice(target.filter.price_per_second.low, menu.currency)}–${formatPrice(target.filter.price_per_second.high, menu.currency)}/s`}>{formatPrice(target.filter.price_per_hour.low, menu.currency)}–{formatPrice(target.filter.price_per_hour.high, menu.currency)}/h</span>
-			{/if}
-		{/if}
-		{#if sizeNow(room) === 'queue'}<span class="chip warning">{whyNoRoom(room.short_of) ? `Queues: ${whyNoRoom(room.short_of)}` : target.kind === 'model' ? 'Queues for a card' : 'Queues for a device'}</span>{/if}
+		<span class="name">{target.model.model}</span>
+		<span class="muted">{formatBytes(target.model.memory_bytes)} · on your own machines</span>
+		{#if sizeNow(room) === 'queue'}<span class="chip warning">{whyNoRoom(room.short_of) ? `Queues: ${whyNoRoom(room.short_of)}` : 'Queues for a card'}</span>{/if}
 		<button type="button" class="close" aria-label="Close without ordering" disabled={sending} onclick={oncancel}>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
 		</button>
 	</div>
-
-	{#if target.kind === 'filter' && quoted}
-		<p class="range muted">
-			It runs on the cheapest of {target.accepts.map((o) => o.model).join(', ') || 'its cards'} with a card free when it is placed, and is billed at the price of the card it runs on{#if target.filter.price_per_hour}: from {formatPrice(target.filter.price_per_hour.low, menu.currency)} to {formatPrice(target.filter.price_per_hour.high, menu.currency)} per hour{/if}.
-		</p>
-	{/if}
 
 	<fieldset>
 		<legend>What to run</legend>
@@ -184,25 +125,10 @@
 		</div>
 	</fieldset>
 
-	{#if priced}
-		<div class="field most">
-			<label for="order-most">Most per hour <span class="muted">(optional, {menu.currency})</span></label>
-			<input id="order-most" inputmode="decimal" autocomplete="off" placeholder={target.kind === 'filter' && target.filter.price_per_hour ? String(target.filter.price_per_hour.high) : ''} bind:value={most} />
-			<p class="hint muted">Cards dearer than this are left out; with none left, the order is refused.</p>
-			{#if errors.most}<p class="error" role="alert">{errors.most}</p>{/if}
-		</div>
-	{/if}
-
 	{#if refusal}<p class="error" role="alert">{refusal}</p>{/if}
 
 	<div class="foot">
-		{#if target.kind === 'model'}
-			<span class="cost">No price: it runs on your own machines.</span>
-		{:else if !quoted}
-			<span class="cost">No price is charged.</span>
-		{:else}
-			<span class="cost">At most <strong>{formatMoney(mostItCosts({ price_per_second: atMost }, deadline), menu.currency)}</strong></span>
-		{/if}
+		<span class="cost">No price: it runs on your own machines.</span>
 		<button class="btn-primary" type="submit" disabled={sending}>{sending ? 'Placing…' : 'Place order'}</button>
 	</div>
 </form>
@@ -373,30 +299,9 @@
 		gap: 10px;
 	}
 
-	.range,
-	.hint {
-		margin: 0;
-		font-size: 0.82rem;
-		line-height: 1.4;
-	}
-
-	.hint {
-		margin-top: 4px;
-		font-size: 0.76rem;
-	}
-
-	.most {
-		max-width: 20rem;
-	}
-
 	.cost {
 		font-size: 0.85rem;
 		color: var(--color-text-med);
-	}
-
-	.cost strong {
-		color: var(--color-text-primary);
-		font-family: var(--font-mono);
 	}
 
 	@media (min-width: 641px) {

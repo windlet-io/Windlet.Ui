@@ -3,8 +3,6 @@ import type { AccountNodes, AccountOrders, AccountView, AgentKeyIssued, CommandA
 export const GET_MENU = {
 	cloud: 'windlet',
 	currency: 'EUR',
-	max_disk_bytes: 536870912000,
-	extra_disk_price_per_gib_second: 0.0000001,
 	sizes: [
 		{ name: 'small', description: 'Inference of small models.', memory_bytes: 8589934592, compute: { api: 'cuda', version: '12' }, host_memory_bytes: 17179869184, share: 1, price_per_second: 0.00004, disk_bytes: 21474836480, offered: true, available_now: true },
 		{ name: 'xlarge', description: 'A data-centre card.', memory_bytes: 85899345920, compute: { api: 'cuda', version: '12' }, host_memory_bytes: 137438953472, share: 1, price_per_second: 0.0006, disk_bytes: 161061273600, offered: false, available_now: false }

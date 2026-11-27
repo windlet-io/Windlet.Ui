@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardOf, cardsFree, emailsOf, imageName, menuTitle, placedBy, runningSub, shortOrderId, whyOf } from './orderRows';
+import { cardOf, cardsFree, emailsOf, imageName, placedBy, runningSub, shortOrderId, whyOf } from './orderRows';
 
 const OWN = { asked: 'own', accepted: [{ offer: 'own', model: 'NVIDIA GeForce RTX 5090', price_per_second: 0 }], offer: 'own', model: 'NVIDIA GeForce RTX 5090', price_per_second: 0, currency: 'EUR' };
 const ME = 'me-0001';
@@ -55,13 +55,6 @@ describe("an order's row on the overview (spec#369)", () => {
 		expect(runningSub(3, 1)).toBe('2 more waiting or getting ready');
 		expect(runningSub(1, 1)).toBe('orders running on a card');
 		expect(runningSub(0, 0)).toBe('orders running on a card');
-	});
-
-	it('calls the menu Your cards unless it quotes prices, an empty or unread one included', () => {
-		expect(menuTitle('own')).toBe('Your cards');
-		expect(menuTitle('priced')).toBe('Menu');
-		expect(menuTitle('empty')).toBe('Your cards');
-		expect(menuTitle('unavailable')).toBe('Your cards');
 	});
 
 	it("counts the team's cards free now across its machines, and none when it has no own card", () => {

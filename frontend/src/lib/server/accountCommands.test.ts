@@ -61,7 +61,7 @@ afterEach(() => {
 });
 
 describe("the Overview's order", () => {
-	const ORDER = { action: 'run-job', size: 'small', image: ' busybox ', args: ['echo', 'hello'], deadlineSeconds: 300 };
+	const ORDER = { action: 'run-job', model: 'NVIDIA RTX PRO 6000 Blackwell', image: ' busybox ', args: ['echo', 'hello'], deadlineSeconds: 300 };
 
 	it('places it with run-job under a fresh id, the image cleaned', async () => {
 		env.WINDLET_API_URL = API;
@@ -69,29 +69,14 @@ describe("the Overview's order", () => {
 		const res = await sendAccountCommand(postFor(asFetch(fetchFn), ORDER));
 		expect(res.status).toBe(201);
 		const [command] = sent(fetchFn);
-		expect(command).toMatchObject({ type: 'RunJob', dataschema: 'run-job/1.0', data: { TenantId: ME, Size: 'small', Image: 'busybox', Args: ['echo', 'hello'], DeadlineSeconds: 300 } });
+		expect(command).toMatchObject({ type: 'RunJob', dataschema: 'run-job/1.0', data: { TenantId: ME, Model: 'NVIDIA RTX PRO 6000 Blackwell', Image: 'busybox', Args: ['echo', 'hello'], DeadlineSeconds: 300 } });
 		expect(String(command?.data.CorrelationId)).toMatch(UUID);
-	});
-
-	it('orders an offer or a filter in place of a size, with the most a second may cost when one is given', async () => {
-		env.WINDLET_API_URL = API;
-		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
-		const { size: _size, ...bySomething } = ORDER;
-		await sendAccountCommand(postFor(asFetch(fetchFn), { ...bySomething, offer: 'a100-80gb' }));
-		await sendAccountCommand(postFor(asFetch(fetchFn), { ...bySomething, filter: 'cuda-24gb', maxPricePerSecond: 0.00015 }));
-		const [byOffer, byFilter] = sent(fetchFn);
-		expect(byOffer?.data).toMatchObject({ Offer: 'a100-80gb', Image: 'busybox' });
-		expect(Object.keys(byOffer?.data ?? {})).not.toContain('Size');
-		expect(Object.keys(byOffer?.data ?? {})).not.toContain('MaxPricePerSecond');
-		expect(byFilter?.data).toMatchObject({ Filter: 'cuda-24gb', MaxPricePerSecond: 0.00015 });
-		expect(Object.keys(byFilter?.data ?? {})).not.toContain('Offer');
 	});
 
 	it("orders a card of the account's own machines by its model, with no most a second may cost", async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
-		const { size: _size, ...byModel } = ORDER;
-		await sendAccountCommand(postFor(asFetch(fetchFn), { ...byModel, model: 'NVIDIA RTX PRO 6000 Blackwell', maxPricePerSecond: null }));
+		await sendAccountCommand(postFor(asFetch(fetchFn), { ...ORDER, maxPricePerSecond: null }));
 		const [order] = sent(fetchFn);
 		expect(order?.data).toMatchObject({ Model: 'NVIDIA RTX PRO 6000 Blackwell', Image: 'busybox' });
 		expect(Object.keys(order?.data ?? {})).not.toContain('Size');
@@ -99,19 +84,15 @@ describe("the Overview's order", () => {
 	});
 
 	it.each([
-		['Model', { size: undefined, model: '' }],
-		['Model', { size: undefined, model: 'x'.repeat(129) }],
-		['Model', { size: undefined, model: 7 }],
-		['Model', { model: 'NVIDIA H100' }],
-		['Size', { offer: 'rtx-5090' }],
-		['Size', { size: null }],
-		['Offer', { size: undefined, offer: 'RTX 5090' }],
-		['Offer', { size: undefined, offer: 'a100-80gb-3g.40gb' }],
-		['Filter', { size: undefined, filter: 'cuda.24gb' }],
-		['Filter', { size: undefined, filter: 7 }],
-		['MaxPricePerSecond', { size: undefined, filter: 'cuda-24gb', maxPricePerSecond: -1 }],
-		['MaxPricePerSecond', { size: undefined, filter: 'cuda-24gb', maxPricePerSecond: '0.1' }]
-	])('refuses an order naming %s wrongly, or more or fewer than one thing to run on, and sends nothing', async (field, bad) => {
+		['Model', { model: '' }],
+		['Model', { model: 'x'.repeat(129) }],
+		['Model', { model: 7 }],
+		['Model', { model: undefined }],
+		['Size', { size: 'small' }],
+		['Offer', { offer: 'rtx-5090' }],
+		['Filter', { filter: 'cuda-24gb' }],
+		['MaxPricePerSecond', { maxPricePerSecond: 0.00015 }]
+	])('refuses an order naming %s wrongly, or anything but a card to run on, and sends nothing', async (field, bad) => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, {});
 		const res = await sendAccountCommand(postFor(asFetch(fetchFn), { ...ORDER, ...bad }));
@@ -128,7 +109,6 @@ describe("the Overview's order", () => {
 	});
 
 	it.each([
-		['Size', { size: 'GPU 24' }],
 		['Image', { image: '   ' }],
 		['Image', { image: 'x'.repeat(513) }],
 		['Args', { args: 'echo hello' }],
