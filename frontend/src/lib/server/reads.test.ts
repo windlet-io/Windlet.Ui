@@ -98,6 +98,18 @@ describe('the account reads', () => {
 		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-menu`, `${QUERIES}/get-nodes`, `${QUERIES}/get-orders`, `${QUERIES}/get-templates`, `${QUERIES}/list-workspace-members`]);
 	});
 
+	it('serve the overview with no machines when get-nodes is refused, so its cards keep their plain words', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-orders`]: () => answer(200, GET_ORDERS),
+			[`${QUERIES}/get-menu`]: () => answer(200, GET_MENU),
+			[`${QUERIES}/get-nodes`]: () => answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } })
+		});
+		const res = await readOverview(eventFor(asFetch(fetchFn)));
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({ orders: GET_ORDERS.orders, menu: GET_MENU, nodes: [] });
+	});
+
 	it('serve the overview when the menu cannot be read, saying so', async () => {
 		env.WINDLET_API_URL = API;
 		vi.spyOn(console, 'error').mockImplementation(() => {});

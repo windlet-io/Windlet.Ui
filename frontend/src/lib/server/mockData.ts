@@ -613,7 +613,7 @@ export function mockTemplates(): OrderTemplate[] {
 }
 
 export function mockOverview(now = Date.now()): AccountOverview {
-	return { orders: mockOrders(now).orders, menu: mockMenu(), menuUnavailable: false, templates: mockTemplates() };
+	return { orders: mockOrders(now).orders, menu: mockMenu(), menuUnavailable: false, templates: mockTemplates(), nodes: mockNodes(now).nodes };
 }
 
 export const NO_PENDING_REGISTRATION = 'No pending registration for that code. It may have expired - ask the agent to start again - or the code is not the one it showed you.';

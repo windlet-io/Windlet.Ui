@@ -525,7 +525,7 @@ export interface AccountOverview {
 	menu: Menu | null;
 	menuUnavailable: boolean;
 	templates: OrderTemplate[];
-	nodes?: Node[];
+	nodes: Node[];
 }
 
 export interface AccountOrders {

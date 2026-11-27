@@ -697,7 +697,7 @@ describe("the account page's commands in MOCK_MODE", () => {
 		expect(((await res.json()) as { error: string }).error).toMatch(/mock mode/);
 	});
 
-	it('registering adds a node that has not been heard, with a key, to the account and the nodes, never to the overview', async () => {
+	it("registering adds a node that has not been heard, with a key, to the account, the nodes and the overview's machines", async () => {
 		env.MOCK_MODE = 'true';
 		const res = await send({ action: 'register-node', node: 'lab-a' });
 		expect(res.status).toBe(201);
@@ -708,7 +708,7 @@ describe("the account page's commands in MOCK_MODE", () => {
 		const added = mockNodes().nodes.find((n) => n.name === 'lab-a');
 		expect(added).toEqual({ name: 'lab-a', state: 'registered', status: 'open', driver: null, registered_at: expect.any(String), observed_at: null, devices: [] });
 		expect(mockNodes().nodes.map((n) => n.name)).toEqual([MOCK_NODE, 'lab-a', MOCK_RETIRED_NODE]);
-		expect(mockOverview()).not.toHaveProperty('nodes');
+		expect(mockOverview().nodes.map((n) => n.name)).toEqual([MOCK_NODE, 'lab-a', MOCK_RETIRED_NODE]);
 		expect(mockNodeDetail('lab-a')).toEqual({ node: added, workloads: [] });
 	});
 

@@ -28,6 +28,7 @@
 
 	res.rereadOnRunEdges();
 	res.rereadOnFacts(QUEUED);
+	res.rereadOnNodeChanges();
 	res.rereadOnMenusWhile(() => view?.live.some((o) => o.phase === 'queued') ?? false);
 
 	const view = $derived.by(() => {
