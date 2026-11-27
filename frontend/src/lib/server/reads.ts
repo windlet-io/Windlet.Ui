@@ -31,16 +31,17 @@ export function menuWithin(reading: Promise<Menu>, ms: number): Promise<{ menu: 
 export function readOverview(event: RequestEvent): Promise<Response> {
 	return proxyQueries<AccountOverview>(event, {
 		read: async (run) => {
-			const [orders, menu, templates, people] = await Promise.all([
+			const [orders, menu, templates, people, nodes] = await Promise.all([
 				run<AccountOrders>('get-orders'),
 				menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS),
 				run<{ templates: OrderTemplate[] }>('get-templates').catch(() => ({ templates: [] })),
-				run<WorkspacePeople>('list-workspace-members').catch(() => ({ members: [] }))
+				run<WorkspacePeople>('list-workspace-members').catch(() => ({ members: [] })),
+				run<AccountNodes>('get-nodes').catch(() => ({ nodes: [] }))
 			]);
-			return { orders: orders.orders, menu: menu.menu, menuUnavailable: menu.unavailable, templates: templates.templates, members: people.members };
+			return { orders: orders.orders, menu: menu.menu, menuUnavailable: menu.unavailable, templates: templates.templates, members: people.members, nodes: nodes.nodes };
 		},
 		mock: () => mockOverview(),
-		anonymous: { orders: [], menu: null, menuUnavailable: false, templates: [], members: [] }
+		anonymous: { orders: [], menu: null, menuUnavailable: false, templates: [], members: [], nodes: [] }
 	});
 }
 

@@ -5,7 +5,7 @@
 	import { formatBytes, formatCompute } from '#lib/format.js';
 	import { ownRoom, sizeNow } from '#lib/menu.js';
 
-	let { models, onpick }: { models: OwnModel[]; onpick?: (pick: OrderPick) => void } = $props();
+	let { models, onpick, machinesOf, nodeHref }: { models: OwnModel[]; onpick?: (pick: OrderPick) => void; machinesOf?: (model: string) => string[]; nodeHref?: (node: string) => string } = $props();
 </script>
 
 <div class="table-scroll" {@attach fitTable}>
@@ -24,11 +24,16 @@
 			{#each models as m (m.model)}
 				{@const now = sizeNow(ownRoom(m))}
 				{@const orderable = onpick !== undefined && now !== 'not-offered'}
+				{@const machines = nodeHref ? (machinesOf?.(m.model) ?? []) : []}
 				<tr class:unavailable={now === 'not-offered'}>
 					<td data-label="Card" class="wide">
 						<span class="cell">
 							<span class="name">{m.model}</span>
-							<span class="muted desc">On your own machines, at no price.</span>
+							{#if machines.length > 0 && nodeHref}
+								<span class="muted desc">On {#each machines as name, i (name)}{#if i > 0}, {/if}<a class="machine" href={nodeHref(name)}>{name}</a>{/each}, at no price.</span>
+							{:else}
+								<span class="muted desc">On your own machines, at no price.</span>
+							{/if}
 						</span>
 					</td>
 					<td data-label="Device memory" class="num right">{formatBytes(m.memory_bytes)}</td>
@@ -76,6 +81,11 @@
 	.desc {
 		font-size: 0.76rem;
 		max-width: 340px;
+	}
+
+	.machine {
+		color: var(--color-text-hi);
+		font-family: var(--font-mono);
 	}
 
 	.unavailable {

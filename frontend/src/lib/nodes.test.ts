@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Node } from './apiTypes';
 import { mockHostCpu, mockRtx5090 } from './mockFixtures';
-import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, nodeBadge, nodeDetails, NOT_UP, ordersBlocked, retiredApart, shortBuild, shortDeviceId } from './nodes';
+import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, machinesOf, nodeBadge, nodeDetails, NOT_UP, ordersBlocked, retiredApart, shortBuild, shortDeviceId } from './nodes';
 
 const node: Node = {
 	name: 'node-a1',
@@ -143,5 +143,19 @@ describe("what a node's page reads first (spec#366)", () => {
 		expect(nodeDetails({ registered_at: '2026-11-24T20:00:00Z', driver: '580.159.03', build: 'c95e8f9e4e85d0dc', contract: 2 }, date)).toEqual(['registered 2026-11-24', 'driver 580.159.03', 'build c95e8f9', 'contract 2']);
 		expect(nodeDetails({ registered_at: '2026-11-24T20:00:00Z', driver: null, build: null, contract: null }, date)).toEqual(['registered 2026-11-24']);
 		expect(nodeDetails({ registered_at: '2026-11-24T20:00:00Z', driver: null, contract: 0 }, date)).toEqual(['registered 2026-11-24', 'contract 0']);
+	});
+});
+
+describe('machinesOf', () => {
+	it("names the machines that hold a card's model, in order, leaving out the retired", () => {
+		const gpu = mockRtx5090();
+		const nodes: Node[] = [
+			{ ...node, name: 'node-b', devices: [gpu] },
+			{ ...node, name: 'node-a', devices: [mockHostCpu(), gpu] },
+			{ ...node, name: 'node-c', status: 'retired', devices: [gpu] },
+			{ ...node, name: 'node-d', devices: [mockHostCpu()] }
+		];
+		expect(machinesOf(nodes, gpu.name)).toEqual(['node-a', 'node-b']);
+		expect(machinesOf(nodes, 'NVIDIA A100-SXM4-40GB')).toEqual([]);
 	});
 });

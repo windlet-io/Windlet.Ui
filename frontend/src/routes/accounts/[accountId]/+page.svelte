@@ -13,6 +13,8 @@
 	import { live } from '#lib/state/live.svelte.js';
 	import { session } from '#lib/state/session.svelte.js';
 	import { cardsFree, runningSub } from '#lib/orderRows.js';
+	import { accountHref } from '#lib/navItems.js';
+	import { machinesOf } from '#lib/nodes.js';
 
 	const QUEUED: ReadonlySet<string> = new Set(['JobQueued']);
 	const res = new OwnResource<AccountOverview>();
@@ -77,6 +79,8 @@
 			emptyTitle="Nothing is on the menu yet"
 			emptyText="Bring a machine of yours on under Nodes: its cards show here, and an order of one runs on it at no price."
 			onpick={(pick) => (picked = pick)}
+			machinesOf={(model) => machinesOf(res.data?.nodes ?? [], model)}
+			nodeHref={(node) => accountHref(accountId, `host/nodes/${node}`)}
 		/>
 	</div>
 {/if}

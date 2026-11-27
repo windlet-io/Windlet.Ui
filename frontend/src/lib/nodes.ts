@@ -107,3 +107,10 @@ export function nodeDetails(node: Pick<Node, 'registered_at' | 'driver' | 'build
 		...(node.contract != null ? [`contract ${node.contract}`] : [])
 	];
 }
+
+export function machinesOf(nodes: Pick<Node, 'name' | 'status' | 'devices'>[], model: string): string[] {
+	return nodes
+		.filter((n) => n.status !== 'retired' && n.devices.some((d) => d.name === model))
+		.map((n) => n.name)
+		.sort();
+}

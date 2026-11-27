@@ -22,9 +22,11 @@
 		emptyText?: string;
 		anchor?: string;
 		onpick?: (pick: OrderPick) => void;
+		machinesOf?: (model: string) => string[];
+		nodeHref?: (node: string) => string;
 	}
 
-	let { menu, floors = true, unavailable = false, unavailableText, emptyTitle, emptyText, anchor, onpick }: Props = $props();
+	let { menu, floors = true, unavailable = false, unavailableText, emptyTitle, emptyText, anchor, onpick, machinesOf, nodeHref }: Props = $props();
 
 	const CATALOGUE =
 		'Each row is a GPU model, pooled across hosts: you are never told whose machine runs your job. Its price is per hour, billed by the second while a workload runs; hover a price for the second. Rows sit under the tightest size filter they meet: ordering a filter takes whichever card it accepts is free first, at that card\'s price. Free now / on offer: signed in, how many of its cards could start an order at once; otherwise Now, it can start at once, Queue, it waits for room, or Not offered.';
@@ -56,7 +58,7 @@
 	actions={priced && views.length > 1 ? toggle : undefined}
 >
 	{#if own.length > 0}
-		<OwnCards models={own} {onpick} />
+		<OwnCards models={own} {onpick} {machinesOf} {nodeHref} />
 	{/if}
 	{#if orderable && priced}
 		<div class:after-own={own.length > 0}>
