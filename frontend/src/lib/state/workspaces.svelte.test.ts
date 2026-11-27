@@ -76,6 +76,22 @@ describe('which account a page is showing', () => {
 		vi.unstubAllGlobals();
 	});
 
+	it('trusts a remembered workspace only once the list says the person is in it, and forgets one they are no longer in', () => {
+		const items: Record<string, string> = { 'windlet-choice:workspace:me': SPACE };
+		vi.stubGlobal('localStorage', { getItem: (k: string) => items[k] ?? null, setItem: (k: string, v: string) => void (items[k] = v), removeItem: (k: string) => void delete items[k], clear: () => undefined, key: () => null, length: 0 });
+		signedIn(null);
+		expect(shownAccount('/')).toBe(ME);
+		rememberShown(`/accounts/${ELSEWHERE}`);
+		expect(items['windlet-choice:workspace:me']).toBe(SPACE);
+		signedIn([entry]);
+		expect(shownAccount('/')).toBe(SPACE);
+		signedIn([]);
+		expect(shownAccount('/')).toBe(ME);
+		rememberShown('/docs');
+		expect(items['windlet-choice:workspace:me']).toBeUndefined();
+		vi.unstubAllGlobals();
+	});
+
 	it('shuts nothing before the list is read, which leaves the answer to the API', () => {
 		signedIn(null);
 		expect(isShut(ELSEWHERE)).toBe(false);

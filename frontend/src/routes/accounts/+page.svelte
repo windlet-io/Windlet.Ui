@@ -6,7 +6,7 @@
 	import { consent } from '#lib/consent.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { session, whenSessionResolved } from '#lib/state/session.svelte.js';
-	import { shownAccount } from '#lib/state/workspaces.svelte.js';
+	import { loadWorkspaces, shownAccount } from '#lib/state/workspaces.svelte.js';
 
 	let anonymous = $state(false);
 	const landing = signUpLanding();
@@ -19,6 +19,7 @@
 			anonymous = true;
 			return;
 		}
+		await loadWorkspaces(session.user.accountId, 0);
 		const href = accountHref(shownAccount('/accounts'));
 		await landing.move(session.user.email, consent.status === 'accepted', () => goto(href, { replace: true }));
 	});

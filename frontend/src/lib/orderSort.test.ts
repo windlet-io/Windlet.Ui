@@ -23,7 +23,7 @@ function order(over: Partial<Order>): Order {
 }
 
 const NOW = Date.parse('2026-11-13T16:00:00Z');
-const whoOf = (o: Order) => (o.order === 'b' ? 'maria@example.test' : 'You');
+const whoOf = (o: Order) => (o.order === 'b' ? 'maria@example.test' : o.order === 'e' ? null : 'You');
 
 const queued = order({ order: 'a', phase: 'queued', queued_at: '2026-11-13T15:30:00Z', started_at: null, ended_at: null, outcome: null });
 const running = order({ order: 'b', phase: 'running', image: 'registry.windlet.io/playground/planted-bugs@sha256:1', started_at: '2026-11-13T15:00:00Z', ended_at: null, outcome: null });
@@ -45,6 +45,20 @@ describe('the order of the orders', () => {
 		expect(sortOrders([queued, running], { column: 'running', descending: false }, whoOf, NOW).map((o) => o.order)).toEqual(['b', 'a']);
 		expect(sortOrders([finished, failed, running], { column: 'what', descending: true }, whoOf, NOW).map((o) => o.order)).toEqual(['b', 'c', 'd']);
 		expect(sortOrders([finished, failed], { column: 'phase', descending: false }, whoOf, NOW).map((o) => o.order)).toEqual(['c', 'd']);
+	});
+
+	it('puts an order with no one recorded as its placer last under Who, either way', () => {
+		const unrecorded = order({ order: 'e', ended_at: '2026-11-13T15:50:00Z' });
+		expect(sortOrders([unrecorded, failed, running], { column: 'who', descending: false }, whoOf, NOW).map((o) => o.order)).toEqual(['b', 'c', 'e']);
+		expect(sortOrders([unrecorded, failed, running], { column: 'who', descending: true }, whoOf, NOW).map((o) => o.order)).toEqual(['c', 'b', 'e']);
+	});
+
+	it('orders times by their instant, whatever form the API wrote them in', () => {
+		const half = order({ order: 'h', ended_at: '2026-11-13T15:00:00.5Z' });
+		const whole = order({ order: 'w', ended_at: '2026-11-13T15:00:00Z' });
+		const offset = order({ order: 'x', ended_at: '2026-11-13T16:20:00+01:00' });
+		expect(sortOrders([whole, offset, half], LAST_CHANGED_FIRST, whoOf, NOW).map((o) => o.order)).toEqual(['x', 'h', 'w']);
+		expect(sortOrders([half, whole], { column: 'started', descending: true }, whoOf, NOW).map((o) => o.order)).toEqual(['h', 'w']);
 	});
 
 	it('turns a column around on a second click, and opens a time newest first', () => {

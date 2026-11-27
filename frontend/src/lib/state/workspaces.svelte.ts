@@ -2,7 +2,7 @@ import type { InvitationToMe, WorkspaceEntry, WorkspaceList } from '#lib/apiType
 import { fetchOwn } from '#lib/fetchOwn.js';
 import { accountHref, accountIdOf } from '#lib/navItems.js';
 import { live } from './live.svelte';
-import { readText, writeChoice } from './remembered';
+import { forgetChoice, readText, writeChoice } from './remembered';
 import { session } from './session.svelte';
 
 class Workspaces {
@@ -44,16 +44,24 @@ export function rereadWorkspacesOnStream(own: () => string | null | undefined): 
 	});
 }
 
+function rememberedOf(own: string): string {
+	const kept = readText(`workspace:${own}`);
+	return kept && workspaces.loaded && workspaces.list.some((w) => w.workspace_id === kept) ? kept : own;
+}
+
 export function shownAccount(path: string): string {
 	const own = session.user?.accountId ?? '';
-	const routed = accountIdOf(path) ?? (own ? (readText(`workspace:${own}`) ?? own) : own);
+	const routed = accountIdOf(path) ?? (own ? rememberedOf(own) : own);
 	return isShut(routed) ? own : routed;
 }
 
 export function rememberShown(path: string): void {
 	const own = session.user?.accountId;
+	if (!own || !workspaces.loaded) return;
 	const routed = accountIdOf(path);
-	if (own && routed && !isShut(routed)) writeChoice(`workspace:${own}`, routed);
+	const kept = readText(`workspace:${own}`);
+	if (kept && kept !== own && !workspaces.list.some((w) => w.workspace_id === kept)) forgetChoice(`workspace:${own}`);
+	if (routed && (routed === own || workspaces.list.some((w) => w.workspace_id === routed))) writeChoice(`workspace:${own}`, routed);
 }
 
 export function inWorkspace(path: string): boolean {

@@ -21,7 +21,7 @@
 	import { consent, loadConsent } from '#lib/consent.svelte.js';
 	import { consoleView } from '#lib/state/console.svelte.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
-	import { rememberShown, shownAccount } from '#lib/state/workspaces.svelte.js';
+	import { loadWorkspaces, rememberShown, shownAccount, workspaces } from '#lib/state/workspaces.svelte.js';
 	import { initTheme } from '#lib/state/theme.svelte.js';
 	import { recordAction } from '#lib/support.js';
 
@@ -35,6 +35,11 @@
 			void ensureUserLoaded().then(() => {
 				if (session.user?.authenticated) reportSignUp(session.user.email, consent.status === 'accepted');
 			});
+	});
+
+	$effect(() => {
+		const own = session.state === 'authenticated' ? session.user?.accountId : null;
+		if (own && !workspaces.loaded) void loadWorkspaces(own);
 	});
 
 	$effect(() => rememberShown(page.url.pathname));

@@ -5,7 +5,7 @@
 	import { orderableMenu, quotesPrices } from '#lib/menu.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { emailsOf, placedBy } from '#lib/orderRows.js';
-	import { nextSort, ordersShown, sortOf, sortText, type OrderColumn, type OrderSort } from '#lib/orderSort.js';
+	import { LAST_CHANGED_FIRST, nextSort, ordersShown, sortOf, sortText, type OrderColumn, type OrderSort } from '#lib/orderSort.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import { readText, writeChoice } from '#lib/state/remembered.js';
 	import { pickable, SIZE_DRAG_TYPE } from '#lib/orderForm.js';
@@ -44,12 +44,13 @@
 	let query = $state('');
 	let liveSort = $state<OrderSort>(sortOf(readText('orders-sort:live')));
 	let endedSort = $state<OrderSort>(sortOf(readText('orders-sort:ended')));
-	const whoOf = (o: Order) => placedBy(o, emails, me)?.who ?? '';
+	const whoOf = (o: Order) => placedBy(o, emails, me)?.who ?? null;
 	const liveRows = $derived(ordersShown(live, query, liveSort, whoOf, clock.now));
 	const endedRows = $derived(ordersShown(ended, query, endedSort, whoOf, clock.now));
 	const liveShown = $derived(livePaging.of(liveRows));
 	const endedShown = $derived(endedPaging.of(endedRows));
 	const listed = $derived(tab === 'live' ? live.length : ended.length);
+	const shownSort = $derived(tab === 'live' ? liveSort : endedSort);
 
 	function sortLive(column: OrderColumn) {
 		liveSort = nextSort(liveSort, column);
@@ -61,6 +62,18 @@
 		endedSort = nextSort(endedSort, column);
 		writeChoice('orders-sort:ended', sortText(endedSort));
 		endedPaging.page = 1;
+	}
+
+	function sortByChange() {
+		if (tab === 'live') {
+			liveSort = LAST_CHANGED_FIRST;
+			writeChoice('orders-sort:live', sortText(liveSort));
+			livePaging.page = 1;
+		} else {
+			endedSort = LAST_CHANGED_FIRST;
+			writeChoice('orders-sort:ended', sortText(endedSort));
+			endedPaging.page = 1;
+		}
 	}
 
 	function search(text: string) {
@@ -142,7 +155,10 @@
 			<EmptyState title="No order running" description={anyOffered ? 'Tap Order on a card below, or run a template from the Playground.' : 'No card is up to take an order right now. Once one is, tap its Order below.'} />
 		{:else}
 			{#if listed > 0}
-				<input class="search" type="search" placeholder="Search orders: id, image, who, card, phase or why" aria-label="Search the orders" value={query} oninput={(e) => search(e.currentTarget.value)} />
+				<div class="tools">
+					<input class="search" type="search" placeholder="Search orders: id, image, who, card, phase or why" aria-label="Search the orders" value={query} oninput={(e) => search(e.currentTarget.value)} />
+					{#if shownSort.column !== 'changed'}<button type="button" class="btn-secondary small" onclick={sortByChange}>Last changed first</button>{/if}
+				</div>
 			{/if}
 			{#if tab === 'live'}
 				{#if liveRows.length === 0}
@@ -184,10 +200,22 @@
 		margin-top: 12px;
 	}
 
-	.search {
-		width: 100%;
-		max-width: 420px;
+	.tools {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
 		margin-bottom: 10px;
+	}
+
+	.tools .small {
+		padding: 5px 10px;
+		font-size: 0.78rem;
+	}
+
+	.search {
+		flex: 1 1 240px;
+		max-width: 420px;
 		padding: 7px 12px;
 		border: 1px solid var(--color-border);
 		border-radius: 999px;

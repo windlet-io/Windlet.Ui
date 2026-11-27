@@ -30,6 +30,14 @@ export function aboutKeyOf(route: string | null, title: string): string {
 	return route ? `about:${route}:${title}` : `about:${title}`;
 }
 
+export function forgetChoice(key: string): void {
+	try {
+		localStorage.removeItem(CHOICE_PREFIX + key);
+	} catch {
+		return;
+	}
+}
+
 export function writeChoice(key: string, value: string): void {
 	try {
 		localStorage.setItem(CHOICE_PREFIX + key, value);
