@@ -173,7 +173,7 @@ describe('settingNow', () => {
 describe('the groups', () => {
 	it('makes an id a tab and a link can use from a group', () => {
 		expect(groupId('Sharing with your own use')).toBe('sharing-with-your-own-use');
-		expect(groupId('Network and link')).toBe('network-and-link');
+		expect(groupId('Reporting and updates')).toBe('reporting-and-updates');
 	});
 
 	it('lists a group by what it holds', () => {
@@ -181,7 +181,7 @@ describe('the groups', () => {
 	});
 
 	it("sets apart what the machine's env file pins, which is read here and never changed, keeping each side's order (spec#366)", () => {
-		const pinnedFlag = setting({ name: 'speed_test', unit: 'flag', pinned: true });
+		const pinnedFlag = setting({ name: 'update_check', unit: 'flag', pinned: true });
 		const pinnedBytes = setting({ name: 'image_bound_bytes', pinned: true });
 		expect(pinnedApart([pinnedFlag, bytes, pinnedBytes, flag])).toEqual({ changeable: [bytes, flag], pinned: [pinnedFlag, pinnedBytes] });
 		expect(pinnedApart([bytes])).toEqual({ changeable: [bytes], pinned: [] });

@@ -390,9 +390,9 @@ export const GET_NODE_SETTINGS = {
 	node: 'fake-node-1',
 	takes_settings: true,
 	waiting: false,
-	groups: ['Network and link', 'Images'],
+	groups: ['Network', 'Images'],
 	settings: [
-		{ name: 'job_network', group: 'Network and link', label: 'Networks and ports for jobs', description: '1 offers orders a network.', unit: 'flag', minimum: 0, maximum: 1, value: 0, set: null, pinned: false, refused: null },
+		{ name: 'job_network', group: 'Network', label: 'Networks and ports for jobs', description: '1 lets a job download from the sites its order names.', unit: 'flag', minimum: 0, maximum: 1, value: 0, set: null, pinned: false, refused: null },
 		{ name: 'image_bound_bytes', group: 'Images', label: 'Largest image', description: 'The most an image may take.', unit: 'bytes', minimum: 0, maximum: 1125899906842624, value: 21474836480, set: 21474836480, pinned: false, refused: null }
 	]
 };
