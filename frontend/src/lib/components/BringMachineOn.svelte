@@ -47,7 +47,7 @@
 			<CopyLine text={issued.startup_script} label="Copy script" block />
 			<p class="hint">{issued.note}</p>
 			{#if issued.needs.length > 0}
-				<ul class="needs" aria-label="What the machine needs for each offer">
+				<ul class="needs" aria-label="What the machine needs for its cards">
 					{#each issued.needs as need (need.offer)}
 						<li><span class="mono">{needLabel(need)}</span>: {need.disk_gib} GiB disk, {need.memory_gib} GiB memory</li>
 					{/each}
