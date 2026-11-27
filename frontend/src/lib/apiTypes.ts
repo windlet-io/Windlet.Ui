@@ -47,37 +47,6 @@ export type NodeState = 'registered' | 'up' | 'lost';
 
 export type NodeStatus = 'onboarding' | 'onboarded' | 'open' | 'closed' | 'retired';
 
-export type SizeFloor = 'device_memory' | 'compute' | 'host_memory' | 'disk' | 'image_room' | 'download';
-
-export interface SizeStop {
-	floor: SizeFloor;
-	needs_bytes?: number | null;
-	has_bytes?: number | null;
-	needs_compute?: string | null;
-	has_compute?: string | null;
-}
-
-export interface DeviceSizes {
-	device: string;
-	sells_as: string[];
-	next: { size: string; stopped_by: SizeStop[] } | null;
-}
-
-export type NodeFloorName = 'host_memory' | 'image_room' | 'download';
-
-export interface NodeFloor {
-	floor: NodeFloorName;
-	needs: number;
-	has: number | null;
-	met: boolean;
-}
-
-export interface SizeFloors {
-	size: string;
-	met: boolean;
-	floors: NodeFloor[];
-}
-
 export interface Node {
 	name: string;
 	state: NodeState;
@@ -88,8 +57,6 @@ export interface Node {
 	idle_since?: string | null;
 	devices: Device[];
 	host_memory_bytes?: number | null;
-	sizes?: DeviceSizes[];
-	floors?: SizeFloors[];
 	image_bound_bytes?: number | null;
 	image_room_bytes?: number | null;
 	download_bytes_per_second?: number | null;

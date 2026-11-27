@@ -11,19 +11,19 @@ const node: Node = {
 	observed_at: '2026-11-07T00:00:05Z',
 	devices: [],
 	build: 'read',
-	sizes: [{ device: 'gpu-0', sells_as: ['small'], next: null }] as Node['sizes']
+	host_memory_bytes: 8
 };
 
 const told = (observed_at: string, heard: number, build = 'told'): NodeReadingsTold =>
-	nodeReadingsOf({ node: 'lab-a', observed_at, driver: '580.95', devices: [], build, sizes: [{ device: 'gpu-0', sells_as: ['medium'], next: null }], contract: 2, held: null }, heard)!;
+	nodeReadingsOf({ node: 'lab-a', observed_at, driver: '580.95', devices: [], build, host_memory_bytes: 16, contract: 2, held: null }, heard)!;
 
 describe('nodeReadingsOf', () => {
 	it("keeps the read's value of a key the readings leave out, rather than inventing one", () => {
 		const partial = nodeReadingsOf({ node: 'lab-a', observed_at: '2026-11-07T00:00:06Z', devices: [] }, 2)!;
-		expect(partial).not.toHaveProperty('sizes');
+		expect(partial).not.toHaveProperty('host_memory_bytes');
 		expect(partial).not.toHaveProperty('draining');
 		const [laid] = layNodeReadings([{ ...node, draining: true }], { 'lab-a': partial }, 1);
-		expect(laid?.sizes?.[0]?.sells_as).toEqual(['small']);
+		expect(laid?.host_memory_bytes).toBe(8);
 		expect(laid?.draining).toBe(true);
 		expect(laid?.observed_at).toBe('2026-11-07T00:00:06Z');
 	});
@@ -38,13 +38,14 @@ describe('nodeReadingsOf', () => {
 		expect(nodeReadingsOf(null, 1)).toBeNull();
 	});
 
-	it("reads a node's floors and the figures they are held to, live as its readings come", () => {
-		const floors = [{ size: 'large', met: false, floors: [{ floor: 'image_room', needs: 50, has: 5, met: false }] }];
+	it("reads a node's image figures live as its readings come, and no size or floor, which no node is sold by", () => {
 		const t = nodeReadingsOf(
-			{ node: 'lab-a', observed_at: '2026-11-07T00:00:06Z', devices: [], floors, image_bound_bytes: 80, image_room_bytes: 5, download_bytes_per_second: null, download_measured_at: '2026-11-07T00:00:00Z' },
+			{ node: 'lab-a', observed_at: '2026-11-07T00:00:06Z', devices: [], sizes: [], floors: [], image_bound_bytes: 80, image_room_bytes: 5, download_bytes_per_second: null, download_measured_at: '2026-11-07T00:00:00Z' },
 			1
 		);
-		expect(t).toMatchObject({ floors, image_bound_bytes: 80, image_room_bytes: 5, download_bytes_per_second: null, download_measured_at: '2026-11-07T00:00:00Z' });
+		expect(t).toMatchObject({ image_bound_bytes: 80, image_room_bytes: 5, download_bytes_per_second: null, download_measured_at: '2026-11-07T00:00:00Z' });
+		expect(t).not.toHaveProperty('sizes');
+		expect(t).not.toHaveProperty('floors');
 	});
 });
 
@@ -89,7 +90,7 @@ describe('layNodeReadings', () => {
 	it('lays readings observed after the read over the node, keeping its state and status', () => {
 		const [laid] = layNodeReadings([node], { 'lab-a': told('2026-11-07T00:00:06Z', 1) }, 5);
 		expect(laid).toMatchObject({ name: 'lab-a', state: 'up', status: 'open', build: 'told', observed_at: '2026-11-07T00:00:06Z' });
-		expect(laid?.sizes?.[0]?.sells_as).toEqual(['medium']);
+		expect(laid?.host_memory_bytes).toBe(16);
 		expect(laid).not.toHaveProperty('heard');
 	});
 
@@ -98,8 +99,8 @@ describe('layNodeReadings', () => {
 		expect(layNodeReadings([node], { 'lab-a': told('2026-11-07T00:00:05Z', 5) }, 5)[0]).toBe(node);
 	});
 
-	it("takes the same readings told again after the read was asked for: a menu that moved the node's sizes", () => {
-		expect(layNodeReadings([node], { 'lab-a': told('2026-11-07T00:00:05Z', 6) }, 5)[0]?.sizes?.[0]?.sells_as).toEqual(['medium']);
+	it("takes the same readings told again after the read was asked for: the same figures told again", () => {
+		expect(layNodeReadings([node], { 'lab-a': told('2026-11-07T00:00:05Z', 6) }, 5)[0]?.host_memory_bytes).toBe(16);
 	});
 
 	it('lays readings over a node not heard yet, and leaves other nodes alone', () => {
