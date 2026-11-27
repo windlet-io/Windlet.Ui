@@ -47,7 +47,7 @@ describe('mockEventStream', () => {
 		expect(facts.map((f) => f.id)).toEqual(buildTimeline(0).slice(5).map((s) => s.event.id));
 	});
 
-	it('tells the menu as telemetry on opening, takes the size of the mock order while it runs and frees it after', async () => {
+	it('tells the menu as telemetry on opening, takes the own card of the mock order while it runs and frees it after', async () => {
 		const abort = new AbortController();
 		const { frames, pump } = await readFor(mockEventStream(null, abort.signal), 90_000);
 		abort.abort();
@@ -55,5 +55,7 @@ describe('mockEventStream', () => {
 		const menus = frames.map(toTelemetry).filter((t) => t?.type === 'Menu');
 		const medium = menus.map((m) => (m!.data.sizes as { name: string; available_now: boolean }[]).find((s) => s.name === MOCK_OWN_HOLDS.size)?.available_now);
 		expect(medium).toEqual([true, false, true]);
+		const free = menus.map((m) => (m!.data.own_models as { devices_free: number }[])[0]?.devices_free);
+		expect(free).toEqual([1, 0, 1]);
 	});
 });
