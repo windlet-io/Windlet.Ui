@@ -170,6 +170,10 @@ export function nodesShown(held: Node[], read: { nodes: Node[]; nodesUnavailable
 	return read.nodesUnavailable ? held : read.nodes;
 }
 
+export function cardModels(node: Pick<Node, 'devices'>): string[] {
+	return [...new Set(node.devices.filter(isCard).map((d) => d.name))];
+}
+
 export const SEARCH_FROM = 6;
 
 export interface MachineGroups {

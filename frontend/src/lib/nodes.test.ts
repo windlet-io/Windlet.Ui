@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Node, Order, OwnModel } from './apiTypes';
 import { mockHostCpu, mockRtx5090 } from './mockFixtures';
-import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, appliedQuery, machineGroups, machinesWithCards, NO_ROOM, nodesShown, nodeBadge, nodeDetails, NOT_UP, ordersBlocked, retiredApart, shortBuild, shortDeviceId } from './nodes';
+import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, appliedQuery, cardModels, machineGroups, machinesWithCards, NO_ROOM, nodesShown, nodeBadge, nodeDetails, NOT_UP, ordersBlocked, retiredApart, shortBuild, shortDeviceId } from './nodes';
 
 const node: Node = {
 	name: 'node-a1',
@@ -203,6 +203,12 @@ describe('machinesWithCards', () => {
 			['GPU-f', 'full', false]
 		]);
 		expect(m!.busy).toBe(2);
+	});
+
+	it("names each model of a machine's cards once, never its host CPU", () => {
+		const gpu = (id: string, name = mockRtx5090().name) => ({ ...mockRtx5090(), id, name });
+		expect(cardModels({ devices: [mockHostCpu(), gpu('GPU-a'), gpu('GPU-b'), gpu('MIG-1', 'NVIDIA A100 MIG 1g.10gb')] })).toEqual([mockRtx5090().name, 'NVIDIA A100 MIG 1g.10gb']);
+		expect(cardModels({ devices: [mockHostCpu()] })).toEqual([]);
 	});
 
 	it('keeps the machines last read when a later read could not reach them, and takes a read that did', () => {

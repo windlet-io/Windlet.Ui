@@ -1,6 +1,6 @@
 import type { SessionState } from '#lib/state/session.svelte.js';
 
-export type NavId = 'overview' | 'playground' | 'storage' | 'bill' | 'members' | 'nodes' | 'keys';
+export type NavId = 'overview' | 'storage' | 'bill' | 'members' | 'nodes' | 'keys';
 
 export interface NavItem {
 	id: NavId;
@@ -20,8 +20,7 @@ function under(segment: string, deep: boolean): (path: string) => boolean {
 }
 
 export const ACCOUNT_NAV: NavItem[] = [
-	{ id: 'overview', label: 'Cards', shortLabel: 'Cards', segment: '', accountBound: true, isActive: (p) => under('', false)(p) || under('orders', true)(p) || under('host/nodes', true)(p) },
-	{ id: 'playground', label: 'Playground', shortLabel: 'Play', segment: 'playground', accountBound: true, isActive: under('playground', true) },
+	{ id: 'overview', label: 'Cards', shortLabel: 'Cards', segment: '', accountBound: true, isActive: (p) => under('', false)(p) || under('orders', true)(p) || under('host/nodes', true)(p) || under('playground', true)(p) },
 	{ id: 'storage', label: 'Storage', shortLabel: 'Storage', segment: 'storage', accountBound: true, isActive: under('storage', true) },
 	{ id: 'nodes', label: 'Nodes', shortLabel: 'Nodes', segment: 'host', accountBound: true, isActive: under('host', false) },
 	{ id: 'keys', label: 'Node keys', shortLabel: 'Keys', segment: 'host/keys', accountBound: true, isActive: under('host/keys', true) }
@@ -61,7 +60,7 @@ const NAME_OF: Record<string, string> = {
 };
 
 export function isHomePage(path: string): boolean {
-	return /^\/accounts\/[^/]+(\/(bill|account|activate|playground|storage|members|workspaces|host|host\/keys))?\/?$/.test(path);
+	return /^\/accounts\/[^/]+(\/(bill|account|activate|storage|members|workspaces|host|host\/keys))?\/?$/.test(path);
 }
 
 export function homeTitleOf(path: string): string {
@@ -88,6 +87,7 @@ export function breadcrumbOf(path: string): Crumb[] {
 			continue;
 		}
 		if (i === 1 && segments[2] === 'host' && seg === 'nodes') continue;
+		if (seg === 'playground' && i === 0) crumbs.push({ label: 'Cards', href: home });
 		if (seg === 'orders' && i === 0) crumbs.push({ label: 'Cards', href: home });
 		else crumbs.push({ label: order ? `Order ${seg.slice(0, 8)}` : (NAME_OF[seg] ?? seg), href });
 	}

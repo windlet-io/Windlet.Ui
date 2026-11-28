@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderTemplate, TemplateArgument } from './apiTypes';
-import { argsWith, cardOf, runJobOf, ownKeyClash, defaultsOf, exampleFault, inputKeyOf, inputModeOf, isStorageKey, isStored, ownFileFault, ownKeyOf, playable, rangeOf, sliderStep, valueFault } from './playground';
+import { argsWith, cardOf, modelsOn, runJobOf, ownKeyClash, defaultsOf, exampleFault, inputKeyOf, inputModeOf, isStorageKey, isStored, ownFileFault, ownKeyOf, playable, rangeOf, sliderStep, valueFault } from './playground';
 
 const STEPS: TemplateArgument = { flag: '--max-steps', title: 'Training steps', description: 'How long.', type: 'integer', default: '5000', min: 100, max: 30000 };
 const EXAMPLE = { title: 'Shakespeare (1.1 MB)', url: 'https://example.org/v1/input.txt', bytes: 1115394, sha256: 'a'.repeat(64) };
@@ -210,5 +210,14 @@ describe('runJobOf', () => {
 	it('leaves the disk out for a template that names none', () => {
 		expect(runJobOf({ ...COUCH, disk_bytes: null }, 'm', COUCH.args, [])).not.toHaveProperty('diskBytes');
 		expect(runJobOf({ ...COUCH, disk_bytes: undefined }, 'm', COUCH.args, [])).not.toHaveProperty('diskBytes');
+	});
+});
+
+describe('the models a machine trains on', () => {
+	it("keeps only the machine's card models, in the menu's order, and every model when no machine is named", () => {
+		const menu = [{ model: 'RTX 5090' }, { model: 'A100' }, { model: 'L4' }];
+		expect(modelsOn(menu, ['L4', 'RTX 5090'])).toEqual([{ model: 'RTX 5090' }, { model: 'L4' }]);
+		expect(modelsOn(menu, [])).toEqual([]);
+		expect(modelsOn(menu, null)).toBe(menu);
 	});
 });

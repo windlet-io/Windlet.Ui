@@ -107,6 +107,10 @@ export function sliderStep(argument: TemplateArgument): number | null {
 	return 1;
 }
 
+export function modelsOn<T extends Pick<OwnModel, 'model'>>(models: T[], on: string[] | null): T[] {
+	return on === null ? models : models.filter((m) => on.includes(m.model));
+}
+
 export function cardOf(models: Pick<OwnModel, 'model' | 'devices_free'>[], picked: string): string {
 	if (models.some((m) => m.model === picked)) return picked;
 	return (models.find((m) => m.devices_free > 0) ?? models[0])?.model ?? '';

@@ -17,7 +17,8 @@
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { factsSince, foldNodeWorkloads, layNodeStates, PLACED } from '#lib/liveFold.js';
 	import { layNodeReadings } from '#lib/nodeReadings.js';
-	import { cardsOf, heldText, IDLE_NOTICE, idleSince, nodeBadge, nodeDetails, ordersBlocked, shortBuild } from '#lib/nodes.js';
+	import TrainPanel from '#lib/components/TrainPanel.svelte';
+	import { cardModels, cardsOf, heldText, IDLE_NOTICE, idleSince, nodeBadge, nodeDetails, ordersBlocked, shortBuild } from '#lib/nodes.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { live as liveFacts } from '#lib/state/live.svelte.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
@@ -91,6 +92,12 @@
 				<Pager shown={workloadsShown} paging={workloadPaging} label="Pages of orders" />
 			{/if}
 		</ContentCard>
+
+		{#if !blocked && cardModels(n).length > 0}
+			<ContentCard title="Train on this machine" subtitle="A ready job with its settings, on a card of this machine's model. An order is by a card's model, so it takes the first free card of that model on any of your machines." info collapsible startFolded>
+				<TrainPanel accountId={page.params.accountId ?? ''} on={cardModels(n)} nested />
+			</ContentCard>
+		{/if}
 
 		{#if outputs.length > 0}
 			<ContentCard title="Outputs" subtitle="What your orders here left in /output, the newest first; open one for its files" info>

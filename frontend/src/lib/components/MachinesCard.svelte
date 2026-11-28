@@ -16,10 +16,12 @@
 		nodeHref: (node: string) => string;
 		orderHref: (order: string) => string;
 		bringOnHref: string;
+		trainHref: string;
+		modelsHref: string;
 		onpick?: (pick: OrderPick) => void;
 	}
 
-	let { machines, menu, unavailable = false, nodesUnavailable = false, nodeHref, orderHref, bringOnHref, onpick }: Props = $props();
+	let { machines, menu, unavailable = false, nodesUnavailable = false, nodeHref, orderHref, bringOnHref, trainHref, modelsHref, onpick }: Props = $props();
 
 	const ABOUT = 'Each machine of yours with its cards, and what each card runs now. Open a machine for its readings, settings and the orders it ran. An order of a card runs only on your machines, at no price.';
 
@@ -32,7 +34,14 @@
 	const searching = $derived(shownQuery.trim().length > 0);
 </script>
 
-<ContentCard title="Your machines" info subtitle={ABOUT}>
+{#snippet links()}
+	<span class="links">
+		<a class="btn-secondary link" href={trainHref}>Train</a>
+		<a class="btn-secondary link" href={modelsHref}>Talk to a model</a>
+	</span>
+{/snippet}
+
+<ContentCard title="Your machines" info subtitle={ABOUT} actions={machines.length > 0 ? links : undefined}>
 	{#if machines.length === 0 && nodesUnavailable}
 		<EmptyState title="Your machines could not be read" description="Your orders are current; your machines show again on the next reading." />
 	{:else if machines.length === 0}
@@ -393,6 +402,21 @@
 
 	.bring {
 		margin-top: 10px;
+	}
+
+	.links {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+
+	.link {
+		min-height: 32px;
+		display: inline-flex;
+		align-items: center;
+		padding: 5px 12px;
+		font-size: 0.78rem;
+		text-decoration: none;
 	}
 
 	@container (min-width: 460px) {
