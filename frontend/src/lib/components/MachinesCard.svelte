@@ -39,6 +39,7 @@
 		<EmptyState title="No machines yet" description="Bring a machine of yours on: its cards show here, and an order of one runs on it at no price." />
 		<p class="bring"><a class="btn-secondary" href={bringOnHref}>Bring a machine on</a></p>
 	{:else}
+		{#if nodesUnavailable}<p class="notice muted" role="status">Your machines could not be read just now: these are as last read, and are read again with the next change.</p>{/if}
 		{#if unavailable}<p class="notice muted" role="status">Your cards could not be read for ordering; what each runs shows, and Order comes back on the next reading.</p>{/if}
 		{#if searchable}
 			<input class="search" type="search" bind:value={query} placeholder="Find a machine or a card" aria-label="Find a machine by its name or a card's model" />
