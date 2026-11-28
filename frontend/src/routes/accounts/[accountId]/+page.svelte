@@ -8,7 +8,8 @@
 	import StatTile from '#lib/components/StatTile.svelte';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import type { OrderPick } from '#lib/catalogue.js';
-	import { factsSince, foldOrders, QUEUED_OR_PLACED } from '#lib/liveFold.js';
+	import { factsSince, foldOrders, layNodeStates, QUEUED_OR_PLACED } from '#lib/liveFold.js';
+	import { layNodeReadings } from '#lib/nodeReadings.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { live } from '#lib/state/live.svelte.js';
 	import { session } from '#lib/state/session.svelte.js';
@@ -43,7 +44,8 @@
 	});
 	const menu = $derived(live.menu ?? res.data?.menu ?? null);
 	const free = $derived(cardsFree(menu));
-	const machines = $derived(view ? machinesWithCards(res.data?.nodes ?? [], view.live, menu?.own_models ?? null) : []);
+	const nodes = $derived(layNodeReadings(layNodeStates(res.data?.nodes ?? [], live.nodes), live.nodeReadings, res.askedTold));
+	const machines = $derived(view ? machinesWithCards(nodes, view.live, menu?.own_models ?? null) : []);
 </script>
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see your orders and workloads." />
@@ -63,6 +65,7 @@
 			{machines}
 			{menu}
 			unavailable={res.data.menuUnavailable}
+			nodesUnavailable={res.data.nodesUnavailable ?? false}
 			nodeHref={(node) => accountHref(accountId, `host/nodes/${node}`)}
 			orderHref={(order) => accountHref(accountId, `orders/${order}`)}
 			bringOnHref={accountHref(accountId, 'host/keys')}

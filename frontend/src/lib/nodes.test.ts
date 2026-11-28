@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Node, Order, OwnModel } from './apiTypes';
 import { mockHostCpu, mockRtx5090 } from './mockFixtures';
-import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, machineGroups, machinesWithCards, NO_ROOM, nodeBadge, nodeDetails, NOT_UP, ordersBlocked, retiredApart, shortBuild, shortDeviceId } from './nodes';
+import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, appliedQuery, machineGroups, machinesWithCards, NO_ROOM, nodeBadge, nodeDetails, NOT_UP, ordersBlocked, retiredApart, shortBuild, shortDeviceId } from './nodes';
 
 const node: Node = {
 	name: 'node-a1',
@@ -231,5 +231,13 @@ describe('machineGroups', () => {
 		expect(names(machineGroups(machines, 'a100').tiles)).toEqual(['lab-a100']);
 		expect(names(machineGroups(machines, 'RTX lost').away)).toEqual(['lab-lost']);
 		expect(machineGroups(machines, 'nowhere')).toEqual({ tiles: [], waiting: [], away: [] });
+	});
+});
+
+describe('appliedQuery', () => {
+	it('applies what was typed only while the search shows, past SEARCH_FROM machines, so a search never hides machines once its field is gone', () => {
+		expect(appliedQuery(7, ' a100 ')).toBe('a100');
+		expect(appliedQuery(6, 'a100')).toBe('');
+		expect(appliedQuery(0, 'a100')).toBe('');
 	});
 });

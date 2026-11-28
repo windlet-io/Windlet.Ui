@@ -169,6 +169,10 @@ export interface MachineGroups {
 	away: Machine[];
 }
 
+export function appliedQuery(machines: number, query: string): string {
+	return machines > SEARCH_FROM ? query.trim() : '';
+}
+
 export function matchesMachine(m: Machine, query: string): boolean {
 	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
 	const text = [m.node.name, ...m.cards.map((c) => c.model)].join(' ').toLowerCase();

@@ -36,9 +36,12 @@ export function readOverview(event: RequestEvent): Promise<Response> {
 				menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS),
 				run<{ templates: OrderTemplate[] }>('get-templates').catch(() => ({ templates: [] })),
 				run<WorkspacePeople>('list-workspace-members').catch(() => ({ members: [] })),
-				run<AccountNodes>('get-nodes').catch(() => ({ nodes: [] }))
+				run<AccountNodes>('get-nodes').catch((err: unknown) => {
+					console.error(`[reads] get-nodes: ${err instanceof Error ? err.message : String(err)}`);
+					return null;
+				})
 			]);
-			return { orders: orders.orders, menu: menu.menu, menuUnavailable: menu.unavailable, templates: templates.templates, members: people.members, nodes: nodes.nodes };
+			return { orders: orders.orders, menu: menu.menu, menuUnavailable: menu.unavailable, templates: templates.templates, members: people.members, nodes: nodes?.nodes ?? [], nodesUnavailable: nodes === null };
 		},
 		mock: () => mockOverview(),
 		anonymous: { orders: [], menu: null, menuUnavailable: false, templates: [], members: [], nodes: [] }

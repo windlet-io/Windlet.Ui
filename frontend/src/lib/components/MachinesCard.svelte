@@ -3,7 +3,7 @@
 	import type { OrderPick } from '#lib/catalogue.js';
 	import { formatBytes, formatTime } from '#lib/format.js';
 	import { orderableModels } from '#lib/menu.js';
-	import { idleSince, machineGroups, SEARCH_FROM, shortDeviceId, type Machine } from '#lib/nodes.js';
+	import { appliedQuery, idleSince, machineGroups, SEARCH_FROM, shortDeviceId, type Machine } from '#lib/nodes.js';
 	import { imageName } from '#lib/orderRows.js';
 	import ContentCard from './ContentCard.svelte';
 	import EmptyState from './EmptyState.svelte';
@@ -12,13 +12,14 @@
 		machines: Machine[];
 		menu: Menu | null;
 		unavailable?: boolean;
+		nodesUnavailable?: boolean;
 		nodeHref: (node: string) => string;
 		orderHref: (order: string) => string;
 		bringOnHref: string;
 		onpick?: (pick: OrderPick) => void;
 	}
 
-	let { machines, menu, unavailable = false, nodeHref, orderHref, bringOnHref, onpick }: Props = $props();
+	let { machines, menu, unavailable = false, nodesUnavailable = false, nodeHref, orderHref, bringOnHref, onpick }: Props = $props();
 
 	const ABOUT = 'Each machine of yours with its cards, and what each card runs now. Open a machine for its readings, settings and the orders it ran. An order of a card runs only on your machines, at no price.';
 
@@ -26,7 +27,7 @@
 	let query = $state('');
 	let showAway = $state(false);
 	const searchable = $derived(machines.length > SEARCH_FROM);
-	const shownQuery = $derived(searchable ? query : '');
+	const shownQuery = $derived(appliedQuery(machines.length, query));
 	const groups = $derived(machineGroups(machines, shownQuery));
 	const searching = $derived(shownQuery.trim().length > 0);
 	const firstOfModel = (m: Machine, i: number) => m.cards.findIndex((c) => c.model === m.cards[i]!.model) === i;
@@ -34,7 +35,9 @@
 </script>
 
 <ContentCard title="Your machines" info subtitle={ABOUT}>
-	{#if machines.length === 0}
+	{#if machines.length === 0 && nodesUnavailable}
+		<EmptyState title="Your machines could not be read" description="Your orders are current; your machines show again on the next reading." />
+	{:else if machines.length === 0}
 		<EmptyState title="No machines yet" description="Bring a machine of yours on: its cards show here, and an order of one runs on it at no price." />
 		<p class="bring"><a class="btn-secondary" href={bringOnHref}>Bring a machine on</a></p>
 	{:else}

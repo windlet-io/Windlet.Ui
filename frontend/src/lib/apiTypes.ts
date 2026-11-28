@@ -431,6 +431,7 @@ export interface AccountOverview {
 	menuUnavailable: boolean;
 	templates: OrderTemplate[];
 	nodes: Node[];
+	nodesUnavailable?: boolean;
 }
 
 export interface AccountOrders {

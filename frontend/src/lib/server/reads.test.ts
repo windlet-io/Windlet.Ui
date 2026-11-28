@@ -94,11 +94,11 @@ describe('the account reads', () => {
 			[`${QUERIES}/get-nodes`]: () => answer(200, { nodes: [{ name: 'node-a1' }] })
 		});
 		const res = await readOverview(eventFor(asFetch(fetchFn)));
-		expect(await res.json()).toEqual({ orders: GET_ORDERS.orders, menu: GET_MENU, menuUnavailable: false, templates: [{ name: 'hello' }], members: [{ member_id: ME, email: 'me@example.test', role: 'owner', joined_at: null }], nodes: [{ name: 'node-a1' }] });
+		expect(await res.json()).toEqual({ orders: GET_ORDERS.orders, menu: GET_MENU, menuUnavailable: false, templates: [{ name: 'hello' }], members: [{ member_id: ME, email: 'me@example.test', role: 'owner', joined_at: null }], nodes: [{ name: 'node-a1' }], nodesUnavailable: false });
 		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-menu`, `${QUERIES}/get-nodes`, `${QUERIES}/get-orders`, `${QUERIES}/get-templates`, `${QUERIES}/list-workspace-members`]);
 	});
 
-	it('serve the overview with no machines when get-nodes is refused, so its cards keep their plain words', async () => {
+	it('serve the overview when get-nodes is refused, saying the machines could not be read rather than that there are none', async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, {
 			[`${QUERIES}/get-orders`]: () => answer(200, GET_ORDERS),
@@ -107,7 +107,7 @@ describe('the account reads', () => {
 		});
 		const res = await readOverview(eventFor(asFetch(fetchFn)));
 		expect(res.status).toBe(200);
-		expect(await res.json()).toMatchObject({ orders: GET_ORDERS.orders, menu: GET_MENU, nodes: [] });
+		expect(await res.json()).toMatchObject({ orders: GET_ORDERS.orders, menu: GET_MENU, nodes: [], nodesUnavailable: true });
 	});
 
 	it('serve the overview when the menu cannot be read, saying so', async () => {

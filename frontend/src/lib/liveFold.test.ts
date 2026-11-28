@@ -208,6 +208,12 @@ describe('folding the stream onto what the query returned', () => {
 		expect(o).toMatchObject({ node: 'node-b', device: 'gpu-1' });
 	});
 
+	it('takes an order off its card when it is queued again for another attempt', () => {
+		const placed = { ...order, phase: 'running' as const, node: 'node-b', device: 'gpu-1' };
+		const [o] = foldOrders([placed], play([ev(9, 'JobQueued', { order: placed.order, attempt: 2, reason: 'the node that ran it was lost' }, 'c-1')]).facts);
+		expect(o).toMatchObject({ phase: 'queued', node: null, device: null });
+	});
+
 	it('takes what an end was billed from RunMetered, and says in words that a job its node ended was not billed', () => {
 		const lost = [
 			...stream.slice(0, 3),
