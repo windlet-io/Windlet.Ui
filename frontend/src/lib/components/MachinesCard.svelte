@@ -42,7 +42,7 @@
 	</span>
 {/snippet}
 
-<ContentCard title="Your machines" info subtitle={ABOUT} actions={machines.length > 0 ? links : undefined}>
+<ContentCard title="Your machines" info subtitle={ABOUT} actions={links}>
 	{#if machines.length === 0 && nodesUnavailable}
 		<EmptyState title="Your machines could not be read" description="Your orders are current; your machines show again on the next reading." />
 	{:else if machines.length === 0}
