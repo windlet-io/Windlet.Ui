@@ -1,4 +1,5 @@
-import type { Device, Node, NodeState, NodeStatus, Order } from './apiTypes';
+import type { Device, Node, NodeState, NodeStatus, Order, OwnModel } from './apiTypes';
+import { whyNoRoom } from './menu';
 
 export interface NodeChange {
 	name: string;
@@ -108,13 +109,16 @@ export function nodeDetails(node: Pick<Node, 'registered_at' | 'driver' | 'build
 	];
 }
 
-export type CardState = 'free' | 'running' | 'starting' | 'held' | 'blocked';
+export type CardState = 'free' | 'full' | 'running' | 'starting' | 'held' | 'blocked';
+
+export const NO_ROOM = 'no room now: the machine holds no more jobs, so an order queues';
 
 export interface MachineCard {
 	id: string;
 	model: string;
 	memory_bytes: number;
 	now: CardState;
+	why: string | null;
 	order: Order | null;
 }
 
@@ -129,24 +133,53 @@ function isCard(d: Pick<Device, 'compute'>): boolean {
 	return d.compute.some((c) => c.api !== 'cpu');
 }
 
-function cardNowOf(order: Order | null, blocked: string | null, device: Pick<Device, 'availability'>): CardState {
-	if (order) return order.phase === 'running' ? 'running' : 'starting';
-	if (blocked) return 'blocked';
-	return device.availability?.state === 'busy' ? 'held' : 'free';
+function noRoomOf(model: string, own: OwnModel[] | null): string | null {
+	const m = own?.find((o) => o.model === model);
+	if (!m || m.devices_free > 0) return null;
+	return whyNoRoom(m.short_of) ? `no room now: ${whyNoRoom(m.short_of)}, so an order queues` : NO_ROOM;
 }
 
-export function machinesWithCards(nodes: Node[], orders: Order[]): Machine[] {
+function cardOf(node: Node, d: Device, placed: Order[], blocked: string | null, own: OwnModel[] | null): MachineCard {
+	const on = placed.filter((o) => o.node === node.name && o.device === d.id);
+	const order = on.find((o) => o.phase === 'running') ?? on[0] ?? null;
+	const card = { id: d.id, model: d.name, memory_bytes: d.memory.total_bytes, why: null, order };
+	if (order) return { ...card, now: order.phase === 'running' ? 'running' : 'starting' };
+	if (blocked) return { ...card, now: 'blocked', why: blocked };
+	if (d.availability?.state === 'busy') return { ...card, now: 'held' };
+	const full = noRoomOf(d.name, own);
+	return full ? { ...card, now: 'full', why: full } : { ...card, now: 'free' };
+}
+
+export function machinesWithCards(nodes: Node[], orders: Order[], own: OwnModel[] | null = null): Machine[] {
 	const placed = orders.filter((o) => o.phase !== 'ended' && o.node && o.device);
 	return nodes
 		.filter((n) => n.status !== 'retired')
-		.sort((a, b) => a.name.localeCompare(b.name))
 		.map((node) => {
 			const blocked = ordersBlocked(node);
-			const cards = node.devices.filter(isCard).map((d) => {
-				const on = placed.filter((o) => o.node === node.name && o.device === d.id);
-				const order = on.find((o) => o.phase === 'running') ?? on[0] ?? null;
-				return { id: d.id, model: d.name, memory_bytes: d.memory.total_bytes, now: cardNowOf(order, blocked, d), order };
-			});
-			return { node, badge: nodeBadge(node), blocked, cards };
-		});
+			return { node, badge: nodeBadge(node), blocked, cards: node.devices.filter(isCard).map((d) => cardOf(node, d, placed, blocked, own)) };
+		})
+		.sort((a, b) => Number(b.cards.length > 0) - Number(a.cards.length > 0) || Number(b.node.state === 'up') - Number(a.node.state === 'up') || a.node.name.localeCompare(b.node.name));
+}
+
+export const SEARCH_FROM = 6;
+
+export interface MachineGroups {
+	tiles: Machine[];
+	waiting: Machine[];
+	away: Machine[];
+}
+
+export function matchesMachine(m: Machine, query: string): boolean {
+	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+	const text = [m.node.name, ...m.cards.map((c) => c.model)].join(' ').toLowerCase();
+	return words.every((w) => text.includes(w));
+}
+
+export function machineGroups(machines: Machine[], query = ''): MachineGroups {
+	const shown = machines.filter((m) => matchesMachine(m, query));
+	return {
+		tiles: shown.filter((m) => m.node.state !== 'lost' && m.cards.length > 0),
+		waiting: shown.filter((m) => m.node.state === 'registered' && m.cards.length === 0),
+		away: shown.filter((m) => m.node.state === 'lost' || (m.node.state === 'up' && m.cards.length === 0))
+	};
 }

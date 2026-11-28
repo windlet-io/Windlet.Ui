@@ -44,7 +44,7 @@
 	});
 	const menu = $derived(live.menu ?? res.data?.menu ?? null);
 	const free = $derived(cardsFree(menu));
-	const machines = $derived(view ? machinesWithCards(res.data?.nodes ?? [], view.live) : []);
+	const machines = $derived(view ? machinesWithCards(res.data?.nodes ?? [], view.live, menu?.own_models ?? null) : []);
 </script>
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see your orders and workloads." />

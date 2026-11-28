@@ -12,6 +12,7 @@ export interface OwnModel {
 	disk_bytes: number | null;
 	devices: number;
 	devices_free: number;
+	short_of?: string[];
 }
 
 export interface Menu {

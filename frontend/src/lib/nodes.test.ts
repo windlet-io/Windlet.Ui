@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Node, Order } from './apiTypes';
+import type { Node, Order, OwnModel } from './apiTypes';
 import { mockHostCpu, mockRtx5090 } from './mockFixtures';
-import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, machinesWithCards, nodeBadge, nodeDetails, NOT_UP, ordersBlocked, retiredApart, shortBuild, shortDeviceId } from './nodes';
+import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, machineGroups, machinesWithCards, NO_ROOM, nodeBadge, nodeDetails, NOT_UP, ordersBlocked, retiredApart, shortBuild, shortDeviceId } from './nodes';
 
 const node: Node = {
 	name: 'node-a1',
@@ -183,8 +183,53 @@ describe('machinesWithCards', () => {
 		const gpu = { ...mockRtx5090(), id: 'GPU-a' };
 		const [lost] = machinesWithCards([{ ...node, state: 'lost', devices: [gpu] }], [order('o-1', 'running', { node: 'elsewhere', device: 'GPU-a' })]);
 		expect(lost!.blocked).toBe(NOT_UP.lost);
-		expect(lost!.cards[0]).toMatchObject({ now: 'blocked', order: null });
+		expect(lost!.cards[0]).toMatchObject({ now: 'blocked', why: NOT_UP.lost, order: null });
 		const [closed] = machinesWithCards([{ ...node, state: 'up', status: 'closed', devices: [gpu] }], []);
 		expect(closed!.cards[0]!.now).toBe('blocked');
+	});
+
+	it("says a card the menu has no room for queues, in the menu's words, though its own reading says free", () => {
+		const gpu = { ...mockRtx5090(), id: 'GPU-a' };
+		const own = (devices_free: number, short_of?: string[]): OwnModel[] => [{ model: gpu.name, memory_bytes: gpu.memory.total_bytes, compute: { api: 'cuda' }, disk_bytes: null, devices: 2, devices_free, short_of }];
+		const up: Node = { ...node, state: 'up', devices: [gpu] };
+		expect(machinesWithCards([up], [], own(0, ['booked']))[0]!.cards[0]).toMatchObject({ now: 'full', why: NO_ROOM });
+		expect(machinesWithCards([up], [], own(0, ['disk']))[0]!.cards[0]!.why).toBe('no room now: a node is short of disk, so an order queues');
+		expect(machinesWithCards([up], [], own(1))[0]!.cards[0]).toMatchObject({ now: 'free', why: null });
+		expect(machinesWithCards([up], [], null)[0]!.cards[0]!.now).toBe('free');
+	});
+
+	it('puts the machines with cards first, those up before the rest, then by name', () => {
+		const gpu = mockRtx5090();
+		const nodes: Node[] = [
+			{ ...node, name: 'a-bare', state: 'up', devices: [mockHostCpu()] },
+			{ ...node, name: 'b-lost', state: 'lost', devices: [gpu] },
+			{ ...node, name: 'c-up', state: 'up', devices: [gpu] }
+		];
+		expect(machinesWithCards(nodes, []).map((m) => m.node.name)).toEqual(['c-up', 'b-lost', 'a-bare']);
+	});
+});
+
+describe('machineGroups', () => {
+	const gpu = mockRtx5090();
+	const machines = machinesWithCards([
+		{ ...node, name: 'lab-up', state: 'up', devices: [gpu] },
+		{ ...node, name: 'lab-lost', state: 'lost', devices: [gpu] },
+		{ ...node, name: 'lab-new', state: 'registered', devices: [] },
+		{ ...node, name: 'lab-bare', state: 'up', devices: [mockHostCpu()] },
+		{ ...node, name: 'lab-a100', state: 'up', devices: [{ ...gpu, name: 'NVIDIA A100 80GB PCIe' }] }
+	], []);
+	const names = (ms: { node: { name: string } }[]) => ms.map((m) => m.node.name);
+
+	it('gives a tile to a machine with cards that is not lost, keeps one waiting for its first report in sight, and folds the lost and the cardless away', () => {
+		const g = machineGroups(machines);
+		expect(names(g.tiles)).toEqual(['lab-a100', 'lab-up']);
+		expect(names(g.waiting)).toEqual(['lab-new']);
+		expect(names(g.away)).toEqual(['lab-lost', 'lab-bare']);
+	});
+
+	it("finds machines by every word typed, in their name or a card's model, whatever the case", () => {
+		expect(names(machineGroups(machines, 'a100').tiles)).toEqual(['lab-a100']);
+		expect(names(machineGroups(machines, 'RTX lost').away)).toEqual(['lab-lost']);
+		expect(machineGroups(machines, 'nowhere')).toEqual({ tiles: [], waiting: [], away: [] });
 	});
 });
