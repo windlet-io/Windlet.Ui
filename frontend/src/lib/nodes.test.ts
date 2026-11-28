@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Node, Order, OwnModel } from './apiTypes';
 import { mockHostCpu, mockRtx5090 } from './mockFixtures';
-import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, appliedQuery, machineGroups, machinesWithCards, NO_ROOM, nodeBadge, nodeDetails, NOT_UP, ordersBlocked, retiredApart, shortBuild, shortDeviceId } from './nodes';
+import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, appliedQuery, machineGroups, machinesWithCards, NO_ROOM, nodesShown, nodeBadge, nodeDetails, NOT_UP, ordersBlocked, retiredApart, shortBuild, shortDeviceId } from './nodes';
 
 const node: Node = {
 	name: 'node-a1',
@@ -186,6 +186,33 @@ describe('machinesWithCards', () => {
 		expect(lost!.cards[0]).toMatchObject({ now: 'blocked', why: NOT_UP.lost, order: null });
 		const [closed] = machinesWithCards([{ ...node, state: 'up', status: 'closed', devices: [gpu] }], []);
 		expect(closed!.cards[0]!.now).toBe('blocked');
+	});
+
+	it('counts a running and a getting-ready card as busy, never a held, full or free one, and offers Order on the first card of each model only', () => {
+		const gpu = (id: string, name = mockRtx5090().name) => ({ ...mockRtx5090(), id, name });
+		const devices = [gpu('GPU-a'), gpu('GPU-b'), gpu('GPU-c', 'NVIDIA A100'), gpu('GPU-d'), { ...gpu('GPU-e'), availability: { state: 'busy' as const } }, gpu('GPU-f', 'NVIDIA A100')];
+		const at = (device: string) => ({ node: 'node-a1', device });
+		const own: OwnModel[] = [{ model: 'NVIDIA A100', memory_bytes: 1, compute: { api: 'cuda' }, disk_bytes: null, devices: 2, devices_free: 0, short_of: ['booked'] }];
+		const [m] = machinesWithCards([{ ...node, state: 'up', devices }], [order('o-r', 'running', at('GPU-a')), order('o-p', 'pulling', at('GPU-d'))], own);
+		expect(m!.cards.map((c) => [c.id, c.now, c.firstOfModel])).toEqual([
+			['GPU-a', 'running', true],
+			['GPU-b', 'free', false],
+			['GPU-c', 'full', true],
+			['GPU-d', 'starting', false],
+			['GPU-e', 'held', false],
+			['GPU-f', 'full', false]
+		]);
+		expect(m!.busy).toBe(2);
+	});
+
+	it('keeps the machines last read when a later read could not reach them, and takes a read that did', () => {
+		const held: Node[] = [{ ...node, name: 'held-one' }];
+		const fresh: Node[] = [{ ...node, name: 'fresh-one' }];
+		expect(nodesShown(held, { nodes: [], nodesUnavailable: true })).toBe(held);
+		expect(nodesShown(held, { nodes: fresh, nodesUnavailable: false })).toBe(fresh);
+		expect(nodesShown(held, { nodes: [] })).toEqual([]);
+		expect(nodesShown([], { nodes: [], nodesUnavailable: true })).toEqual([]);
+		expect(nodesShown(held, null)).toBe(held);
 	});
 
 	it("says a card the menu has no room for queues, in the menu's words, though its own reading says free", () => {

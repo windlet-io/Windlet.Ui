@@ -120,6 +120,7 @@ export interface MachineCard {
 	now: CardState;
 	why: string | null;
 	order: Order | null;
+	firstOfModel: boolean;
 }
 
 export interface Machine {
@@ -127,6 +128,7 @@ export interface Machine {
 	badge: NodeBadge;
 	blocked: string | null;
 	cards: MachineCard[];
+	busy: number;
 }
 
 function isCard(d: Pick<Device, 'compute'>): boolean {
@@ -139,10 +141,10 @@ function noRoomOf(model: string, own: OwnModel[] | null): string | null {
 	return whyNoRoom(m.short_of) ? `no room now: ${whyNoRoom(m.short_of)}, so an order queues` : NO_ROOM;
 }
 
-function cardOf(node: Node, d: Device, placed: Order[], blocked: string | null, own: OwnModel[] | null): MachineCard {
+function cardOf(node: Node, d: Device, firstOfModel: boolean, placed: Order[], blocked: string | null, own: OwnModel[] | null): MachineCard {
 	const on = placed.filter((o) => o.node === node.name && o.device === d.id);
 	const order = on.find((o) => o.phase === 'running') ?? on[0] ?? null;
-	const card = { id: d.id, model: d.name, memory_bytes: d.memory.total_bytes, why: null, order };
+	const card = { id: d.id, model: d.name, memory_bytes: d.memory.total_bytes, why: null, order, firstOfModel };
 	if (order) return { ...card, now: order.phase === 'running' ? 'running' : 'starting' };
 	if (blocked) return { ...card, now: 'blocked', why: blocked };
 	if (d.availability?.state === 'busy') return { ...card, now: 'held' };
@@ -156,9 +158,16 @@ export function machinesWithCards(nodes: Node[], orders: Order[], own: OwnModel[
 		.filter((n) => n.status !== 'retired')
 		.map((node) => {
 			const blocked = ordersBlocked(node);
-			return { node, badge: nodeBadge(node), blocked, cards: node.devices.filter(isCard).map((d) => cardOf(node, d, placed, blocked, own)) };
+			const devices = node.devices.filter(isCard);
+			const cards = devices.map((d, i) => cardOf(node, d, devices.findIndex((e) => e.name === d.name) === i, placed, blocked, own));
+			return { node, badge: nodeBadge(node), blocked, cards, busy: cards.filter((c) => c.now === 'running' || c.now === 'starting').length };
 		})
 		.sort((a, b) => Number(b.cards.length > 0) - Number(a.cards.length > 0) || Number(b.node.state === 'up') - Number(a.node.state === 'up') || a.node.name.localeCompare(b.node.name));
+}
+
+export function nodesShown(held: Node[], read: { nodes: Node[]; nodesUnavailable?: boolean } | null | undefined): Node[] {
+	if (!read) return held;
+	return read.nodesUnavailable ? held : read.nodes;
 }
 
 export const SEARCH_FROM = 6;

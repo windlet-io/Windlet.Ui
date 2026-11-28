@@ -30,8 +30,6 @@
 	const shownQuery = $derived(appliedQuery(machines.length, query));
 	const groups = $derived(machineGroups(machines, shownQuery));
 	const searching = $derived(shownQuery.trim().length > 0);
-	const firstOfModel = (m: Machine, i: number) => m.cards.findIndex((c) => c.model === m.cards[i]!.model) === i;
-	const busy = (m: Machine) => m.cards.filter((c) => c.now === 'running' || c.now === 'starting').length;
 </script>
 
 <ContentCard title="Your machines" info subtitle={ABOUT}>
@@ -56,7 +54,7 @@
 						<header class="head">
 							<a class="name mono stretched" href={nodeHref(m.node.name)}>{m.node.name}</a>
 							<span class="status-line {m.badge.tone}"><span class="status-dot {m.badge.tone}" class:live={m.badge.live}></span>{m.badge.label}</span>
-							<span class="count muted">{busy(m)} of {m.cards.length} {m.cards.length === 1 ? 'card' : 'cards'} busy</span>
+							<span class="count muted">{m.busy} of {m.cards.length} {m.cards.length === 1 ? 'card' : 'cards'} busy</span>
 						</header>
 						{#if m.badge.closed || m.badge.held || m.badge.draining || idle || m.blocked}
 							<p class="chips">
@@ -67,7 +65,7 @@
 							</p>
 						{/if}
 						<ul class="cards">
-							{#each m.cards as c, i (c.id)}
+							{#each m.cards as c (c.id)}
 								<li class="card">
 									<div class="what">
 										<span class="model">{c.model}</span>
@@ -94,7 +92,7 @@
 										{:else}
 											<span class="status-line"><span class="status-dot"></span>Not taking orders</span>
 										{/if}
-										{#if onpick && orderable.has(c.model) && firstOfModel(m, i)}
+										{#if onpick && orderable.has(c.model) && c.firstOfModel}
 											<button type="button" class="btn-secondary order" aria-label={`Order ${c.model}`} onclick={() => onpick({ kind: 'model', id: c.model })}>Order</button>
 										{/if}
 									</div>
@@ -145,6 +143,7 @@
 
 	.tile {
 		position: relative;
+		container-type: inline-size;
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
@@ -395,7 +394,7 @@
 		margin-top: 10px;
 	}
 
-	@media (min-width: 560px) {
+	@container (min-width: 460px) {
 		.card {
 			flex-direction: row;
 			align-items: center;
@@ -409,6 +408,14 @@
 			justify-content: flex-end;
 		}
 
+		.order {
+			min-height: 0;
+			padding: 5px 12px;
+			font-size: 0.78rem;
+		}
+	}
+
+	@media (min-width: 560px) {
 		.count {
 			width: auto;
 			margin-left: auto;
@@ -416,12 +423,6 @@
 
 		.search {
 			width: min(100%, 420px);
-		}
-
-		.order {
-			min-height: 0;
-			padding: 5px 12px;
-			font-size: 0.78rem;
 		}
 	}
 </style>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import type { AccountOverview } from '#lib/apiTypes.js';
+	import type { AccountOverview, Node } from '#lib/apiTypes.js';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import MachinesCard from '#lib/components/MachinesCard.svelte';
 	import OrdersCard from '#lib/components/OrdersCard.svelte';
@@ -15,7 +15,7 @@
 	import { session } from '#lib/state/session.svelte.js';
 	import { cardsFree, runningSub } from '#lib/orderRows.js';
 	import { accountHref } from '#lib/navItems.js';
-	import { machinesWithCards } from '#lib/nodes.js';
+	import { machinesWithCards, nodesShown } from '#lib/nodes.js';
 
 	const res = new OwnResource<AccountOverview>();
 	const accountId = $derived(page.params.accountId ?? '');
@@ -44,7 +44,9 @@
 	});
 	const menu = $derived(live.menu ?? res.data?.menu ?? null);
 	const free = $derived(cardsFree(menu));
-	const nodes = $derived(layNodeReadings(layNodeStates(res.data?.nodes ?? [], live.nodes), live.nodeReadings, res.askedTold));
+	let heldNodes: Node[] = [];
+	const readNodes = $derived.by(() => (heldNodes = nodesShown(heldNodes, res.data)));
+	const nodes = $derived(layNodeReadings(layNodeStates(readNodes, live.nodes), live.nodeReadings, res.askedTold));
 	const machines = $derived(view ? machinesWithCards(nodes, view.live, menu?.own_models ?? null) : []);
 </script>
 
