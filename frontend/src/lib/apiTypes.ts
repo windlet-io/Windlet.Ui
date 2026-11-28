@@ -307,7 +307,7 @@ export interface TemplateExample {
 	sha256: string;
 }
 
-export type TemplateArgumentType = 'integer' | 'number' | 'text' | 'input';
+export type TemplateArgumentType = 'integer' | 'number' | 'text' | 'input' | 'choice';
 
 export interface TemplateArgument {
 	flag: string;
@@ -317,6 +317,7 @@ export interface TemplateArgument {
 	default: string;
 	min: number | null;
 	max: number | null;
+	choices?: string[] | null;
 	example?: TemplateExample | null;
 }
 

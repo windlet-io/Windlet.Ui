@@ -66,6 +66,12 @@ describe('a value of an argument', () => {
 		for (const v of ['/input/', '/input/../etc/passwd', '/input/a//b', '/data/x.txt', '/input/orders/o-1/x']) expect(valueFault(TEXT, v)).toBe('Training text is a file of your storage.');
 	});
 
+	it('of a choice is one of its listed values, as written', () => {
+		const model = { flag: '--model', title: 'Base model', description: 'Which.', type: 'choice' as const, default: 'small', min: null, max: null, choices: ['small', 'large'] };
+		expect(valueFault(model, 'large')).toBeNull();
+		for (const v of ['huge', '', 'Small']) expect(valueFault(model, v)).toBe('Base model is one of small, large.');
+	});
+
 	it('of text is some text that is not taken for a flag', () => {
 		const name: TemplateArgument = { flag: '--name', title: 'Name', description: 'What it is called.', type: 'text', default: 'run', min: null, max: null };
 		expect(valueFault(name, 'my run')).toBeNull();

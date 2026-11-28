@@ -200,7 +200,11 @@
 				{@const step = sliderStep(a)}
 				<SettingTile title={a.title} target={`arg-${a.flag}`} about={[a.description, rangeOf(a)]}>
 					<div class="field">
-						{#if step !== null && a.min !== null && a.max !== null}
+						{#if a.type === 'choice'}
+							<select id={`arg-${a.flag}`} disabled={sending} bind:value={values[a.flag]}>
+								{#each a.choices ?? [] as c (c)}<option value={c}>{c}</option>{/each}
+							</select>
+						{:else if step !== null && a.min !== null && a.max !== null}
 							<div class="slide">
 								<input
 									type="range"

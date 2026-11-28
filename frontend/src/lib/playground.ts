@@ -69,6 +69,7 @@ export function runJobOf(template: OrderTemplate, model: string, args: string[],
 
 export function valueFault(argument: TemplateArgument, value: string): string | null {
 	if (argument.type === 'input') return inputKeyOf(value) ? null : `${argument.title} is a file of your storage.`;
+	if (argument.type === 'choice') return (argument.choices ?? []).includes(value) ? null : `${argument.title} is one of ${(argument.choices ?? []).join(', ')}.`;
 	if (argument.type === 'text') return value.length > 0 && value.length <= TEXT_MAX && value.isWellFormed() && !value.startsWith('-') ? null : `${argument.title} is some text, at most ${TEXT_MAX} characters, not starting with -.`;
 	const shape = argument.type === 'integer' ? INTEGER : NUMBER;
 	const number = Number(value);
