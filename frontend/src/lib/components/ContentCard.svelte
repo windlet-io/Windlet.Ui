@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, type Snippet } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import InfoToggle from '#lib/components/InfoToggle.svelte';
 	import { linkedTo, openWhenLinked } from '#lib/state/linked.js';
@@ -26,7 +26,7 @@
 	let shown = $state(false);
 	const FOLD = ['open', 'closed'] as const;
 	const foldKey = $derived(`fold:${title}`);
-	let foldedAway = $state(false);
+	let foldedAway = $state(untrack(() => collapsible && startFolded));
 	const closed = $derived(foldedAway && !open);
 
 	$effect(() => {

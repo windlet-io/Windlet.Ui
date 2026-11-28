@@ -9,7 +9,7 @@
 	import { fetchOwn } from '#lib/fetchOwn.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
-	import { modelsOn, playable } from '#lib/playground.js';
+	import { modelsOn, NOT_ON_MENU, playable } from '#lib/playground.js';
 	import { wait } from '#lib/wait.js';
 
 	interface Props {
@@ -24,6 +24,8 @@
 	const ORDER_ASKED_EVERY_MS = 1000;
 
 	const res = new OwnResource<Playground>();
+	res.rereadOnNodeChanges();
+	res.rereadOnMenusWhile(() => on !== null && models.length === 0);
 	const leaving = new AbortController();
 	const path = $derived(accountHref(accountId, 'playground'));
 
@@ -58,7 +60,7 @@
 
 {#snippet form()}
 	{#if res.data && template}
-		<PlaygroundForm {template} {models} stored={res.data.storage?.objects ?? []} runs={res.data.runs} runsShort={res.data.runsShort} menuUnavailable={res.data.menuUnavailable} {path} onplaced={opened} onbusy={(b) => (busy = b)} />
+		<PlaygroundForm {template} {models} stored={res.data.storage?.objects ?? []} runs={res.data.runs} runsShort={res.data.runsShort} menuUnavailable={res.data.menuUnavailable} {path} onplaced={opened} onbusy={(b) => (busy = b)} noModels={on === null ? undefined : NOT_ON_MENU} />
 	{/if}
 {/snippet}
 

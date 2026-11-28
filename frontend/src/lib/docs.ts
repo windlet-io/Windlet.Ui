@@ -243,7 +243,7 @@ export function guides(bestEndpoint: string): Guide[] {
 							kind: 'steps',
 							items: [
 								'Connect a machine first: the Playground runs on your own cards, and this run needs an NVIDIA driver that supports CUDA 13.',
-								'Open Playground in your account: it opens on Train a small GPT from scratch.',
+								'Open Cards in your account and tap Train on Your machines, or Train on this machine on a machine’s page: it opens on Train a small GPT from scratch.',
 								'Set Training steps, from 100 to 30,000: 5,000 to start.',
 								'Leave Learning rate (0.0001 to 0.01, 0.001 by default) and Warm-up steps (0 to 2,000, 100 by default) as they are to start. The rate climbs over the warm-up, then eases down to a tenth of itself by the last step; keep the warm-up well short of the training steps.',
 								'Leave Dropout (0 to 0.5, 0.2 by default), Weight decay (0 to 0.5, 0.1 by default) and Patience (0 to 50, 5 by default) as they are to start. The first two hold off overfitting; Patience ends the run once its validation loss has not fallen for that many evaluations, one every 100 steps, and 0 trains to the last step.',
@@ -276,7 +276,7 @@ export function guides(bestEndpoint: string): Guide[] {
 					blocks: [
 						{
 							kind: 'p',
-							text: 'When the run ends, its checkpoint is listed in the Playground’s Models tab, under Your models. Load it to talk to it, through the Talk to a small GPT server: it continues what you write in the style of the text it learned, a character at a time. One model is loaded at a time. To keep the run’s files, download its output from the order’s Output card, as one output.tar.gz.'
+							text: 'When the run ends, its checkpoint is listed in the Playground’s Models tab (Talk to a model on Cards), under Your models. Load it to talk to it, through the Talk to a small GPT server: it continues what you write in the style of the text it learned, a character at a time. One model is loaded at a time. To keep the run’s files, download its output from the order’s Output card, as one output.tar.gz.'
 						}
 					]
 				},

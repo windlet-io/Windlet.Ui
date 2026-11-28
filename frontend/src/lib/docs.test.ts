@@ -97,6 +97,12 @@ describe('the public docs', () => {
 			expect(text).toContain(fact);
 	});
 
+	it('reach the Playground from Cards and a machine’s page, since it left the rail (spec#372)', () => {
+		const text = words('train-a-small-gpt');
+		for (const fact of ['tap Train on Your machines', 'Train on this machine', 'Talk to a model on Cards']) expect(text).toContain(fact);
+		expect(text).not.toContain('Open Playground');
+	});
+
 	it('link only to guides that exist', () => {
 		const hrefs = guides(ENDPOINT).flatMap((g) => g.sections.flatMap((s) => s.blocks)).flatMap((b) => (b.kind === 'links' ? b.items.map((i) => i.href) : []));
 		expect(hrefs.length).toBeGreaterThan(0);

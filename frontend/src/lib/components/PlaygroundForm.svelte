@@ -5,7 +5,7 @@
 	import SettingTile from '#lib/components/SettingTile.svelte';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatBytes, formatDuration, formatTime, shortId } from '#lib/format.js';
-	import { argsWith, cardOf, runJobOf, defaultsOf, INPUT_ROOT, inputKeyOf, inputModeOf, isStored, ownFileFault, ownKeyClash, ownKeyOf, rangeOf, sliderStep, valueFault } from '#lib/playground.js';
+	import { argsWith, cardOf, NO_MACHINE_ON, runJobOf, defaultsOf, INPUT_ROOT, inputKeyOf, inputModeOf, isStored, ownFileFault, ownKeyClash, ownKeyOf, rangeOf, sliderStep, valueFault } from '#lib/playground.js';
 	import { continuing, outputKeyOf, pickedRun, resumes, runsFor, startFromHint } from '#lib/resume.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 	import { previewMessage, readAgain, readExample, readFile, type Reading } from '#lib/preview.js';
@@ -21,9 +21,10 @@
 		path: string;
 		onplaced: (order: string) => void | Promise<void>;
 		onbusy: (busy: boolean) => void;
+		noModels?: string;
 	}
 
-	let { template, models, stored, runs, runsShort, menuUnavailable, path, onplaced, onbusy }: Props = $props();
+	let { template, models, stored, runs, runsShort, menuUnavailable, path, onplaced, onbusy, noModels = NO_MACHINE_ON }: Props = $props();
 
 	const gone = new AbortController();
 	onMount(() => () => {
@@ -288,7 +289,7 @@
 		{#if models.length === 0 && menuUnavailable}
 			<p class="what">Your cards could not be read just now: they show again on the next reading of this page.</p>
 		{:else if models.length === 0}
-			<p class="what">No machine of yours is on yet: bring one on under Nodes, and its cards show here.</p>
+			<p class="what">{noModels}</p>
 		{:else}
 			<div class="chips">
 				{#each models as m (m.model)}
