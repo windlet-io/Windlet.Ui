@@ -24,7 +24,6 @@
 	const ORDER_ASKED_EVERY_MS = 1000;
 
 	const res = new OwnResource<Playground>();
-	res.rereadOnNodeChanges();
 	res.rereadOnMenusWhile(() => on !== null && models.length === 0);
 	const leaving = new AbortController();
 	const path = $derived(accountHref(accountId, 'playground'));
