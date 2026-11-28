@@ -142,11 +142,11 @@
 				{/if}
 			</div>
 		{/if}
-		<p class="more">
-			<a class="more-link" href={allHref}>All machines, retired ones and who used them</a>
-			<a class="more-link" href={bringOnHref}>Bring a machine on</a>
-		</p>
 	{/if}
+	<p class="more">
+		<a class="more-link" href={allHref}>All machines, retired ones and who used them</a>
+		{#if machines.length > 0}<a class="more-link" href={bringOnHref}>Bring a machine on</a>{/if}
+	</p>
 </ContentCard>
 
 <style>

@@ -67,6 +67,8 @@ describe('the public docs', () => {
 		expect(words('train-a-small-gpt')).toContain('CUDA 13');
 		expect(words('connect-a-machine')).toContain('Open Cards and choose Bring a machine on');
 		expect(words('connect-a-machine')).not.toContain('Open Node keys');
+		expect(words('connect-a-machine')).toContain('the machine shows under Your machines');
+		for (const guide of ['connect-a-machine', 'run-a-job-from-your-agent']) expect(words(guide)).not.toMatch(/Nodes (shows|:)|Open Nodes/);
 	});
 
 	it('name the recipes an agent follows by their ids', () => {

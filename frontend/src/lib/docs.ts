@@ -78,7 +78,7 @@ export function guides(bestEndpoint: string): Guide[] {
 								'Open Cards and choose Bring a machine on, under Your machines. Name the node in lowercase letters, digits and hyphens, such as lab-a, and choose Get the startup script.',
 								'The script is shown once, and its token works once, until the time it shows. Save it on the machine in a file only you can read, such as windlet-node.sh.',
 								'Run it as root on the machine. The machine makes its own key, claims the node, and starts taking jobs with nothing more to do.',
-								'Open Nodes: the node shows there, up once it is heard.'
+								'Open Cards: the machine shows under Your machines, up once it is heard.'
 							]
 						},
 						{ kind: 'code', text: 'sudo sh windlet-node.sh', note: 'On the machine.' },
@@ -108,7 +108,7 @@ export function guides(bestEndpoint: string): Guide[] {
 							items: [
 								'Your agent tells you the machine and its price per hour before it rents anything, and waits for your go-ahead.',
 								'The machine is charged by your provider from the moment it is made until it is deleted, whether a job runs or not. At many providers a machine shut down is still charged.',
-								`If the conversation ends early, the machine stays on. Ask any agent of yours to give it back: it finds the node on ${BRAND} and the machine of the same name at your provider. Nodes shows a node that has had nothing to run for a while as idle.`,
+								`If the conversation ends early, the machine stays on. Ask any agent of yours to give it back: it finds the node on ${BRAND} and the machine of the same name at your provider. Cards shows a machine that has had nothing to run for a while as idle.`,
 								'A provider that rents only containers does not fit: a node needs a whole machine.'
 							]
 						},
