@@ -8,7 +8,7 @@
 	import StatTile from '#lib/components/StatTile.svelte';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import type { OrderPick } from '#lib/catalogue.js';
-	import { factsSince, foldOrders } from '#lib/liveFold.js';
+	import { factsSince, foldOrders, QUEUED_OR_PLACED } from '#lib/liveFold.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { live } from '#lib/state/live.svelte.js';
 	import { session } from '#lib/state/session.svelte.js';
@@ -16,7 +16,6 @@
 	import { accountHref } from '#lib/navItems.js';
 	import { machinesWithCards } from '#lib/nodes.js';
 
-	const QUEUED: ReadonlySet<string> = new Set(['JobQueued']);
 	const res = new OwnResource<AccountOverview>();
 	const accountId = $derived(page.params.accountId ?? '');
 	let picked = $state<OrderPick | null>(null);
@@ -27,7 +26,7 @@
 	});
 
 	res.rereadOnRunEdges();
-	res.rereadOnFacts(QUEUED);
+	res.rereadOnFacts(QUEUED_OR_PLACED);
 	res.rereadOnNodeChanges();
 	res.rereadOnMenusWhile(() => view?.live.some((o) => o.phase === 'queued') ?? false);
 

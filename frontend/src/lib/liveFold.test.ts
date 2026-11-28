@@ -195,12 +195,17 @@ describe('folding the stream onto what the query returned', () => {
 		ev(4, 'JobPlaced', { job: 'o-2', peer: 'node-a1', device: 'gpu-0', receipt }, 'c-2')
 	];
 
-	it('moves the account own order and never names its node', () => {
+	it("moves the account own order to the machine and card its placement names, and holds no one else's", () => {
 		const [o, ...rest] = foldOrders([order], play(stream).facts);
 		expect(rest).toEqual([]);
-		expect(o).toMatchObject({ order: 'o-1', job: 'j-1', phase: 'running', started_at: t(2), receipt });
-		expect(o).not.toHaveProperty('node');
+		expect(o).toMatchObject({ order: 'o-1', job: 'j-1', phase: 'running', started_at: t(2), receipt, node: 'node-a1', device: 'gpu-0' });
 		expect(o).not.toHaveProperty('holder');
+	});
+
+	it('keeps the machine and card the read placed an order on through a fact that does not move it (spec#372)', () => {
+		const placed = { ...order, phase: 'running' as const, node: 'node-b', device: 'gpu-1' };
+		const [o] = foldOrders([placed], play([ev(9, 'RunMetered', { order: placed.order, seconds: 3, billed_seconds: 3, cost: 0, currency: 'EUR', cause: 'job' }, 'c-1')]).facts);
+		expect(o).toMatchObject({ node: 'node-b', device: 'gpu-1' });
 	});
 
 	it('takes what an end was billed from RunMetered, and says in words that a job its node ended was not billed', () => {

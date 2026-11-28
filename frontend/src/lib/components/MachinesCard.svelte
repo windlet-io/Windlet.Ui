@@ -25,8 +25,10 @@
 	const orderable = $derived(orderableModels(menu));
 	let query = $state('');
 	let showAway = $state(false);
-	const groups = $derived(machineGroups(machines, query));
-	const searching = $derived(query.trim().length > 0);
+	const searchable = $derived(machines.length > SEARCH_FROM);
+	const shownQuery = $derived(searchable ? query : '');
+	const groups = $derived(machineGroups(machines, shownQuery));
+	const searching = $derived(shownQuery.trim().length > 0);
 	const firstOfModel = (m: Machine, i: number) => m.cards.findIndex((c) => c.model === m.cards[i]!.model) === i;
 	const busy = (m: Machine) => m.cards.filter((c) => c.now === 'running' || c.now === 'starting').length;
 </script>
@@ -37,7 +39,7 @@
 		<p class="bring"><a class="btn-secondary" href={bringOnHref}>Bring a machine on</a></p>
 	{:else}
 		{#if unavailable}<p class="notice muted" role="status">Your cards could not be read for ordering; what each runs shows, and Order comes back on the next reading.</p>{/if}
-		{#if machines.length > SEARCH_FROM}
+		{#if searchable}
 			<input class="search" type="search" bind:value={query} placeholder="Find a machine or a card" aria-label="Find a machine by its name or a card's model" />
 		{/if}
 		{#if searching && groups.tiles.length + groups.waiting.length + groups.away.length === 0}
@@ -82,7 +84,10 @@
 										{:else if c.now === 'held'}
 											<span class="status-line warning"><span class="status-dot warning"></span>Held by its owner</span>
 										{:else if c.now === 'full'}
-											<span class="status-line warning" title={c.why ?? undefined}><span class="status-dot warning"></span>No room now</span>
+											<span class="full">
+												<span class="status-line warning"><span class="status-dot warning"></span>No room now</span>
+												{#if c.why}<span class="muted why-card">{c.why.replace(/^no room now: /, '')}</span>{/if}
+											</span>
 										{:else}
 											<span class="status-line"><span class="status-dot"></span>Not taking orders</span>
 										{/if}
@@ -107,9 +112,13 @@
 		{/if}
 		{#if groups.away.length > 0}
 			<div class="bare">
-				<button type="button" class="fold" aria-expanded={showAway || searching} onclick={() => (showAway = !showAway)}>
-					{showAway || searching ? 'Hide' : 'Show'} {groups.away.length} lost or without a card
-				</button>
+				{#if searching}
+					<span class="muted label">Lost or without a card</span>
+				{:else}
+					<button type="button" class="fold" aria-expanded={showAway} onclick={() => (showAway = !showAway)}>
+						{showAway ? 'Hide' : 'Show'} {groups.away.length} lost or without a card
+					</button>
+				{/if}
 				{#if showAway || searching}
 					{#each groups.away as m (m.node.name)}
 						<a class="bare-chip" href={nodeHref(m.node.name)}>
@@ -252,9 +261,23 @@
 	}
 
 	.run,
-	.order {
+	.order,
+	.spec .mono {
 		position: relative;
 		z-index: 1;
+	}
+
+	.full {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	.why-card {
+		font-size: 0.74rem;
+		white-space: normal;
+		max-width: 260px;
 	}
 
 	.run {

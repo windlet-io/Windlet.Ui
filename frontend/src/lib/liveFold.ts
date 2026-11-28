@@ -89,10 +89,10 @@ export function factsSince(facts: BestFact[], seq: number): BestFact[] {
 
 export function foldOrders(rows: Order[], facts: BestFact[]): Order[] {
 	if (facts.length === 0) return rows;
-	const initial: Workload[] = rows.map((o) => ({ ...o, node: null, device: null, holder: 'self' }));
+	const initial: Workload[] = rows.map((o) => ({ ...o, node: o.node ?? null, device: o.device ?? null, holder: 'self' }));
 	return foldWorkloads(facts, initial)
 		.filter((w) => w.holder === 'self')
-		.map(({ node: _n, device: _d, holder: _h, ...order }) => order);
+		.map(({ holder: _h, ...order }) => order);
 }
 
 export function foldNodeWorkloads(rows: Workload[], facts: BestFact[], node: string): Workload[] {
