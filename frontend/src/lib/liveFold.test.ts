@@ -208,6 +208,19 @@ describe('folding the stream onto what the query returned', () => {
 		expect(o).toMatchObject({ node: 'node-b', device: 'gpu-1' });
 	});
 
+	it("keeps what became of an order's output through the fold, and adds none where the read said none", () => {
+		const fact = (o: string) => ev(9, 'RunMetered', { order: o, seconds: 3, billed_seconds: 3, cost: 0, currency: 'EUR', cause: 'job' }, 'c-1');
+		const rows: Order[] = [
+			{ ...order, order: 'o-s', phase: 'ended', output_state: 'stored' },
+			{ ...order, order: 'o-n', phase: 'ended', output_state: 'none' },
+			{ ...order, order: 'o-a', phase: 'ended' }
+		];
+		const folded = foldOrders(rows, play([fact('o-s'), fact('o-n'), fact('o-a')]).facts);
+		expect(folded.find((o) => o.order === 'o-s')!.output_state).toBe('stored');
+		expect(folded.find((o) => o.order === 'o-n')!.output_state).toBe('none');
+		expect(folded.find((o) => o.order === 'o-a')).not.toHaveProperty('output_state');
+	});
+
 	it('takes an order off its card when it is queued again for another attempt', () => {
 		const placed = { ...order, phase: 'running' as const, node: 'node-b', device: 'gpu-1' };
 		const [o] = foldOrders([placed], play([ev(9, 'JobQueued', { order: placed.order, attempt: 2, reason: 'the node that ran it was lost' }, 'c-1')]).facts);

@@ -15,7 +15,7 @@
 	import { machineOutputs, OUTPUT_LABEL, OUTPUT_MOVES } from '#lib/output.js';
 	import { imageName } from '#lib/orderRows.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { factsSince, foldNodeWorkloads, layNodeStates, QUEUED_OR_PLACED } from '#lib/liveFold.js';
+	import { factsSince, foldNodeWorkloads, layNodeStates, PLACED } from '#lib/liveFold.js';
 	import { layNodeReadings } from '#lib/nodeReadings.js';
 	import { cardsOf, heldText, IDLE_NOTICE, idleSince, nodeBadge, nodeDetails, ordersBlocked, shortBuild } from '#lib/nodes.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
@@ -26,7 +26,7 @@
 	res.rereadOnRunEdges();
 	res.rereadOnNodeChanges();
 	res.rereadOnFacts(OUTPUT_MOVES);
-	res.rereadOnFacts(QUEUED_OR_PLACED);
+	res.rereadOnFacts(PLACED);
 
 	onMount(() => {
 		void res.load();

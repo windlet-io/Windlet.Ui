@@ -106,6 +106,8 @@ export function layNodeStates(nodes: Node[], changes: Record<string, NodeChange>
 
 export const QUEUED_OR_PLACED: ReadonlySet<string> = new Set(['JobQueued', 'JobPlaced']);
 
+export const PLACED: ReadonlySet<string> = new Set(['JobPlaced']);
+
 export function factsOf(facts: BestFact[], types: ReadonlySet<string>): number {
 	return facts.reduce((n, f) => (types.has(f.type) ? n + 1 : n), 0);
 }
