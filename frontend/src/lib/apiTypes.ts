@@ -193,9 +193,10 @@ export interface OrderBilled {
 	cause: 'job' | 'client' | 'node';
 }
 
-export interface Workload extends Order {
+export interface Workload extends Omit<Order, 'output_state'> {
 	node: string | null;
 	device: string | null;
+	output_state?: OutputState | null;
 	holder: string;
 }
 

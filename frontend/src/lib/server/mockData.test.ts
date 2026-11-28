@@ -41,7 +41,11 @@ describe('the mock fixtures', () => {
 		const others = detail!.workloads.filter((w) => w.holder !== 'self');
 		expect(own.map((w) => w.order).sort()).toEqual(mockOrders(NOW).orders.map((o) => o.order).sort());
 		expect(others.length).toBeGreaterThan(0);
-		for (const w of others) expect(w.holder).toMatch(/^[0-9a-f]{8}$/);
+		for (const w of others) {
+			expect(w.holder).toMatch(/^[0-9a-f]{8}$/);
+			expect(w.image).toBeNull();
+			expect(w.output_state).toBeNull();
+		}
 		expect(detail!.workloads.map((w) => w.queued_at)).toEqual(detail!.workloads.map((w) => w.queued_at).sort().reverse());
 		expect(mockNodeDetail('other', NOW)).toBeNull();
 		expect(mockNodeDetail(MOCK_RETIRED_NODE, NOW)).toMatchObject({ node: { name: MOCK_RETIRED_NODE, state: 'lost', status: 'retired', devices: [] }, workloads: [] });

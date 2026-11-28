@@ -201,7 +201,8 @@ function billedOf(run: Run): OrderBilled | null {
 }
 
 function workloadOf(run: Run): Workload {
-	return { ...orderOf(run), node: MOCK_NODE, device: 'gpu-0', holder: run.holder };
+	const order = orderOf(run);
+	return run.holder === 'self' ? { ...order, node: MOCK_NODE, device: 'gpu-0', holder: run.holder } : { ...order, image: null, output_state: null, node: MOCK_NODE, device: 'gpu-0', holder: run.holder };
 }
 
 function usageJobOf(run: Run, now: number): UsageJob {

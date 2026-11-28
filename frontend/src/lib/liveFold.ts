@@ -92,7 +92,7 @@ export function foldOrders(rows: Order[], facts: BestFact[]): Order[] {
 	const initial: Workload[] = rows.map((o) => ({ ...o, node: o.node ?? null, device: o.device ?? null, holder: 'self' }));
 	return foldWorkloads(facts, initial)
 		.filter((w) => w.holder === 'self')
-		.map(({ holder: _h, ...order }) => order);
+		.map(({ holder: _h, output_state, ...order }) => (output_state == null ? order : { ...order, output_state }));
 }
 
 export function foldNodeWorkloads(rows: Workload[], facts: BestFact[], node: string): Workload[] {

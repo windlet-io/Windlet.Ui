@@ -38,7 +38,7 @@ describe("an order's output", () => {
 });
 
 describe("a machine's outputs", () => {
-	const w = (order: string, holder: string, output_state: JobOutput['state'] | undefined, ended_at: string | null) => ({ order, holder, output_state, ended_at });
+	const w = (order: string, holder: string, output_state: JobOutput['state'] | null | undefined, ended_at: string | null) => ({ order, holder, output_state, ended_at });
 
 	it("lists the account's own orders whose output is stored, uploading or not stored, the newest end first, never another account's, an unended one or a deleted one", () => {
 		const shown = machineOutputs([
@@ -48,7 +48,8 @@ describe("a machine's outputs", () => {
 			w('gone', 'self', 'forgotten', '2026-11-28T11:00:00Z'),
 			w('up', 'self', 'pending', '2026-11-28T08:00:00+02:00'),
 			w('bad', 'self', 'failed', '2026-11-28T07:00:00Z'),
-			w('live', 'self', undefined, null)
+			w('live', 'self', undefined, null),
+			w('unsaid', 'self', null, '2026-11-28T12:00:00Z')
 		]);
 		expect(shown.map((o) => o.order)).toEqual(['bad', 'up', 'old']);
 	});

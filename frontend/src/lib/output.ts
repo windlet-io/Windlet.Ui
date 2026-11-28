@@ -35,7 +35,7 @@ export const OUTPUT_LABEL: Record<ShownOutputState, { label: string; tone: 'succ
 
 const SHOWN: ReadonlySet<OutputState> = new Set(['pending', 'stored', 'failed']);
 
-export function machineOutputs<T extends { holder: string; output_state?: OutputState; ended_at: string | null }>(workloads: T[]): (T & { output_state: ShownOutputState })[] {
+export function machineOutputs<T extends { holder: string; output_state?: OutputState | null; ended_at: string | null }>(workloads: T[]): (T & { output_state: ShownOutputState })[] {
 	const at = (w: T) => (w.ended_at ? Date.parse(w.ended_at) : Number.POSITIVE_INFINITY);
-	return workloads.filter((w): w is T & { output_state: ShownOutputState } => w.holder === 'self' && w.output_state !== undefined && SHOWN.has(w.output_state)).sort((a, b) => at(b) - at(a));
+	return workloads.filter((w): w is T & { output_state: ShownOutputState } => w.holder === 'self' && w.output_state != null && SHOWN.has(w.output_state)).sort((a, b) => at(b) - at(a));
 }
