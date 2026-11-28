@@ -24,7 +24,7 @@
 
 	let { machines, menu, unavailable = false, nodesUnavailable = false, nodeHref, orderHref, bringOnHref, allHref, trainHref, modelsHref, onpick }: Props = $props();
 
-	const ABOUT = 'Each machine of yours with its cards, and what each card runs now. Open a machine for its readings, settings and the orders it ran. An order of a card runs only on your machines, at no price.';
+	const ABOUT = 'Each machine here with its cards, and what each card runs now. Open a machine for its readings, settings and the orders it ran. An order of a card runs only on these machines, at no price.';
 
 	const orderable = $derived(orderableModels(menu));
 	let query = $state('');
@@ -46,7 +46,7 @@
 	{#if machines.length === 0 && nodesUnavailable}
 		<EmptyState title="Your machines could not be read" description="Your orders are current; your machines show again on the next reading." />
 	{:else if machines.length === 0}
-		<EmptyState title="No machines yet" description="Bring a machine of yours on: its cards show here, and an order of one runs on it at no price." />
+		<EmptyState title="No machines yet" description="Bring a machine on: its cards show here, and an order of one runs on it at no price." />
 		<p class="bring"><a class="btn-secondary" href={bringOnHref}>Bring a machine on</a></p>
 	{:else}
 		{#if nodesUnavailable}<p class="notice muted" role="status">Your machines could not be read just now: these are as last read, and are read again with the next change.</p>{/if}

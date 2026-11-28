@@ -92,8 +92,9 @@ export function workspaceNameOf(path: string): string | null {
 }
 
 export function machinesHere(path: string): string {
+	if (!inWorkspace(path)) return 'your own machines';
 	const name = workspaceNameOf(path);
-	return name ? `${name}'s machines` : 'your own machines';
+	return name ? `${name}'s machines` : "this workspace's machines";
 }
 
 export function isShut(accountId: string): boolean {

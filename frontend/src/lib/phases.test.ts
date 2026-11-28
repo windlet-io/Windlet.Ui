@@ -290,14 +290,14 @@ describe('waitsForNotice', () => {
 	it("says an order on the account's own machine that waits for disk is short of free disk there, how much it asks and what to do (spec#331)", () => {
 		const own = { ...queued(['disk']), asked: 'own', receipt: { asked: 'own', accepted: [], offer: null, model: null, price_per_second: 0, currency: 'EUR', disk_bytes: 53687091200 } };
 		const said = waitsForNotice(own)!;
-		expect(said).toContain('your machine has less free disk than this order asks (50 GiB)');
+		expect(said).toContain('the machine has less free disk than this order asks (50 GiB)');
 		expect(said).toContain('free some on it');
 		expect(said).not.toContain('a node is short of disk');
 		expect(said).toContain(UNPLACED_AT_DEADLINE);
-		expect(waitsForNotice({ ...own, receipt: null })).toContain('your machine has less free disk than this order asks:');
-		expect(waitsForNotice({ ...own, waits_for: ['booked', 'disk'] })).toContain('Not placed yet: all booked; your machine has less free disk');
+		expect(waitsForNotice({ ...own, receipt: null })).toContain('the machine has less free disk than this order asks:');
+		expect(waitsForNotice({ ...own, waits_for: ['booked', 'disk'] })).toContain('Not placed yet: all booked; the machine has less free disk');
 		expect(waitsForNotice({ ...own, asked: 'gpu-a' })).toContain('no room now: a node is short of disk');
-		expect(waitsForNotice({ ...own, asked: undefined })).toContain('your machine has less free disk than this order asks (50 GiB)');
+		expect(waitsForNotice({ ...own, asked: undefined })).toContain('the machine has less free disk than this order asks (50 GiB)');
 	});
 
 	it('names a reason it has no words for as the API told it, rather than hide it', () => {

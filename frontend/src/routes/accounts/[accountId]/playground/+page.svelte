@@ -18,7 +18,7 @@
 	const pickedModel = $derived(page.url.searchParams.get('model'));
 </script>
 
-<PageIntro label="About the Playground" text="Try your GPUs on a ready job: pick what to run, change what it explains, and it runs on one of your machines as an ordinary order you can follow live. Then load what it trained and talk to it." />
+<PageIntro label="About the Playground" text="Try your GPUs on a ready job: pick what to run, change what it explains, and it runs on one of the machines here as an ordinary order you can follow live. Then load what it trained and talk to it." />
 
 <div class="sections">
 	<Tabs tabs={SECTIONS} bind:active={section} label="Playground" />

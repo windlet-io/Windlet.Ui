@@ -46,6 +46,8 @@ describe('which account a page is showing', () => {
 		expect(inWorkspace(`/accounts/${SPACE}/members`)).toBe(true);
 		expect(workspaceNameOf(`/accounts/${SPACE}`)).toBe('Acme');
 		expect(machinesHere(`/accounts/${SPACE}/orders/o-1`)).toBe("Acme's machines");
+		signedIn(null);
+		expect(machinesHere(`/accounts/${SPACE}/orders/o-1`)).toBe("this workspace's machines");
 	});
 
 	it("falls back to the person's own for one they are not in", () => {

@@ -33,7 +33,7 @@
 	const retiredShown = $derived(retiredPaging.of(apart.retired));
 </script>
 
-<PageIntro label="About machines" text="A node is a GPU machine of yours connected to Windlet. It runs this account's jobs." />
+<PageIntro label="About machines" text="A node is a GPU machine connected to Windlet. It runs this account's jobs." />
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see your nodes." />
 

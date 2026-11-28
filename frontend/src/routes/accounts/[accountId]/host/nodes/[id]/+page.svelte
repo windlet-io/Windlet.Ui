@@ -94,7 +94,7 @@
 		</ContentCard>
 
 		{#if !blocked && cardModels(n).length > 0}
-			<ContentCard title="Train on this machine" subtitle="A ready job with its settings, on a card of this machine's model. An order is by a card's model, so it takes the first free card of that model on any of your machines." info collapsible startFolded>
+			<ContentCard title="Train on this machine" subtitle="A ready job with its settings, on a card of this machine's model. An order is by a card's model, so it takes the first free card of that model on any machine here." info collapsible startFolded>
 				<TrainPanel accountId={page.params.accountId ?? ''} on={cardModels(n)} nested />
 			</ContentCard>
 		{/if}

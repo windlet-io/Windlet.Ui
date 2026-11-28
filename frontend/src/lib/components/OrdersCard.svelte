@@ -120,7 +120,7 @@
 				/>
 			{/key}
 		{:else if tab === 'live' && live.length === 0}
-			<EmptyState title="No order running" description={anyOffered ? 'Tap Order on a card of yours above, or run a template from the Playground.' : 'No card is up to take an order right now. Once one is, tap its Order above.'} />
+			<EmptyState title="No order running" description={anyOffered ? 'Tap Order on a card above, or run a template from the Playground.' : 'No card is up to take an order right now. Once one is, tap its Order above.'} />
 		{:else}
 			{#if listed > 0}
 				<div class="tools">

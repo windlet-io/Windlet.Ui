@@ -56,7 +56,7 @@
 	<div class="page">
 		<div class="stat-grid">
 			{#if free}
-				<StatTile label="Cards free" value={`${free.free} / ${free.total}`} sub="on your machines, to take an order now" live={free.free > 0} />
+				<StatTile label="Cards free" value={`${free.free} / ${free.total}`} sub="on the machines here, to take an order now" live={free.free > 0} />
 			{:else}
 				<StatTile label="Orders live" value={String(view.live.length)} sub="queued, pulling or running" live={view.live.length > 0} />
 			{/if}

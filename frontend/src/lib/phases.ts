@@ -66,7 +66,7 @@ export const UNPLACED_AT_DEADLINE = 'If no node takes it by its deadline, it end
 
 function ownDiskWords(diskBytes: number | null | undefined): string {
 	const asks = typeof diskBytes === 'number' && diskBytes > 0 ? ` (${formatBytes(diskBytes)})` : '';
-	return `your machine has less free disk than this order asks${asks}: free some on it, or stop this order and order it again asking less`;
+	return `the machine has less free disk than this order asks${asks}: free some on it, or stop this order and order it again asking less`;
 }
 
 export function waitsForNotice(order: Pick<Order, 'phase' | 'started_at' | 'ended_at'> & Partial<Pick<Order, 'waits_for' | 'asked' | 'receipt'>>): string | null {
