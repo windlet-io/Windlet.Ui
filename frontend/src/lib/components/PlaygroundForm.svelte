@@ -150,12 +150,12 @@
 			ordering = true;
 			stage = 'Placing the order…';
 			const placed = await postOwn<{ correlationId: string | null }>(path, runJobOf(template, model, order.args, order.keys));
-			if (!placed.correlationId) throw new UploadError('The order was placed, but its id did not come back: find it on the overview.');
+			if (!placed.correlationId) throw new UploadError('The order was placed, but its id did not come back: find it among the orders under Cards.');
 			stage = 'Opening the order…';
 			try {
 				await onplaced(placed.correlationId);
 			} catch {
-				throw new UploadError('The order was placed, but its page did not open: find it on the overview.');
+				throw new UploadError('The order was placed, but its page did not open: find it among the orders under Cards.');
 			}
 		} catch (err) {
 			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();

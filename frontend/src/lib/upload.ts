@@ -14,7 +14,7 @@ const PUT_REFUSED = 'The store did not take the file. Try again in a moment.';
 const PUT_FAILED = 'The file could not be sent to your storage. Check your connection and try again.';
 const NO_SINGLE = 'The Windlet API offered no single upload for this file.';
 const EXAMPLE_FAILED = 'The example could not be downloaded. Check your connection and try again.';
-const MAY_BE_PLACED = 'The order may have been placed: look on the overview before ordering it again.';
+const MAY_BE_PLACED = 'The order may have been placed: look among the orders under Cards before ordering it again.';
 export const COMPLETE_TRIES = 24;
 export const COMPLETE_EVERY_MS = 5000;
 

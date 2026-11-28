@@ -115,6 +115,6 @@ describe('what a failed order says', () => {
 		expect(orderMessage(new OwnFetchError(400, 'Inputs: x is not in your storage.'))).toBe('Inputs: x is not in your storage.');
 		expect(orderMessage(new OwnFetchError(502, 'The Windlet API did not answer.'))).toContain('may have been placed');
 		expect(orderMessage(new TypeError('offline'))).toContain('may have been placed');
-		expect(orderMessage(new UploadError('The order was placed, but its page did not open: find it on the overview.'))).toBe('The order was placed, but its page did not open: find it on the overview.');
+		expect(orderMessage(new UploadError('The order was placed, but its page did not open: find it among the orders under Cards.'))).toBe('The order was placed, but its page did not open: find it among the orders under Cards.');
 	});
 });

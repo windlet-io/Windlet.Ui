@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Menu, OwnModel } from './apiTypes';
-import { cardNow, menuBody, menuOf, orderableMenu, ownRoom, quotesPrices, whyNoRoom } from './menu';
+import { cardNow, menuOf, orderableMenu, orderableModels, ownRoom, quotesPrices, whyNoRoom } from './menu';
 
 const OWN: OwnModel = { model: 'NVIDIA RTX PRO 6000 Blackwell', memory_bytes: 96 * 1024 ** 3, compute: { api: 'cuda' }, disk_bytes: 107374182400, devices: 1, devices_free: 1 };
 
@@ -13,17 +13,6 @@ describe('the menu on the overview', () => {
 		expect(quotesPrices({ charged: false })).toBe(false);
 		expect(quotesPrices({})).toBe(false);
 		expect(quotesPrices(null)).toBe(false);
-	});
-
-	it('lists the own cards, charged or not, and says so when there are none', () => {
-		const menu: Menu = { cloud: 'windlet', currency: 'EUR' };
-		expect(menuBody({ ...menu, charged: true }, 0, false)).toBe('empty');
-		expect(menuBody({ ...menu, charged: true }, 1, false)).toBe('own');
-		expect(menuBody({ ...menu, charged: false }, 1, false)).toBe('own');
-		expect(menuBody({ ...menu, charged: false }, 0, false)).toBe('empty');
-		expect(menuBody(menu, 0, false)).toBe('empty');
-		expect(menuBody(null, 0, true)).toBe('unavailable');
-		expect(menuBody(null, 0, false)).toBe('empty');
 	});
 
 	it("orders on the account's own cards alone, and counts the cards free now", () => {
@@ -72,5 +61,13 @@ describe('why an order queues', () => {
 		expect(whyNoRoom(['booked'])).toBeNull();
 		expect(whyNoRoom([])).toBeNull();
 		expect(whyNoRoom(undefined)).toBeNull();
+	});
+});
+
+describe('orderableModels', () => {
+	it('names the own cards an order can be sent for, free now or queuing, and none of a model no machine of the account holds up', () => {
+		const menu = { own_models: [OWN, { ...OWN, model: 'Busy', devices_free: 0 }, { ...OWN, model: 'Gone', devices: 0, devices_free: 0 }] } as unknown as Menu;
+		expect([...orderableModels(menu)]).toEqual([OWN.model, 'Busy']);
+		expect(orderableModels(null).size).toBe(0);
 	});
 });

@@ -25,13 +25,6 @@ export function quotesPrices(menu: Pick<Menu, 'charged'> | null | undefined): bo
 	return menu?.charged === true;
 }
 
-export type MenuBody = 'own' | 'empty' | 'unavailable';
-
-export function menuBody(menu: Menu | null, ownCount: number, unavailable: boolean): MenuBody {
-	if (!menu) return unavailable ? 'unavailable' : 'empty';
-	return ownCount > 0 ? 'own' : 'empty';
-}
-
 const nullable = (v: unknown, type: 'string' | 'number') => v === null || v === undefined || typeof v === type;
 
 function isCompute(v: unknown): boolean {
@@ -68,6 +61,10 @@ export function orderableMenu(menu: Menu | null): OrderableMenu | null {
 	const own = menu?.own_models ?? [];
 	if (!menu || own.length === 0) return null;
 	return { menu, own, ownNow: own.filter((m) => m.devices_free > 0).length };
+}
+
+export function orderableModels(menu: Menu | null): Set<string> {
+	return new Set((orderableMenu(menu)?.own ?? []).filter((m) => cardNow(ownRoom(m)) !== 'not-offered').map((m) => m.model));
 }
 
 const SHORT_OF: Record<string, string> = {

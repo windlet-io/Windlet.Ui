@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import type { AccountOverview } from '#lib/apiTypes.js';
 	import LoadState from '#lib/components/LoadState.svelte';
-	import MenuCard from '#lib/components/MenuCard.svelte';
+	import MachinesCard from '#lib/components/MachinesCard.svelte';
 	import OrdersCard from '#lib/components/OrdersCard.svelte';
 	import StatTile from '#lib/components/StatTile.svelte';
 	import { OwnResource } from '#lib/loader.svelte.js';
@@ -14,7 +14,7 @@
 	import { session } from '#lib/state/session.svelte.js';
 	import { cardsFree, runningSub } from '#lib/orderRows.js';
 	import { accountHref } from '#lib/navItems.js';
-	import { machinesOf } from '#lib/nodes.js';
+	import { machinesWithCards } from '#lib/nodes.js';
 
 	const QUEUED: ReadonlySet<string> = new Set(['JobQueued']);
 	const res = new OwnResource<AccountOverview>();
@@ -44,6 +44,7 @@
 	});
 	const menu = $derived(live.menu ?? res.data?.menu ?? null);
 	const free = $derived(cardsFree(menu));
+	const machines = $derived(view ? machinesWithCards(res.data?.nodes ?? [], view.live) : []);
 </script>
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see your orders and workloads." />
@@ -59,6 +60,16 @@
 			<StatTile label="Running now" value={String(view.running)} sub={runningSub(view.live.length, view.running)} live={view.running > 0} />
 		</div>
 
+		<MachinesCard
+			{machines}
+			{menu}
+			unavailable={res.data.menuUnavailable}
+			nodeHref={(node) => accountHref(accountId, `host/nodes/${node}`)}
+			orderHref={(order) => accountHref(accountId, `orders/${order}`)}
+			bringOnHref={accountHref(accountId, 'host/keys')}
+			onpick={(pick) => (picked = pick)}
+		/>
+
 		<OrdersCard
 			{accountId}
 			live={view.live}
@@ -70,17 +81,6 @@
 			{picked}
 			onpick={(pick) => (picked = pick)}
 			onplaced={() => void res.refresh()}
-		/>
-
-		<MenuCard
-			{menu}
-			unavailable={res.data.menuUnavailable}
-			unavailableText="Your orders are current; the menu shows again on the next reading."
-			emptyTitle="No cards onboarded yet"
-			emptyText="Bring a machine of yours on under Nodes: its cards show here, and an order of one runs on it at no price."
-			onpick={(pick) => (picked = pick)}
-			machinesOf={(model) => machinesOf(res.data?.nodes ?? [], model)}
-			nodeHref={(node) => accountHref(accountId, `host/nodes/${node}`)}
 		/>
 	</div>
 {/if}

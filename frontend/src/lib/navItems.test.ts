@@ -4,9 +4,9 @@ import { accountIdOf, ACCOUNT_NAV, backLinkOf, breadcrumbOf, homeTitleOf, isHome
 const A = '/accounts/00000000-0000-4000-8000-000000000001';
 
 describe('navigation', () => {
-	it('lists one space: the orders, the Playground, the storage, the nodes and their keys, and the members in a workspace', () => {
+	it('lists one space: the cards and their orders, the Playground, the storage, the nodes and their keys, and the members in a workspace', () => {
 		expect(ACCOUNT_NAV.map((i) => [i.label, i.segment])).toEqual([
-			['Overview', ''],
+			['Cards', ''],
 			['Playground', 'playground'],
 			['Storage', 'storage'],
 			['Nodes', 'host'],
@@ -16,18 +16,18 @@ describe('navigation', () => {
 		expect(navItemsOf(true).map((i) => i.id)).toEqual(['overview', 'playground', 'storage', 'nodes', 'keys', 'members']);
 	});
 
-	it("keeps every phone tab's label to the width of 'Overview', so six tabs in a workspace fit at 375 px uncut", () => {
-		expect(navItemsOf(true).map((i) => i.shortLabel)).toEqual(['Overview', 'Play', 'Storage', 'Nodes', 'Keys', 'Members']);
-		for (const item of navItemsOf(true)) expect(item.shortLabel.length).toBeLessThanOrEqual('Overview'.length);
+	it("keeps every phone tab's label to the width of 'Members', so six tabs in a workspace fit at 375 px uncut", () => {
+		expect(navItemsOf(true).map((i) => i.shortLabel)).toEqual(['Cards', 'Play', 'Storage', 'Nodes', 'Keys', 'Members']);
+		for (const item of navItemsOf(true)) expect(item.shortLabel.length).toBeLessThanOrEqual('Members'.length);
 	});
 
-	it('marks one entry active, the overview only on its own path', () => {
+	it("marks one entry active: Cards on its own path, an order's and a machine's, Nodes on the list alone", () => {
 		const active = (p: string) => navItemsOf().filter((i) => i.isActive(p)).map((i) => i.id);
 		expect(active(A)).toEqual(['overview']);
 		expect(active(`${A}/`)).toEqual(['overview']);
 		expect(active(`${A}/account`)).toEqual([]);
 		expect(active(`${A}/host`)).toEqual(['nodes']);
-		expect(active(`${A}/host/nodes/node-a1`)).toEqual(['nodes']);
+		expect(active(`${A}/host/nodes/node-a1`)).toEqual(['overview']);
 		expect(active(`${A}/host/keys`)).toEqual(['keys']);
 		expect(active(`${A}/playground`)).toEqual(['playground']);
 		expect(active(`${A}/storage`)).toEqual(['storage']);
@@ -48,7 +48,7 @@ describe('navigation', () => {
 		expect(isHomePage(`${A}/host`)).toBe(true);
 		expect(isHomePage(`${A}/host/keys`)).toBe(true);
 		expect(isHomePage(`${A}/host/nodes/node-a1`)).toBe(false);
-		expect(homeTitleOf(A)).toBe('Overview');
+		expect(homeTitleOf(A)).toBe('Cards');
 		expect(homeTitleOf(`${A}/bill`)).toBe('Bill');
 		expect(homeTitleOf(`${A}/host`)).toBe('Nodes');
 		expect(homeTitleOf(`${A}/host/keys/`)).toBe('Node keys');
@@ -66,30 +66,30 @@ describe('navigation', () => {
 		expect(ACCOUNT_NAV.filter((i) => i.isActive(`${A}/activate`))).toEqual([]);
 	});
 
-	it('builds crumbs without the account id', () => {
+	it("builds crumbs without the account id, a machine's page under Cards (spec#372)", () => {
 		expect(breadcrumbOf(`${A}/host/nodes/node-a1`)).toEqual([
-			{ label: 'Nodes', href: `${A}/host` },
+			{ label: 'Cards', href: A },
 			{ label: 'node-a1', href: `${A}/host/nodes/node-a1` }
 		]);
-		expect(backLinkOf(`${A}/host/nodes/node-a1`)).toEqual({ label: 'Nodes', href: `${A}/host` });
+		expect(backLinkOf(`${A}/host/nodes/node-a1`)).toEqual({ label: 'Cards', href: A });
 		expect(backLinkOf(`${A}/host`)).toBeNull();
 		expect(backLinkOf(`${A}/host/keys`)).toBeNull();
 	});
 
-	it("puts an order's page under the overview, named by its short id", () => {
+	it("puts an order's page under Cards, named by its short id", () => {
 		const order = `${A}/orders/5d765399-d92b-4ade-8626-c27a56e7424e`;
 		expect(isHomePage(order)).toBe(false);
 		expect(breadcrumbOf(order)).toEqual([
-			{ label: 'Overview', href: A },
+			{ label: 'Cards', href: A },
 			{ label: 'Order 5d765399', href: order }
 		]);
-		expect(backLinkOf(order)).toEqual({ label: 'Overview', href: A });
+		expect(backLinkOf(order)).toEqual({ label: 'Cards', href: A });
 		expect(navItemsOf().filter((i) => i.isActive(order)).map((i) => i.id)).toEqual(['overview']);
 	});
 
 	it('reads nothing into an account id that happens to be a word of the paths', () => {
 		expect(breadcrumbOf('/accounts/orders/host/nodes/node-a1')).toEqual([
-			{ label: 'Nodes', href: '/accounts/orders/host' },
+			{ label: 'Cards', href: '/accounts/orders' },
 			{ label: 'node-a1', href: '/accounts/orders/host/nodes/node-a1' }
 		]);
 	});

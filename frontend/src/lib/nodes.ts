@@ -1,4 +1,4 @@
-import type { Device, Node, NodeState, NodeStatus } from './apiTypes';
+import type { Device, Node, NodeState, NodeStatus, Order } from './apiTypes';
 
 export interface NodeChange {
 	name: string;
@@ -108,9 +108,45 @@ export function nodeDetails(node: Pick<Node, 'registered_at' | 'driver' | 'build
 	];
 }
 
-export function machinesOf(nodes: Pick<Node, 'name' | 'status' | 'devices'>[], model: string): string[] {
+export type CardState = 'free' | 'running' | 'starting' | 'held' | 'blocked';
+
+export interface MachineCard {
+	id: string;
+	model: string;
+	memory_bytes: number;
+	now: CardState;
+	order: Order | null;
+}
+
+export interface Machine {
+	node: Node;
+	badge: NodeBadge;
+	blocked: string | null;
+	cards: MachineCard[];
+}
+
+function isCard(d: Pick<Device, 'compute'>): boolean {
+	return d.compute.some((c) => c.api !== 'cpu');
+}
+
+function cardNowOf(order: Order | null, blocked: string | null, device: Pick<Device, 'availability'>): CardState {
+	if (order) return order.phase === 'running' ? 'running' : 'starting';
+	if (blocked) return 'blocked';
+	return device.availability?.state === 'busy' ? 'held' : 'free';
+}
+
+export function machinesWithCards(nodes: Node[], orders: Order[]): Machine[] {
+	const placed = orders.filter((o) => o.phase !== 'ended' && o.node && o.device);
 	return nodes
-		.filter((n) => n.status !== 'retired' && n.devices.some((d) => d.name === model))
-		.map((n) => n.name)
-		.sort();
+		.filter((n) => n.status !== 'retired')
+		.sort((a, b) => a.name.localeCompare(b.name))
+		.map((node) => {
+			const blocked = ordersBlocked(node);
+			const cards = node.devices.filter(isCard).map((d) => {
+				const on = placed.filter((o) => o.node === node.name && o.device === d.id);
+				const order = on.find((o) => o.phase === 'running') ?? on[0] ?? null;
+				return { id: d.id, model: d.name, memory_bytes: d.memory.total_bytes, now: cardNowOf(order, blocked, d), order };
+			});
+			return { node, badge: nodeBadge(node), blocked, cards };
+		});
 }

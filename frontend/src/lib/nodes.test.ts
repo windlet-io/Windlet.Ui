@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Node } from './apiTypes';
+import type { Node, Order } from './apiTypes';
 import { mockHostCpu, mockRtx5090 } from './mockFixtures';
-import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, machinesOf, nodeBadge, nodeDetails, NOT_UP, ordersBlocked, retiredApart, shortBuild, shortDeviceId } from './nodes';
+import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, machinesWithCards, nodeBadge, nodeDetails, NOT_UP, ordersBlocked, retiredApart, shortBuild, shortDeviceId } from './nodes';
 
 const node: Node = {
 	name: 'node-a1',
@@ -146,16 +146,45 @@ describe("what a node's page reads first (spec#366)", () => {
 	});
 });
 
-describe('machinesOf', () => {
-	it("names the machines that hold a card's model, in order, leaving out the retired", () => {
-		const gpu = mockRtx5090();
+describe('machinesWithCards', () => {
+	const order = (id: string, phase: Order['phase'], where: { node: string; device: string } | null): Order => ({
+		job: id, order: id, cloud: 'windlet', size: null, asked: 'own', phase, attempt: 1, queued_at: '2026-11-28T09:00:00Z',
+		started_at: phase === 'running' ? '2026-11-28T09:01:00Z' : null, ended_at: phase === 'ended' ? '2026-11-28T09:30:00Z' : null,
+		outcome: phase === 'ended' ? 'finished' : null, reason: null, deadline_seconds: 600, receipt: null, node: where?.node ?? null, device: where?.device ?? null
+	});
+
+	it('lists the serving machines by name, each with its cards and what each runs now, leaving out the retired and the host CPU', () => {
+		const a = { ...mockRtx5090(), id: 'GPU-a' };
+		const b = { ...mockRtx5090(), id: 'GPU-b' };
 		const nodes: Node[] = [
-			{ ...node, name: 'node-b', devices: [gpu] },
-			{ ...node, name: 'node-a', devices: [mockHostCpu(), gpu] },
-			{ ...node, name: 'node-c', status: 'retired', devices: [gpu] },
-			{ ...node, name: 'node-d', devices: [mockHostCpu()] }
+			{ ...node, name: 'node-b', state: 'up', devices: [mockHostCpu(), a, b] },
+			{ ...node, name: 'node-a', state: 'up', devices: [{ ...mockRtx5090(), id: 'GPU-c', availability: { state: 'busy' } }] },
+			{ ...node, name: 'node-old', state: 'up', status: 'retired', devices: [a] }
 		];
-		expect(machinesOf(nodes, gpu.name)).toEqual(['node-a', 'node-b']);
-		expect(machinesOf(nodes, 'NVIDIA A100-SXM4-40GB')).toEqual([]);
+		const machines = machinesWithCards(nodes, [order('o-1', 'running', { node: 'node-b', device: 'GPU-b' }), order('o-0', 'ended', { node: 'node-b', device: 'GPU-a' }), order('o-q', 'queued', null)]);
+		expect(machines.map((m) => m.node.name)).toEqual(['node-a', 'node-b']);
+		expect(machines[0]!.cards.map((c) => [c.id, c.now, c.order?.order ?? null])).toEqual([['GPU-c', 'held', null]]);
+		expect(machines[1]!.cards.map((c) => [c.id, c.model, c.now, c.order?.order ?? null])).toEqual([
+			['GPU-a', a.name, 'free', null],
+			['GPU-b', b.name, 'running', 'o-1']
+		]);
+	});
+
+	it('says a card placed but not yet running is getting ready, and a running order wins over one waiting behind it', () => {
+		const gpu = { ...mockRtx5090(), id: 'GPU-a' };
+		const where = { node: 'node-a1', device: 'GPU-a' };
+		const [m] = machinesWithCards([{ ...node, state: 'up', devices: [gpu] }], [order('o-p', 'pulling', where)]);
+		expect(m!.cards[0]).toMatchObject({ now: 'starting', order: { order: 'o-p' } });
+		const [both] = machinesWithCards([{ ...node, state: 'up', devices: [gpu] }], [order('o-q', 'queued', where), order('o-r', 'running', where)]);
+		expect(both!.cards[0]).toMatchObject({ now: 'running', order: { order: 'o-r' } });
+	});
+
+	it("says why no order goes to a machine that is not up or not open, and names no order on another machine's card of the same id", () => {
+		const gpu = { ...mockRtx5090(), id: 'GPU-a' };
+		const [lost] = machinesWithCards([{ ...node, state: 'lost', devices: [gpu] }], [order('o-1', 'running', { node: 'elsewhere', device: 'GPU-a' })]);
+		expect(lost!.blocked).toBe(NOT_UP.lost);
+		expect(lost!.cards[0]).toMatchObject({ now: 'blocked', order: null });
+		const [closed] = machinesWithCards([{ ...node, state: 'up', status: 'closed', devices: [gpu] }], []);
+		expect(closed!.cards[0]!.now).toBe('blocked');
 	});
 });

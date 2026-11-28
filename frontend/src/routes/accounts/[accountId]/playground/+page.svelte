@@ -81,7 +81,7 @@
 	{#if res.data}
 		{#if !template}
 			<div class="panel">
-				<EmptyState title="Nothing to try yet" description="Windlet lists no ready job with settings to change just now. Any image still runs from the overview." />
+				<EmptyState title="Nothing to try yet" description="Windlet lists no ready job with settings to change just now. Any image still runs from a card's Order under Cards." />
 			</div>
 		{:else}
 			{#if templates.length > 1}

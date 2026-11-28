@@ -163,6 +163,8 @@ export interface Order {
 	landed_bytes?: number;
 	output_state?: OutputState;
 	billed?: OrderBilled | null;
+	node?: string | null;
+	device?: string | null;
 }
 
 export type OutputState = 'none' | 'pending' | 'stored' | 'failed' | 'forgotten';
