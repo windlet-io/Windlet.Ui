@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
+	import { machinesHere } from '#lib/state/workspaces.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
 	import type { JobStats, JobStatsPoint } from '#lib/apiTypes.js';
 	import { niceCeil, type SeriesPoint } from '#lib/charts.js';
@@ -136,7 +137,7 @@
 				<StatTile
 					label={live ? 'Cost so far' : 'Cost'}
 					value={formatMoney(cost, stats.currency)}
-					sub={!order.receipt ? 'when placed' : live ? rateNow(order.receipt, !!order.started_at) : `${formatNumber(stats.billed_seconds, 0)} s billed`}
+					sub={!order.receipt ? 'when placed' : live ? rateNow(order.receipt, !!order.started_at, machinesHere(page.url.pathname)) : `${formatNumber(stats.billed_seconds, 0)} s billed`}
 				/>
 			{/if}
 			<StatTile label="Utilisation" value={some(s.utilisation_pct.avg, pct)} sub={s.utilisation_pct.max !== null ? `average, ${pct(s.utilisation_pct.max)} at most` : before ? 'none before the start' : 'not read'} />

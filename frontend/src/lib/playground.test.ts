@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderTemplate, TemplateArgument } from './apiTypes';
-import { argsWith, cardOf, modelsOn, runJobOf, ownKeyClash, defaultsOf, exampleFault, inputKeyOf, inputModeOf, isStorageKey, isStored, ownFileFault, ownKeyOf, playable, rangeOf, sliderStep, valueFault } from './playground';
+import { argsWith, cardOf, modelsOn, upModels, runJobOf, ownKeyClash, defaultsOf, exampleFault, inputKeyOf, inputModeOf, isStorageKey, isStored, ownFileFault, ownKeyOf, playable, rangeOf, sliderStep, valueFault } from './playground';
 
 const STEPS: TemplateArgument = { flag: '--max-steps', title: 'Training steps', description: 'How long.', type: 'integer', default: '5000', min: 100, max: 30000 };
 const EXAMPLE = { title: 'Shakespeare (1.1 MB)', url: 'https://example.org/v1/input.txt', bytes: 1115394, sha256: 'a'.repeat(64) };
@@ -225,5 +225,9 @@ describe('the models a machine trains on', () => {
 		expect(modelsOn(menu, ['L4', 'RTX 5090'])).toEqual([{ model: 'RTX 5090' }, { model: 'L4' }]);
 		expect(modelsOn(menu, [])).toEqual([]);
 		expect(modelsOn(menu, null)).toBe(menu);
+	});
+
+	it('offers no card whose machines are all down, so nothing is ordered onto a machine that cannot take it', () => {
+		expect(upModels([{ model: 'RTX 5090', devices: 0 }, { model: 'L4', devices: 2 }])).toEqual([{ model: 'L4', devices: 2 }]);
 	});
 });

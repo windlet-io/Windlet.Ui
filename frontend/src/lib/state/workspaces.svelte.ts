@@ -91,6 +91,11 @@ export function workspaceNameOf(path: string): string | null {
 	return workspaces.list.find((w) => w.workspace_id === shownAccount(path))?.name ?? null;
 }
 
+export function machinesHere(path: string): string {
+	const name = workspaceNameOf(path);
+	return name ? `${name}'s machines` : 'your own machines';
+}
+
 export function isShut(accountId: string): boolean {
 	if (!session.user?.accountId || accountId === session.user.accountId || !workspaces.loaded) return false;
 	return !workspaces.list.some((w) => w.workspace_id === accountId);

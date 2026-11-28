@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import type { Receipt } from '#lib/apiTypes.js';
 	import { formatPrice } from '#lib/format.js';
 	import { atNoPrice, onOwnMachines, ownCard, receiptView, unpricedName } from '#lib/receipt.js';
 	import { quotedNow } from '#lib/state/live.svelte.js';
+	import { machinesHere } from '#lib/state/workspaces.svelte.js';
 
 	let { receipt }: { receipt: Receipt } = $props();
 
@@ -14,7 +16,7 @@
 </script>
 
 {#if own}
-	{#if card}<span class="model">{card}</span>{' '}{/if}on your own machines
+	{#if card}<span class="model">{card}</span>{' '}{/if}on {machinesHere(page.url.pathname)}
 {:else if !quoted}
 	<span class:mono={r.kind === 'size'} class:model={r.kind === 'placed'}>{unpricedName(r)}</span>
 {:else if free && r.kind === 'size'}

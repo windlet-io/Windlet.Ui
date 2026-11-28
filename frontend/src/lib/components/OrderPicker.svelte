@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { page } from '$app/state';
+	import { machinesHere } from '#lib/state/workspaces.svelte.js';
 	import type { OrderTemplate } from '#lib/apiTypes.js';
 	import type { OrderPick, PickTarget } from '#lib/catalogue.js';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
@@ -72,7 +74,7 @@
 >
 	<div class="chosen">
 		<span class="name">{target.model.model}</span>
-		<span class="muted">{formatBytes(target.model.memory_bytes)} · on your own machines</span>
+		<span class="muted">{formatBytes(target.model.memory_bytes)} · on {machinesHere(page.url.pathname)}</span>
 		{#if cardNow(room) === 'queue'}<span class="chip warning">{whyNoRoom(room.short_of) ? `Queues: ${whyNoRoom(room.short_of)}` : 'Queues for a card'}</span>{/if}
 		<button type="button" class="close" aria-label="Close without ordering" disabled={sending} onclick={oncancel}>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
@@ -127,7 +129,7 @@
 	{#if refusal}<p class="error" role="alert">{refusal}</p>{/if}
 
 	<div class="foot">
-		<span class="cost">No price: it runs on your own machines.</span>
+		<span class="cost">No price: it runs on {machinesHere(page.url.pathname)}.</span>
 		<button class="btn-primary" type="submit" disabled={sending}>{sending ? 'Placing…' : 'Place order'}</button>
 	</div>
 </form>

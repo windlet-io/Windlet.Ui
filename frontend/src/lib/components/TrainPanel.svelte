@@ -9,7 +9,7 @@
 	import { fetchOwn } from '#lib/fetchOwn.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
-	import { modelsOn, NOT_ON_MENU, playable } from '#lib/playground.js';
+	import { modelsOn, NOT_ON_MENU, playable, upModels } from '#lib/playground.js';
 	import { wait } from '#lib/wait.js';
 
 	interface Props {
@@ -40,7 +40,7 @@
 	let chosen = $state('');
 	let busy = $state(false);
 	const template = $derived(templates.find((t) => t.name === chosen) ?? templates[0] ?? null);
-	const models = $derived(modelsOn(res.data?.menu?.own_models ?? [], on));
+	const models = $derived(modelsOn(upModels(res.data?.menu?.own_models ?? []), on));
 
 	async function opened(order: string) {
 		const href = accountHref(accountId, `orders/${order}`);

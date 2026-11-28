@@ -108,7 +108,11 @@ export function sliderStep(argument: TemplateArgument): number | null {
 	return 1;
 }
 
-export const NO_MACHINE_ON = 'No machine of yours is on yet: bring one on from Cards, and its cards show here.';
+export const NO_MACHINE_ON = 'No machine here is on just now: bring one on, or back on, from Cards, and its cards show here.';
+
+export function upModels<T extends Pick<OwnModel, 'devices'>>(models: T[]): T[] {
+	return models.filter((m) => m.devices > 0);
+}
 
 export const NOT_ON_MENU = "This machine's cards are not on the menu just now: they show here once it takes orders again.";
 

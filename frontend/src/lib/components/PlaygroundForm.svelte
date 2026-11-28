@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { machinesHere } from '#lib/state/workspaces.svelte.js';
 	import { onMount, untrack } from 'svelte';
 	import type { EarlierRun, OrderTemplate, OwnModel, RunsShort, StoredObject, TemplateArgument } from '#lib/apiTypes.js';
 	import SettingGrid from '#lib/components/SettingGrid.svelte';
@@ -310,7 +312,7 @@
 	{#if refusal}<p class="error" role="alert">{refusal}</p>{/if}
 
 	<div class="foot">
-		<span class="cost">{stage || `No price: it runs on your own machines, and stops after ${formatDuration(template.deadline_seconds)} at most.`}</span>
+		<span class="cost">{stage || `No price: it runs on ${machinesHere(page.url.pathname)}, and stops after ${formatDuration(template.deadline_seconds)} at most.`}</span>
 		<button class="btn-primary" type="submit" disabled={sending || models.length === 0}>{sending ? 'Working…' : 'Train'}</button>
 	</div>
 </form>

@@ -64,7 +64,7 @@
 	const menuUnread = $derived(res.data?.menuUnavailable ?? false);
 	const placedEnds = $derived(placedOver(placed, placed !== null && endsOf(live.facts, placed) > 0, res.data?.endedLoads ?? []));
 	const starting = $derived(holdsLoad(placed, loaded?.order ?? null, placedEnds, unnamed));
-	const noCard = $derived(menuUnread ? 'Your machines could not be read just now.' : 'No machine of yours is on.');
+	const noCard = $derived(menuUnread ? 'Your machines could not be read just now.' : 'No machine here is on just now.');
 
 	$effect(() => {
 		if (unnamed && loaded) unnamed = false;
@@ -278,7 +278,7 @@
 				{/each}
 			</ul>
 			{#if res.data.incomplete}<p class="hint">Not every model may be listed: some could not be read just now, or there are more than this list holds. <button class="link" type="button" onclick={() => res.refresh()}>Read again</button></p>{/if}
-			{#if loaded || starting}<p class="hint">Unload the loaded model first to load another.</p>{:else if !card && menuUnread}<p class="hint">Your machines could not be read just now, so nothing can be loaded yet. <button class="link" type="button" onclick={() => res.refresh()}>Read again</button></p>{:else if !card}<p class="hint">No machine of yours is on yet: bring one on from Cards.</p>{:else}<p class="hint">It runs on your {card}, which whoever runs that machine can read as on any node.</p>{/if}
+			{#if loaded || starting}<p class="hint">Unload the loaded model first to load another.</p>{:else if !card && menuUnread}<p class="hint">Your machines could not be read just now, so nothing can be loaded yet. <button class="link" type="button" onclick={() => res.refresh()}>Read again</button></p>{:else if !card}<p class="hint">No machine here is on just now: bring one on, or back on, from Cards.</p>{:else}<p class="hint">It runs on your {card}, which whoever runs that machine can read as on any node.</p>{/if}
 		{/if}
 	</ContentCard>
 {/if}

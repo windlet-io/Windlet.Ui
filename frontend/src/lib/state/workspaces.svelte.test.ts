@@ -4,7 +4,7 @@ import type { WorkspaceEntry } from '#lib/apiTypes.js';
 import { fetchOwn } from '#lib/fetchOwn.js';
 import { live } from './live.svelte';
 import { setUser } from './session.svelte';
-import { inWorkspace, isShut, loadWorkspaces, recheckWorkspaces, rememberShown, rereadWorkspacesOnStream, shownAccount, whenWorkspacesRead, workspaceNameOf, workspaces } from './workspaces.svelte';
+import { inWorkspace, isShut, machinesHere, loadWorkspaces, recheckWorkspaces, rememberShown, rereadWorkspacesOnStream, shownAccount, whenWorkspacesRead, workspaceNameOf, workspaces } from './workspaces.svelte';
 
 vi.mock('#lib/fetchOwn.js', () => ({ fetchOwn: vi.fn() }));
 
@@ -36,6 +36,7 @@ describe('which account a page is showing', () => {
 		expect(shownAccount(`/accounts/${ME}/bill`)).toBe(ME);
 		expect(inWorkspace(`/accounts/${ME}/bill`)).toBe(false);
 		expect(workspaceNameOf(`/accounts/${ME}`)).toBeNull();
+		expect(machinesHere(`/accounts/${ME}/orders/o-1`)).toBe('your own machines');
 	});
 
 	it('is a workspace the person is in', () => {
@@ -44,6 +45,7 @@ describe('which account a page is showing', () => {
 		expect(shownAccount(`/accounts/${SPACE}/members`)).toBe(SPACE);
 		expect(inWorkspace(`/accounts/${SPACE}/members`)).toBe(true);
 		expect(workspaceNameOf(`/accounts/${SPACE}`)).toBe('Acme');
+		expect(machinesHere(`/accounts/${SPACE}/orders/o-1`)).toBe("Acme's machines");
 	});
 
 	it("falls back to the person's own for one they are not in", () => {
