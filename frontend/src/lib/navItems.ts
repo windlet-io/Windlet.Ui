@@ -1,6 +1,6 @@
 import type { SessionState } from '#lib/state/session.svelte.js';
 
-export type NavId = 'overview' | 'storage' | 'bill' | 'members' | 'nodes' | 'keys';
+export type NavId = 'overview' | 'storage' | 'bill' | 'members';
 
 export interface NavItem {
 	id: NavId;
@@ -20,10 +20,8 @@ function under(segment: string, deep: boolean): (path: string) => boolean {
 }
 
 export const ACCOUNT_NAV: NavItem[] = [
-	{ id: 'overview', label: 'Cards', shortLabel: 'Cards', segment: '', accountBound: true, isActive: (p) => under('', false)(p) || under('orders', true)(p) || under('host/nodes', true)(p) || under('playground', true)(p) },
-	{ id: 'storage', label: 'Storage', shortLabel: 'Storage', segment: 'storage', accountBound: true, isActive: under('storage', true) },
-	{ id: 'nodes', label: 'Nodes', shortLabel: 'Nodes', segment: 'host', accountBound: true, isActive: under('host', false) },
-	{ id: 'keys', label: 'Node keys', shortLabel: 'Keys', segment: 'host/keys', accountBound: true, isActive: under('host/keys', true) }
+	{ id: 'overview', label: 'Cards', shortLabel: 'Cards', segment: '', accountBound: true, isActive: (p) => under('', false)(p) || under('orders', true)(p) || under('host', true)(p) || under('playground', true)(p) },
+	{ id: 'storage', label: 'Storage', shortLabel: 'Storage', segment: 'storage', accountBound: true, isActive: under('storage', true) }
 ];
 
 export const MEMBERS_NAV: NavItem = { id: 'members', label: 'Members', shortLabel: 'Members', segment: 'members', accountBound: true, isActive: under('members', true) };
@@ -55,12 +53,12 @@ const NAME_OF: Record<string, string> = {
 	storage: 'Storage',
 	members: 'Members',
 	workspaces: 'Workspaces',
-	host: 'Nodes',
-	'host/keys': 'Node keys'
+	host: 'All machines',
+	keys: 'Bring a machine on'
 };
 
 export function isHomePage(path: string): boolean {
-	return /^\/accounts\/[^/]+(\/(bill|account|activate|storage|members|workspaces|host|host\/keys))?\/?$/.test(path);
+	return /^\/accounts\/[^/]+(\/(bill|account|activate|storage|members|workspaces))?\/?$/.test(path);
 }
 
 export function homeTitleOf(path: string): string {
@@ -87,6 +85,8 @@ export function breadcrumbOf(path: string): Crumb[] {
 			continue;
 		}
 		if (i === 1 && segments[2] === 'host' && seg === 'nodes') continue;
+		if (i === 0 && seg === 'host') crumbs.push({ label: 'Cards', href: home });
+		if (i === 0 && seg === 'host' && segments[3] === 'keys') continue;
 		if (seg === 'playground' && i === 0) crumbs.push({ label: 'Cards', href: home });
 		if (seg === 'orders' && i === 0) crumbs.push({ label: 'Cards', href: home });
 		else crumbs.push({ label: order ? `Order ${seg.slice(0, 8)}` : (NAME_OF[seg] ?? seg), href });

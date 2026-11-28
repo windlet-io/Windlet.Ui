@@ -71,6 +71,7 @@
 			nodeHref={(node) => accountHref(accountId, `host/nodes/${node}`)}
 			orderHref={(order) => accountHref(accountId, `orders/${order}`)}
 			bringOnHref={accountHref(accountId, 'host/keys')}
+			allHref={accountHref(accountId, 'host')}
 			trainHref={accountHref(accountId, 'playground')}
 			modelsHref={`${accountHref(accountId, 'playground')}#models`}
 			onpick={(pick) => (picked = pick)}

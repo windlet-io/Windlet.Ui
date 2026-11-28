@@ -33,7 +33,7 @@
 	const retiredShown = $derived(retiredPaging.of(apart.retired));
 </script>
 
-<PageIntro label="About Nodes" text="A node is a GPU machine of yours connected to Windlet. It runs this account's jobs." />
+<PageIntro label="About machines" text="A node is a GPU machine of yours connected to Windlet. It runs this account's jobs." />
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see your nodes." />
 
@@ -42,7 +42,7 @@
 		<div class="panel">
 			<EmptyState
 				title="No node yet"
-				description="Name a node under Node keys: it gives the key once, with the steps that install the node on your machine. The node shows here once registered, then up or lost as Windlet hears from it."
+				description="Name a node under Bring a machine on: it gives the key once, with the steps that install the node on your machine. The node shows here once registered, then up or lost as Windlet hears from it."
 			>
 				<a class="btn-secondary" href={accountHref(accountId, 'host/keys')}>Add a node</a>
 			</EmptyState>
@@ -57,7 +57,7 @@
 			<Pager shown={nodesShown} paging={nodePaging} label="Pages of nodes" />
 		{:else}
 			<div class="panel">
-				<EmptyState title="No node serving" description="Every node of this account is retired. Add one under Node keys.">
+				<EmptyState title="No node serving" description="Every node of this account is retired. Add one under Bring a machine on.">
 					<a class="btn-secondary" href={accountHref(accountId, 'host/keys')}>Add a node</a>
 				</EmptyState>
 			</div>

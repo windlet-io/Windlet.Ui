@@ -65,7 +65,8 @@ describe('the public docs', () => {
 			'docker run --rm --network none --read-only --tmpfs /tmp --tmpfs /output --tmpfs /work --user 65534:65534 --gpus all <image> <args>'
 		);
 		expect(words('train-a-small-gpt')).toContain('CUDA 13');
-		expect(words('connect-a-machine')).toContain('Keys on a phone');
+		expect(words('connect-a-machine')).toContain('Open Cards and choose Bring a machine on');
+		expect(words('connect-a-machine')).not.toContain('Open Node keys');
 	});
 
 	it('name the recipes an agent follows by their ids', () => {

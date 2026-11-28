@@ -106,7 +106,7 @@
 		}
 		const clash = ownKeyClash(inputs.filter((a) => sources[a.flag] === 'own' && files[a.flag]).map((a) => ({ flag: a.flag, file: files[a.flag]! })));
 		if (clash && !found[clash]) found[clash] = 'Another file here has the same name: rename one, so each goes to its own key.';
-		if (!model) found.model = menuUnavailable ? 'Your cards could not be read just now: try again in a moment.' : 'Bring a machine on under Nodes to run this.';
+		if (!model) found.model = menuUnavailable ? 'Your cards could not be read just now: try again in a moment.' : 'Bring a machine on from Cards to run this.';
 		return found;
 	}
 

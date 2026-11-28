@@ -4,30 +4,28 @@ import { accountIdOf, ACCOUNT_NAV, backLinkOf, breadcrumbOf, homeTitleOf, isHome
 const A = '/accounts/00000000-0000-4000-8000-000000000001';
 
 describe('navigation', () => {
-	it('lists one space: the cards and their orders, the storage, the nodes and their keys, and the members in a workspace', () => {
+	it('lists one space: the cards with everything under them, the storage, and the members in a workspace (spec#372)', () => {
 		expect(ACCOUNT_NAV.map((i) => [i.label, i.segment])).toEqual([
 			['Cards', ''],
-			['Storage', 'storage'],
-			['Nodes', 'host'],
-			['Node keys', 'host/keys']
+			['Storage', 'storage']
 		]);
 		expect(navItemsOf()).toBe(ACCOUNT_NAV);
-		expect(navItemsOf(true).map((i) => i.id)).toEqual(['overview', 'storage', 'nodes', 'keys', 'members']);
+		expect(navItemsOf(true).map((i) => i.id)).toEqual(['overview', 'storage', 'members']);
 	});
 
 	it("keeps every phone tab's label to the width of 'Members', so every tab in a workspace fits at 375 px uncut", () => {
-		expect(navItemsOf(true).map((i) => i.shortLabel)).toEqual(['Cards', 'Storage', 'Nodes', 'Keys', 'Members']);
+		expect(navItemsOf(true).map((i) => i.shortLabel)).toEqual(['Cards', 'Storage', 'Members']);
 		for (const item of navItemsOf(true)) expect(item.shortLabel.length).toBeLessThanOrEqual('Members'.length);
 	});
 
-	it("marks one entry active: Cards on its own path, an order's, a machine's and the Playground's, Nodes on the list alone", () => {
+	it("marks one entry active: Cards on its own path, an order's, a machine's, every machine's list, Bring a machine on and the Playground", () => {
 		const active = (p: string) => navItemsOf().filter((i) => i.isActive(p)).map((i) => i.id);
 		expect(active(A)).toEqual(['overview']);
 		expect(active(`${A}/`)).toEqual(['overview']);
 		expect(active(`${A}/account`)).toEqual([]);
-		expect(active(`${A}/host`)).toEqual(['nodes']);
+		expect(active(`${A}/host`)).toEqual(['overview']);
 		expect(active(`${A}/host/nodes/node-a1`)).toEqual(['overview']);
-		expect(active(`${A}/host/keys`)).toEqual(['keys']);
+		expect(active(`${A}/host/keys`)).toEqual(['overview']);
 		expect(active(`${A}/playground`)).toEqual(['overview']);
 		expect(active(`${A}/storage`)).toEqual(['storage']);
 	});
@@ -44,13 +42,11 @@ describe('navigation', () => {
 		expect(isHomePage(A)).toBe(true);
 		expect(isHomePage(`${A}/bill`)).toBe(true);
 		expect(isHomePage(`${A}/account`)).toBe(true);
-		expect(isHomePage(`${A}/host`)).toBe(true);
-		expect(isHomePage(`${A}/host/keys`)).toBe(true);
+		expect(isHomePage(`${A}/host`)).toBe(false);
+		expect(isHomePage(`${A}/host/keys`)).toBe(false);
 		expect(isHomePage(`${A}/host/nodes/node-a1`)).toBe(false);
 		expect(homeTitleOf(A)).toBe('Cards');
 		expect(homeTitleOf(`${A}/bill`)).toBe('Bill');
-		expect(homeTitleOf(`${A}/host`)).toBe('Nodes');
-		expect(homeTitleOf(`${A}/host/keys/`)).toBe('Node keys');
 		expect(isHomePage(`${A}/storage`)).toBe(true);
 		expect(homeTitleOf(`${A}/storage`)).toBe('Storage');
 		expect(isHomePage(`${A}/orders`)).toBe(false);
@@ -69,8 +65,20 @@ describe('navigation', () => {
 			{ label: 'node-a1', href: `${A}/host/nodes/node-a1` }
 		]);
 		expect(backLinkOf(`${A}/host/nodes/node-a1`)).toEqual({ label: 'Cards', href: A });
-		expect(backLinkOf(`${A}/host`)).toBeNull();
-		expect(backLinkOf(`${A}/host/keys`)).toBeNull();
+	});
+
+	it('puts every machine and Bring a machine on under Cards, off the rail, at the links they always had (spec#372)', () => {
+		expect(breadcrumbOf(`${A}/host`)).toEqual([
+			{ label: 'Cards', href: A },
+			{ label: 'All machines', href: `${A}/host` }
+		]);
+		expect(breadcrumbOf(`${A}/host/keys`)).toEqual([
+			{ label: 'Cards', href: A },
+			{ label: 'Bring a machine on', href: `${A}/host/keys` }
+		]);
+		expect(backLinkOf(`${A}/host`)).toEqual({ label: 'Cards', href: A });
+		expect(backLinkOf(`${A}/host/keys`)).toEqual({ label: 'Cards', href: A });
+		expect(movedToHost(`${A}/nodes`)).toBe(`${A}/host`);
 	});
 
 	it('puts the Playground under Cards, off the rail (spec#372)', () => {

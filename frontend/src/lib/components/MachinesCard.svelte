@@ -16,12 +16,13 @@
 		nodeHref: (node: string) => string;
 		orderHref: (order: string) => string;
 		bringOnHref: string;
+		allHref: string;
 		trainHref: string;
 		modelsHref: string;
 		onpick?: (pick: OrderPick) => void;
 	}
 
-	let { machines, menu, unavailable = false, nodesUnavailable = false, nodeHref, orderHref, bringOnHref, trainHref, modelsHref, onpick }: Props = $props();
+	let { machines, menu, unavailable = false, nodesUnavailable = false, nodeHref, orderHref, bringOnHref, allHref, trainHref, modelsHref, onpick }: Props = $props();
 
 	const ABOUT = 'Each machine of yours with its cards, and what each card runs now. Open a machine for its readings, settings and the orders it ran. An order of a card runs only on your machines, at no price.';
 
@@ -141,6 +142,10 @@
 				{/if}
 			</div>
 		{/if}
+		<p class="more">
+			<a class="more-link" href={allHref}>All machines, retired ones and who used them</a>
+			<a class="more-link" href={bringOnHref}>Bring a machine on</a>
+		</p>
 	{/if}
 </ContentCard>
 
@@ -402,6 +407,30 @@
 
 	.bring {
 		margin-top: 10px;
+	}
+
+	.more {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 18px;
+		margin: 14px 0 0;
+		padding-top: 10px;
+		border-top: 1px solid var(--color-border);
+		font-size: 0.8rem;
+	}
+
+	.more-link {
+		min-height: 32px;
+		display: inline-flex;
+		align-items: center;
+		color: var(--color-text-med);
+		text-decoration: none;
+	}
+
+	.more-link:hover,
+	.more-link:focus-visible {
+		color: var(--color-accent);
+		text-decoration: underline;
 	}
 
 	.links {

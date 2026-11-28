@@ -75,7 +75,7 @@ export function guides(bestEndpoint: string): Guide[] {
 							kind: 'steps',
 							items: [
 								`Sign up on ${BRAND}. For a team, open a workspace under Workspaces, in your account's menu at the top, and invite your people: a team's machines go on its workspace. On a workspace, anyone in it brings a machine of their own on, and its owner and admins manage every machine.`,
-								'Open Node keys (Keys on a phone). Under Bring a machine on, name the node in lowercase letters, digits and hyphens, such as lab-a, and choose Get the startup script.',
+								'Open Cards and choose Bring a machine on, under Your machines. Name the node in lowercase letters, digits and hyphens, such as lab-a, and choose Get the startup script.',
 								'The script is shown once, and its token works once, until the time it shows. Save it on the machine in a file only you can read, such as windlet-node.sh.',
 								'Run it as root on the machine. The machine makes its own key, claims the node, and starts taking jobs with nothing more to do.',
 								'Open Nodes: the node shows there, up once it is heard.'
