@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import type { NodeDetail } from '#lib/apiTypes.js';
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import DeviceTable from '#lib/components/DeviceTable.svelte';
@@ -10,6 +11,9 @@
 	import StatTile from '#lib/components/StatTile.svelte';
 	import WorkloadTable from '#lib/components/WorkloadTable.svelte';
 	import { formatDate, formatTime } from '#lib/format.js';
+	import { accountHref } from '#lib/navItems.js';
+	import { machineOutputs, OUTPUT_LABEL, OUTPUT_MOVES } from '#lib/output.js';
+	import { imageName } from '#lib/orderRows.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { factsSince, foldNodeWorkloads, layNodeStates } from '#lib/liveFold.js';
 	import { layNodeReadings } from '#lib/nodeReadings.js';
@@ -21,6 +25,7 @@
 	const res = new OwnResource<NodeDetail>();
 	res.rereadOnRunEdges();
 	res.rereadOnNodeChanges();
+	res.rereadOnFacts(OUTPUT_MOVES);
 
 	onMount(() => {
 		void res.load();
@@ -33,6 +38,10 @@
 	const workloadPaging = new Paging('node-workloads');
 	const workloadsShown = $derived(workloadPaging.of([...live, ...ended]));
 	const cards = $derived(cardsOf(node?.devices ?? []));
+	const outputs = $derived(machineOutputs(workloads));
+	const outputPaging = new Paging('node-outputs');
+	const outputsShown = $derived(outputPaging.of(outputs));
+	const orderHref = (order: string) => accountHref(page.params.accountId ?? '', `orders/${order}`);
 </script>
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} />
@@ -66,11 +75,36 @@
 			{:else}
 				<StatTile label="Cards for orders" value={`${cards.cards - cards.held} / ${cards.cards}`} sub={heldText(cards.held)} />
 			{/if}
-			<StatTile label="Workloads live" value={String(live.length)} sub="on this node now" live={live.length > 0} />
+			<StatTile label="Orders live" value={String(live.length)} sub="on this machine now" live={live.length > 0} />
 		</div>
 		<p class="details">{nodeDetails(n, formatDate).join(' · ')}</p>
 		{#if n.failed_build}
 			<p class="failed">The build <span class="mono">{shortBuild(n.failed_build)}</span> did not come up on this host, so its installer put the node's build back; that build is never installed here again.</p>
+		{/if}
+
+		<ContentCard title="Orders on this machine" subtitle="Live first, then ended; open one of yours for its logs, stats and output" info>
+			{#if live.length === 0 && ended.length === 0}
+				<EmptyState title="Nothing has run here" description="An order placed on this machine shows here, from placed to ended." />
+			{:else}
+				<WorkloadTable workloads={workloadsShown.items} {orderHref} />
+				<Pager shown={workloadsShown} paging={workloadPaging} label="Pages of orders" />
+			{/if}
+		</ContentCard>
+
+		{#if outputs.length > 0}
+			<ContentCard title="Outputs" subtitle="What your orders here left in /output, the newest first; open one for its files" info>
+				<div class="outputs">
+					{#each outputsShown.items as o (o.order)}
+						{@const st = OUTPUT_LABEL[o.output_state]}
+						<a class="output" href={`${orderHref(o.order)}`}>
+							<span class="out-what mono">{imageName(o.image) ?? o.order.slice(0, 8)}</span>
+							<span class="out-meta muted"><span class="mono">{o.order.slice(0, 8)}</span>{#if o.ended_at}{` · ended ${formatTime(o.ended_at)}`}{/if}</span>
+							<span class="status-line {st.tone}"><span class="status-dot {st.tone}"></span>{st.label}</span>
+						</a>
+					{/each}
+				</div>
+				<Pager shown={outputsShown} paging={outputPaging} label="Pages of outputs" />
+			</ContentCard>
 		{/if}
 
 		<ContentCard title="Devices" subtitle={`${n.devices.length} on ${n.name}`}>
@@ -81,14 +115,6 @@
 			<NodeSettingsCard settings={res.data.settings ?? null} said={n.settings_said} node={n.name} reporting={n.state === 'up' && n.observed_at !== null} onchanged={() => res.refresh()} />
 		{/if}
 
-		<ContentCard title="Workloads on this node" subtitle="Live first, as the platform places them" info>
-			{#if live.length === 0 && ended.length === 0}
-				<EmptyState title="Nothing has run here" description="A workload placed on this node shows up here, from queued to ended." />
-			{:else}
-				<WorkloadTable workloads={workloadsShown.items} />
-				<Pager shown={workloadsShown} paging={workloadPaging} label="Pages of workloads" />
-			{/if}
-		</ContentCard>
 	</div>
 {/if}
 
@@ -129,5 +155,47 @@
 	.details {
 		font-size: 0.78rem;
 		color: var(--color-text-lo);
+	}
+
+	.outputs {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+		gap: 10px;
+	}
+
+	.output {
+		min-height: 44px;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		padding: 10px 12px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: var(--color-surface-tint);
+		color: var(--color-text-hi);
+		text-decoration: none;
+		transition:
+			border-color 0.15s ease,
+			background 0.15s ease;
+	}
+
+	.output:hover,
+	.output:focus-visible {
+		border-color: var(--color-row-active-border);
+		background: var(--color-row-hover-bg);
+	}
+
+	.output:hover .out-what {
+		color: var(--color-accent);
+	}
+
+	.out-what {
+		font-weight: 600;
+		font-size: 0.85rem;
+		overflow-wrap: anywhere;
+	}
+
+	.out-meta {
+		font-size: 0.74rem;
 	}
 </style>

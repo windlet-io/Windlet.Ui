@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { JobOutput } from './apiTypes';
-import { listingOf, outputNotice, showsOutput } from './output';
+import { listingOf, machineOutputs, outputNotice, showsOutput } from './output';
 
 const stored: JobOutput = {
 	order: 'o-1',
@@ -34,5 +34,22 @@ describe("an order's output", () => {
 		expect(outputNotice('failed', null)).toBe('Not stored.');
 		expect(outputNotice('forgotten', null)).toBe('Deleted with forget-job-output.');
 		expect(outputNotice('stored', null)).toBeNull();
+	});
+});
+
+describe("a machine's outputs", () => {
+	const w = (order: string, holder: string, output_state: JobOutput['state'] | undefined, ended_at: string | null) => ({ order, holder, output_state, ended_at });
+
+	it("lists the account's own orders whose output is stored, uploading or not stored, the newest end first, never another account's, an unended one or a deleted one", () => {
+		const shown = machineOutputs([
+			w('old', 'self', 'stored', '2026-11-27T09:00:00Z'),
+			w('none', 'self', 'none', '2026-11-28T09:00:00Z'),
+			w('theirs', 'ab12cd34', 'stored', '2026-11-28T10:00:00Z'),
+			w('gone', 'self', 'forgotten', '2026-11-28T11:00:00Z'),
+			w('up', 'self', 'pending', '2026-11-28T08:00:00+02:00'),
+			w('bad', 'self', 'failed', '2026-11-28T07:00:00Z'),
+			w('live', 'self', undefined, null)
+		]);
+		expect(shown.map((o) => o.order)).toEqual(['bad', 'up', 'old']);
 	});
 });

@@ -4,12 +4,12 @@
 	import { formatDuration, formatPrice, formatTime } from '#lib/format.js';
 	import { liveSeconds } from '#lib/numbers.js';
 	import { shortDeviceId } from '#lib/nodes.js';
-	import { cardOf } from '#lib/orderRows.js';
+	import { cardOf, imageName } from '#lib/orderRows.js';
 	import { quotedNow } from '#lib/state/live.svelte.js';
 	import { clock } from '#lib/state/clock.svelte.js';
 	import PhaseChip from './PhaseChip.svelte';
 
-	let { workloads }: { workloads: Workload[] } = $props();
+	let { workloads, orderHref }: { workloads: Workload[]; orderHref: (order: string) => string } = $props();
 
 	const quoted = $derived(quotedNow());
 </script>
@@ -18,7 +18,8 @@
 	<table class="data-table">
 		<thead>
 			<tr>
-				<th>Account</th>
+				<th>Order</th>
+				<th>What ran</th>
 				<th>Card</th>
 				<th>Device</th>
 				<th>Phase</th>
@@ -31,7 +32,8 @@
 		<tbody>
 			{#each workloads as w (w.order)}
 				<tr>
-					<td data-label="Account">{#if w.holder === 'self'}<span class="chip neutral">yours</span>{:else}<span class="mono">{w.holder}</span>{/if}</td>
+					<td data-label="Order">{#if w.holder === 'self'}<a class="mono" href={orderHref(w.order)}>{w.order.slice(0, 8)}</a>{#if w.attempt > 1}<span class="muted"> · attempt {w.attempt}</span>{/if}{:else}<span class="muted">another account's</span> <span class="mono">{w.holder}</span>{/if}</td>
+					<td data-label="What ran" class="mono">{w.holder === 'self' ? (imageName(w.image) ?? '—') : '—'}</td>
 					<td data-label="Card" class="mono">{cardOf(w)}</td>
 					<td data-label="Device" class="mono" title={w.device ?? undefined}>{w.device ? shortDeviceId(w.device) : '—'}</td>
 					<td data-label="Phase"><PhaseChip phase={w.phase} outcome={w.outcome} /></td>
@@ -42,7 +44,7 @@
 				</tr>
 				{#if w.reason && w.outcome !== 'finished'}
 					<tr class="reason-row">
-						<td class="wide muted" data-label="Why" colspan={quoted ? 8 : 7}>{w.reason}</td>
+						<td class="wide muted" data-label="Why" colspan={quoted ? 9 : 8}>{w.reason}</td>
 					</tr>
 				{/if}
 			{/each}
