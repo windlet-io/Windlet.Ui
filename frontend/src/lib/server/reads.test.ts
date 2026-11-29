@@ -404,7 +404,23 @@ describe('the account reads', () => {
 		});
 		expect(await (await readJob(eventFor(asFetch(fetchFn), `/orders/${order}`, { order }))).json()).toEqual(GET_JOB_STATS);
 		expect(await (await readJobLogs(eventFor(asFetch(fetchFn), `/orders/${order}/logs?after=1&wait=20`, { order }))).json()).toEqual(GET_JOB_LOGS);
-		expect(asked(fetchFn)).toEqual([`${QUERIES}/get-job-stats?order=${order}`, page]);
+		expect(asked(fetchFn)).toEqual([`${QUERIES}/get-job-stats?order=${order}`, `${QUERIES}/get-templates`, page]);
+	});
+
+	it("lay over an order's stats what its template says its training lines measure, found by the order's image, and nothing when no template of that image names any (spec#380)", async () => {
+		env.WINDLET_API_URL = API;
+		const order = GET_JOB_STATS.order.order;
+		const image = 'registry.windlet.io/playground/fine-tune@sha256:' + 'a'.repeat(64);
+		const measures = [{ name: 'val_exact', title: 'Answers exactly right', description: 'The share it answers exactly.', better: 'higher' }];
+		const template = { name: 'fine-tune', title: 'Fine-tune', description: 'Teaches.', image, args: ['--steps', '200'], deadline_seconds: 14400 };
+		const serving = (templates: unknown[]) =>
+			servingApi(API, ME, {
+				[`${QUERIES}/get-job-stats?order=${order}`]: () => answer(200, { ...GET_JOB_STATS, order: { ...GET_JOB_STATS.order, image } }),
+				[`${QUERIES}/get-templates`]: () => answer(200, { templates })
+			});
+		const read = async (templates: unknown[]) => (await (await readJob(eventFor(asFetch(serving(templates)), `/orders/${order}`, { order }))).json()) as { measures?: unknown };
+		expect((await read([{ ...template, image: 'busybox', measures }, { ...template, measures }])).measures).toEqual(measures);
+		expect(await read([{ ...template, measures: [] }, { ...template, image: 'busybox', measures }])).not.toHaveProperty('measures');
 	});
 
 	it('lay what a queued order waits for from get-order over its stats, which never tell it, and ask get-order only while it is queued (spec#272)', async () => {
@@ -416,7 +432,7 @@ describe('the account reads', () => {
 			[`${QUERIES}/get-order?order=${order}`]: () => answer(200, { order: { ...queued.order, waits_for: ['port'] } })
 		});
 		expect(await (await readJob(eventFor(asFetch(fetchFn), `/orders/${order}`, { order }))).json()).toEqual({ ...queued, order: { ...queued.order, waits_for: ['port'] } });
-		expect(asked(fetchFn)).toEqual([`${QUERIES}/get-job-stats?order=${order}`, `${QUERIES}/get-order?order=${order}`]);
+		expect(asked(fetchFn)).toEqual([`${QUERIES}/get-job-stats?order=${order}`, `${QUERIES}/get-templates`, `${QUERIES}/get-order?order=${order}`]);
 	});
 
 	it('serve a queued order its stats, saying nothing of what it waits for, when get-order does not answer, and log why', async () => {

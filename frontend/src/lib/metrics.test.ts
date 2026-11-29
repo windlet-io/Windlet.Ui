@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { JobLogLine } from './apiTypes';
-import { bestOf, emptyMetrics, METRIC_LINE_MAX, METRIC_NAMES_MAX, metricChartsOf, metricLineOf, METRICS_PREFIX, takeMetrics } from './metrics';
+import { bestOf, betterOf, emptyMetrics, METRIC_LINE_MAX, METRIC_NAMES_MAX, metricChartsOf, metricLineOf, METRICS_PREFIX, takeMetrics } from './metrics';
 
 const AT = '2026-11-09T10:00:00Z';
 const out = (seq: number, text: string): JobLogLine => ({ seq, stream: 'out', at: AT, text });
@@ -129,6 +129,25 @@ describe('the charts of a run', () => {
 			{ x: 300, value: 2.0 }
 		]);
 		expect(charts[1]!.series[0]!.points.map((p) => p.x)).toEqual([0, 100]);
+	});
+
+	it("names a chart and its series as the order's template says its measures, each with its sentence, and sets aside what is no score (spec#380)", () => {
+		const measures = [
+			{ name: 'loss', title: 'Training error', description: 'On what it trains on.', better: 'lower' as const },
+			{ name: 'val_loss', title: 'Held-back error', description: 'On what it never trains on.', better: 'lower' as const },
+			{ name: 'lr', title: 'Learning rate', description: 'A setting.', better: null }
+		];
+		const charts = metricChartsOf(read, measures);
+		expect(charts.map((c) => [c.title, c.series.map((s) => s.label), c.notes.map((n) => n.name), c.aside, betterOf(c)])).toEqual([
+			['loss', ['Training error', 'Held-back error'], ['loss', 'val_loss'], false, 'lower is better'],
+			['Learning rate', ['Learning rate'], ['lr'], true, null],
+			['val_accuracy', ['val_accuracy'], [], true, null]
+		]);
+		expect(metricChartsOf(read).map((c) => [c.title, c.aside, c.notes])).toEqual([
+			['loss', false, []],
+			['lr', false, []],
+			['val_accuracy', false, []]
+		]);
 	});
 
 	it('names the step of the lowest validation loss as the best, and how far the run went past it', () => {

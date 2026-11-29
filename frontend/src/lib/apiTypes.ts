@@ -321,6 +321,13 @@ export interface TemplateArgument {
 	example?: TemplateExample | null;
 }
 
+export interface TemplateMeasure {
+	name: string;
+	title: string;
+	description: string;
+	better: 'higher' | 'lower' | null;
+}
+
 export interface OrderTemplate {
 	name: string;
 	title: string;
@@ -331,6 +338,7 @@ export interface OrderTemplate {
 	disk_bytes?: number | null;
 	memory_bytes?: number | null;
 	arguments?: TemplateArgument[];
+	measures?: TemplateMeasure[];
 	contract?: string | null;
 	resume?: string[] | null;
 	resume_file?: string | null;
@@ -659,6 +667,7 @@ export interface JobStatsPoint {
 
 export interface JobStats {
 	order: Order;
+	measures?: TemplateMeasure[];
 	run_seconds: number;
 	billed_seconds: number;
 	cost: number;

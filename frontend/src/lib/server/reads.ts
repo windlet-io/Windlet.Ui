@@ -4,6 +4,7 @@ import { isNodeName, isOrderId } from '#lib/ids.js';
 import { isStorageKey } from '#lib/playground.js';
 import { STORAGE_LIMIT } from '#lib/storage.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
+import { measuresFor } from '#lib/metrics.js';
 import { loadableOf } from '#lib/models.js';
 import { resumeNamesOf, RUNS_READ, runsOf } from '#lib/resume.js';
 import { emptyUsage } from './empty';
@@ -138,7 +139,9 @@ export async function readJob(event: RequestEvent): Promise<Response> {
 	if (!isOrderId(order)) return json({ error: 'Not found.' }, 404);
 	return proxyQueries<JobStats>(event, {
 		read: async (run) => {
-			const stats = await run<JobStats>('get-job-stats', { order });
+			const [read, catalogue] = await Promise.all([run<JobStats>('get-job-stats', { order }), run<{ templates: OrderTemplate[] }>('get-templates').catch(() => ({ templates: [] }))]);
+			const measures = measuresFor(read.order.image, catalogue.templates);
+			const stats = measures.length > 0 ? { ...read, measures } : read;
 			if (stats.order.phase !== 'queued') return stats;
 			const one = await run<{ order: Order }>('get-order', { order }).catch((err: unknown) => {
 				console.error(`[proxy] ${event.url.pathname}: get-order did not answer, so what the queued order waits for is left out: ${err instanceof Error ? err.message : String(err)}`);

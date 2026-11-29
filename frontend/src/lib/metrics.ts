@@ -1,4 +1,4 @@
-import type { JobLogLine } from './apiTypes';
+import type { JobLogLine, OrderTemplate, TemplateMeasure } from './apiTypes';
 import type { SeriesPoint } from './charts';
 
 export const METRICS_PREFIX = 'windlet-training/1 ';
@@ -24,12 +24,16 @@ export interface MetricsRead {
 
 export interface MetricSeries {
 	name: string;
+	label: string;
 	points: SeriesPoint[];
 }
 
 export interface MetricChart {
 	name: string;
+	title: string;
 	series: MetricSeries[];
+	notes: TemplateMeasure[];
+	aside: boolean;
 }
 
 export interface Best {
@@ -107,9 +111,16 @@ export function takeMetrics(read: MetricsRead, lines: JobLogLine[]): MetricsRead
 	return next;
 }
 
-export function metricChartsOf(read: MetricsRead): MetricChart[] {
+export function measuresFor(image: string | null | undefined, templates: OrderTemplate[]): TemplateMeasure[] {
+	if (!image) return [];
+	return templates.find((t) => t.image === image && (t.measures?.length ?? 0) > 0)?.measures ?? [];
+}
+
+export function metricChartsOf(read: MetricsRead, measures: TemplateMeasure[] = []): MetricChart[] {
+	const said = new Map(measures.map((m) => [m.name, m]));
 	const seriesOf = (name: string): MetricSeries => ({
 		name,
+		label: said.get(name)?.title ?? name,
 		points: read.points.filter((p) => name in p.values).map((p) => ({ x: p.step, value: p.values[name]! }))
 	});
 	const charts: MetricChart[] = [];
@@ -117,9 +128,16 @@ export function metricChartsOf(read: MetricsRead): MetricChart[] {
 		const validates = name.startsWith(VALIDATION) ? name.slice(VALIDATION.length) : null;
 		if (validates !== null && read.names.includes(validates)) continue;
 		const validation = `${VALIDATION}${name}`;
-		charts.push({ name, series: read.names.includes(validation) ? [seriesOf(name), seriesOf(validation)] : [seriesOf(name)] });
+		const series = read.names.includes(validation) ? [seriesOf(name), seriesOf(validation)] : [seriesOf(name)];
+		const notes = series.flatMap((s) => said.get(s.name) ?? []);
+		charts.push({ name, title: series.length === 1 ? series[0]!.label : name, series, notes, aside: measures.length > 0 && !notes.some((m) => m.better !== null) });
 	}
 	return charts;
+}
+
+export function betterOf(chart: MetricChart): string | null {
+	const ways = [...new Set(chart.notes.flatMap((m) => m.better ?? []))];
+	return ways.length === 1 ? `${ways[0]} is better` : null;
 }
 
 export function bestOf(read: MetricsRead): Best | null {

@@ -23,9 +23,10 @@
 		format: (value: number) => string;
 		formatX?: (x: number) => string;
 		mark?: Mark | null;
+		ends?: boolean;
 	}
 
-	let { title, series, domain, range, format, formatX = (x) => formatClock(new Date(x).toISOString()), mark = null }: Props = $props();
+	let { title, series, domain, range, format, formatX = (x) => formatClock(new Date(x).toISOString()), mark = null, ends = false }: Props = $props();
 
 	const W = 600;
 	const H = 140;
@@ -137,6 +138,12 @@
 				</span>
 			{/if}
 		</div>
+		{#if ends}
+			<div class="ends num" aria-hidden="true">
+				<span>{formatX(domain.from)}</span>
+				<span>{formatX(domain.to)}</span>
+			</div>
+		{/if}
 	</div>
 </figure>
 
@@ -203,6 +210,14 @@
 		font-size: 0.68rem;
 		color: var(--color-text-lo);
 		text-align: right;
+	}
+
+	.ends {
+		grid-column: 2;
+		display: flex;
+		justify-content: space-between;
+		font-size: 0.68rem;
+		color: var(--color-text-lo);
 	}
 
 	.plot {
