@@ -28,6 +28,7 @@
 	import { METRICS_PREFIX } from '#lib/metrics.js';
 	import { OrderMetrics } from '#lib/metrics.svelte.js';
 	import { showsOutput } from '#lib/output.js';
+	import OrderRan from '#lib/components/OrderRan.svelte';
 	import OutputCard from '#lib/components/OutputCard.svelte';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
@@ -121,6 +122,7 @@
 			{#if order.ended_at}<span class="muted">ended {formatTime(order.ended_at)}</span>{/if}
 			{#if stoppable(order) && page.params.accountId}<span class="stop"><StopOrder accountId={page.params.accountId} {order} /></span>{/if}
 		</div>
+		<OrderRan {order} accountId={page.params.accountId ?? ''} />
 		{#if fetching ?? before?.notice}<p class="reason muted">{fetching ?? before?.notice}</p>{/if}
 		{#if waits}<p class="reason muted">{waits}</p>{/if}
 		{#if exited}<p class="reason muted">{exited}</p>{/if}

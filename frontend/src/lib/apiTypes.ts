@@ -141,6 +141,7 @@ export interface Order {
 	size: string | null;
 	asked?: string | null;
 	image?: string | null;
+	inputs?: string[];
 	ordered_by?: string | null;
 	ordered_by_kind?: 'person' | 'agent' | null;
 	ordered_by_key?: string | null;

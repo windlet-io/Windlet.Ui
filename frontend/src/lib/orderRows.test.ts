@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardOf, cardsFree, emailsOf, imageName, placedBy, runningSub, shortOrderId, whyOf } from './orderRows';
+import { cardOf, cardsFree, emailsOf, imageName, inputLinkOf, placedBy, runningSub, shortOrderId, whyOf } from './orderRows';
 
 const OWN = { asked: 'own', accepted: [{ offer: 'own', model: 'NVIDIA GeForce RTX 5090', price_per_second: 0 }], offer: 'own', model: 'NVIDIA GeForce RTX 5090', price_per_second: 0, currency: 'EUR' };
 const ME = 'me-0001';
@@ -8,6 +8,19 @@ const emails = emailsOf([
 	{ member_id: ME, email: 'me@example.test', role: 'owner', joined_at: null },
 	{ member_id: MARIA, email: 'maria@example.test', role: 'member', joined_at: null }
 ]);
+
+describe('what an order read (spec#374)', () => {
+	const order = '0b0e6f3a-5d2c-4e1b-9a7f-3c1d2e4f5a6b';
+
+	it('leads a stored key and a prefix to Storage, showing only it', () => {
+		expect(inputLinkOf('acc', 'data/train set.jsonl')).toEqual({ key: 'data/train set.jsonl', label: 'data/train set.jsonl', href: '/accounts/acc/storage?under=data%2Ftrain%20set.jsonl', title: 'This file, in Storage' });
+		expect(inputLinkOf('acc', 'data/').title).toBe('The files under this prefix, in Storage');
+	});
+
+	it("leads an earlier order's output to that order", () => {
+		expect(inputLinkOf('acc', `orders/${order}/`)).toEqual({ key: `orders/${order}/`, label: "order 0b0e6f3a's output", href: `/accounts/acc/orders/${order}`, title: 'The earlier order whose output it read' });
+	});
+});
 
 describe("an order's row on the overview (spec#369)", () => {
 	it('shortens an order id to its first eight characters, the link still the whole order', () => {

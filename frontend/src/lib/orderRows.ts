@@ -1,4 +1,6 @@
 import type { Menu, Order, WorkspaceMember } from './apiTypes.js';
+import { isOrderId } from './ids.js';
+import { accountHref } from './navItems.js';
 import { orderedAs, ownCard, receiptView, unpricedName } from './receipt.js';
 
 export interface PlacedBy {
@@ -8,6 +10,21 @@ export interface PlacedBy {
 
 export function shortOrderId(id: string): string {
 	return id.length > 8 ? id.slice(0, 8) : id;
+}
+
+export interface InputLink {
+	key: string;
+	label: string;
+	href: string;
+	title: string;
+}
+
+const EARLIER = /^orders\/([^/]+)\/$/;
+
+export function inputLinkOf(accountId: string, key: string): InputLink {
+	const earlier = EARLIER.exec(key)?.[1];
+	if (earlier && isOrderId(earlier)) return { key, label: `order ${shortOrderId(earlier)}'s output`, href: accountHref(accountId, `orders/${earlier}`), title: 'The earlier order whose output it read' };
+	return { key, label: key, href: `${accountHref(accountId, 'storage')}?under=${encodeURIComponent(key)}`, title: key.endsWith('/') ? 'The files under this prefix, in Storage' : 'This file, in Storage' };
 }
 
 export function imageName(image: string | null | undefined): string | null {

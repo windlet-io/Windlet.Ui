@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { applyEnvelope, EMPTY_LIVE } from './liveFold';
 import { ownKeyOf } from './playground';
-import { outputsCut, STORAGE_LIMIT, uploadFault, usedShare } from './storage';
+import { filesUnder, outputsCut, STORAGE_LIMIT, uploadFault, usedShare } from './storage';
+
+describe('the files an order read, shown alone (spec#374)', () => {
+	const files = [{ key: 'data/a.jsonl' }, { key: 'data/b.jsonl' }, { key: 'data.csv' }];
+
+	it('is the one file of a key, every file under a prefix, and all of them when none is asked', () => {
+		expect(filesUnder(files, 'data/a.jsonl')).toEqual([{ key: 'data/a.jsonl' }]);
+		expect(filesUnder(files, 'data/')).toEqual([{ key: 'data/a.jsonl' }, { key: 'data/b.jsonl' }]);
+		expect(filesUnder(files, 'data')).toEqual([]);
+		expect(filesUnder(files, null)).toEqual(files);
+	});
+});
 
 describe('the Storage page (spec#344)', () => {
 	it('says how much of the quota is used as served, past all of it when over, and none with no quota', () => {

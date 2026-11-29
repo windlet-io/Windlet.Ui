@@ -7,6 +7,11 @@ export function usedShare(storage: Pick<Storage, 'used_bytes' | 'quota_bytes'>):
 	return storage.quota_bytes > 0 ? storage.used_bytes / storage.quota_bytes : null;
 }
 
+export function filesUnder<T extends { key: string }>(objects: T[], under: string | null): T[] {
+	if (!under) return objects;
+	return objects.filter((o) => (under.endsWith('/') ? o.key.startsWith(under) : o.key === under));
+}
+
 export function outputsCut(storage: Pick<Storage, 'outputs'>): boolean {
 	return (storage.outputs?.length ?? 0) >= STORAGE_LIMIT;
 }
