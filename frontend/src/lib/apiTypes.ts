@@ -554,6 +554,9 @@ export interface WorkspaceEntry {
 	name: string | null;
 	role: WorkspaceRole;
 	joined_at: string | null;
+	orders_queued?: number;
+	orders_running?: number;
+	machines_onboarding?: number;
 }
 
 export interface InvitationToMe {

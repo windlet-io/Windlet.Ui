@@ -3,6 +3,8 @@
 	import { accountHref } from '#lib/navItems.js';
 	import { session } from '#lib/state/session.svelte.js';
 	import { shownAccount, workspaces } from '#lib/state/workspaces.svelte.js';
+	import WorkMark from '#lib/components/WorkMark.svelte';
+	import { workElsewhere, workOf } from '#lib/workspaceWork.js';
 
 	let open = $state(false);
 
@@ -31,6 +33,7 @@
 	<div class="switcher">
 		<button type="button" class="current" onclick={() => (open = !open)} aria-haspopup="true" aria-expanded={open}>
 			<span class="label">{shown}</span>
+			<WorkMark work={workElsewhere(workspaces.list, current)} />
 			{#if waiting > 0}<span class="badge" aria-label="{waiting} invitations waiting">{waiting}</span>{/if}
 			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
 		</button>
@@ -42,8 +45,8 @@
 				</a>
 				{#each workspaces.list as w (w.workspace_id)}
 					<a class="item" class:on={current === w.workspace_id} role="menuitem" href={accountHref(w.workspace_id)} onclick={close}>
-						<span class="name">{w.name ?? 'A workspace'}</span>
-						<span class="sub">{standing(w.role)}</span>
+						<span class="name">{w.name ?? 'A workspace'} <WorkMark work={workOf(w)} /></span>
+						<span class="sub">{workOf(w) ?? standing(w.role)}</span>
 					</a>
 				{/each}
 				<div class="divider"></div>

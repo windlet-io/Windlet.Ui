@@ -12,7 +12,9 @@
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { session } from '#lib/state/session.svelte.js';
-	import { loadWorkspaces } from '#lib/state/workspaces.svelte.js';
+	import { loadWorkspaces, workspaces as shared } from '#lib/state/workspaces.svelte.js';
+	import WorkMark from '#lib/components/WorkMark.svelte';
+	import { workOf } from '#lib/workspaceWork.js';
 	import { endAsk, type EndAsk } from '#lib/workspaceEnd.js';
 
 	const res = new OwnResource<WorkspaceList>();
@@ -22,6 +24,7 @@
 	const own = $derived(session.user?.accountId ?? '');
 	const workspaces = $derived(res.data?.workspaces ?? []);
 	const invitations = $derived(res.data?.invitations ?? []);
+	const workIn = (id: string) => workOf(shared.list.find((w) => w.workspace_id === id));
 
 	let name = $state('');
 	let busy = $state('');
@@ -128,8 +131,8 @@
 				{#each workspaces as w (w.workspace_id)}
 					<li class="row">
 						<div class="what">
-							<span class="name">{w.name ?? 'A workspace'}</span>
-							<span class="sub">{standing(w.role)} · since {formatDate(w.joined_at)}</span>
+							<span class="name">{w.name ?? 'A workspace'} <WorkMark work={workIn(w.workspace_id)} /></span>
+							<span class="sub">{standing(w.role)} · since {formatDate(w.joined_at)}{workIn(w.workspace_id) ? ` · ${workIn(w.workspace_id)}` : ''}</span>
 						</div>
 						<div class="actions">
 							<button type="button" class="btn-secondary small danger" disabled={!!busy} onclick={() => askEnd(w)}>

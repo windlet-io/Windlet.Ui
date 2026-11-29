@@ -59,6 +59,9 @@ export function rereadWorkspacesOnStream(own: () => string | null | undefined): 
 		const id = own();
 		if (id && (changed || opened)) void loadWorkspaces(id);
 	});
+	$effect(() => {
+		if (live.workspaces) workspaces.list = live.workspaces;
+	});
 }
 
 function rememberedOf(own: string): string {

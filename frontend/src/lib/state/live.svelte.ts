@@ -1,4 +1,4 @@
-import type { BestFact, CloudEventEnvelope, Menu } from '#lib/apiTypes.js';
+import type { BestFact, CloudEventEnvelope, Menu, WorkspaceEntry } from '#lib/apiTypes.js';
 import type { CashFact } from '#lib/cash.js';
 import { applyEnvelope, EMPTY_LIVE, type LiveState, type RegistrationTold } from '#lib/liveFold.js';
 import { accountHref } from '#lib/navItems.js';
@@ -6,6 +6,7 @@ import type { NodeChange } from '#lib/nodes.js';
 import { menuOf, quotesPrices } from '#lib/menu.js';
 import { keepLogs, orderLogsOf, type HeardLogs } from '#lib/jobLogs.js';
 import { keepKeyUse, keyUsedOf } from '#lib/keys.js';
+import { workspacesOf } from '#lib/workspaceWork.js';
 import { keepNodeReadings, nodeReadingsOf, type NodeReadingsTold } from '#lib/nodeReadings.js';
 import { keepReading, orderReadingOf, type HeardReadings } from '#lib/orderReadings.js';
 import { FETCHING_HEARD_WITHIN_MS, inputsFetchingOf, type InputsFetching } from '#lib/phases.js';
@@ -35,6 +36,7 @@ class Live {
 	nodeChanged = $state<string | null>(null);
 	storageChanged = $state<string | null>(null);
 	workspaceChanged = $state<string | null>(null);
+	workspaces = $state.raw<WorkspaceEntry[] | null>(null);
 	orderChanged = $state.raw<Record<string, string>>({});
 	registrations = $state.raw<Record<string, RegistrationTold>>({});
 	opened = $state(0);
@@ -80,6 +82,10 @@ export function hear(telemetry: Telemetry): void {
 	if (telemetry.type === 'OrderReadings') {
 		const heard = orderReadingOf(telemetry.data);
 		if (heard) live.readings = keepReading(live.readings, heard, Date.now());
+	}
+	if (telemetry.type === 'Workspaces') {
+		const told = workspacesOf(telemetry.data);
+		if (told) live.workspaces = told;
 	}
 	if (telemetry.type === 'KeyUsed') {
 		const told = keyUsedOf(telemetry.data);
@@ -179,6 +185,7 @@ export function disconnectLive(): void {
 	live.nodeChanged = null;
 	live.storageChanged = null;
 	live.workspaceChanged = null;
+	live.workspaces = null;
 	live.orderChanged = {};
 	live.registrations = {};
 	live.menu = null;

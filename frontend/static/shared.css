@@ -237,6 +237,10 @@ code, .mono {
   50% { opacity: 0.35; }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .status-dot.live { animation: none; }
+}
+
 .status-line {
   display: inline-flex;
   align-items: center;
