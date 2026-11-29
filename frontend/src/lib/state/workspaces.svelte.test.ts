@@ -190,6 +190,15 @@ describe('loadWorkspaces', () => {
 		live.workspaces = null;
 	});
 
+	it('takes a read over what the stream told before it began, since the read is the later of the two', async () => {
+		signedIn(null);
+		live.workspaces = [{ ...entry, orders_running: 1 }];
+		vi.mocked(fetchOwn).mockResolvedValue({ workspaces: [{ ...entry, orders_running: 0 }], invitations: [] });
+		await loadWorkspaces(ME);
+		expect(workspaces.list).toEqual([{ ...entry, orders_running: 0 }]);
+		live.workspaces = null;
+	});
+
 	it("is read again for the signed-in person when a page is refused, so the layout can say they are out", async () => {
 		signedIn(null);
 		vi.mocked(fetchOwn).mockResolvedValue({ workspaces: [], invitations: [] });
