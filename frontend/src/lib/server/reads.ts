@@ -2,7 +2,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelServer, NodeDetail, NodeSettings, ObjectUrl, Order, OrderTemplate, Playground, RunsShort, Storage, SupportThread, Usage, WorkspacePeople } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { isStorageKey } from '#lib/playground.js';
-import { STORAGE_LIMIT } from '#lib/storage.js';
+import { STORAGE_LIMIT, underOf } from '#lib/storage.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { measuresFor } from '#lib/metrics.js';
 import { loadableOf } from '#lib/models.js';
@@ -84,7 +84,8 @@ export function readPlayground(event: RequestEvent): Promise<Response> {
 }
 
 export function readStorage(event: RequestEvent): Promise<Response> {
-	return proxyRead<Storage>(event, { query: 'get-storage', params: { limit: String(STORAGE_LIMIT) }, mock: () => mockStorage(), anonymous: ACCOUNT_BOUND });
+	const under = underOf(event.url.searchParams.get('under'));
+	return proxyRead<Storage>(event, { query: 'get-storage', params: { limit: String(STORAGE_LIMIT), prefix: under ?? undefined }, mock: () => mockStorage(), anonymous: ACCOUNT_BOUND });
 }
 
 export function readObjectUrl(event: RequestEvent): Promise<Response> {

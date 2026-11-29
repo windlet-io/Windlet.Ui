@@ -4,7 +4,7 @@
 
 	let { order, accountId }: { order: Pick<Order, 'image' | 'inputs'>; accountId: string } = $props();
 
-	const inputs = $derived((order.inputs ?? []).map((key) => inputLinkOf(accountId, key)));
+	const inputs = $derived([...new Set(order.inputs ?? [])].map((key) => inputLinkOf(accountId, key)));
 </script>
 
 {#if order.image || inputs.length > 0}

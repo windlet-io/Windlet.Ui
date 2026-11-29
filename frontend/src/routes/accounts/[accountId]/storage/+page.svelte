@@ -17,7 +17,7 @@
 	import { accountHref } from '#lib/navItems.js';
 	import { ownKeyOf } from '#lib/playground.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
-	import { filesUnder, outputsCut, uploadFault, usedShare } from '#lib/storage.js';
+	import { filesUnder, outputsCut, underOf, uploadFault, usedShare } from '#lib/storage.js';
 	import { putInStorage, uploadMessage } from '#lib/upload.js';
 
 	type Deleting = { kind: 'object'; key: string } | { kind: 'output'; order: string };
@@ -29,14 +29,15 @@
 	const outputsPaging = new Paging('storage-outputs');
 
 	onMount(() => {
-		void res.load();
+		void res.load(() => `${page.url.pathname}${under ? `?under=${encodeURIComponent(under)}` : ''}`);
 		res.rereadOnStorageChanges();
 		res.rereadOnFacts(new Set(['OutputsStored', 'OutputForgotten']));
 		return () => res.dispose();
 	});
 
-	const under = $derived(page.url.searchParams.get('under'));
-	const objects = $derived(objectsPaging.of(filesUnder(res.data?.objects ?? [], under)));
+	const under = $derived(underOf(page.url.searchParams.get('under')));
+	const files = $derived(filesUnder(res.data?.objects ?? [], under));
+	const objects = $derived(objectsPaging.of(files));
 	const outputs = $derived(outputsPaging.of(res.data?.outputs ?? []));
 
 	let file = $state<File | null>(null);
@@ -155,9 +156,9 @@
 	</ContentCard>
 
 	<ContentCard title="Files" subtitle="What you or your agent uploaded, by key" info>
-		{#if under}<p class="notice muted">Only <span class="mono">{under}</span>, which an order read. <a href={path}>Show every file</a></p>{/if}
-		{#if s.objects.length === 0}
-			<EmptyState title="No files" description="Upload one above, or have your agent upload it with request-upload." />
+		{#if under}<p class="notice muted">Only <span class="mono">{under}</span>, which an order read. <a href={path} data-sveltekit-reload>Show every file</a></p>{/if}
+		{#if files.length === 0}
+			<EmptyState title="No files" description={under ? 'Nothing is stored under it now: it was deleted since the order read it.' : 'Upload one above, or have your agent upload it with request-upload.'} />
 		{:else}
 			<div class="table-scroll" {@attach fitTable}>
 				<table class="data-table">

@@ -7,6 +7,12 @@ export function usedShare(storage: Pick<Storage, 'used_bytes' | 'quota_bytes'>):
 	return storage.quota_bytes > 0 ? storage.used_bytes / storage.quota_bytes : null;
 }
 
+const UNDER = /^[A-Za-z0-9._\-/]{1,256}$/;
+
+export function underOf(asked: string | null): string | null {
+	return asked && UNDER.test(asked) && !asked.startsWith('orders/') ? asked : null;
+}
+
 export function filesUnder<T extends { key: string }>(objects: T[], under: string | null): T[] {
 	if (!under) return objects;
 	return objects.filter((o) => (under.endsWith('/') ? o.key.startsWith(under) : o.key === under));

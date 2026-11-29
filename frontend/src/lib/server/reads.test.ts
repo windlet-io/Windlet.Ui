@@ -174,6 +174,10 @@ describe('the account reads', () => {
 			[`${QUERIES}/get-object-url?key=models%2Fcheckpoint.pt`]: () => answer(200, url)
 		});
 		expect(await (await readStorage(eventFor(asFetch(fetchFn), '/storage'))).json()).toEqual(storage);
+		const under = servingApi(API, ME, { [`${QUERIES}/get-storage?limit=1000&prefix=data%2F`]: () => answer(200, storage), [`${QUERIES}/get-storage?limit=1000`]: () => answer(200, storage) });
+		await readStorage(eventFor(asFetch(under), '/storage?under=data%2F'));
+		await readStorage(eventFor(asFetch(under), '/storage?under=orders%2Fo-1%2F'));
+		expect(asked(under), 'the files an order read are asked by their prefix, so one past the first thousand is found (spec#374); never an order output').toEqual([`${QUERIES}/get-storage?limit=1000&prefix=data%2F`, `${QUERIES}/get-storage?limit=1000`]);
 		expect(await (await readObjectUrl(eventFor(asFetch(fetchFn), '/storage?key=models%2Fcheckpoint.pt'))).json()).toEqual(url);
 		expect((await readObjectUrl(eventFor(asFetch(fetchFn), '/storage?key=orders%2Fo-1%2F'))).status, 'never an order output by its key').toBe(404);
 	});
