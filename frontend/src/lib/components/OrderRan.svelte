@@ -9,10 +9,10 @@
 
 {#if order.image || inputs.length > 0}
 	<p class="ran muted">
-		{#if order.image}<span>Ran <span class="mono what">{order.image}</span></span>{/if}
+		{#if order.image}<span>Image <span class="mono what">{order.image}</span></span>{/if}
 		{#if inputs.length > 0}
 			<span>
-				Read
+				Inputs
 				{#each inputs as input, i (input.key)}
 					<a class="mono" href={input.href} title={input.title}>{input.label}</a>{i < inputs.length - 1 ? ', ' : ''}
 				{/each}
