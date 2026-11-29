@@ -168,6 +168,15 @@ describe('the live stream', () => {
 		expect(live.keyUses).toEqual({});
 	});
 
+	it("holds the person's workspaces as the stream tells them, ignores a frame that is not a list, and lets them go on a disconnect (spec#379)", () => {
+		const list = [{ workspace_id: 'w-1', name: 'Lab', role: 'owner', joined_at: null, orders_queued: 0, orders_running: 1, machines_onboarding: 0 }];
+		hear({ type: 'Workspaces', time: '2026-11-29T00:00:00Z', data: { workspaces: list } });
+		hear({ type: 'Workspaces', time: '2026-11-29T00:00:01Z', data: { workspaces: [{ name: 'Lab' }] } });
+		expect(live.workspaces).toEqual(list);
+		disconnectLive();
+		expect(live.workspaces).toBeNull();
+	});
+
 	it("keeps each order's log lines told and lets them go on a disconnect (spec#281)", () => {
 		const told = (data: Record<string, unknown>) => ({ type: 'OrderLogs', time: '2026-11-07T00:00:00Z', data });
 		hear(told({ order: 'o-1', lines: [{ seq: 0, stream: 'out', at: '2026-11-07T00:00:00Z', text: 'a\n' }], dropped_bytes: 0, last: false }));

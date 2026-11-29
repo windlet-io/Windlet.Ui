@@ -128,7 +128,8 @@ export function metricChartsOf(read: MetricsRead, measures: TemplateMeasure[] = 
 		const validates = name.startsWith(VALIDATION) ? name.slice(VALIDATION.length) : null;
 		if (validates !== null && read.names.includes(validates)) continue;
 		const validation = `${VALIDATION}${name}`;
-		const series = read.names.includes(validation) ? [seriesOf(name), seriesOf(validation)] : [seriesOf(name)];
+		const drawn = read.names.includes(validation) ? [seriesOf(name), seriesOf(validation)] : [seriesOf(name)];
+		const series = new Set(drawn.map((s) => s.label)).size === drawn.length ? drawn : drawn.map((s) => ({ ...s, label: s.name }));
 		const notes = series.flatMap((s) => said.get(s.name) ?? []);
 		charts.push({ name, title: series.length === 1 ? series[0]!.label : name, series, notes, aside: measures.length > 0 && !notes.some((m) => m.better !== null) });
 	}

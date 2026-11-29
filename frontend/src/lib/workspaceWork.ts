@@ -19,6 +19,13 @@ export function workElsewhere(list: WorkspaceEntry[], shown: string): string | n
 	return busy.length > 0 ? `Work going on in ${busy.map((w) => w.name ?? 'a workspace').join(', ')}` : null;
 }
 
+export function workTold(read: WorkspaceEntry[], told: WorkspaceEntry[]): WorkspaceEntry[] {
+	return read.map((w) => {
+		const later = told.find((t) => t.workspace_id === w.workspace_id);
+		return later ? { ...w, orders_queued: later.orders_queued, orders_running: later.orders_running, machines_onboarding: later.machines_onboarding } : w;
+	});
+}
+
 export function workspacesOf(data: unknown): WorkspaceEntry[] | null {
 	if (!data || typeof data !== 'object') return null;
 	const list = (data as Record<string, unknown>).workspaces;

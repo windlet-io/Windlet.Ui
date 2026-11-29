@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkspaceEntry } from './apiTypes';
-import { workElsewhere, workOf, workspacesOf } from './workspaceWork';
+import { workElsewhere, workOf, workspacesOf, workTold } from './workspaceWork';
 
 const entry = (workspace_id: string, name: string, work: Partial<WorkspaceEntry> = {}): WorkspaceEntry => ({ workspace_id, name, role: 'owner', joined_at: null, ...work });
 
@@ -18,6 +18,12 @@ describe('the work going on in a workspace (spec#379)', () => {
 		expect(workElsewhere(list, 'me')).toBe('Work going on in Lab, Studio');
 		expect(workElsewhere(list, 'w-3')).toBe('Work going on in Lab');
 		expect(workElsewhere([entry('w-2', 'Paperwork')], 'me')).toBeNull();
+	});
+
+	it('lays the work the stream told over a list read before it, by workspace, and leaves the rest of the read as it is', () => {
+		const read = [entry('w-1', 'Lab renamed', { orders_running: 0 }), entry('w-2', 'Paperwork')];
+		const told = [entry('w-1', 'Lab', { orders_queued: 1, orders_running: 2, machines_onboarding: 0 }), entry('w-9', 'Gone', { orders_running: 1 })];
+		expect(workTold(read, told)).toEqual([entry('w-1', 'Lab renamed', { orders_queued: 1, orders_running: 2, machines_onboarding: 0 }), entry('w-2', 'Paperwork')]);
 	});
 
 	it("reads the stream's Workspaces as list-workspaces' list, and nothing from a frame that is not one", () => {

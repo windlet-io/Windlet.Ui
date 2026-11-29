@@ -150,6 +150,16 @@ describe('the charts of a run', () => {
 		]);
 	});
 
+	it('calls two series of one chart by their raw names when their measures share a title, so each stays told apart', () => {
+		const same = [
+			{ name: 'loss', title: 'Error', description: 'On what it trains on.', better: 'lower' as const },
+			{ name: 'val_loss', title: 'Error', description: 'On what it never trains on.', better: 'lower' as const }
+		];
+		const chart = metricChartsOf(read, same)[0]!;
+		expect(chart.series.map((s) => s.label)).toEqual(['loss', 'val_loss']);
+		expect(chart.notes.map((n) => n.title)).toEqual(['Error', 'Error']);
+	});
+
 	it('names the step of the lowest validation loss as the best, and how far the run went past it', () => {
 		expect(bestOf(read)).toEqual({ step: 200, value: 1.9, past: 100, last: 2.0 });
 	});

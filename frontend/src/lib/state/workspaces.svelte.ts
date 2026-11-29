@@ -1,6 +1,7 @@
 import type { InvitationToMe, WorkspaceEntry, WorkspaceList } from '#lib/apiTypes.js';
 import { fetchOwn } from '#lib/fetchOwn.js';
 import { accountHref, accountIdOf } from '#lib/navItems.js';
+import { workTold } from '#lib/workspaceWork.js';
 import { live } from './live.svelte';
 import { forgetChoice, readText, writeChoice } from './remembered';
 import { session } from './session.svelte';
@@ -36,10 +37,11 @@ export function whenWorkspacesRead(ms = WORKSPACES_WAIT_MS): Promise<void> {
 
 export async function loadWorkspaces(own: string, retries = RETRIES): Promise<void> {
 	const ticket = ++asked;
+	const told = live.workspaces;
 	try {
 		const read = await fetchOwn<WorkspaceList>(`${accountHref(own)}/workspaces`);
 		if (ticket !== asked) return;
-		workspaces.list = read.workspaces;
+		workspaces.list = live.workspaces && live.workspaces !== told ? workTold(read.workspaces, live.workspaces) : read.workspaces;
 		workspaces.invitations = read.invitations;
 		workspaces.loaded = true;
 		[...waiting].forEach((w) => w());

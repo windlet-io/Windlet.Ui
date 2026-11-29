@@ -150,6 +150,15 @@ describe('rereadWorkspacesOnStream', () => {
 		live.workspaceChanged = null;
 	});
 
+	it("takes the list the stream tells as Workspaces, with the work going on in each (spec#379)", () => {
+		const stop = $effect.root(() => rereadWorkspacesOnStream(() => null));
+		live.workspaces = [{ ...entry, orders_running: 1 }];
+		flushSync();
+		expect(workspaces.list).toEqual([{ ...entry, orders_running: 1 }]);
+		stop();
+		live.workspaces = null;
+	});
+
 	it('reads nothing for nobody signed in', () => {
 		const stop = $effect.root(() => rereadWorkspacesOnStream(() => null));
 		live.opened += 1;
@@ -167,6 +176,18 @@ describe('loadWorkspaces', () => {
 		expect(fetchOwn).toHaveBeenCalledWith(`/accounts/${ME}/workspaces`);
 		expect(workspaces.list).toEqual([entry]);
 		expect(workspaces.loaded).toBe(true);
+	});
+
+	it('keeps the work the stream told while a read was on its way, which answered what stood before it', async () => {
+		signedIn(null);
+		let answer: (list: { workspaces: WorkspaceEntry[]; invitations: [] }) => void = () => {};
+		vi.mocked(fetchOwn).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+		const reading = loadWorkspaces(ME);
+		live.workspaces = [{ ...entry, orders_running: 1 }];
+		answer({ workspaces: [{ ...entry, name: 'Acme Robotics', orders_running: 0 }], invitations: [] });
+		await reading;
+		expect(workspaces.list).toEqual([{ ...entry, name: 'Acme Robotics', orders_running: 1 }]);
+		live.workspaces = null;
 	});
 
 	it("is read again for the signed-in person when a page is refused, so the layout can say they are out", async () => {
