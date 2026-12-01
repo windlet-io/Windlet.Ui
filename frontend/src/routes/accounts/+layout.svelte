@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import ContextNav from '#lib/components/ContextNav.svelte';
+	import Breadcrumb from '#lib/components/Breadcrumb.svelte';
 	import Header from '#lib/components/Header.svelte';
 	import MobileBottomNav from '#lib/components/MobileBottomNav.svelte';
 	import { BRAND } from '#lib/config.js';
@@ -19,7 +19,7 @@
 
 	const path = $derived(page.url.pathname);
 	const home = $derived(isHomePage(path));
-	const crumbs = $derived(breadcrumbOf(path));
+	const crumbs = $derived(breadcrumbOf(path, page.url.searchParams.get('from')));
 	const title = $derived(home ? homeTitleOf(path) : (crumbs[crumbs.length - 1]?.label ?? BRAND));
 
 	async function resolveSession() {
@@ -60,8 +60,8 @@
 </svelte:head>
 
 <div class="app">
-	<Header {title} subtitle={home ? (workspaceNameOf(path) ?? BRAND) : ''} breadcrumb={home ? [] : crumbs} />
-	<ContextNav />
+	<Header {title} subtitle={home ? (workspaceNameOf(path) ?? BRAND) : ''} />
+	<Breadcrumb crumbs={home ? [] : crumbs} />
 	<main class="content">
 		{#if error}
 			<div class="gate">

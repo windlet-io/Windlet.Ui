@@ -193,7 +193,7 @@
 					<tbody>
 						{#each outputs.items as o (o.order)}
 							<tr>
-								<td data-label="Order" class="mono"><a href={accountHref(accountId, `orders/${o.order}`)}>{shortId(o.order, 8)}</a></td>
+								<td data-label="Order" class="mono"><a href={accountHref(accountId, `orders/${o.order}?from=storage`)}>{shortId(o.order, 8)}</a></td>
 								<td data-label="Size" class="num right">{formatBytes(o.bytes)}</td>
 								<td class="row-actions">
 									<button class="btn-secondary small" type="button" onclick={() => downloadOutput(o.order)} disabled={fetching === o.order}>{fetching === o.order ? 'Asking…' : 'Download'}</button>

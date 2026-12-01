@@ -71,7 +71,9 @@ export interface Crumb {
 	href: string;
 }
 
-export function breadcrumbOf(path: string): Crumb[] {
+const CAME_FROM = new Set(['storage', 'members', 'bill', 'account']);
+
+export function breadcrumbOf(path: string, from: string | null = null): Crumb[] {
 	const segments = path.split('/').filter(Boolean).map(decodeURIComponent);
 	if (segments[0] !== 'accounts' || !segments[1]) return [];
 	const home = accountHref(segments[1]);
@@ -91,14 +93,8 @@ export function breadcrumbOf(path: string): Crumb[] {
 		if (seg === 'orders' && i === 0) crumbs.push({ label: 'Cards', href: home });
 		else crumbs.push({ label: order ? `Order ${seg.slice(0, 8)}` : (NAME_OF[seg] ?? seg), href });
 	}
+	if (from && CAME_FROM.has(from) && crumbs[0]?.href === home) crumbs[0] = { label: NAME_OF[from] ?? from, href: accountHref(segments[1], from) };
 	return crumbs;
-}
-
-export function backLinkOf(path: string): Crumb | null {
-	if (isHomePage(path)) return null;
-	const crumbs = breadcrumbOf(path);
-	if (crumbs.length < 2) return null;
-	return crumbs[crumbs.length - 2] ?? null;
 }
 
 export const VISITOR_LINKS: readonly { href: string; label: string }[] = [

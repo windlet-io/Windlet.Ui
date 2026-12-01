@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountIdOf, ACCOUNT_NAV, backLinkOf, breadcrumbOf, homeTitleOf, isHomePage, movedToHost, navItemsOf, primaryNavOf, VISITOR_LINKS } from './navItems';
+import { accountIdOf, ACCOUNT_NAV, breadcrumbOf, homeTitleOf, isHomePage, movedToHost, navItemsOf, primaryNavOf, VISITOR_LINKS } from './navItems';
 
 const A = '/accounts/00000000-0000-4000-8000-000000000001';
 
@@ -64,7 +64,6 @@ describe('navigation', () => {
 			{ label: 'Cards', href: A },
 			{ label: 'node-a1', href: `${A}/host/nodes/node-a1` }
 		]);
-		expect(backLinkOf(`${A}/host/nodes/node-a1`)).toEqual({ label: 'Cards', href: A });
 	});
 
 	it('puts every machine and Bring a machine on under Cards, off the rail, at the links they always had (spec#372)', () => {
@@ -76,8 +75,6 @@ describe('navigation', () => {
 			{ label: 'Cards', href: A },
 			{ label: 'Bring a machine on', href: `${A}/host/keys` }
 		]);
-		expect(backLinkOf(`${A}/host`)).toEqual({ label: 'Cards', href: A });
-		expect(backLinkOf(`${A}/host/keys`)).toEqual({ label: 'Cards', href: A });
 		expect(movedToHost(`${A}/nodes`)).toBe(`${A}/host`);
 	});
 
@@ -87,7 +84,6 @@ describe('navigation', () => {
 			{ label: 'Cards', href: A },
 			{ label: 'Playground', href: `${A}/playground` }
 		]);
-		expect(backLinkOf(`${A}/playground`)).toEqual({ label: 'Cards', href: A });
 		expect(ACCOUNT_NAV.map((i) => i.segment)).not.toContain('playground');
 	});
 
@@ -98,8 +94,22 @@ describe('navigation', () => {
 			{ label: 'Cards', href: A },
 			{ label: 'Order 5d765399', href: order }
 		]);
-		expect(backLinkOf(order)).toEqual({ label: 'Cards', href: A });
 		expect(navItemsOf().filter((i) => i.isActive(order)).map((i) => i.id)).toEqual(['overview']);
+	});
+
+	it("starts an order's trail where the person came from, Storage when its link says so, and Cards otherwise (spec#384)", () => {
+		const order = `${A}/orders/5d765399-d92b-4ade-8626-c27a56e7424e`;
+		expect(breadcrumbOf(order, 'storage')).toEqual([
+			{ label: 'Storage', href: `${A}/storage` },
+			{ label: 'Order 5d765399', href: order }
+		]);
+		expect(breadcrumbOf(order, null)[0]).toEqual({ label: 'Cards', href: A });
+		expect(breadcrumbOf(order, 'host')[0]).toEqual({ label: 'Cards', href: A });
+		expect(breadcrumbOf(order, 'https://elsewhere.example')[0]).toEqual({ label: 'Cards', href: A });
+		expect(breadcrumbOf(`${A}/host/nodes/node-a1`, 'members')).toEqual([
+			{ label: 'Members', href: `${A}/members` },
+			{ label: 'node-a1', href: `${A}/host/nodes/node-a1` }
+		]);
 	});
 
 	it('reads nothing into an account id that happens to be a word of the paths', () => {
