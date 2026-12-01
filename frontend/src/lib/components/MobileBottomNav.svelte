@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { accountHref, accountIdOf, navItemsOf, type NavItem } from '#lib/navItems.js';
+	import { accountHref, accountIdOf, isActiveIn, navItemsOf, type NavItem } from '#lib/navItems.js';
 	import { inWorkspace } from '#lib/state/workspaces.svelte.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
 	import NavIcon from './NavIcon.svelte';
 
 	const path = $derived(page.url.pathname);
+	const from = $derived(page.url.searchParams.get('from'));
 	const isAnonymous = $derived(session.state === 'anonymous');
 
 	async function onTab(item: NavItem) {
@@ -28,10 +29,10 @@
 		<button
 			type="button"
 			class="mbn-tab"
-			class:active={item.isActive(path)}
+			class:active={isActiveIn(item, path, from)}
 			class:locked={item.accountBound && isAnonymous}
 			aria-label={item.label}
-			aria-current={item.isActive(path) ? 'page' : undefined}
+			aria-current={isActiveIn(item, path, from) ? 'page' : undefined}
 			onclick={() => onTab(item)}
 		>
 			<NavIcon id={item.id} />

@@ -7,6 +7,7 @@
 {#if crumbs.length > 1}
 	<nav class="breadcrumb" aria-label="Breadcrumb">
 		<ol class="inner">
+			{#if crumbs.length > 2}<li class="fold" aria-hidden="true">…</li>{/if}
 			{#each crumbs as crumb, i (crumb.href)}
 				<li class:early={i < crumbs.length - 2}>
 					{#if i > 0}<svg class="sep" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>{/if}
@@ -54,6 +55,15 @@
 		display: none;
 	}
 
+	li:not(:last-child) {
+		flex-shrink: 0;
+	}
+
+	.fold {
+		padding: 5px 4px;
+		color: var(--color-text-muted);
+	}
+
 	li:last-child {
 		flex: 1 1 auto;
 		overflow: hidden;
@@ -90,6 +100,10 @@
 
 		li.early {
 			display: inline-flex;
+		}
+
+		.fold {
+			display: none;
 		}
 	}
 </style>

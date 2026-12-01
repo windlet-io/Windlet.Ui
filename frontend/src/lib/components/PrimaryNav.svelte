@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { accountHref, navItemsOf, primaryNavOf, VISITOR_LINKS, type NavItem } from '#lib/navItems.js';
+	import { accountHref, isActiveIn, navItemsOf, primaryNavOf, VISITOR_LINKS, type NavItem } from '#lib/navItems.js';
 	import { openAuthDrawer } from '#lib/state/authDrawer.svelte.js';
 	import { ensureUserLoaded, session } from '#lib/state/session.svelte.js';
 	import { inWorkspace, shownAccount } from '#lib/state/workspaces.svelte.js';
 	import NavIcon from './NavIcon.svelte';
 
 	const path = $derived(page.url.pathname);
+	const from = $derived(page.url.searchParams.get('from'));
 	const accountId = $derived(shownAccount(path));
 	const isAnonymous = $derived(session.state === 'anonymous');
 	const shown = $derived(primaryNavOf(path, session.state));
@@ -39,12 +40,12 @@
 	{#each navItemsOf(inWorkspace(path)) as item (item.id)}
 		<a
 			class="pnav-item"
-			class:active={item.isActive(path)}
+			class:active={isActiveIn(item, path, from)}
 			class:locked={item.accountBound && isAnonymous}
 			href={accountId && !isAnonymous ? accountHref(accountId, item.segment) : '/'}
 			title={item.label}
 			aria-label={item.label}
-			aria-current={item.isActive(path) ? 'page' : undefined}
+			aria-current={isActiveIn(item, path, from) ? 'page' : undefined}
 			onclick={(e) => onItemClick(e, item)}
 		>
 			<NavIcon id={item.id} />

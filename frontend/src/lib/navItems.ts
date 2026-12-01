@@ -71,7 +71,16 @@ export interface Crumb {
 	href: string;
 }
 
-const CAME_FROM = new Set(['storage', 'members', 'bill', 'account']);
+const CAME_FROM = new Set(['storage']);
+
+function cameFrom(path: string, from: string | null): string | null {
+	return from && CAME_FROM.has(from) && !isHomePage(path) && accountIdOf(path) ? from : null;
+}
+
+export function isActiveIn(item: NavItem, path: string, from: string | null): boolean {
+	const came = cameFrom(path, from);
+	return came ? item.segment === came : item.isActive(path);
+}
 
 export function breadcrumbOf(path: string, from: string | null = null): Crumb[] {
 	const segments = path.split('/').filter(Boolean).map(decodeURIComponent);
@@ -93,7 +102,8 @@ export function breadcrumbOf(path: string, from: string | null = null): Crumb[] 
 		if (seg === 'orders' && i === 0) crumbs.push({ label: 'Cards', href: home });
 		else crumbs.push({ label: order ? `Order ${seg.slice(0, 8)}` : (NAME_OF[seg] ?? seg), href });
 	}
-	if (from && CAME_FROM.has(from) && crumbs[0]?.href === home) crumbs[0] = { label: NAME_OF[from] ?? from, href: accountHref(segments[1], from) };
+	const came = cameFrom(path, from);
+	if (came && crumbs[0]?.href === home) crumbs[0] = { label: NAME_OF[came] ?? came, href: accountHref(segments[1], came) };
 	return crumbs;
 }
 

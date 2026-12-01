@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountIdOf, ACCOUNT_NAV, breadcrumbOf, homeTitleOf, isHomePage, movedToHost, navItemsOf, primaryNavOf, VISITOR_LINKS } from './navItems';
+import { accountIdOf, ACCOUNT_NAV, breadcrumbOf, isActiveIn, homeTitleOf, isHomePage, movedToHost, navItemsOf, primaryNavOf, VISITOR_LINKS } from './navItems';
 
 const A = '/accounts/00000000-0000-4000-8000-000000000001';
 
@@ -106,10 +106,17 @@ describe('navigation', () => {
 		expect(breadcrumbOf(order, null)[0]).toEqual({ label: 'Cards', href: A });
 		expect(breadcrumbOf(order, 'host')[0]).toEqual({ label: 'Cards', href: A });
 		expect(breadcrumbOf(order, 'https://elsewhere.example')[0]).toEqual({ label: 'Cards', href: A });
-		expect(breadcrumbOf(`${A}/host/nodes/node-a1`, 'members')).toEqual([
-			{ label: 'Members', href: `${A}/members` },
-			{ label: 'node-a1', href: `${A}/host/nodes/node-a1` }
-		]);
+		expect(breadcrumbOf(order, 'members')[0]).toEqual({ label: 'Cards', href: A });
+	});
+
+	it('lights the entry the trail starts at, Storage for an order opened from Storage, and Cards for the same order otherwise (spec#384)', () => {
+		const order = `${A}/orders/5d765399-d92b-4ade-8626-c27a56e7424e`;
+		const lit = (p: string, from: string | null) => navItemsOf(true).filter((i) => isActiveIn(i, p, from)).map((i) => i.id);
+		expect(lit(order, 'storage')).toEqual(['storage']);
+		expect(lit(order, null)).toEqual(['overview']);
+		expect(lit(order, 'members')).toEqual(['overview']);
+		expect(lit(`${A}/storage`, 'storage')).toEqual(['storage']);
+		expect(lit(A, 'storage')).toEqual(['overview']);
 	});
 
 	it('reads nothing into an account id that happens to be a word of the paths', () => {
