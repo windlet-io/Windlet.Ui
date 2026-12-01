@@ -514,13 +514,6 @@ export function mockJobStats(order: string, now = Date.now()): JobStats | null {
 	};
 }
 
-const COUCH_EXAMPLE = {
-	title: 'Shakespeare (1.1 MB)',
-	url: 'https://windlet.io/examples/shakespeare-v1.txt',
-	bytes: 1115394,
-	sha256: '86c4e6aa9db7c042ec79f339dcb96d42b0075e16b8fc2e86bf0ca57e2dc565ed'
-};
-
 export function mockTemplates(): OrderTemplate[] {
 	return [
 		{ name: 'hello', title: 'Hello test', description: 'Prints hello and ends.', image: 'busybox', args: ['echo', 'hello'], deadline_seconds: 300, memory_bytes: null, arguments: [] },
@@ -528,8 +521,8 @@ export function mockTemplates(): OrderTemplate[] {
 			name: 'couch',
 			title: 'Train a small GPT from scratch',
 			description:
-				'Trains couch, a small character-level GPT, from random weights on a text you give it, Shakespeare to start. Every 100 steps it prints its training and validation loss and a sample of what it writes, charted live in the order\'s Training tab; run it long and the validation loss turns up while the training loss keeps falling, which is overfitting. It keeps the weights of its lowest validation loss in /output as a checkpoint. On an RTX 5090 a step takes about 0.09 s, so 5,000 steps take about 8 minutes and 30,000 about 46; it stops at two hours, room for a card half as fast. It can continue an earlier couch run from that order\'s output: it keeps the run\'s weights, the optimiser\'s state and the step it reached, and Training steps is the total, not the steps added: to add 5,000 steps to a run of 5,000, set Training steps to 10,000, and it must be more than the steps the run reached. Give it the same text, learning rate and warm-up to follow the run\'s schedule. Needs a driver that supports CUDA 13.',
-			image: 'registry.windlet.io/playground/gpt@sha256:a8dc8775e93d48d7716c062deec8a0f35813846699640a2ab5f9f95896397c3b',
+				"Trains couch, a small character-level GPT, from random weights on a text you give it, Shakespeare to start. Every 100 steps it prints its training and validation loss and a sample of what it writes, charted live in the order's Training tab; run it long and the validation loss turns up while the training loss keeps falling, which is overfitting: Dropout and Weight decay hold that off, and with Patience it ends itself once its validation loss has stopped falling, saying so in its last lines. It keeps the weights of its lowest validation loss in /output as a checkpoint. On an RTX 5090 a step takes about 0.09 s, so 5,000 steps take about 8 minutes and 30,000 about 46; it stops at two hours, room for a card half as fast. It can continue an earlier couch run from that order's output: it keeps the run's weights, the optimiser's state and the step it reached, and Training steps is the total, not the steps added: to add 5,000 steps to a run of 5,000, set Training steps to 10,000, and it must be more than the steps the run reached. Give it the same text, learning rate and warm-up to follow the run's schedule; Dropout, Weight decay and Patience are what this order sets, not the run's, so set them as the run had them to carry on as it was. A run stopped part way and continued with the same Training steps ends as one run would; a run that reached its last step and is continued to more climbs back up the learning rate's curve, so it ends elsewhere. Needs a driver that supports CUDA 13.",
+			image: 'registry.windlet.io/playground/gpt@sha256:fbe1ebdbae32c98dda8c006f9b625d3dbd5e553250a8ccc07b73f10093520cba',
 			args: ['--input-data-path', '/input/shakespeare.txt', '--output-dir', '/output', '--max-steps', '5000', '--learning-rate', '0.001', '--warm-up-steps', '100', '--dropout', '0.2', '--weight-decay', '0.1', '--patience', '5'],
 			deadline_seconds: 7200,
 			disk_bytes: 2147483648,
@@ -537,6 +530,11 @@ export function mockTemplates(): OrderTemplate[] {
 			contract: '1.0',
 			resume: ['--resume', '{dir}'],
 			resume_file: 'last.pt',
+			measures: [
+				{ name: 'loss', title: 'Error on the text it trains on', description: "How far its next character is from the text's, on the text it trains on: it should fall, fast at first. Far under the held-back error means it is learning its text by heart.", better: 'lower' },
+				{ name: 'val_loss', title: 'Error on the held-back text', description: 'The same error on text it never trains on, which says whether it learned to write like the text: the chart marks its lowest step as best.', better: 'lower' },
+				{ name: 'lr', title: 'Learning rate', description: 'A setting, not a result: how far each step may move the model.', better: null }
+			],
 			arguments: [
 				{ flag: '--max-steps', title: 'Training steps', description: 'How many steps it trains for, counted from the start of a run it continues, so more than the steps that run reached. More steps learn more of the text, and past the lowest validation loss the model starts to memorise it rather than learn from it.', type: 'integer', default: '5000', min: 100, max: 30000, example: null },
 				{ flag: '--learning-rate', title: 'Learning rate', description: 'The largest step it takes. It climbs to this over the warm-up steps, then eases down along a cosine curve to a tenth of it by the last step. Too high and the loss jumps about or stops falling; too low and it learns little in the steps it has.', type: 'number', default: '0.001', min: 0.0001, max: 0.01, example: null },
@@ -544,23 +542,69 @@ export function mockTemplates(): OrderTemplate[] {
 				{ flag: '--dropout', title: 'Dropout', description: "The share of the model's activations switched off at random at each training step, so it cannot lean on any one of them and learns patterns rather than the text by heart. Higher holds off overfitting longer but learns more slowly; 0 switches it off.", type: 'number', default: '0.2', min: 0, max: 0.5, example: null },
 				{ flag: '--weight-decay', title: 'Weight decay', description: "How hard each step pulls the model's weights back toward zero, so it keeps to simple patterns that hold beyond the text it trains on. Higher holds off overfitting more; too high and it cannot learn the text at all; 0 switches it off.", type: 'number', default: '0.1', min: 0, max: 0.5, example: null },
 				{ flag: '--patience', title: 'Patience', description: 'How many evaluations, one every 100 steps, may pass without a lower validation loss before the run ends itself and frees the card; its checkpoint keeps the weights of the lowest. 0 trains to the last step whatever the validation loss does. On a run it continues, a run that ended itself goes on only with a higher Patience, or 0: at the same, it ends again before another step.', type: 'integer', default: '5', min: 0, max: 50, example: null },
-				{ flag: '--input-data-path', title: 'Training text', description: 'A plain UTF-8 text file it learns to write like: the first 90% is trained on and the last 10% kept for validation.', type: 'input', default: '/input/shakespeare.txt', min: null, max: null, example: COUCH_EXAMPLE }
+				{ flag: '--input-data-path', title: 'Training text', description: 'A plain UTF-8 text file it learns to write like: the first 90% is trained on and the last 10% kept for validation.', type: 'input', default: '/input/shakespeare.txt', min: null, max: null, example: { title: 'Shakespeare (1.1 MB)', url: 'https://windlet.io/examples/shakespeare-v1.txt', bytes: 1115394, sha256: '86c4e6aa9db7c042ec79f339dcb96d42b0075e16b8fc2e86bf0ca57e2dc565ed' } }
 			]
 		},
 		{
 			name: 'planted-bugs',
 			title: 'Fine-tune a model to find a planted bug',
 			description:
-				'Fine-tunes Qwen2.5-Coder-1.5B-Instruct, a small open code model, to find a bug planted in a function. It answers with the number of the changed line, or none, and the order\'s Training tab charts how often it finds the planted line and how often it names a line in a function that has no bug.',
-			image: 'registry.windlet.io/playground/planted-bugs@sha256:22ad56a3aa653255bee5ffb1a5cae2a72f8b607eb83296adc36ae226da96d1d6',
-			args: ['--input-data-path', '/input/planted-bugs.jsonl', '--output-dir', '/output', '--steps', '50', '--lr', '0.0002'],
-			deadline_seconds: 3600,
+				"Fine-tunes Qwen2.5-Coder-1.5B-Instruct, a small open code model, to find a bug planted in a function. Each function comes from an open-source C# or TypeScript repository, once as written and once with one operator on one line changed: == to !=, < to <=, && to ||, true to false, a dropped !. The model answers with the number of the changed line, or none. It trains a LoRA adapter on 5,035 such pairs from 35 repositories and is tested on 300 pairs from three it never sees: before its first step and every tenth of the run, or every 10 steps in a run shorter than 100, the order's Training tab charts how often it names the planted line and how often it names a line in a function that has no bug. Untrained, it names a line in every clean function and finds the planted one about one time in seven; on an RTX 5090, 50 steps take about 3 minutes and find about a third, 250 steps about 12 minutes and find three in four. /output keeps the adapter of its lowest validation loss, which Talk to a fine-tuned model loads on the Models tab, its last state, its scores and its answers before and after for six pairs, each function as written and with its bug planted. With Patience it ends itself once its validation loss has stopped falling, saying so in its log before its answers. It can continue an earlier planted-bugs run from that order's output, and Training steps is the total, not the steps added: to add 250 steps to a run of 250, set Training steps to 500. Given the same functions file and the same Training steps, a run stopped part way carries on as one run would; a run that reached its last step and is continued to more climbs back up the learning rate's curve, so it ends elsewhere. Given another functions file, it first scores the run's adapter on that file's val functions and trains it further on its pairs, which is how to fine-tune the best adapter on new data. Patience is what this order sets, and the adapter keeps the run's rank. The model is in the image, about 8 GB, which a machine's first run downloads. Needs 12 GB of GPU memory and a driver that supports CUDA 13.",
+			image: 'registry.windlet.io/playground/planted-bugs@sha256:6663b3d725fec537ad266356a95fbbf2b0e4b6d959d277b6fe10cefb782909f7',
+			args: ['--input-data-path', '/input/planted-bugs.jsonl', '--output-dir', '/output', '--steps', '50', '--lr', '0.0002', '--rank', '16', '--eval-interval', '0', '--patience', '3'],
+			deadline_seconds: 7200,
 			disk_bytes: 4294967296,
 			memory_bytes: null,
+			contract: '1.0',
+			resume: ['--resume', '{dir}'],
+			resume_file: 'adapter-last.pt',
+			measures: [
+				{ name: 'val_found', title: 'Planted bugs found', description: 'The share of the held-back functions with a planted bug whose line it names, from 0 to 1.', better: 'higher' },
+				{ name: 'val_false_alarm', title: 'False alarms', description: 'The share of the held-back clean functions in which it names a line all the same, from 0 to 1.', better: 'lower' },
+				{ name: 'val_pair_ranked', title: 'Pairs ranked right', description: 'The share of pairs, a function and its twin with a planted bug, where it finds the planted one the likelier to hold a bug, from 0 to 1; 0.5 is chance.', better: 'higher' },
+				{ name: 'val_auc', title: 'Bug or clean, told apart', description: 'How well its score tells every held-back function with a bug from every clean one, from 0 to 1; 0.5 is chance.', better: 'higher' },
+				{ name: 'loss', title: 'Error on the examples it trains on', description: 'How far its words are from the wanted ones on the examples it trains on, averaged since the line before: it should fall, fast at first. Near 0 while the held-back error stays higher means it is learning its examples by heart.', better: 'lower' },
+				{ name: 'val_loss', title: 'Error on the held-back examples', description: 'The same error on examples it never trains on, which says whether it learned the task: the adapter kept in /output as adapter.pt is the one of its lowest step, which the chart marks as best.', better: 'lower' },
+				{ name: 'lr', title: 'Learning rate', description: 'A setting, not a result: how far each step may move the adapter. It climbs over the first steps and eases down to the last.', better: null }
+			],
 			arguments: [
-				{ flag: '--steps', title: 'Training steps', description: 'How many steps it trains for, each on about 85 functions.', type: 'integer', default: '50', min: 10, max: 500, example: null },
-				{ flag: '--lr', title: 'Learning rate', description: 'How far each step moves the adapter.', type: 'number', default: '0.0002', min: 0.00001, max: 0.001, example: null },
-				{ flag: '--input-data-path', title: 'Functions', description: 'A JSON Lines file with one function per line.', type: 'input', default: '/input/planted-bugs.jsonl', min: null, max: null, example: { title: 'Planted bugs in 38 open-source repositories (11.6 MB)', url: 'https://windlet.io/examples/planted-bugs-v1.jsonl', bytes: 11619038, sha256: '3c2c52380f26b9b0af2d5e3998f6603a8324dc580a0c2c6b038274feb49dd3d4' } }
+				{ flag: '--steps', title: 'Training steps', description: "How many steps it trains for, each on about 85 functions, counted from the start of a run it continues, so more than the steps that run reached. 50 show it learning in a few minutes; past 250 it gains little more on the example's functions.", type: 'integer', default: '50', min: 10, max: 1000, example: null },
+				{ flag: '--lr', title: 'Learning rate', description: 'How far each step moves the adapter. Too high and the scores jump about or collapse; too low and 50 steps learn little.', type: 'number', default: '0.0002', min: 1e-05, max: 0.001, example: null },
+				{ flag: '--rank', title: 'Adapter rank', description: 'How many numbers the adapter learns for each layer it corrects: 16 is plenty for one task; higher learns more, but slower and with more memory. A run it continues keeps its own, whatever this says.', type: 'integer', default: '16', min: 4, max: 64, example: null },
+				{ flag: '--eval-interval', title: 'Evaluation interval', description: 'How many steps pass between scorings on every val function: 0 is a tenth of the run and at least 10. Each scoring takes time from training, and Patience counts them.', type: 'integer', default: '0', min: 0, max: 500, example: null },
+				{ flag: '--patience', title: 'Patience', description: "How many evaluations may pass without a lower validation loss before the run ends itself and frees the card; /output keeps the adapter of the lowest. 0 trains to the last step whatever the validation loss does. On a run it continues on the same functions it counts the run's evaluations too: a run that ended itself ends again at once at the same Patience, and at any other, or 0, trains on at least to its next evaluation; it ends there again unless its validation loss has fallen or Patience is more than the evaluations it has gone without a lower one.", type: 'integer', default: '3', min: 0, max: 50, example: null },
+				{ flag: '--input-data-path', title: 'Functions', description: "A JSON Lines file with one function per line, each with split (train or val), pair, repo, path, licence, code with numbered lines, bug_line (the planted line's number, or null when clean) and mutation (its name, or null). Every pair holds one clean function and the same function with its bug planted, and val needs at least one pair.", type: 'input', default: '/input/planted-bugs.jsonl', min: null, max: null, example: { title: 'Planted bugs in 38 open-source repositories (11.6 MB)', url: 'https://windlet.io/examples/planted-bugs-v1.jsonl', bytes: 11619038, sha256: '3c2c52380f26b9b0af2d5e3998f6603a8324dc580a0c2c6b038274feb49dd3d4' } }
+			]
+		},
+		{
+			name: 'fine-tune',
+			title: 'Fine-tune a small model on your own examples',
+			description:
+				'Teaches a small open chat model your own task from examples of it: a format to answer in, a classification, an extraction, a house style. Give it a JSON Lines file of conversations that end with the answer you want, or of prompt and completion pairs, and it trains a LoRA adapter, a small correction beside the model\'s frozen weights, on the assistant\'s words alone. It scores the adapter before its first step and every tenth of the run on examples it keeps back: the order\'s Training tab charts the training and validation loss, and the share of the first held-back examples, Examples answered of them, that it now answers exactly, which is the score to watch when an answer is right or wrong. Keep back examples unlike the ones it trains on, from other people, projects or phrasings, marked "split": "val", so the score shows whether it learned the task rather than its examples; examples with no split are shared out by Validation share. With Patience it ends itself once its validation loss has stopped falling. /output keeps the adapter of its lowest validation loss, adapter.json naming the base model and revision it fits, by which Talk to a fine-tuned model loads it on the Models tab, its scores, and up to six of the examples it answers, as answered before its first step and at its last evaluation, which is past the kept adapter\'s whenever its lowest validation loss came earlier. The example file arranges meetings: 2,000 messages to train on and 200 to score on, each answered with one line of JSON. The three base models, all Apache-2.0, are in the image, about 9 GB, which a machine\'s first run downloads. A run starts from the base model; it does not continue an earlier one yet. Needs a GPU with bfloat16 (from the RTX 30 series and A100 on) and a driver that supports CUDA 13; the memory it takes grows with Batch tokens and with how much of each example is the answer, so lower Batch tokens if a run stops out of memory. As it comes, on the example file, it held up to 22 GB of an RTX 6000 Ada\'s 48 GB and its 200 steps ran in under 10 minutes, about 3 seconds a step with its scorings; on a card of 24 GB or less, start with Batch tokens lower.',
+			image: 'registry.windlet.io/playground/fine-tune@sha256:3cdbcb3d8e1cfdf2b4f3b7c5e697eb1900e7525fd3737f44604b633b4daf65c7',
+			args: ['--input-data-path', '/input/examples.jsonl', '--output-dir', '/output', '--model', 'qwen2.5-1.5b-instruct', '--steps', '200', '--lr', '0.0002', '--rank', '16', '--eval-interval', '0', '--patience', '3', '--max-tokens', '16384', '--val-share', '0.1', '--eval-answers', '20', '--max-length', '2048'],
+			deadline_seconds: 14400,
+			disk_bytes: 4294967296,
+			memory_bytes: null,
+			contract: '1.0',
+			measures: [
+				{ name: 'val_exact', title: 'Answers exactly right', description: 'The share of the held-back examples it answers exactly as wanted, from 0 to 1, over the first Examples answered of them. Its first point, at step 0, is the model before any training. The score to watch when an answer is right or wrong.', better: 'higher' },
+				{ name: 'loss', title: 'Error on the examples it trains on', description: 'How far its words are from the wanted ones on the examples it trains on, averaged since the line before: it should fall, fast at first. Near 0 while the held-back error stays higher means it is learning its examples by heart.', better: 'lower' },
+				{ name: 'val_loss', title: 'Error on the held-back examples', description: 'The same error on examples it never trains on, which says whether it learned the task: the adapter kept in /output is the one of its lowest step, which the chart marks as best. Its first point, at step 0, is the model before any training.', better: 'lower' },
+				{ name: 'lr', title: 'Learning rate', description: 'A setting, not a result: how far each step may move the adapter. It climbs over the first steps and eases down to the last.', better: null }
+			],
+			arguments: [
+				{ flag: '--model', title: 'Base model', description: 'The open model it fine-tunes. qwen2.5-0.5b-instruct is the fastest, for a first try or a simple task; qwen2.5-1.5b-instruct is a general chat model and the one to start with; qwen2.5-coder-1.5b-instruct was trained on code, for answers in code or JSON. The adapter fits only the model it was trained on.', type: 'choice', default: 'qwen2.5-1.5b-instruct', min: null, max: null, choices: ['qwen2.5-0.5b-instruct', 'qwen2.5-1.5b-instruct', 'qwen2.5-coder-1.5b-instruct'], example: null },
+				{ flag: '--steps', title: 'Training steps', description: 'How many steps it trains for, each on a batch of about Batch tokens of examples. More steps learn more of the task, and past the lowest validation loss the model starts to learn its examples by heart: Patience ends it there.', type: 'integer', default: '200', min: 10, max: 2000, example: null },
+				{ flag: '--lr', title: 'Learning rate', description: 'How far each step moves the adapter at most: it climbs to this over the first steps and eases down to a tenth of it by the last. Too high and the scores jump about or collapse; too low and it learns little in the steps it has.', type: 'number', default: '0.0002', min: 1e-05, max: 0.001, example: null },
+				{ flag: '--rank', title: 'Adapter rank', description: 'How many numbers the adapter learns for each layer it corrects: 16 is plenty for one task; higher learns more, but slower and with more memory.', type: 'integer', default: '16', min: 4, max: 64, example: null },
+				{ flag: '--eval-interval', title: 'Evaluation interval', description: 'How many steps pass between scorings on the held-back examples: 0 is a tenth of the run and at least 10. Each scoring takes time from training, and Patience counts them.', type: 'integer', default: '0', min: 0, max: 500, example: null },
+				{ flag: '--patience', title: 'Patience', description: 'How many evaluations may pass without a lower validation loss before the run ends itself and frees the card; /output keeps the adapter of the lowest. 0 trains to the last step whatever the validation loss does.', type: 'integer', default: '3', min: 0, max: 50, example: null },
+				{ flag: '--max-tokens', title: 'Batch tokens', description: "How many tokens of examples one step trains on, padding counted. More is a steadier step and more of the card's memory: lower it if a run stops out of memory, most of all when the answers are long.", type: 'integer', default: '16384', min: 2048, max: 65536, example: null },
+				{ flag: '--val-share', title: 'Validation share', description: 'The share of the examples with no split that it keeps back to score on, picked the same way on every run. Examples marked "split": "train" or "val" stay where they are marked. At 0 it keeps none back, so the file must mark some "split": "val", or the run ends at its start saying so.', type: 'number', default: '0.1', min: 0, max: 0.5, example: null },
+				{ flag: '--eval-answers', title: 'Examples answered', description: 'How many of the held-back examples, the first in the file, it answers at each evaluation to score the share it gets exactly right; /output shows up to six of them. More is a steadier score and a slower evaluation; 0 scores the loss alone and shows none.', type: 'integer', default: '20', min: 0, max: 200, example: null },
+				{ flag: '--max-length', title: 'Longest example', description: "The longest example it keeps, in tokens, about four characters each: a longer one is left out, and its log names its line. Longer examples take more of the card's memory.", type: 'integer', default: '2048', min: 256, max: 8192, example: null },
+				{ flag: '--input-data-path', title: 'Examples', description: 'A JSON Lines file, one example per line: either {"messages": [{"role": "system", "content": ...}, {"role": "user", "content": ...}, {"role": "assistant", "content": ...}]}, an optional system message first, then the user and the assistant in turn, ending with the answer it learns to write, or {"prompt": ..., "completion": ...}. Each may say "split": "train" or "val". A line that is neither is refused with its number. Every assistant message is learned, never what the user or the system wrote.', type: 'input', default: '/input/examples.jsonl', min: null, max: null, example: { title: 'Arranging meetings, answered in JSON (1.1 MB)', url: 'https://windlet.io/examples/meetings-v1.jsonl', bytes: 1113180, sha256: '5381df95f3ef1711ac90cc06c55a6defda01ca26c44c4b1da409c68fe1a9078a' } }
 			]
 		}
 	];
@@ -840,14 +884,26 @@ export function mockModelServers(): ModelServer[] {
 	return [
 		{
 			name: 'couch-gpt',
-			title: 'couch GPT',
-			description: 'Loads a checkpoint.pt that couch saved and continues the text you give it.',
+			title: 'Talk to a small GPT',
+			description: 'Loads a checkpoint the couch template trained and continues what you write, a character at a time, in the style of the text it learned. It is a base model, not a chat model: it reads only your last message, drops any character its training text never held, and answers with the continuation alone. Temperature 0 always picks the likeliest character; higher is more varied. A reply of 500 characters takes about a second on an RTX 5090. Needs a driver that supports CUDA 13.',
 			image: 'registry.windlet.io/playground/gpt-serve@sha256:ec845b82961affceefc2a52ef57397d28c003a54fad9c5c422407ee34cc12893',
 			loads: 'checkpoint.pt',
 			args: ['--checkpoint', '{file}'],
 			port: 8080,
 			deadline_seconds: 1800,
-			disk_bytes: 2 * GIB,
+			disk_bytes: 2147483648,
+			contract: '1.0'
+		},
+		{
+			name: 'adapter-chat',
+			title: 'Talk to a fine-tuned model',
+			description: "Loads the LoRA adapter a fine-tune or planted-bugs run trained, by the adapter.json the run left beside adapter.pt, on the small open model it was trained on, and answers your messages as that model does with what it learned. It reads files beside adapter.json, so Inputs is the run's whole output, orders/<order id>/, and only a run's own output loads, never an adapter.json uploaded alone. It starts the conversation with the system message the run's examples shared, which runs from Windlet.Training 0.6.0 on record (an earlier fine-tune run answers with none), and leaves out its oldest turns past 8192 tokens. Temperature 0 gives the greedy answer, the one the run scored itself by; higher is more varied. It shares its image's layers with fine-tune, so on a machine that ran one it starts in seconds; on an A100 40GB it loaded either trainer's adapter about 6 s after starting and answered in a second or two. Needs a driver that supports CUDA 13.",
+			image: 'registry.windlet.io/playground/adapter-serve@sha256:db53e52b2e037101e3e8c2afe3e4f43336512916e76301f749e1cc33e6161824',
+			loads: 'adapter.json',
+			args: ['--adapter', '{file}'],
+			port: 8080,
+			deadline_seconds: 1800,
+			disk_bytes: 2147483648,
 			contract: '1.0'
 		}
 	];
