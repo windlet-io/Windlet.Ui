@@ -177,7 +177,7 @@ export async function readJobTraining(event: RequestEvent): Promise<Response> {
 	return proxyRead<JobTraining>(event, {
 		query: 'get-job-training',
 		params: { order, after: page.after, limit: page.limit },
-		mock: () => ({ order, lines: [], next: page.after, complete: true, kept_until: null }),
+		mock: () => ({ order, lines: [], next: Number(page.after), complete: true, kept_until: null }),
 		anonymous: ACCOUNT_BOUND
 	});
 }
