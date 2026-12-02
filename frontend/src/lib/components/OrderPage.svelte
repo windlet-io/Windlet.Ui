@@ -168,7 +168,7 @@
 							{#if metrics.logs.stopped}<button class="btn-secondary small" type="button" onclick={() => void metrics.resume(stream.orderLogs[order.order])}>Try again</button>{/if}
 						</p>
 					{/if}
-					<TrainingCharts read={metrics.read} measures={stats.measures ?? []} />
+					<TrainingCharts read={metrics.read} measures={stats.measures ?? []} keptUntil={metrics.keptUntil} />
 				</ContentCard>
 			</div>
 		{:else}

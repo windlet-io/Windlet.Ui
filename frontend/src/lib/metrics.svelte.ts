@@ -6,6 +6,7 @@ import { emptyMetrics, keepLines, takeMetrics, type MetricsRead } from './metric
 
 export class OrderMetrics {
 	read = $state.raw<MetricsRead>(emptyMetrics());
+	keptUntil = $state<string | null>(null);
 	readonly logs: LogsFollower;
 	readonly #trainingPath: () => string;
 	#kept = false;
@@ -41,7 +42,11 @@ export class OrderMetrics {
 				const page = await fetchOwn<JobLogs>(`${this.#trainingPath()}?after=${after}&limit=2000`);
 				if (this.#disposed) return;
 				this.read = keepLines(this.read, page.lines);
-				if (page.complete || page.lines.length === 0 || page.next <= after) return;
+				if (!page.complete || page.lines.some((l) => l.text !== '')) this.keptUntil = page.kept_until;
+				if (page.complete || page.lines.length === 0 || page.next <= after) {
+					this.#kept = page.complete || this.keptUntil !== null;
+					return;
+				}
 				after = page.next;
 			}
 		} catch {

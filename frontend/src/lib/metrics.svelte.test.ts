@@ -65,6 +65,32 @@ describe("an order's metrics", () => {
 		expect(answers.asked.filter((p) => p.startsWith(TRAINING))).toHaveLength(2);
 	});
 
+	it('say until when the training is kept, asked again while the order is not yet placed, and not for a run none of it was kept of', async () => {
+		const answer = (lines: JobLogs['lines'], complete: boolean, kept_until: string | null) => () => Promise.resolve({ ...page(lines, complete), kept_until });
+		const until = '2027-12-02T10:00:00Z';
+		const following = async () => {
+			const metrics = new OrderMetrics(() => PATH, () => TRAINING);
+			answers.queue.push(() => Promise.resolve(page([], true)));
+			await metrics.logs.start();
+			return metrics;
+		};
+
+		const queued = await following();
+		answers.kept.push(answer([], false, null), answer([], false, until));
+		await queued.resume(undefined);
+		await vi.waitFor(() => expect(answers.kept).toHaveLength(1));
+		await new Promise((r) => setTimeout(r));
+		expect(queued.keptUntil).toBeNull();
+		await queued.resume(undefined);
+		await vi.waitFor(() => expect(queued.keptUntil).toBe(until));
+
+		const before = await following();
+		answers.kept.push(answer([{ ...metric(3, 1), text: '' }], true, until));
+		await before.resume(undefined);
+		await new Promise((r) => setTimeout(r));
+		expect(before.keptUntil).toBeNull();
+	});
+
 	it('stop reading the kept training once the page is left', async () => {
 		const metrics = new OrderMetrics(() => PATH, () => TRAINING);
 		let release: (value: JobLogs) => void = () => {};

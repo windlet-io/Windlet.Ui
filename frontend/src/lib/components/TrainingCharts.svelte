@@ -2,15 +2,16 @@
 	import type { TemplateMeasure } from '#lib/apiTypes.js';
 	import ChartGrid from '#lib/components/ChartGrid.svelte';
 	import MeasureChart from '#lib/components/MeasureChart.svelte';
-	import { formatMetric, formatNumber } from '#lib/format.js';
+	import { formatDate, formatMetric, formatNumber } from '#lib/format.js';
 	import { bestOf, BEST_BY, metricChartsOf, type MetricChart, type MetricsRead } from '#lib/metrics.js';
 
 	interface Props {
 		read: MetricsRead;
 		measures?: TemplateMeasure[];
+		keptUntil?: string | null;
 	}
 
-	let { read, measures = [] }: Props = $props();
+	let { read, measures = [], keptUntil = null }: Props = $props();
 
 	const charts = $derived(metricChartsOf(read, measures));
 	const best = $derived(bestOf(read));
@@ -31,6 +32,7 @@
 		{bestLabel}: lowest {formatMetric(best.value)} at step {formatNumber(best.step, 0)}{best.past > 0 ? `; ${formatNumber(best.past, 0)} steps later, at its last, it was ${formatMetric(best.last)}` : ''}.
 	</p>
 {/if}
+{#if keptUntil}<p class="kept muted">Kept until {formatDate(keptUntil)}, also after the logs are deleted.</p>{/if}
 {@render grid(charts.filter((c) => !c.aside))}
 {#if charts.some((c) => c.aside)}
 	<details>
@@ -40,7 +42,8 @@
 {/if}
 
 <style>
-	.best {
+	.best,
+	.kept {
 		margin: 0 0 12px;
 		font-size: 0.85rem;
 	}
