@@ -183,8 +183,10 @@ export interface JobOutput {
 	files: OutputFile[];
 	files_truncated: boolean;
 	reason: string | null;
+	archive?: 'output.tar' | 'output.tar.gz';
 	url?: string;
 	url_expires_at?: string;
+	file?: { path: string; bytes: number; range: string | null };
 	loadable?: string[];
 }
 

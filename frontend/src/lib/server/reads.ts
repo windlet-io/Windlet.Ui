@@ -6,6 +6,7 @@ import { STORAGE_LIMIT, underOf } from '#lib/storage.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { measuresFor } from '#lib/metrics.js';
 import { loadableOf } from '#lib/models.js';
+import { PATH_MAX } from '#lib/outputFile.js';
 import { resumeNamesOf, RUNS_READ, runsOf } from '#lib/resume.js';
 import { emptyUsage } from './empty';
 import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockModelServers, mockNodeDetail, mockNodes, mockObjectUrl, mockOverview, mockPlayground, mockStorage, mockSupportThread } from './mockData';
@@ -185,6 +186,9 @@ export async function readJobTraining(event: RequestEvent): Promise<Response> {
 export async function readJobOutput(event: RequestEvent): Promise<Response> {
 	const order = event.params.order;
 	if (!isOrderId(order)) return json({ error: 'Not found.' }, 404);
+	const path = event.url.searchParams.get('path');
+	if (path !== null && (path.length === 0 || path.length > PATH_MAX)) return json({ error: `path names one file of the output, 1 to ${PATH_MAX} characters.` }, 400);
+	if (path !== null) return proxyRead<JobOutput>(event, { query: 'get-job-output', params: { order, path }, mock: () => null, anonymous: ACCOUNT_BOUND });
 	return proxyQueries<JobOutput>(event, {
 		read: async (run) => {
 			const [output, templates] = await Promise.all([run<JobOutput>('get-job-output', { order }), run<{ servers?: ModelServer[] }>('get-templates').catch(() => ({ servers: [] }))]);

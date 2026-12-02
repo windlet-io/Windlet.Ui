@@ -5,6 +5,7 @@
 	import { formatBytes, formatNumber } from '#lib/format.js';
 	import { handlePromiseError } from '#lib/handlePromiseError.js';
 	import { listingOf, outputNotice, type OutputListing } from '#lib/output.js';
+	import { archiveNameOf, fileNameOf, outputFilePath, readOutputFile, readsAlone } from '#lib/outputFile.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
 	import ContentCard from './ContentCard.svelte';
 	import Pager from './Pager.svelte';
@@ -21,11 +22,13 @@
 	let listing = $state<OutputListing | null>(null);
 	let error = $state('');
 	let downloading = $state(false);
+	let fetching = $state<string | null>(null);
 	let readFor: OutputState | null = null;
 
 	const paging = new Paging('output-files');
 	const shown = $derived(paging.of(listing?.files ?? []));
 	const notice = $derived(outputNotice(outputState, listing?.reason ?? null));
+	const alone = $derived(readsAlone(listing?.archive));
 	const subtitle = $derived(
 		outputState === 'stored' && listing
 			? `${formatNumber(listing.files.length, 0)}${listing.files_truncated ? '+' : ''} ${listing.files.length === 1 ? 'file' : 'files'}${listing.bytes !== null ? `, ${formatBytes(listing.bytes)} packed` : ''}`
@@ -59,13 +62,31 @@
 			if (!output.url) throw new Error(outputNotice(output.state, output.reason) ?? 'The output has no download.');
 			const a = document.createElement('a');
 			a.href = output.url;
-			a.download = `output-${order.slice(0, 8)}.tar.gz`;
+			a.download = archiveNameOf(order, output.archive);
 			a.rel = 'noopener';
 			a.click();
 		} catch (err) {
 			handlePromiseError(err, 'Could not download the output.');
 		} finally {
 			downloading = false;
+		}
+	}
+
+	async function downloadFile(file: string) {
+		if (fetching) return;
+		fetching = file;
+		try {
+			const blob = await readOutputFile(await fetchOwn<JobOutput>(outputFilePath(path, file)));
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = fileNameOf(file);
+			a.click();
+			setTimeout(() => URL.revokeObjectURL(url), 1000);
+		} catch (err) {
+			handlePromiseError(err, `Could not download ${fileNameOf(file)}.`);
+		} finally {
+			fetching = null;
 		}
 	}
 </script>
@@ -87,12 +108,17 @@
 		{:else}
 			<div class="table-scroll" {@attach fitTable}>
 				<table class="data-table">
-					<thead><tr><th>File</th><th class="right">Size</th></tr></thead>
+					<thead><tr><th>File</th><th class="right">Size</th>{#if alone}<th class="right" aria-label="Download"></th>{/if}</tr></thead>
 					<tbody>
 						{#each shown.items as f (f.path)}
 							<tr>
 								<td data-label="File" class="mono path">{f.path}</td>
 								<td data-label="Size" class="num right">{formatBytes(f.bytes)}</td>
+								{#if alone}
+									<td class="right">
+										<button class="btn-secondary small" type="button" onclick={() => downloadFile(f.path)} disabled={fetching !== null} aria-label={`Download ${f.path}`}>{fetching === f.path ? 'Reading…' : 'Download'}</button>
+									</td>
+								{/if}
 							</tr>
 						{/each}
 					</tbody>
@@ -101,7 +127,7 @@
 			<Pager {shown} {paging} label="Pages of output files" />
 			{#if listing.files_truncated}<p class="notice muted">The node listed only these; the download holds every file. A model past these is not offered to load.</p>{/if}
 		{/if}
-		<p class="notice muted">Downloads as one output.tar.gz. Each download asks for a fresh address, which works for a few minutes.</p>
+		<p class="notice muted">{alone ? "Download takes every file as one output.tar; a file's own Download reads just that file." : 'Downloads as one output.tar.gz, read whole only.'} Each download asks for a fresh address, which works for a few minutes.</p>
 	{/if}
 </ContentCard>
 

@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { menuWithin, readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readJobTraining, readNode, readNodes, readObjectUrl, readOverview, readPlayground, readStorage } from './reads';
+import { menuWithin, readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readJobOutput, readJobTraining, readNode, readNodes, readObjectUrl, readOverview, readPlayground, readStorage } from './reads';
 import { forgetSurfaces } from './surface';
 import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_MENU, GET_NODE, GET_NODE_SETTINGS, GET_NODES, GET_ORDERS, GET_SETTINGS, GET_USAGE } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
@@ -494,6 +494,19 @@ describe('the account reads', () => {
 		expect((await readJobTraining(eventFor(asFetch(fetchFn), '/orders/x/training', { order: '../x' }))).status).toBe(404);
 		expect((await readJobTraining(eventFor(asFetch(fetchFn), '/orders/o-1/training?after=-2', { order: 'o-1' }))).status).toBe(400);
 		expect(asked(fetchFn)).toEqual([page]);
+	});
+
+	it("read one file of an order's output by its path alone, and refuse a path out of bounds without asking", async () => {
+		env.WINDLET_API_URL = API;
+		const order = GET_JOB_STATS.order.order;
+		const one = `${QUERIES}/get-job-output?order=${order}&path=run%2Flosses.json`;
+		const file = { order, state: 'stored', bytes: 10240, files: [], files_truncated: false, reason: null, archive: 'output.tar', url: 'https://store.test/o', file: { path: 'run/losses.json', bytes: 5, range: '512-516' } };
+		const fetchFn = servingApi(API, ME, { [one]: () => answer(200, file) });
+		expect(await (await readJobOutput(eventFor(asFetch(fetchFn), `/orders/${order}/output?path=run%2Flosses.json`, { order }))).json()).toEqual(file);
+		expect(asked(fetchFn)).toEqual([one]);
+		expect((await readJobOutput(eventFor(asFetch(fetchFn), `/orders/${order}/output?path=`, { order }))).status).toBe(400);
+		expect((await readJobOutput(eventFor(asFetch(fetchFn), `/orders/${order}/output?path=${'m'.repeat(257)}`, { order }))).status).toBe(400);
+		expect(asked(fetchFn)).toEqual([one]);
 	});
 
 	it('refuse an order id that is not one, or a logs page out of bounds, without asking', async () => {
