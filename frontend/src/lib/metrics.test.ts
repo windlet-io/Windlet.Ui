@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { JobLogLine } from './apiTypes';
-import { bestOf, betterOf, emptyMetrics, METRIC_LINE_MAX, METRIC_NAMES_MAX, metricChartsOf, metricLineOf, METRICS_PREFIX, takeMetrics } from './metrics';
+import { bestOf, betterOf, emptyMetrics, METRIC_LINE_MAX, METRIC_NAMES_MAX, metricChartsOf, metricLineOf, METRICS_PREFIX, keepLines, takeMetrics } from './metrics';
 
 const AT = '2026-11-09T10:00:00Z';
 const out = (seq: number, text: string): JobLogLine => ({ seq, stream: 'out', at: AT, text });
@@ -166,5 +166,24 @@ describe('the charts of a run', () => {
 
 	it('names no best for a run that tells no validation loss', () => {
 		expect(bestOf(takeMetrics(emptyMetrics(), [out(0, line({ step: 1, loss: 2 }))]))).toBeNull();
+	});
+});
+
+describe('the training kept past the logs', () => {
+	it('reads every training line of each piece, whatever else it holds, one point a step merged with what is held', () => {
+		const held = takeMetrics(emptyMetrics(), [out(0, line({ step: 1, loss: 3 }))]);
+		const read = keepLines(held, [out(4, `${line({ step: 1, val_loss: 3.5 })}${line({ step: 2, loss: 2 })}`), out(9, `epoch 1\n${line({ step: 3, loss: 1 })}`), out(12, '')]);
+		expect(read.points).toEqual([
+			{ step: 1, values: { loss: 3, val_loss: 3.5 } },
+			{ step: 2, values: { loss: 2 } },
+			{ step: 3, values: { loss: 1 } }
+		]);
+		expect(read.names).toEqual(['loss', 'val_loss']);
+		expect(read.next).toBe(held.next);
+	});
+
+	it('leaves the read as it is when no piece holds a training line', () => {
+		const held = takeMetrics(emptyMetrics(), [out(0, line({ step: 1, loss: 3 }))]);
+		expect(keepLines(held, [out(3, ''), out(4, 'not one\n')])).toBe(held);
 	});
 });

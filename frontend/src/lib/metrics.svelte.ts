@@ -41,7 +41,7 @@ export class OrderMetrics {
 				const page = await fetchOwn<JobLogs>(`${this.#trainingPath()}?after=${after}&limit=2000`);
 				if (this.#disposed) return;
 				this.read = keepLines(this.read, page.lines);
-				if (page.complete || page.lines.length === 0) return;
+				if (page.complete || page.lines.length === 0 || page.next <= after) return;
 				after = page.next;
 			}
 		} catch {
