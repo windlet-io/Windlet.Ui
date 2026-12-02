@@ -37,12 +37,12 @@ export class OrderMetrics {
 	async #readKept(): Promise<void> {
 		if (this.#kept || this.#disposed) return;
 		this.#kept = true;
-		this.keptError = '';
 		let after = -1;
 		try {
 			for (;;) {
 				const page = await fetchOwn<JobLogs>(`${this.#trainingPath()}?after=${after}&limit=2000`);
 				if (this.#disposed) return;
+				this.keptError = '';
 				this.read = keepLines(this.read, page.lines);
 				if (!page.complete || page.lines.some((l) => l.text !== '')) this.keptUntil = page.kept_until;
 				if (page.complete || page.lines.length === 0 || page.next <= after) {

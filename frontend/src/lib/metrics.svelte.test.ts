@@ -108,13 +108,16 @@ describe("an order's metrics", () => {
 
 	it('read the kept training again on the next resume when it could not be read', async () => {
 		const metrics = new OrderMetrics(() => PATH, () => TRAINING);
-		answers.kept.push(() => Promise.reject(new OwnFetchError(503, 'Try again.')), () => Promise.resolve(kept([metric(2, 5)], true)));
+		let answer: (value: JobLogs) => void = () => {};
+		answers.kept.push(() => Promise.reject(new OwnFetchError(503, 'Try again.')), () => new Promise<JobLogs>((r) => (answer = r)));
 		answers.queue.push(() => Promise.resolve(page([], true)), () => Promise.resolve(page([], true)));
 		await metrics.resume(undefined);
 		await vi.waitFor(() => expect(answers.asked.filter((p) => p.startsWith(TRAINING))).toHaveLength(1));
 		await new Promise((r) => setTimeout(r, 0));
 		expect(metrics.keptError).toBe('Try again.');
 		await metrics.resume(undefined);
+		expect(metrics.keptError).toBe('Try again.');
+		answer(kept([metric(2, 5)], true));
 		await vi.waitFor(() => expect(metrics.read.points.map((p) => p.step)).toEqual([5]));
 		expect(metrics.keptError).toBe('');
 	});
