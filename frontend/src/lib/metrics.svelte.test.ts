@@ -113,7 +113,9 @@ describe("an order's metrics", () => {
 		await metrics.resume(undefined);
 		await vi.waitFor(() => expect(answers.asked.filter((p) => p.startsWith(TRAINING))).toHaveLength(1));
 		await new Promise((r) => setTimeout(r, 0));
+		expect(metrics.keptError).toBe('Try again.');
 		await metrics.resume(undefined);
 		await vi.waitFor(() => expect(metrics.read.points.map((p) => p.step)).toEqual([5]));
+		expect(metrics.keptError).toBe('');
 	});
 });

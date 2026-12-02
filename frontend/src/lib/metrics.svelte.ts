@@ -7,6 +7,7 @@ import { emptyMetrics, keepLines, takeMetrics, type MetricsRead } from './metric
 export class OrderMetrics {
 	read = $state.raw<MetricsRead>(emptyMetrics());
 	keptUntil = $state<string | null>(null);
+	keptError = $state('');
 	readonly logs: LogsFollower;
 	readonly #trainingPath: () => string;
 	#kept = false;
@@ -36,6 +37,7 @@ export class OrderMetrics {
 	async #readKept(): Promise<void> {
 		if (this.#kept || this.#disposed) return;
 		this.#kept = true;
+		this.keptError = '';
 		let after = -1;
 		try {
 			for (;;) {
@@ -49,8 +51,9 @@ export class OrderMetrics {
 				}
 				after = page.next;
 			}
-		} catch {
+		} catch (err) {
 			this.#kept = false;
+			this.keptError = err instanceof Error ? err.message : 'Could not read the training.';
 		}
 	}
 }

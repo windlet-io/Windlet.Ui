@@ -68,7 +68,7 @@
 	const order = $derived(stats?.order ?? null);
 	const tabs = $derived([
 		{ id: 'logs', label: 'Logs' },
-		...(metrics.read.names.length > 0 ? [{ id: 'training', label: 'Training', count: metrics.read.points.length }] : []),
+		...(metrics.read.names.length > 0 || metrics.keptError ? [{ id: 'training', label: 'Training', count: metrics.read.points.length }] : []),
 		{ id: 'stats', label: 'Stats', count: stats?.readings_kept ?? 0 }
 	]);
 	const shownTab = $derived(tabs.some((t) => t.id === tab) ? tab : 'logs');
@@ -162,10 +162,10 @@
 		{:else if shownTab === 'training'}
 			<div id="panel-training" role="tabpanel" aria-labelledby="tab-training">
 				<ContentCard title="Training" subtitle={`By step, from the ${METRICS_PREFIX.trim()} lines on its standard output${lastStep !== null ? `, to step ${formatNumber(lastStep, 0)}` : ''}${live ? ', live' : ''}`}>
-					{#if metrics.logs.error}
+					{#if metrics.logs.error || metrics.keptError}
 						<p class="reason muted" role="status">
-							{metrics.logs.error}
-							{#if metrics.logs.stopped}<button class="btn-secondary small" type="button" onclick={() => void metrics.resume(stream.orderLogs[order.order])}>Try again</button>{/if}
+							{metrics.logs.error || metrics.keptError}
+							{#if metrics.logs.stopped || metrics.keptError}<button class="btn-secondary small" type="button" onclick={() => void metrics.resume(stream.orderLogs[order.order])}>Try again</button>{/if}
 						</p>
 					{/if}
 					<TrainingCharts read={metrics.read} measures={stats.measures ?? []} keptUntil={metrics.keptUntil} />
