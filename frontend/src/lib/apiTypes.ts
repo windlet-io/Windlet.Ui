@@ -656,8 +656,6 @@ export interface JobLogs {
 	kept_until: string | null;
 }
 
-export type JobTraining = Omit<JobLogs, 'dropped_bytes'>;
-
 export interface Spread {
 	avg: number | null;
 	max: number | null;

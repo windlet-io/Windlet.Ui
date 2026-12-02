@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { menuWithin, readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readNode, readNodes, readObjectUrl, readOverview, readPlayground, readStorage } from './reads';
+import { menuWithin, readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readJobTraining, readNode, readNodes, readObjectUrl, readOverview, readPlayground, readStorage } from './reads';
 import { forgetSurfaces } from './surface';
 import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_MENU, GET_NODE, GET_NODE_SETTINGS, GET_NODES, GET_ORDERS, GET_SETTINGS, GET_USAGE } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
@@ -482,6 +482,18 @@ describe('the account reads', () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+
+	it("read an order's kept training by the order, after and limit passed on and nothing else", async () => {
+		env.WINDLET_API_URL = API;
+		const order = GET_JOB_STATS.order.order;
+		const page = `${QUERIES}/get-job-training?order=${order}&after=4&limit=2000`;
+		const fetchFn = servingApi(API, ME, { [page]: () => answer(200, GET_JOB_LOGS) });
+		expect(await (await readJobTraining(eventFor(asFetch(fetchFn), `/orders/${order}/training?after=4&limit=2000&wait=20&from=end`, { order }))).json()).toEqual(GET_JOB_LOGS);
+		expect(asked(fetchFn)).toEqual([page]);
+		expect((await readJobTraining(eventFor(asFetch(fetchFn), '/orders/x/training', { order: '../x' }))).status).toBe(404);
+		expect((await readJobTraining(eventFor(asFetch(fetchFn), '/orders/o-1/training?after=-2', { order: 'o-1' }))).status).toBe(400);
+		expect(asked(fetchFn)).toEqual([page]);
 	});
 
 	it('refuse an order id that is not one, or a logs page out of bounds, without asking', async () => {

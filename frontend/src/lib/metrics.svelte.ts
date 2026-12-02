@@ -1,4 +1,4 @@
-import type { JobTraining } from './apiTypes';
+import type { JobLogs } from './apiTypes';
 import { fetchOwn } from './fetchOwn';
 import type { HeardLogs } from './jobLogs';
 import { LogsFollower } from './jobLogs.svelte';
@@ -9,6 +9,7 @@ export class OrderMetrics {
 	readonly logs: LogsFollower;
 	readonly #trainingPath: () => string;
 	#kept = false;
+	#disposed = false;
 
 	constructor(path: () => string, trainingPath: () => string) {
 		this.#trainingPath = trainingPath;
@@ -27,13 +28,18 @@ export class OrderMetrics {
 		this.logs.hear(heard);
 	}
 
+	dispose(): void {
+		this.#disposed = true;
+	}
+
 	async #readKept(): Promise<void> {
-		if (this.#kept) return;
+		if (this.#kept || this.#disposed) return;
 		this.#kept = true;
 		let after = -1;
 		try {
 			for (;;) {
-				const page = await fetchOwn<JobTraining>(`${this.#trainingPath()}?after=${after}&limit=2000`);
+				const page = await fetchOwn<JobLogs>(`${this.#trainingPath()}?after=${after}&limit=2000`);
+				if (this.#disposed) return;
 				this.read = keepLines(this.read, page.lines);
 				if (page.complete || page.lines.length === 0) return;
 				after = page.next;

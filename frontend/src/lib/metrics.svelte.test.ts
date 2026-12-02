@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { JobLogs, JobTraining } from './apiTypes';
+import type { JobLogs } from './apiTypes';
 import { OwnFetchError } from './fetchOwn';
 
 const answers = vi.hoisted(() => ({ queue: [] as (() => Promise<unknown>)[], kept: [] as (() => Promise<unknown>)[], asked: [] as string[] }));
@@ -10,7 +10,7 @@ vi.mock('./fetchOwn', async (orig) => ({
 		if (path.startsWith(TRAINING)) {
 			answers.asked.push(path);
 			const next = answers.kept.shift();
-			return next ? next() : Promise.resolve({ order: 'o-1', lines: [], next: -1, complete: true, kept_until: null });
+			return next ? next() : Promise.resolve({ order: 'o-1', lines: [], next: -1, complete: true, dropped_bytes: 0, kept_until: null });
 		}
 		answers.asked.push(path);
 		const next = answers.queue.shift();
@@ -25,7 +25,7 @@ const { METRICS_PREFIX } = await import('./metrics');
 const PATH = '/accounts/me/orders/o-1/logs';
 const TRAINING = '/accounts/me/orders/o-1/training';
 const page = (lines: JobLogs['lines'], complete: boolean): JobLogs => ({ order: 'o-1', lines, next: lines.at(-1)?.seq ?? -1, complete, dropped_bytes: 0, kept_until: null });
-const kept = (lines: JobLogs['lines'], complete: boolean): JobTraining => ({ order: 'o-1', lines, next: lines.at(-1)?.seq ?? -1, complete, kept_until: null });
+const kept = page;
 const metric = (seq: number, step: number, loss = 1) => ({ seq, stream: 'out' as const, at: '2026-11-09T10:00:00Z', text: `${METRICS_PREFIX}{"step":${step},"loss":${loss}}\n` });
 const logsAsked = () => answers.asked.filter((p) => p.startsWith(PATH));
 
@@ -63,6 +63,21 @@ describe("an order's metrics", () => {
 
 		await metrics.resume(undefined);
 		expect(answers.asked.filter((p) => p.startsWith(TRAINING))).toHaveLength(2);
+	});
+
+	it('stop reading the kept training once the page is left', async () => {
+		const metrics = new OrderMetrics(() => PATH, () => TRAINING);
+		let release: (value: JobLogs) => void = () => {};
+		answers.kept.push(() => new Promise<JobLogs>((r) => (release = r)));
+		answers.queue.push(() => Promise.resolve(page([], true)));
+		const resumed = metrics.resume(undefined);
+		await vi.waitFor(() => expect(answers.asked.filter((p) => p.startsWith(TRAINING))).toHaveLength(1));
+		metrics.dispose();
+		release(kept([metric(0, 10)], false));
+		await resumed;
+		await new Promise((r) => setTimeout(r, 0));
+		expect(metrics.read.points).toEqual([]);
+		expect(answers.asked.filter((p) => p.startsWith(TRAINING))).toHaveLength(1);
 	});
 
 	it('read the kept training again on the next resume when it could not be read', async () => {

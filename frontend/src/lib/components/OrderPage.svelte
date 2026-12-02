@@ -55,7 +55,10 @@
 
 	onMount(() => {
 		void res.load();
-		return () => res.dispose();
+		return () => {
+			res.dispose();
+			metrics.dispose();
+		};
 	});
 
 	const fresh = $derived(res.data ? heardSince(res.data, stream.readings[res.data.order.order]?.points) : []);

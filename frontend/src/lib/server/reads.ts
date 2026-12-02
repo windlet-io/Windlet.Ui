@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, JobTraining, Menu, JobOutput, JobStats, ModelKey, ModelServer, NodeDetail, NodeSettings, ObjectUrl, Order, OrderTemplate, Playground, RunsShort, Storage, SupportThread, Usage, WorkspacePeople } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelServer, NodeDetail, NodeSettings, ObjectUrl, Order, OrderTemplate, Playground, RunsShort, Storage, SupportThread, Usage, WorkspacePeople } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { isStorageKey } from '#lib/playground.js';
 import { STORAGE_LIMIT, underOf } from '#lib/storage.js';
@@ -174,10 +174,10 @@ export async function readJobTraining(event: RequestEvent): Promise<Response> {
 	if (!isOrderId(order)) return json({ error: 'Not found.' }, 404);
 	const page = parseLogsQuery(event.url.searchParams);
 	if (typeof page === 'string') return json({ error: page }, 400);
-	return proxyRead<JobTraining>(event, {
+	return proxyRead<JobLogs>(event, {
 		query: 'get-job-training',
 		params: { order, after: page.after, limit: page.limit },
-		mock: () => ({ order, lines: [], next: Number(page.after), complete: true, kept_until: null }),
+		mock: () => ({ order, lines: [], next: Number(page.after), complete: true, dropped_bytes: 0, kept_until: null }),
 		anonymous: ACCOUNT_BOUND
 	});
 }
