@@ -44,7 +44,7 @@
 
 	let tab = $state('logs');
 
-	const metrics = new OrderMetrics(() => `${page.url.pathname}/logs`);
+	const metrics = new OrderMetrics(() => `${page.url.pathname}/logs`, () => `${page.url.pathname}/training`);
 	followOrderLogs(metrics.logs, () => page.params.order ?? '');
 	$effect(() => {
 		void res.data;

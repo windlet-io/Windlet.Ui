@@ -111,6 +111,14 @@ export function takeMetrics(read: MetricsRead, lines: JobLogLine[]): MetricsRead
 	return next;
 }
 
+export function keepLines(read: MetricsRead, lines: JobLogLine[]): MetricsRead {
+	const points = lines.flatMap((l) => l.text.split('\n').flatMap((text) => metricLineOf(text) ?? []));
+	if (points.length === 0) return read;
+	const next: MetricsRead = { ...read, names: [...read.names], points: [...read.points] };
+	for (const point of points) keep(next, point);
+	return next;
+}
+
 export function measuresFor(image: string | null | undefined, templates: OrderTemplate[]): TemplateMeasure[] {
 	if (!image) return [];
 	return templates.find((t) => t.image === image && (t.measures?.length ?? 0) > 0)?.measures ?? [];
