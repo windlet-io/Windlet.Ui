@@ -48,6 +48,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 6px;
+		max-width: 100%;
 		font-size: 0.82rem;
 	}
 
@@ -60,6 +61,7 @@
 	}
 
 	select {
+		max-width: 100%;
 		padding: 3px 6px;
 		font: inherit;
 		font-size: 0.78rem;
