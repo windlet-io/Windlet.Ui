@@ -31,7 +31,7 @@
 
 	const paging = new Paging('output-files');
 	const shown = $derived(paging.of(listing?.files ?? []));
-	const notice = $derived(outputNotice(outputState, listing?.reason ?? null));
+	const notice = $derived(outputState === 'forgotten' && !listing ? null : outputNotice(outputState, listing?.reason ?? null));
 	const alone = $derived(readsAlone(listing?.archive));
 	const subtitle = $derived(
 		outputState === 'stored' && listing
