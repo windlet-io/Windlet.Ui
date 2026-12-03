@@ -185,7 +185,25 @@ describe("the Playground's order and the files it reads", () => {
 		expect(sent(fetchFn)[1]).toMatchObject({ type: 'ForgetJobOutput', dataschema: 'forget-job-output/1.0', data: { TenantId: ME, Order: order } });
 	});
 
+	it("sets how long an object or an order's output is kept with set-expiry, its key or order and Until (spec#390)", async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
+		const order = '0f8fad5b-d9cb-469f-a165-70867728950e';
+		const until = new Date(Date.now() + 30 * 86_400_000).toISOString();
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-expiry', key: 'models/checkpoint.pt', until }))).status).toBe(201);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-expiry', order, until: 'deleted' }))).status).toBe(201);
+		expect(sent(fetchFn)[0]).toMatchObject({ type: 'SetExpiry', dataschema: 'set-expiry/1.0', data: { TenantId: ME, Key: 'models/checkpoint.pt', Until: until } });
+		expect(sent(fetchFn)[0]?.data).not.toHaveProperty('Order');
+		expect(sent(fetchFn)[1]).toMatchObject({ type: 'SetExpiry', dataschema: 'set-expiry/1.0', data: { TenantId: ME, Order: order, Until: 'deleted' } });
+	});
+
 	it.each([
+		['until', { action: 'set-expiry', key: 'k', until: 'soon' }],
+		['until', { action: 'set-expiry', key: 'k', until: '2020-01-01T00:00:00Z' }],
+		['until', { action: 'set-expiry', key: 'k' }],
+		['key', { action: 'set-expiry', key: 'orders/x/', until: 'deleted' }],
+		['not both', { action: 'set-expiry', key: 'k', order: '0f8fad5b-d9cb-469f-a165-70867728950e', until: 'deleted' }],
+		['order', { action: 'set-expiry', order: 'a/b', until: 'deleted' }],
 		['key', { action: 'delete-objects', key: 'orders/x/' }],
 		['key', { action: 'delete-objects', key: '' }],
 		['key', { action: 'delete-objects' }],

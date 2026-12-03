@@ -188,7 +188,11 @@ export interface JobOutput {
 	url_expires_at?: string;
 	file?: { path: string; bytes: number; range: string | null };
 	loadable?: string[];
+	expires_at?: string | null;
+	expiry?: Expiry;
 }
+
+export type Expiry = 'own' | 'account' | 'platform';
 
 export interface OrderBilled {
 	seconds: number;
@@ -384,6 +388,8 @@ export interface StoredObject {
 	key: string;
 	bytes: number;
 	stored_at: string;
+	expires_at?: string | null;
+	expiry?: Expiry;
 }
 
 export interface StoredOutput {
@@ -391,6 +397,9 @@ export interface StoredOutput {
 	bytes: number;
 	files?: OutputFile[] | null;
 	files_truncated?: boolean | null;
+	stored_at?: string;
+	expires_at?: string | null;
+	expiry?: Expiry;
 }
 
 export interface Storage {

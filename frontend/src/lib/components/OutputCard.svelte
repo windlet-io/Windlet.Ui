@@ -8,6 +8,7 @@
 	import { archiveNameOf, fileNameOf, outputFilePath, readOutputFile, readsAlone } from '#lib/outputFile.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
 	import ContentCard from './ContentCard.svelte';
+	import ExpiryControl from './ExpiryControl.svelte';
 	import Pager from './Pager.svelte';
 
 	interface Props {
@@ -15,9 +16,10 @@
 		order: string;
 		outputState: OutputState;
 		modelsHref: string;
+		storagePath: string;
 	}
 
-	let { path, order, outputState, modelsHref }: Props = $props();
+	let { path, order, outputState, modelsHref, storagePath }: Props = $props();
 
 	let listing = $state<OutputListing | null>(null);
 	let error = $state('');
@@ -101,6 +103,9 @@
 		{/if}
 	{/snippet}
 	{#if notice}<p class="notice muted">{notice}</p>{/if}
+	{#if outputState === 'stored' && listing && listing.expires_at !== undefined}
+		<ExpiryControl path={storagePath} target={{ order }} expiresAt={listing.expires_at} expiry={listing.expiry} onchanged={() => read(outputState)} />
+	{/if}
 	{#if error}<p class="error" role="status">{error}</p>{/if}
 	{#if outputState === 'stored' && listing}
 		{#if listing.files.length === 0}

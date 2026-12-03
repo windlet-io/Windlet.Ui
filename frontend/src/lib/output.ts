@@ -1,13 +1,13 @@
 import type { JobOutput, OutputState } from './apiTypes';
 
-export type OutputListing = Pick<JobOutput, 'state' | 'bytes' | 'files' | 'files_truncated' | 'reason' | 'archive'> & { loadable: string[] };
+export type OutputListing = Pick<JobOutput, 'state' | 'bytes' | 'files' | 'files_truncated' | 'reason' | 'archive' | 'expires_at' | 'expiry'> & { loadable: string[] };
 
 export function showsOutput(state: OutputState | undefined): boolean {
 	return state !== undefined && state !== 'none';
 }
 
 export function listingOf(output: JobOutput): OutputListing {
-	return { state: output.state, bytes: output.bytes, files: output.files, files_truncated: output.files_truncated, reason: output.reason, archive: output.archive, loadable: output.loadable ?? [] };
+	return { state: output.state, bytes: output.bytes, files: output.files, files_truncated: output.files_truncated, reason: output.reason, archive: output.archive, expires_at: output.expires_at, expiry: output.expiry, loadable: output.loadable ?? [] };
 }
 
 export function outputNotice(state: OutputState, reason: string | null): string | null {
@@ -17,13 +17,13 @@ export function outputNotice(state: OutputState, reason: string | null): string 
 		case 'failed':
 			return reason ? `Not stored: ${reason}` : 'Not stored.';
 		case 'forgotten':
-			return 'Deleted with forget-job-output.';
+			return reason ? `Deleted: ${reason}.` : 'Deleted with forget-job-output.';
 		default:
 			return null;
 	}
 }
 
-export const OUTPUT_MOVES: ReadonlySet<string> = new Set(['OutputsStored', 'OutputFailed', 'OutputForgotten']);
+export const OUTPUT_MOVES: ReadonlySet<string> = new Set(['OutputsStored', 'OutputFailed', 'OutputForgotten', 'OutputExpired']);
 
 export type ShownOutputState = 'pending' | 'stored' | 'failed';
 

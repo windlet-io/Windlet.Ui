@@ -33,6 +33,7 @@ describe("an order's output", () => {
 		expect(outputNotice('failed', 'The store refused its parts.')).toBe('Not stored: The store refused its parts.');
 		expect(outputNotice('failed', null)).toBe('Not stored.');
 		expect(outputNotice('forgotten', null)).toBe('Deleted with forget-job-output.');
+		expect(outputNotice('forgotten', 'it expired 7 days after it was stored')).toBe('Deleted: it expired 7 days after it was stored.');
 		expect(outputNotice('stored', null)).toBeNull();
 	});
 });

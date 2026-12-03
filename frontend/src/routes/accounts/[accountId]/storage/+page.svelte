@@ -6,6 +6,7 @@
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import PageIntro from '#lib/components/PageIntro.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import ExpiryControl from '#lib/components/ExpiryControl.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import Pager from '#lib/components/Pager.svelte';
 	import StatTile from '#lib/components/StatTile.svelte';
@@ -31,7 +32,7 @@
 	onMount(() => {
 		void res.load(() => `${page.url.pathname}${under ? `?under=${encodeURIComponent(under)}` : ''}`);
 		res.rereadOnStorageChanges();
-		res.rereadOnFacts(new Set(['OutputsStored', 'OutputForgotten']));
+		res.rereadOnFacts(new Set(['OutputsStored', 'OutputForgotten', 'OutputExpired']));
 		return () => res.dispose();
 	});
 
@@ -124,7 +125,7 @@
 	}
 </script>
 
-<PageIntro label="About Storage" text="What your account stores: the files you or your agent uploaded, which an order reads under /input, and what your orders left in /output. Everything here counts toward the quota." />
+<PageIntro label="About Storage" text="What your account stores: the files you or your agent uploaded, which an order reads under /input, and what your orders left in /output. Everything here counts toward the quota. Each item is kept as long as its own value, else the account's storage.keep_days, says, then deleted." />
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load()} signInBody="Sign in to see what your account stores." />
 
@@ -162,13 +163,14 @@
 		{:else}
 			<div class="table-scroll" {@attach fitTable}>
 				<table class="data-table">
-					<thead><tr><th>Key</th><th class="right">Size</th><th>Stored</th><th></th></tr></thead>
+					<thead><tr><th>Key</th><th class="right">Size</th><th>Stored</th><th>Kept</th><th></th></tr></thead>
 					<tbody>
 						{#each objects.items as o (o.key)}
 							<tr>
 								<td data-label="Key" class="mono path">{o.key}</td>
 								<td data-label="Size" class="num right">{formatBytes(o.bytes)}</td>
 								<td data-label="Stored">{formatTime(o.stored_at)}</td>
+								<td data-label="Kept">{#if o.expires_at !== undefined}<ExpiryControl {path} target={{ key: o.key }} expiresAt={o.expires_at} expiry={o.expiry} onchanged={() => res.refresh()} />{/if}</td>
 								<td class="row-actions">
 									<button class="btn-secondary small" type="button" onclick={() => downloadObject(o.key)} disabled={fetching === o.key}>{fetching === o.key ? 'Asking…' : 'Download'}</button>
 									<button class="btn-secondary small" type="button" onclick={() => (deleting = { kind: 'object', key: o.key })}>Delete</button>
@@ -189,12 +191,13 @@
 		{:else}
 			<div class="table-scroll" {@attach fitTable}>
 				<table class="data-table">
-					<thead><tr><th>Order</th><th class="right">Size</th><th></th></tr></thead>
+					<thead><tr><th>Order</th><th class="right">Size</th><th>Kept</th><th></th></tr></thead>
 					<tbody>
 						{#each outputs.items as o (o.order)}
 							<tr>
 								<td data-label="Order" class="mono"><a href={accountHref(accountId, `orders/${o.order}?from=storage`)}>{shortId(o.order, 8)}</a></td>
 								<td data-label="Size" class="num right">{formatBytes(o.bytes)}</td>
+								<td data-label="Kept">{#if o.expires_at !== undefined}<ExpiryControl {path} target={{ order: o.order }} expiresAt={o.expires_at} expiry={o.expiry} onchanged={() => res.refresh()} />{/if}</td>
 								<td class="row-actions">
 									<button class="btn-secondary small" type="button" onclick={() => downloadOutput(o.order)} disabled={fetching === o.order}>{fetching === o.order ? 'Asking…' : 'Download'}</button>
 									<button class="btn-secondary small" type="button" onclick={() => (deleting = { kind: 'output', order: o.order })}>Delete</button>

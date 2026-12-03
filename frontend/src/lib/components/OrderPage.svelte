@@ -148,7 +148,7 @@
 		</div>
 
 		{#if showsOutput(order.output_state)}
-			<OutputCard path={`${page.url.pathname}/output`} order={order.order} outputState={order.output_state!} modelsHref={`${accountHref(page.params.accountId ?? '', 'playground')}?model=${encodeURIComponent(order.order)}#models`} />
+			<OutputCard path={`${page.url.pathname}/output`} order={order.order} outputState={order.output_state!} modelsHref={`${accountHref(page.params.accountId ?? '', 'playground')}?model=${encodeURIComponent(order.order)}#models`} storagePath={accountHref(page.params.accountId ?? '', 'storage')} />
 		{/if}
 
 		<Tabs {tabs} bind:active={tab} label="This order" />

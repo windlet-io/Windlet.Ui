@@ -3,6 +3,7 @@ import type { CommandAccepted } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { isOrderUuid, isOrderOutput } from '#lib/models.js';
 import { isStorageKey } from '#lib/playground.js';
+import { isUntil } from '#lib/expiry.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
 import { FetchError } from './fetchTyped';
 import { mockClearModelKey, mockCompleteUpload, mockDeleteObject, mockForgetOutput, mockLoadModel, mockMintKey, mockPlaceOrder, mockStopJob, mockRegisterNode, mockRequestUpload, mockRevokeKey, mockRevokeNodeKey, mockSetModelKey, mockSetSetting } from './mockData';
@@ -66,6 +67,7 @@ const COMMANDS = {
 	'complete-upload': { type: 'CompleteUpload', dataschema: 'complete-upload/1.0' },
 	'delete-objects': { type: 'DeleteObjects', dataschema: 'delete-objects/1.0' },
 	'forget-job-output': { type: 'ForgetJobOutput', dataschema: 'forget-job-output/1.0' },
+	'set-expiry': { type: 'SetExpiry', dataschema: 'set-expiry/1.0' },
 	'submit-feedback': { type: 'SubmitFeedback', dataschema: 'submit-feedback/1.0' },
 	'close-account': { type: 'CloseAccount', dataschema: 'close-account/1.0' }
 } as const;
@@ -87,6 +89,8 @@ type Command =
 	| { action: 'complete-upload'; upload: string }
 	| { action: 'delete-objects'; key: string }
 	| { action: 'forget-job-output'; order: string }
+	| { action: 'set-expiry'; key: string; until: string }
+	| { action: 'set-expiry'; order: string; until: string }
 	| { action: 'submit-feedback'; feedbackId: string; message: string; page: string | null; context: Record<string, string>; trail: string[] };
 
 type RunOn = { Model: string };
@@ -190,14 +194,23 @@ function uploadOf(body: Record<string, unknown>): Command | string {
 	return { action: 'request-upload', key, bytes };
 }
 
+function expiryOf(key: unknown, order: unknown, until: unknown): Command | string {
+	if (!isUntil(until)) return 'until is a moment to come within 3650 days, deleted or default.';
+	if (key !== undefined && order !== undefined) return 'key or order, not both.';
+	if (typeof key === 'string' && isStorageKey(key)) return { action: 'set-expiry', key, until };
+	if (key === undefined && isOrderId(order)) return { action: 'set-expiry', order, until };
+	return key !== undefined ? 'key is the key of one of your objects, as Storage lists it.' : 'order is the id of one of your orders whose output is stored.';
+}
+
 function commandOf(body: unknown): Command | string {
 	if (!body || typeof body !== 'object' || Array.isArray(body)) return NOT_A_COMMAND;
-	const { action, keyId, label, node, name, value, key, feedbackId, message, page, context, trail, order, reason } = body as Record<string, unknown>;
-	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, onboard-node, revoke-node-key, set-setting, set-node-setting, set-model-key, clear-model-key, run-job, stop-job, request-upload, complete-upload, delete-objects, forget-job-output, submit-feedback or close-account.';
+	const { action, keyId, label, node, name, value, key, feedbackId, message, page, context, trail, order, reason, until } = body as Record<string, unknown>;
+	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, onboard-node, revoke-node-key, set-setting, set-node-setting, set-model-key, clear-model-key, run-job, stop-job, request-upload, complete-upload, delete-objects, forget-job-output, set-expiry, submit-feedback or close-account.';
 	if (action === 'request-upload' || action === 'complete-upload') return uploadOf(body as Record<string, unknown>);
 	if (action === 'clear-model-key') return { action };
 	if (action === 'delete-objects') return typeof key === 'string' && isStorageKey(key) ? { action, key } : 'key is the key of one of your objects, as Storage lists it.';
 	if (action === 'forget-job-output') return isOrderId(order) ? { action, order } : 'order is the id of one of your orders whose output is stored.';
+	if (action === 'set-expiry') return expiryOf(key, order, until);
 	if (action === 'close-account') return closeOf(reason);
 	if (action === 'submit-feedback') return feedbackOf(feedbackId, message, page, context, trail);
 	if (action === 'set-model-key') {
@@ -281,6 +294,8 @@ function payloadOf(command: Command, accountId: string, correlationId: string): 
 			return { TenantId: accountId, Key: command.key };
 		case 'forget-job-output':
 			return { TenantId: accountId, Order: command.order };
+		case 'set-expiry':
+			return { TenantId: accountId, ...('key' in command ? { Key: command.key } : { Order: command.order }), Until: command.until };
 		case 'submit-feedback':
 			return {
 				FeedbackId: command.feedbackId,
@@ -342,6 +357,7 @@ function mockAnswer(command: Command, accountId: string, correlationId: string):
 		}
 		case 'submit-feedback':
 		case 'set-node-setting':
+		case 'set-expiry':
 		case 'close-account':
 			return json({ id: correlationId, correlationId }, 201);
 	}
