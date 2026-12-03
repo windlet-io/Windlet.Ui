@@ -27,6 +27,8 @@
 	let fetching = $state<string | null>(null);
 	let readFor: OutputState | null = null;
 
+	const READS: ReadonlySet<OutputState> = new Set(['stored', 'failed', 'forgotten']);
+
 	const paging = new Paging('output-files');
 	const shown = $derived(paging.of(listing?.files ?? []));
 	const notice = $derived(outputNotice(outputState, listing?.reason ?? null));
@@ -50,8 +52,9 @@
 
 	$effect(() => {
 		const now = outputState;
-		if (now === readFor || (now !== 'stored' && now !== 'failed')) return;
+		if (now === readFor || !READS.has(now)) return;
 		readFor = now;
+		listing = null;
 		void read(now);
 	});
 

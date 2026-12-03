@@ -303,17 +303,18 @@ describe('folding the stream onto what the query returned', () => {
 			f('RunMetered', 'o-1'),
 			f('OutputsStored', 'o-1'),
 			f('OutputFailed', 'o-1'),
-			f('OutputForgotten', 'o-1')
+			f('OutputForgotten', 'o-1'),
+			f('OutputExpired', 'o-1')
 		];
-		expect(movesOf(facts, 'o-1')).toBe(12);
+		expect(movesOf(facts, 'o-1')).toBe(13);
 		expect(movesOf(facts, 'o-2')).toBe(1);
 		expect(movesOf(facts, null)).toBe(0);
 	});
 
 	it('keeps from the stream every fact that moves an order, so a loaded model is read again when it first answers', () => {
-		const heard = play([ev(1, 'JobStarted', { order: 'o-1', job: 'j-1' }, 'o-1'), ev(2, 'JobListening', { order: 'o-1', port: 8080 }, 'o-1'), ev(3, 'JobStopping', { order: 'o-1' }, 'o-1'), ev(4, 'OutputFailed', { order: 'o-1' }, 'o-1'), ev(5, 'OutputForgotten', { order: 'o-1' }, 'o-1'), ev(6, 'PeerLost', { peer: 'node-a1' })]);
-		expect(heard.facts.map((f) => f.type)).toEqual(['JobStarted', 'JobListening', 'JobStopping', 'OutputFailed', 'OutputForgotten']);
-		expect(movesOf(heard.facts, 'o-1')).toBe(5);
+		const heard = play([ev(1, 'JobStarted', { order: 'o-1', job: 'j-1' }, 'o-1'), ev(2, 'JobListening', { order: 'o-1', port: 8080 }, 'o-1'), ev(3, 'JobStopping', { order: 'o-1' }, 'o-1'), ev(4, 'OutputFailed', { order: 'o-1' }, 'o-1'), ev(5, 'OutputForgotten', { order: 'o-1' }, 'o-1'), ev(6, 'PeerLost', { peer: 'node-a1' }), ev(7, 'OutputExpired', { order: 'o-1', reason: 'it expired' }, 'o-1')]);
+		expect(heard.facts.map((f) => f.type)).toEqual(['JobStarted', 'JobListening', 'JobStopping', 'OutputFailed', 'OutputForgotten', 'OutputExpired']);
+		expect(movesOf(heard.facts, 'o-1')).toBe(6);
 	});
 
 	it("counts the facts that end an order's run, that order's alone (spec#281)", () => {
