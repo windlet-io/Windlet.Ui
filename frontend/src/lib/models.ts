@@ -213,6 +213,12 @@ export interface Rank {
 	better: 'higher' | 'lower';
 }
 
+export function rankOf(scorers: ModelScorer[], path: string, value: number | null): Rank | null {
+	const scorer = scorerFor(scorers, path);
+	const better = scorer?.measures[0]?.better ?? null;
+	return scorer && better && value !== null ? { group: scorers.indexOf(scorer), value, better } : null;
+}
+
 export function byScore<T>(items: T[], rank: (item: T) => Rank | null): T[] {
 	const keyed = items.map((item, i) => {
 		const r = rank(item);

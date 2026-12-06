@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelScore, ModelScorer, ModelServer, Order } from './apiTypes';
-import { byScore, evalDefaultOf, heldOutOf, holdsScore, measureOf, percentOf, scaleOf, scoreArgs, scoreOn, scorerFor, shareOf, argsOf, CHAT_MESSAGES_MAX, loadableOf, loadNamesOf, modelsOfOutputs, serverFor, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, holdsLoad, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
+import { byScore, evalDefaultOf, heldOutOf, holdsScore, measureOf, percentOf, rankOf, scaleOf, scoreArgs, scoreOn, scorerFor, shareOf, argsOf, CHAT_MESSAGES_MAX, loadableOf, loadNamesOf, modelsOfOutputs, serverFor, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, holdsLoad, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -210,6 +210,10 @@ describe('a model scored on one file (spec#395)', () => {
 			lora5: { group: 1, value: 0.5, better: 'higher' }
 		};
 		expect(byScore(['lora5', 'gpt3', 'lora9', 'gpt2'], (k) => ranks[k] ?? null)).toEqual(['gpt2', 'gpt3', 'lora9', 'lora5']);
+		expect(rankOf([scorer, accuracy], 'run/adapter.json', 0.9)).toEqual({ group: 1, value: 0.9, better: 'higher' });
+		expect(rankOf([scorer, accuracy], 'run/checkpoint.pt', 2)).toEqual({ group: 0, value: 2, better: 'lower' });
+		expect(rankOf([scorer, accuracy], 'run/checkpoint.pt', null)).toBeNull();
+		expect(rankOf([scorer], 'run/adapter.json', 1)).toBeNull();
 	});
 
 	it('holds Score from a placed score until it is listed or ends, and for good when its order said no id', () => {
