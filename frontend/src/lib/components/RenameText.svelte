@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { tick } from 'svelte';
+
 	interface Props {
 		label: string;
 		value: string;
@@ -15,12 +17,20 @@
 	let saving = $state(false);
 	let error = $state('');
 	let field: HTMLInputElement | undefined = $state();
+	let opener: HTMLButtonElement | undefined = $state();
 
-	function start() {
+	async function start() {
 		draft = value;
 		error = '';
 		open = true;
-		queueMicrotask(() => field?.focus());
+		await tick();
+		field?.focus();
+	}
+
+	async function close() {
+		open = false;
+		await tick();
+		opener?.focus();
 	}
 
 	async function submit(event: SubmitEvent) {
@@ -31,24 +41,24 @@
 		const refused = await save(draft.trim());
 		saving = false;
 		if (refused) error = refused;
-		else open = false;
+		else await close();
 	}
 
 	function onkeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape') open = false;
+		if (event.key === 'Escape') void close();
 	}
 </script>
 
 {#if open}
 	<form class="rename" onsubmit={submit}>
-		<input bind:this={field} bind:value={draft} type="text" maxlength={max} {placeholder} aria-label={label} disabled={saving} {onkeydown} />
+		<input bind:this={field} bind:value={draft} type="text" maxlength={max} {placeholder} aria-label={label} readonly={saving} {onkeydown} />
 		<button class="btn-secondary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
-		<button class="link" type="button" disabled={saving} onclick={() => (open = false)}>Cancel</button>
+		<button class="link" type="button" disabled={saving} onclick={close}>Cancel</button>
 		{#if hint}<span class="hint">{hint}</span>{/if}
 		{#if error}<span class="error" role="alert">{error}</span>{/if}
 	</form>
 {:else}
-	<button class="link start" type="button" aria-label={label} onclick={start}>Rename</button>
+	<button bind:this={opener} class="link start" type="button" aria-label={label} onclick={start}>Rename</button>
 {/if}
 
 <style>
@@ -65,13 +75,21 @@
 		min-width: 0;
 	}
 
-	.start {
-		align-self: flex-start;
+	.link {
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		color: var(--color-success);
+		cursor: pointer;
 	}
 
-	.start:hover,
-	.rename .link:hover {
+	.link:hover {
 		text-decoration: underline;
+	}
+
+	.start {
+		align-self: flex-start;
 	}
 
 	.hint,
