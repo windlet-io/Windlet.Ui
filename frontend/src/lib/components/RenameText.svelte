@@ -45,7 +45,7 @@
 	}
 
 	function onkeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape') void close();
+		if (event.key === 'Escape' && !saving) void close();
 	}
 </script>
 
