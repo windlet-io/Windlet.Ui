@@ -12,7 +12,7 @@
 	import { formatBytes, formatClock, formatDate, formatDuration, shortId } from '#lib/format.js';
 	import { endsOf } from '#lib/liveFold.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { argsOf, byScore, CHAT_CONTENT_MAX, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, endedUnasked, evalKeysOf, fileOf, heldOutOf, historyToSend, holdsLoad, isShare, MODEL_NAME_MAX, placedEnded, placedOver, type Scale, scaleOf, scoreArgs, scoreOn, scorerFor } from '#lib/models.js';
+	import { argsOf, byScore, CHAT_CONTENT_MAX, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, endedUnasked, evalKeysOf, fileOf, heldOutOf, historyToSend, holdsLoad, isShare, MODEL_NAME_MAX, percentOf, placedEnded, placedOver, type Scale, scaleOf, scoreArgs, scoreOn, scorerFor, shareOf } from '#lib/models.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { cardOf, isStorageKey } from '#lib/playground.js';
 	import { live } from '#lib/state/live.svelte.js';
@@ -62,7 +62,7 @@
 	});
 
 	res.rereadOnOrderMoves(() => res.data?.loaded?.order ?? placed);
-	res.rereadOnOrderMoves(() => scorePlaced ?? res.data?.scores.find((s) => s.phase !== 'ended')?.order ?? null);
+	res.rereadOnOrdersMoves(() => [...(scorePlaced ? [scorePlaced] : []), ...(res.data?.scores ?? []).filter((s) => s.phase !== 'ended' && s.order !== scorePlaced).map((s) => s.order)]);
 
 	const loaded = $derived(res.data?.loaded ?? null);
 	const ready = $derived(!!loaded?.endpoint);
@@ -74,8 +74,12 @@
 	const starting = $derived(holdsLoad(placed, loaded?.order ?? null, placedEnds, unnamed));
 	const scorers = $derived(res.data?.scorers ?? []);
 	const measure = $derived(scorers[0]?.measures[0] ?? null);
-	const scale = $derived<Scale | null>(isStorageKey(evalKey.trim()) && isShare(percent / 100) ? { evalKey: evalKey.trim(), heldOut: percent / 100 } : null);
-	const scoresOf = $derived((m: StoredModel) => (scale && measure ? scoreOn(res.data?.scores ?? [], m, scale, measure.name) : null));
+	const scale = $derived<Scale | null>(isStorageKey(evalKey.trim()) && isShare(shareOf(percent)) ? { evalKey: evalKey.trim(), heldOut: shareOf(percent) } : null);
+	const measureOf = (m: StoredModel) => scorerFor(scorers, m.path)?.measures[0] ?? null;
+	const scoresOf = $derived((m: StoredModel) => {
+		const first = measureOf(m);
+		return scale && first ? scoreOn(res.data?.scores ?? [], m, scale, first.name) : null;
+	});
 	const listed = $derived(best && measure?.better ? byScore(res.data?.models ?? [], (m) => scoresOf(m)?.value ?? null, measure.better) : (res.data?.models ?? []));
 	const noCard = $derived(menuUnread ? 'Your machines could not be read just now.' : 'No machine here is on just now.');
 
@@ -87,7 +91,7 @@
 		if (scaled || !res.data || !scorers[0]) return;
 		scaled = true;
 		const start = scaleOf(res.data.scores, res.data.evalDefault ? { evalKey: res.data.evalDefault, heldOut: heldOutOf(scorers[0]) } : null);
-		if (start) [evalKey, percent] = [start.evalKey, Math.round(start.heldOut * 100)];
+		if (start) [evalKey, percent] = [start.evalKey, percentOf(start.heldOut)];
 	});
 
 	$effect(() => {
@@ -325,12 +329,13 @@
 		{:else}
 			{#if measure && scorers.length > 0}
 				<ScoreScale bind:evalKey bind:percent bind:best known={evalKeysOf(res.data.scores)} measure={measure.title} about={`${measure.description} ${scale ? '' : 'Name a file of your storage and a share from 1 to 100% to score on.'}`.trim()} />
-				{#if res.data.scoresUnavailable}<p class="hint">Scores could not be read just now. <button class="link" type="button" onclick={() => res.refresh()}>Read again</button></p>{/if}
+				{#if res.data.scoresUnavailable}<p class="hint pad">Scores could not be read just now. <button class="link" type="button" onclick={() => res.refresh()}>Read again</button></p>{/if}
 			{/if}
 			<ul class="models">
 				{#each listed as m (m.key + m.path)}
 					{@const scored = scoresOf(m)}
 					{@const scorer = scorerFor(scorers, m.path)}
+					{@const first = scorer?.measures[0] ?? null}
 					<li class="model" class:picked={m.order !== null && m.order === picked}>
 						<div class="about">
 							<span class="title">{m.name}</span>
@@ -338,14 +343,14 @@
 							<span class="what">
 								{#if m.order}Trained by order <a href={accountHref(accountId, `orders/${m.order}`)}>{shortId(m.order)}</a>{m.at ? `, ${formatDate(m.at)} ${formatClock(m.at)}` : ''} · {m.path}{:else}Uploaded as {m.key}{m.at ? `, ${formatDate(m.at)}` : ''}{/if}
 							</span>
-							{#if scorer && measure && scored}
+							{#if scorer && first && scored}
 								<span class="what score">
-									{#if scored.running}Scoring… order <a href={accountHref(accountId, `orders/${scored.running}`)}>{shortId(scored.running)}</a>{:else if scored.value !== null}<strong>{scored.value.toFixed(3)}</strong> {measure.title.toLowerCase()}{scored.at ? `, scored ${formatDate(scored.at)}` : ''}{:else if scored.failed}Its last score failed: order <a href={accountHref(accountId, `orders/${scored.failed}`)}>{shortId(scored.failed)}</a> says why{:else}Not scored on this file yet{/if}
+									{#if scored.running}Scoring… order <a href={accountHref(accountId, `orders/${scored.running}`)}>{shortId(scored.running)}</a>{:else if scored.value !== null}<strong>{scored.value.toFixed(3)}</strong> {first.title.toLowerCase()}{scored.at ? `, scored ${formatDate(scored.at)}` : ''}{:else if scored.failed}Its last score failed: order <a href={accountHref(accountId, `orders/${scored.failed}`)}>{shortId(scored.failed)}</a> says why{:else}Not scored on this file yet{/if}
 								</span>
 							{/if}
 							{#if m.order}<RenameText label={`Rename ${m.name}`} value={m.named === 'own' ? m.name : ''} placeholder={m.named === 'own' ? '' : m.name} max={MODEL_NAME_MAX} hint="Leave it empty for the name made from its order." save={(name) => rename(m, name)} />{/if}
 						</div>
-						{#if scorer}<button class="btn-secondary" type="button" disabled={busy !== '' || !!loaded || starting || !card || !scale || !!scored?.running} title={loaded || starting ? 'Unload the loaded model first.' : !card ? noCard : !scale ? 'Name the file to score on first.' : undefined} onclick={() => score(m)}>{busy === `score ${m.key}${m.path}` ? 'Scoring…' : 'Score'}</button>{/if}
+						{#if scorer}<button class="btn-secondary" type="button" disabled={busy !== '' || !!loaded || starting || !card || !scale || !!scored?.running || scorePlaced !== null} title={loaded || starting ? 'Unload the loaded model first.' : !card ? noCard : !scale ? 'Name the file to score on first.' : scorePlaced !== null ? 'A score is being placed: it shows here in a moment.' : undefined} onclick={() => score(m)}>{busy === `score ${m.key}${m.path}` ? 'Scoring…' : 'Score'}</button>{/if}
 						<button class="btn-primary" type="button" disabled={busy !== '' || !!loaded || starting || !card} title={loaded || starting ? 'Unload the loaded model first.' : !card ? noCard : undefined} onclick={() => load(m)}>{busy === m.key + m.path ? 'Loading…' : 'Load model'}</button>
 					</li>
 				{/each}
@@ -481,6 +486,10 @@
 		gap: 2px;
 		min-width: 0;
 		flex: 1 1 14rem;
+	}
+
+	.pad {
+		padding: 0 12px;
 	}
 
 	.score strong {

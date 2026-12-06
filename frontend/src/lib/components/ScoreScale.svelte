@@ -23,7 +23,7 @@
 	</label>
 	<label class="field share">
 		<span>Last % of it</span>
-		<input type="number" min="1" max="100" step="1" bind:value={percent} />
+		<input type="number" min="0.01" max="100" step="any" bind:value={percent} />
 	</label>
 	<label class="sort">
 		<input type="checkbox" bind:checked={best} />

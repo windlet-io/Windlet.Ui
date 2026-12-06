@@ -85,6 +85,23 @@ export class OwnResource<T> {
 		});
 	}
 
+	rereadOnOrdersMoves(orders: () => string[]): void {
+		const seen = new Map(untrack(() => orders().map((o) => [o, movesOf(live.facts, o)] as const)));
+		$effect(() => {
+			const now = orders();
+			let moved = false;
+			for (const o of now) {
+				const next = newRunEdges(seen.get(o) ?? 0, movesOf(live.facts, o));
+				if (next !== null) {
+					seen.set(o, next);
+					moved = true;
+				}
+			}
+			for (const o of [...seen.keys()]) if (!now.includes(o)) seen.delete(o);
+			if (moved) untrack(() => void this.refresh());
+		});
+	}
+
 	rereadOnMenusWhile(waiting: () => boolean): void {
 		let seen = untrack(() => live.menu);
 		$effect(() => {

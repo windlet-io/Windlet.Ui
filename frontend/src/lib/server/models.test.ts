@@ -113,6 +113,15 @@ describe('the models a person can load', () => {
 		expect(unread.scores).toEqual([]);
 		expect(unread.scoresUnavailable).toBe(true);
 		expect(unread.scorers).toHaveLength(1);
+		const none = servingApi(API, ME, {
+			[`${QUERIES}/get-templates`]: () => answer(200, { templates: [], servers: [SERVER] }),
+			[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders: [] }),
+			[NAMED('checkpoint.pt')]: () => answer(200, { objects: [], next: null, outputs: [] }),
+			[`${QUERIES}/get-menu`]: () => answer(200, {})
+		});
+		const unscored = (await (await readModels(event(asFetch(none), '/models'))).json()) as Models;
+		expect(unscored.scoresUnavailable).toBe(false);
+		expect(none.mock.calls.some(([url]) => String(url).includes('get-model-scores'))).toBe(false);
 	});
 
 	it('reads the models in a few queries however many finished runs the account has, never one per output (spec#357)', async () => {
@@ -127,7 +136,7 @@ describe('the models a person can load', () => {
 		const models = (await (await readModels(event(asFetch(fetchFn), '/models'))).json()) as Models;
 		expect(models.models).toHaveLength(50);
 		expect(models.incomplete).toBe(false);
-		expect(fetchFn.mock.calls.filter(([url]) => String(url).startsWith(QUERIES))).toHaveLength(5);
+		expect(fetchFn.mock.calls.filter(([url]) => String(url).startsWith(QUERIES))).toHaveLength(4);
 	});
 
 	it('offers every server whose contract this page speaks, whatever its name or the file it loads, and leaves out one of another or none', async () => {

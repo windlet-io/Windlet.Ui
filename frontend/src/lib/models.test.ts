@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelScore, ModelScorer, ModelServer, Order } from './apiTypes';
-import { byScore, evalDefaultOf, heldOutOf, scaleOf, scoreArgs, scoreOn, scorerFor, argsOf, CHAT_MESSAGES_MAX, loadableOf, loadNamesOf, modelsOfOutputs, serverFor, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, holdsLoad, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
+import { byScore, evalDefaultOf, heldOutOf, percentOf, scaleOf, scoreArgs, scoreOn, scorerFor, shareOf, argsOf, CHAT_MESSAGES_MAX, loadableOf, loadNamesOf, modelsOfOutputs, serverFor, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, holdsLoad, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -164,6 +164,12 @@ describe('a model scored on one file (spec#395)', () => {
 		expect(scorerFor([scorer], 'run/adapter.json')).toBeNull();
 		expect(scorerFor([{ ...scorer, args: ['--model', '{file}'] }], 'checkpoint.pt')).toBeNull();
 		expect(scorerFor([{ ...scorer, measures: [{ ...scorer.measures[0]!, better: null }] }], 'checkpoint.pt')).toBeNull();
+		expect(scorerFor([{ ...scorer, args: ['--model', '{file}', '--eval-data-path', '{eval}'] }], 'checkpoint.pt')).toBeNull();
+	});
+
+	it('keeps the share a score was made on through the percent the page shows', () => {
+		for (const share of [0.1, 0.125, 0.075, 0.3, 1, 0.07]) expect(shareOf(percentOf(share))).toBe(share);
+		expect(shareOf(10)).toBe(0.1);
 	});
 
 	it('sends the model, the evaluation file under /input and the share in place of the default', () => {

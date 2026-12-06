@@ -99,6 +99,20 @@ function ownFollowingASwitchingOrder(): InstanceType<typeof OwnResource<{ n: num
 	return res;
 }
 
+const several = $state({ orders: ['s-1', 's-2'] as string[] });
+
+function ownFollowingSeveralOrders(): InstanceType<typeof OwnResource<{ n: number }>> {
+	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
+	roots.push(
+		$effect.root(() => {
+			res = new OwnResource<{ n: number }>();
+			res.rereadOnOrdersMoves(() => several.orders);
+		})
+	);
+	flushSync();
+	return res;
+}
+
 function ownFollowingTheAccount(): InstanceType<typeof OwnResource<{ n: number }>> {
 	let res!: InstanceType<typeof OwnResource<{ n: number }>>;
 	roots.push(
@@ -247,6 +261,25 @@ describe('OwnResource', () => {
 		toldOf('JobQueued', 'o-9');
 		await vi.waitFor(() => expect(res.data).toEqual({ n: 9 }));
 		expect(calls.fetchOwn).toHaveLength(before + 1);
+	});
+
+	it('reads again on a move of any of the orders it follows, and of one it follows later from its first move (spec#395)', async () => {
+		several.orders = ['s-1', 's-2'];
+		const res = ownFollowingSeveralOrders();
+		answers.next = () => Promise.resolve({ n: 1 });
+		await res.load();
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(1);
+		toldOf('JobPlaced', 's-3');
+		await Promise.resolve();
+		expect(calls.fetchOwn).toHaveLength(1);
+		toldOf('JobFinished', 's-1');
+		await vi.waitFor(() => expect(calls.fetchOwn).toHaveLength(2));
+		toldOf('JobFinished', 's-2');
+		await vi.waitFor(() => expect(calls.fetchOwn).toHaveLength(3));
+		several.orders = ['s-2', 's-3'];
+		flushSync();
+		await vi.waitFor(() => expect(calls.fetchOwn).toHaveLength(4));
 	});
 
 	it("reads again on each move of the order it follows, never on its pull's progress nor another order's facts", async () => {

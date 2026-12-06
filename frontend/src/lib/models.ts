@@ -136,7 +136,15 @@ function once(args: string[], placeholder: string): boolean {
 }
 
 export function scores(scorer: Pick<ModelScorer, 'args' | 'measures'>): boolean {
-	return Array.isArray(scorer.args) && once(scorer.args, FILE_PLACEHOLDER) && once(scorer.args, EVAL_PLACEHOLDER) && Array.isArray(scorer.measures) && (scorer.measures[0]?.better ?? null) !== null;
+	return Array.isArray(scorer.args) && once(scorer.args, FILE_PLACEHOLDER) && once(scorer.args, EVAL_PLACEHOLDER) && once(scorer.args, HELD_OUT_FLAG) && isShare(Number(scorer.args[scorer.args.indexOf(HELD_OUT_FLAG) + 1])) && Array.isArray(scorer.measures) && (scorer.measures[0]?.better ?? null) !== null;
+}
+
+export function shareOf(percent: number): number {
+	return Number((percent / 100).toPrecision(12));
+}
+
+export function percentOf(share: number): number {
+	return Number((share * 100).toPrecision(12));
 }
 
 export function scorerFor(scorers: ModelScorer[], path: string): ModelScorer | null {

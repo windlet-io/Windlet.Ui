@@ -24,6 +24,16 @@ export function readModels(event: RequestEvent): Promise<Response> {
 				const listed = templates.servers ?? [];
 				const scorers = (templates.scorers ?? []).filter(scores);
 				const evalDefault = evalDefaultOf(templates.templates ?? []);
+				const scored =
+					scorers.length === 0
+						? Promise.resolve<ModelScore[] | null>([])
+						: run<{ scores?: ModelScore[] }>('get-model-scores', { limit: String(SCORES_READ) }).then(
+								(answer) => answer.scores ?? [],
+								(err: unknown) => {
+									console.error(`[proxy] ${event.url.pathname}: get-model-scores did not answer, so scores are left out: ${err instanceof Error ? err.message : String(err)}`);
+									return null;
+								}
+							);
 				for (const s of listed.filter((s) => !speaks(s)))
 					console.error(`[proxy] ${event.url.pathname}: the server ${s.name} names contract ${s.contract ?? 'none'}, whose chat shape this page does not speak, so it is not offered`);
 				const servers = listed.filter(speaks);
@@ -32,16 +42,9 @@ export function readModels(event: RequestEvent): Promise<Response> {
 					console.error(`[proxy] ${event.url.pathname}: get-storage did not answer, so stored models are left out: ${err instanceof Error ? err.message : String(err)}`);
 					return null;
 				});
-				return { servers, scorers, evalDefault, asked: names.names.length > 0, namesCut: names.cut, storage };
+				return { servers, scorers, evalDefault, asked: names.names.length > 0, namesCut: names.cut, storage, scoreList: await scored };
 			});
-			const scored = run<{ scores?: ModelScore[] }>('get-model-scores', { limit: String(SCORES_READ) }).then(
-				(answer) => answer.scores ?? [],
-				(err: unknown) => {
-					console.error(`[proxy] ${event.url.pathname}: get-model-scores did not answer, so scores are left out: ${err instanceof Error ? err.message : String(err)}`);
-					return null;
-				}
-			);
-			const [{ servers, scorers, evalDefault, asked, namesCut, storage }, orders, menu, scoreList] = await Promise.all([offered, run<AccountOrders>('get-orders', { limit: String(ORDERS_READ) }), menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS), scored]);
+			const [{ servers, scorers, evalDefault, asked, namesCut, storage, scoreList }, orders, menu] = await Promise.all([offered, run<AccountOrders>('get-orders', { limit: String(ORDERS_READ) }), menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS)]);
 			const fromOutputs = !asked ? { models: [], whole: true } : storage === null ? { models: [], whole: false } : modelsOfOutputs(servers, orders.orders, storage.outputs ?? []);
 			const cut = namesCut || orders.orders.length >= ORDERS_READ || finishedWithOutput(orders.orders).length > MODELS_LISTED || (storage?.next ?? null) !== null;
 			return {
