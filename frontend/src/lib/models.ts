@@ -1,4 +1,4 @@
-import type { ModelScore, ModelScorer, ModelServer, Order, OrderTemplate, OutputFile, StoredModel, StoredObject, StoredOutput } from './apiTypes';
+import type { ModelScore, ModelScorer, ModelServer, Order, OrderTemplate, OutputFile, StoredModel, StoredObject, StoredOutput, TemplateMeasure } from './apiTypes';
 import { INPUT_ROOT } from './playground';
 
 export const MODELS_LISTED = 50;
@@ -152,6 +152,14 @@ export function scorerFor(scorers: ModelScorer[], path: string): ModelScorer | n
 	return scorers.find((s) => scores(s) && s.loads === name) ?? null;
 }
 
+export function measureOf(scorers: ModelScorer[], path: string): TemplateMeasure | null {
+	return scorerFor(scorers, path)?.measures[0] ?? null;
+}
+
+export function holdsScore(placed: string | null, listed: boolean, ended: boolean, unnamed: boolean): boolean {
+	return (placed !== null && !listed && !ended) || unnamed;
+}
+
 export function isShare(value: unknown): value is number {
 	return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= 1;
 }
@@ -199,11 +207,19 @@ export function scoreOn(scores: ModelScore[], model: Pick<StoredModel, 'source' 
 	return { value: scored ? (scored.measures[measure] ?? null) : null, at: scored?.ended_at ?? null, running, failed: last && last !== scored ? last.order : null };
 }
 
-export function byScore<T>(items: T[], value: (item: T) => number | null, better: 'higher' | 'lower'): T[] {
-	const sign = better === 'higher' ? -1 : 1;
-	return items
-		.map((item, i) => ({ item, i, v: value(item) }))
-		.sort((a, b) => (a.v === null ? (b.v === null ? a.i - b.i : 1) : b.v === null ? -1 : sign * (a.v - b.v) || a.i - b.i))
+export interface Rank {
+	group: number;
+	value: number;
+	better: 'higher' | 'lower';
+}
+
+export function byScore<T>(items: T[], rank: (item: T) => Rank | null): T[] {
+	const keyed = items.map((item, i) => {
+		const r = rank(item);
+		return { item, i, r, v: r === null ? 0 : r.better === 'higher' ? -r.value : r.value };
+	});
+	return keyed
+		.sort((a, b) => (a.r === null ? (b.r === null ? a.i - b.i : 1) : b.r === null ? -1 : a.r.group - b.r.group || a.v - b.v || a.i - b.i))
 		.map((x) => x.item);
 }
 

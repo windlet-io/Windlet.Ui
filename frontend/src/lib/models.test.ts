@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelScore, ModelScorer, ModelServer, Order } from './apiTypes';
-import { byScore, evalDefaultOf, heldOutOf, percentOf, scaleOf, scoreArgs, scoreOn, scorerFor, shareOf, argsOf, CHAT_MESSAGES_MAX, loadableOf, loadNamesOf, modelsOfOutputs, serverFor, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, holdsLoad, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
+import { byScore, evalDefaultOf, heldOutOf, holdsScore, measureOf, percentOf, scaleOf, scoreArgs, scoreOn, scorerFor, shareOf, argsOf, CHAT_MESSAGES_MAX, loadableOf, loadNamesOf, modelsOfOutputs, serverFor, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, holdsLoad, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -194,8 +194,30 @@ describe('a model scored on one file (spec#395)', () => {
 
 	it('sorts the best score first, the unscored last in their order', () => {
 		const values: Record<string, number | null> = { a: null, b: 3, c: 1, d: null, e: 2 };
-		expect(byScore(['a', 'b', 'c', 'd', 'e'], (k) => values[k] ?? null, 'lower')).toEqual(['c', 'e', 'b', 'a', 'd']);
-		expect(byScore(['a', 'b', 'c', 'd', 'e'], (k) => values[k] ?? null, 'higher')).toEqual(['b', 'e', 'c', 'a', 'd']);
+		const rank = (better: 'higher' | 'lower') => (k: string) => (values[k] == null ? null : { group: 0, value: values[k]!, better });
+		expect(byScore(['a', 'b', 'c', 'd', 'e'], rank('lower'))).toEqual(['c', 'e', 'b', 'a', 'd']);
+		expect(byScore(['a', 'b', 'c', 'd', 'e'], rank('higher'))).toEqual(['b', 'e', 'c', 'a', 'd']);
+	});
+
+	it("reads and sorts each model by its own scorer's first measure, never one scorer's against another's", () => {
+		const accuracy: ModelScorer = { ...scorer, name: 'adapter-score', loads: 'adapter.json', measures: [{ name: 'accuracy', title: 'Accuracy', description: 'd', better: 'higher' }] };
+		expect(measureOf([scorer, accuracy], 'run/adapter.json')?.name).toBe('accuracy');
+		expect(measureOf([scorer, accuracy], 'run/checkpoint.pt')?.name).toBe('bits_per_byte');
+		const ranks: Record<string, { group: number; value: number; better: 'higher' | 'lower' }> = {
+			gpt2: { group: 0, value: 2, better: 'lower' },
+			gpt3: { group: 0, value: 3, better: 'lower' },
+			lora9: { group: 1, value: 0.9, better: 'higher' },
+			lora5: { group: 1, value: 0.5, better: 'higher' }
+		};
+		expect(byScore(['lora5', 'gpt3', 'lora9', 'gpt2'], (k) => ranks[k] ?? null)).toEqual(['gpt2', 'gpt3', 'lora9', 'lora5']);
+	});
+
+	it('holds Score from a placed score until it is listed or ends, and for good when its order said no id', () => {
+		expect(holdsScore('s', false, false, false)).toBe(true);
+		expect(holdsScore('s', true, false, false)).toBe(false);
+		expect(holdsScore('s', false, true, false)).toBe(false);
+		expect(holdsScore(null, false, false, false)).toBe(false);
+		expect(holdsScore(null, false, false, true)).toBe(true);
 	});
 });
 
