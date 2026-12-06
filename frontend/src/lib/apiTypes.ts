@@ -174,6 +174,8 @@ export type OutputState = 'none' | 'pending' | 'stored' | 'failed' | 'forgotten'
 export interface OutputFile {
 	path: string;
 	bytes: number;
+	name?: string;
+	named?: 'own' | 'made';
 }
 
 export interface JobOutput {
@@ -372,6 +374,8 @@ export interface StoredModel {
 	bytes: number;
 	at: string | null;
 	server: string;
+	name: string;
+	named: 'own' | 'made' | 'key';
 }
 
 export interface Models {

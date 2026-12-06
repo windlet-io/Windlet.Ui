@@ -49,13 +49,13 @@ describe('models', () => {
 
 	it('finds a file a server loads in an order output, nested or not, and nothing else', () => {
 		const files = [
-			{ path: 'checkpoint.pt', bytes: 40 },
+			{ path: 'checkpoint.pt', bytes: 40, name: 'Shakespeare, small', named: 'own' as const },
 			{ path: 'losses.json', bytes: 2 },
 			{ path: 'runs/best/checkpoint.pt', bytes: 41 }
 		];
 		expect(modelsOfOrder([server], order({}), files)).toEqual([
-			{ source: 'order', order: ORDER, key: `orders/${ORDER}/`, path: 'checkpoint.pt', bytes: 40, at: '2026-11-13T14:10:00Z', server: 'couch-gpt' },
-			{ source: 'order', order: ORDER, key: `orders/${ORDER}/`, path: 'runs/best/checkpoint.pt', bytes: 41, at: '2026-11-13T14:10:00Z', server: 'couch-gpt' }
+			{ source: 'order', order: ORDER, key: `orders/${ORDER}/`, path: 'checkpoint.pt', bytes: 40, at: '2026-11-13T14:10:00Z', server: 'couch-gpt', name: 'Shakespeare, small', named: 'own' },
+			{ source: 'order', order: ORDER, key: `orders/${ORDER}/`, path: 'runs/best/checkpoint.pt', bytes: 41, at: '2026-11-13T14:10:00Z', server: 'couch-gpt', name: 'runs/best/checkpoint.pt', named: 'made' }
 		]);
 		expect(modelsOfOrder([], order({}), files)).toEqual([]);
 	});
@@ -65,7 +65,7 @@ describe('models', () => {
 			{ key: 'playground/checkpoint.pt', bytes: 9, stored_at: '2026-11-12T10:00:00Z' },
 			{ key: 'playground/shakespeare.txt', bytes: 1, stored_at: '2026-11-12T10:00:00Z' }
 		];
-		expect(modelsOfStorage([server], objects)).toEqual([{ source: 'upload', order: null, key: 'playground/checkpoint.pt', path: 'playground/checkpoint.pt', bytes: 9, at: '2026-11-12T10:00:00Z', server: 'couch-gpt' }]);
+		expect(modelsOfStorage([server], objects)).toEqual([{ source: 'upload', order: null, key: 'playground/checkpoint.pt', path: 'playground/checkpoint.pt', bytes: 9, at: '2026-11-12T10:00:00Z', server: 'couch-gpt', name: 'playground/checkpoint.pt', named: 'key' }]);
 	});
 
 	it('asks get-storage for the file names the servers this page speaks load, each a name and at most 16 (spec#357)', () => {

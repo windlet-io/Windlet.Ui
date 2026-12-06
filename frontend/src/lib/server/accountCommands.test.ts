@@ -197,6 +197,20 @@ describe("the Playground's order and the files it reads", () => {
 		expect(sent(fetchFn)[1]).toMatchObject({ type: 'SetExpiry', dataschema: 'set-expiry/1.0', data: { TenantId: ME, Order: order, Until: 'deleted' } });
 	});
 
+	it('names a model an order trained with name-model, its order, path and name, a blank name sending none (spec#394)', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
+		const order = '0f8fad5b-d9cb-469f-a165-70867728950e';
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'name-model', order, path: 'run/checkpoint.pt', name: '  Shakespeare  ' }))).status).toBe(201);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'name-model', order, path: 'run/checkpoint.pt', name: ' ' }))).status).toBe(201);
+		expect(sent(fetchFn)[0]).toMatchObject({ type: 'NameModel', dataschema: 'name-model/1.0', data: { TenantId: ME, Order: order, Path: 'run/checkpoint.pt', Name: 'Shakespeare' } });
+		expect(sent(fetchFn)[1]?.data).toMatchObject({ Name: null });
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'name-model', order, path: 'run/checkpoint.pt', name: 'a'.repeat(81) }))).status).toBe(400);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'name-model', order, path: '', name: 'x' }))).status).toBe(400);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'name-model', order: 'nope', path: 'run/checkpoint.pt', name: 'x' }))).status).toBe(400);
+		expect(sent(fetchFn)).toHaveLength(2);
+	});
+
 	it.each([
 		['until', { action: 'set-expiry', key: 'k', until: 'soon' }],
 		['until', { action: 'set-expiry', key: 'k', until: '2020-01-01T00:00:00Z' }],

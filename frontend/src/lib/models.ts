@@ -11,6 +11,8 @@ export const CHAT_SENT_BYTES_MAX = 384 * 1024;
 export const FILE_PLACEHOLDER = '{file}';
 export const CHAT_CONTRACTS: readonly string[] = ['1.0'];
 export const FILE_NAMES_MAX = 16;
+export const MODEL_NAME_MAX = 80;
+export const MODEL_PATH_MAX = 1024;
 const SPACED_ENDS = /^[\s\u0085]|[\s\u0085]$/;
 
 const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -61,14 +63,14 @@ export function loadableOf(servers: ModelServer[], files: Pick<OutputFile, 'path
 export function modelsOfOrder(servers: ModelServer[], order: Pick<Order, 'order' | 'ended_at'>, files: OutputFile[]): StoredModel[] {
 	return files.flatMap((f) => {
 		const server = serverFor(servers, f.path);
-		return server ? [{ source: 'order' as const, order: order.order, key: `orders/${order.order}/`, path: f.path, bytes: f.bytes, at: order.ended_at, server: server.name }] : [];
+		return server ? [{ source: 'order' as const, order: order.order, key: `orders/${order.order}/`, path: f.path, bytes: f.bytes, at: order.ended_at, server: server.name, name: f.name ?? f.path, named: f.named ?? 'made' }] : [];
 	});
 }
 
 export function modelsOfStorage(servers: ModelServer[], objects: Pick<StoredObject, 'key' | 'bytes' | 'stored_at'>[]): StoredModel[] {
 	return objects.flatMap((o) => {
 		const server = serverFor(servers, o.key);
-		return server ? [{ source: 'upload' as const, order: null, key: o.key, path: o.key, bytes: o.bytes, at: o.stored_at, server: server.name }] : [];
+		return server ? [{ source: 'upload' as const, order: null, key: o.key, path: o.key, bytes: o.bytes, at: o.stored_at, server: server.name, name: o.key, named: 'key' as const }] : [];
 	});
 }
 

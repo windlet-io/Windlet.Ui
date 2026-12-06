@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { CommandAccepted } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
-import { isOrderUuid, isOrderOutput } from '#lib/models.js';
+import { isOrderUuid, isOrderOutput, MODEL_NAME_MAX, MODEL_PATH_MAX } from '#lib/models.js';
 import { isStorageKey } from '#lib/playground.js';
 import { isUntil } from '#lib/expiry.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
@@ -68,6 +68,7 @@ const COMMANDS = {
 	'delete-objects': { type: 'DeleteObjects', dataschema: 'delete-objects/1.0' },
 	'forget-job-output': { type: 'ForgetJobOutput', dataschema: 'forget-job-output/1.0' },
 	'set-expiry': { type: 'SetExpiry', dataschema: 'set-expiry/1.0' },
+	'name-model': { type: 'NameModel', dataschema: 'name-model/1.0' },
 	'submit-feedback': { type: 'SubmitFeedback', dataschema: 'submit-feedback/1.0' },
 	'close-account': { type: 'CloseAccount', dataschema: 'close-account/1.0' }
 } as const;
@@ -91,6 +92,7 @@ type Command =
 	| { action: 'forget-job-output'; order: string }
 	| { action: 'set-expiry'; key: string; until: string }
 	| { action: 'set-expiry'; order: string; until: string }
+	| { action: 'name-model'; order: string; path: string; name: string }
 	| { action: 'submit-feedback'; feedbackId: string; message: string; page: string | null; context: Record<string, string>; trail: string[] };
 
 type RunOn = { Model: string };
@@ -202,15 +204,29 @@ function expiryOf(key: unknown, order: unknown, until: unknown): Command | strin
 	return key !== undefined ? 'key is the key of one of your objects, as Storage lists it.' : 'order is the id of one of your orders whose output is stored.';
 }
 
+function modelNameOf(order: unknown, path: unknown, name: unknown): Command | string {
+	if (!isOrderUuid(order)) return 'order is the id of one of your orders whose output is stored.';
+	if (typeof path !== 'string' || path.length === 0 || path.length > MODEL_PATH_MAX) return "path is the model file's path in the order's output, as Models lists it.";
+	if (name !== undefined && typeof name !== 'string') return 'name is text.';
+	try {
+		const clean = sanitiseText(name, MODEL_NAME_MAX + 1);
+		return clean.length > MODEL_NAME_MAX ? `name is at most ${MODEL_NAME_MAX} characters.` : { action: 'name-model', order, path, name: clean };
+	} catch (err) {
+		if (err instanceof UnencodableInputError) return err.message;
+		throw err;
+	}
+}
+
 function commandOf(body: unknown): Command | string {
 	if (!body || typeof body !== 'object' || Array.isArray(body)) return NOT_A_COMMAND;
 	const { action, keyId, label, node, name, value, key, feedbackId, message, page, context, trail, order, reason, until } = body as Record<string, unknown>;
-	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, onboard-node, revoke-node-key, set-setting, set-node-setting, set-model-key, clear-model-key, run-job, stop-job, request-upload, complete-upload, delete-objects, forget-job-output, set-expiry, submit-feedback or close-account.';
+	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, onboard-node, revoke-node-key, set-setting, set-node-setting, set-model-key, clear-model-key, run-job, stop-job, request-upload, complete-upload, delete-objects, forget-job-output, set-expiry, name-model, submit-feedback or close-account.';
 	if (action === 'request-upload' || action === 'complete-upload') return uploadOf(body as Record<string, unknown>);
 	if (action === 'clear-model-key') return { action };
 	if (action === 'delete-objects') return typeof key === 'string' && isStorageKey(key) ? { action, key } : 'key is the key of one of your objects, as Storage lists it.';
 	if (action === 'forget-job-output') return isOrderId(order) ? { action, order } : 'order is the id of one of your orders whose output is stored.';
 	if (action === 'set-expiry') return expiryOf(key, order, until);
+	if (action === 'name-model') return modelNameOf(order, (body as Record<string, unknown>).path, name);
 	if (action === 'close-account') return closeOf(reason);
 	if (action === 'submit-feedback') return feedbackOf(feedbackId, message, page, context, trail);
 	if (action === 'set-model-key') {
@@ -296,6 +312,8 @@ function payloadOf(command: Command, accountId: string, correlationId: string): 
 			return { TenantId: accountId, Order: command.order };
 		case 'set-expiry':
 			return { TenantId: accountId, ...('key' in command ? { Key: command.key } : { Order: command.order }), Until: command.until };
+		case 'name-model':
+			return { TenantId: accountId, Order: command.order, Path: command.path, Name: command.name || null };
 		case 'submit-feedback':
 			return {
 				FeedbackId: command.feedbackId,
@@ -358,6 +376,7 @@ function mockAnswer(command: Command, accountId: string, correlationId: string):
 		case 'submit-feedback':
 		case 'set-node-setting':
 		case 'set-expiry':
+		case 'name-model':
 		case 'close-account':
 			return json({ id: correlationId, correlationId }, 201);
 	}

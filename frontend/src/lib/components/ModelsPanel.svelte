@@ -4,13 +4,14 @@
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
+	import RenameText from '#lib/components/RenameText.svelte';
 	import SettingGrid from '#lib/components/SettingGrid.svelte';
 	import SettingTile from '#lib/components/SettingTile.svelte';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatBytes, formatClock, formatDate, formatDuration, shortId } from '#lib/format.js';
 	import { endsOf } from '#lib/liveFold.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { argsOf, CHAT_CONTENT_MAX, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, endedUnasked, fileOf, historyToSend, holdsLoad, placedEnded, placedOver } from '#lib/models.js';
+	import { argsOf, CHAT_CONTENT_MAX, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, endedUnasked, fileOf, historyToSend, holdsLoad, MODEL_NAME_MAX, placedEnded, placedOver } from '#lib/models.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { cardOf } from '#lib/playground.js';
 	import { live } from '#lib/state/live.svelte.js';
@@ -126,6 +127,16 @@
 			refusal = failed(err, 'The model may be loading: reload this page before loading it again.');
 		} finally {
 			busy = '';
+		}
+	}
+
+	async function rename(m: StoredModel, name: string): Promise<string | null> {
+		try {
+			await postOwn(commandPath, { action: 'name-model', order: m.order, path: m.path, name });
+			await res.refresh();
+			return null;
+		} catch (err) {
+			return failed(err, 'The name was not saved. Try again.');
 		}
 	}
 
@@ -268,10 +279,12 @@
 				{#each res.data.models as m (m.key + m.path)}
 					<li class="model" class:picked={m.order !== null && m.order === picked}>
 						<div class="about">
-							<span class="title">{serverOf(m)?.title ?? m.server} · {formatBytes(m.bytes)}</span>
+							<span class="title">{m.name}</span>
+							<span class="what">{serverOf(m)?.title ?? m.server} · {formatBytes(m.bytes)}</span>
 							<span class="what">
 								{#if m.order}Trained by order <a href={accountHref(accountId, `orders/${m.order}`)}>{shortId(m.order)}</a>{m.at ? `, ${formatDate(m.at)} ${formatClock(m.at)}` : ''} · {m.path}{:else}Uploaded as {m.key}{m.at ? `, ${formatDate(m.at)}` : ''}{/if}
 							</span>
+							{#if m.order}<RenameText label={`Rename ${m.name}`} value={m.named === 'own' ? m.name : ''} placeholder={m.named === 'own' ? '' : m.name} max={MODEL_NAME_MAX} hint="Leave it empty for the name made from its order." save={(name) => rename(m, name)} />{/if}
 						</div>
 						<button class="btn-primary" type="button" disabled={busy !== '' || !!loaded || starting || !card} title={loaded || starting ? 'Unload the loaded model first.' : !card ? noCard : undefined} onclick={() => load(m)}>{busy === m.key + m.path ? 'Loading…' : 'Load model'}</button>
 					</li>
