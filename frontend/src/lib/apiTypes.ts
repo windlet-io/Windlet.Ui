@@ -366,6 +366,34 @@ export interface ModelServer {
 	contract: string | null;
 }
 
+export interface ModelScorer {
+	name: string;
+	title: string;
+	description: string;
+	image: string;
+	loads: string;
+	args: string[];
+	deadline_seconds: number;
+	disk_bytes: number;
+	measures: TemplateMeasure[];
+	contract: string | null;
+}
+
+export interface ModelScore {
+	order: string;
+	scorer: string | null;
+	model_order: string | null;
+	model_path: string | null;
+	model_key: string | null;
+	eval_key: string | null;
+	held_out: number | null;
+	phase: string;
+	outcome: string | null;
+	queued_at: string;
+	ended_at: string | null;
+	measures: Record<string, number>;
+}
+
 export interface StoredModel {
 	source: 'order' | 'upload';
 	order: string | null;
@@ -381,6 +409,10 @@ export interface StoredModel {
 export interface Models {
 	servers: ModelServer[];
 	models: StoredModel[];
+	scorers: ModelScorer[];
+	scores: ModelScore[];
+	scoresUnavailable: boolean;
+	evalDefault: string | null;
 	incomplete: boolean;
 	loaded: Order | null;
 	endedLoads: string[];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ModelServer, Order } from './apiTypes';
-import { argsOf, CHAT_MESSAGES_MAX, loadableOf, loadNamesOf, modelsOfOutputs, serverFor, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, holdsLoad, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
+import type { ModelScore, ModelScorer, ModelServer, Order } from './apiTypes';
+import { byScore, evalDefaultOf, heldOutOf, scaleOf, scoreArgs, scoreOn, scorerFor, argsOf, CHAT_MESSAGES_MAX, loadableOf, loadNamesOf, modelsOfOutputs, serverFor, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, holdsLoad, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -149,6 +149,47 @@ describe('models', () => {
 		expect(replyOf({ choices: [{ message: { role: 'assistant', content: 'To be' } }] })).toBe('To be');
 		expect(replyOf({ choices: [] })).toBeNull();
 		expect(replyOf(null)).toBeNull();
+	});
+});
+
+describe('a model scored on one file (spec#395)', () => {
+	const scorer: ModelScorer = { name: 'couch-score', title: 'Score', description: 'd', image: 'i', loads: 'checkpoint.pt', args: ['--model', '{file}', '--eval-data-path', '{eval}', '--held-out', '0.1', '--output-dir', '/output'], deadline_seconds: 1800, disk_bytes: 1, measures: [{ name: 'bits_per_byte', title: 'Bits per byte', description: 'd', better: 'lower' }], contract: '1.0' };
+	const model = { source: 'order' as const, order: 'o1', key: 'orders/o1/', path: 'run/checkpoint.pt' };
+	const upload = { source: 'upload' as const, order: null, key: 'models/mine.pt', path: 'models/mine.pt' };
+	const score = (over: Partial<ModelScore>): ModelScore => ({ order: 's', scorer: 'couch-score', model_order: 'o1', model_path: 'run/checkpoint.pt', model_key: null, eval_key: 'shakespeare.txt', held_out: 0.1, phase: 'ended', outcome: 'finished', queued_at: '', ended_at: '2026-12-06T10:00:00Z', measures: { bits_per_byte: 2 }, ...over });
+	const scale = { evalKey: 'shakespeare.txt', heldOut: 0.1 };
+
+	it('scores a file only with a scorer that names both files once and a score with a better way', () => {
+		expect(scorerFor([scorer], 'run/checkpoint.pt')).toBe(scorer);
+		expect(scorerFor([scorer], 'run/adapter.json')).toBeNull();
+		expect(scorerFor([{ ...scorer, args: ['--model', '{file}'] }], 'checkpoint.pt')).toBeNull();
+		expect(scorerFor([{ ...scorer, measures: [{ ...scorer.measures[0]!, better: null }] }], 'checkpoint.pt')).toBeNull();
+	});
+
+	it('sends the model, the evaluation file under /input and the share in place of the default', () => {
+		expect(scoreArgs(scorer, '/input/orders/o1/run/checkpoint.pt', { evalKey: 'data/eval.txt', heldOut: 0.25 })).toEqual(['--model', '/input/orders/o1/run/checkpoint.pt', '--eval-data-path', '/input/data/eval.txt', '--held-out', '0.25', '--output-dir', '/output']);
+		expect(heldOutOf(scorer)).toBe(0.1);
+		expect(heldOutOf({ args: ['{file}', '{eval}'] })).toBe(1);
+	});
+
+	it('starts on the newest score, else on the file a template trains on by default', () => {
+		expect(scaleOf([score({ eval_key: 'b.txt', held_out: 1 }), score({})], scale)).toEqual({ evalKey: 'b.txt', heldOut: 1 });
+		expect(scaleOf([score({ eval_key: null })], scale)).toEqual(scale);
+		expect(evalDefaultOf([{ arguments: [{ flag: '--steps', title: '', description: '', type: 'integer', default: '5', min: null, max: null }, { flag: '--input-data-path', title: '', description: '', type: 'input', default: '/input/shakespeare.txt', min: null, max: null }] }])).toBe('shakespeare.txt');
+		expect(evalDefaultOf([])).toBeNull();
+	});
+
+	it('reads a model newest score on the same file and share only, and says when one runs or failed', () => {
+		const scores = [score({ order: 'running', phase: 'running', measures: {} }), score({ order: 'failed', outcome: 'failed', measures: {} }), score({ order: 'other-share', held_out: 1, measures: { bits_per_byte: 1 } }), score({ order: 'scored', measures: { bits_per_byte: 2.5 } }), score({ order: 'older', measures: { bits_per_byte: 3 } })];
+		expect(scoreOn(scores, model, scale, 'bits_per_byte')).toEqual({ value: 2.5, at: '2026-12-06T10:00:00Z', running: 'running', failed: 'failed' });
+		expect(scoreOn(scores, upload, scale, 'bits_per_byte')).toEqual({ value: null, at: null, running: null, failed: null });
+		expect(scoreOn([score({ model_order: null, model_path: null, model_key: 'models/mine.pt' })], upload, scale, 'bits_per_byte').value).toBe(2);
+	});
+
+	it('sorts the best score first, the unscored last in their order', () => {
+		const values: Record<string, number | null> = { a: null, b: 3, c: 1, d: null, e: 2 };
+		expect(byScore(['a', 'b', 'c', 'd', 'e'], (k) => values[k] ?? null, 'lower')).toEqual(['c', 'e', 'b', 'a', 'd']);
+		expect(byScore(['a', 'b', 'c', 'd', 'e'], (k) => values[k] ?? null, 'higher')).toEqual(['b', 'e', 'c', 'a', 'd']);
 	});
 });
 

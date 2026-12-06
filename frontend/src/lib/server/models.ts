@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountOrders, Menu, Models, ModelServer, Order, Storage } from '#lib/apiTypes.js';
+import type { AccountOrders, Menu, ModelScore, ModelScorer, Models, ModelServer, Order, OrderTemplate, Storage } from '#lib/apiTypes.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
-import { CHAT_CONTENT_MAX, chatOf, cutText, endedLoadsOf, endpointFault, finishedWithOutput, loadedOf, loadNamesOf, MODELS_LISTED, modelsOfOutputs, modelsOfStorage, replyOf, speaks } from '#lib/models.js';
+import { CHAT_CONTENT_MAX, chatOf, cutText, endedLoadsOf, endpointFault, evalDefaultOf, finishedWithOutput, loadedOf, loadNamesOf, MODELS_LISTED, modelsOfOutputs, modelsOfStorage, replyOf, scores, SCORES_READ, speaks } from '#lib/models.js';
 import { FetchError, fetchRemoteApiWithAuth } from './fetchTyped';
 import { mockChatReply, mockModels, mockServedOrder } from './mockData';
 import { refusalOf, refuseAccount, proxyQueries, routeAccount } from './proxy';
@@ -20,8 +20,10 @@ const NO_ANSWER = 'The model did not answer. Try again, or unload it and load it
 export function readModels(event: RequestEvent): Promise<Response> {
 	return proxyQueries<Models>(event, {
 		read: async (run) => {
-			const offered = run<{ servers?: ModelServer[] }>('get-templates').then(async (templates) => {
+			const offered = run<{ servers?: ModelServer[]; scorers?: ModelScorer[]; templates?: OrderTemplate[] }>('get-templates').then(async (templates) => {
 				const listed = templates.servers ?? [];
+				const scorers = (templates.scorers ?? []).filter(scores);
+				const evalDefault = evalDefaultOf(templates.templates ?? []);
 				for (const s of listed.filter((s) => !speaks(s)))
 					console.error(`[proxy] ${event.url.pathname}: the server ${s.name} names contract ${s.contract ?? 'none'}, whose chat shape this page does not speak, so it is not offered`);
 				const servers = listed.filter(speaks);
@@ -30,14 +32,25 @@ export function readModels(event: RequestEvent): Promise<Response> {
 					console.error(`[proxy] ${event.url.pathname}: get-storage did not answer, so stored models are left out: ${err instanceof Error ? err.message : String(err)}`);
 					return null;
 				});
-				return { servers, asked: names.names.length > 0, namesCut: names.cut, storage };
+				return { servers, scorers, evalDefault, asked: names.names.length > 0, namesCut: names.cut, storage };
 			});
-			const [{ servers, asked, namesCut, storage }, orders, menu] = await Promise.all([offered, run<AccountOrders>('get-orders', { limit: String(ORDERS_READ) }), menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS)]);
+			const scored = run<{ scores?: ModelScore[] }>('get-model-scores', { limit: String(SCORES_READ) }).then(
+				(answer) => answer.scores ?? [],
+				(err: unknown) => {
+					console.error(`[proxy] ${event.url.pathname}: get-model-scores did not answer, so scores are left out: ${err instanceof Error ? err.message : String(err)}`);
+					return null;
+				}
+			);
+			const [{ servers, scorers, evalDefault, asked, namesCut, storage }, orders, menu, scoreList] = await Promise.all([offered, run<AccountOrders>('get-orders', { limit: String(ORDERS_READ) }), menuWithin(run<Menu>('get-menu'), OVERVIEW_MENU_WAIT_MS), scored]);
 			const fromOutputs = !asked ? { models: [], whole: true } : storage === null ? { models: [], whole: false } : modelsOfOutputs(servers, orders.orders, storage.outputs ?? []);
 			const cut = namesCut || orders.orders.length >= ORDERS_READ || finishedWithOutput(orders.orders).length > MODELS_LISTED || (storage?.next ?? null) !== null;
 			return {
 				servers,
 				models: [...fromOutputs.models, ...modelsOfStorage(servers, storage?.objects ?? [])],
+				scorers,
+				scores: scoreList ?? [],
+				scoresUnavailable: scoreList === null,
+				evalDefault,
 				incomplete: servers.length > 0 && (cut || storage === null || !fromOutputs.whole),
 				loaded: loadedOf(orders.orders),
 				endedLoads: endedLoadsOf(orders.orders),
@@ -46,7 +59,7 @@ export function readModels(event: RequestEvent): Promise<Response> {
 			};
 		},
 		mock: () => mockModels(),
-		anonymous: { servers: [], models: [], incomplete: false, loaded: null, endedLoads: [], menu: null, menuUnavailable: false }
+		anonymous: { servers: [], models: [], scorers: [], scores: [], scoresUnavailable: false, evalDefault: null, incomplete: false, loaded: null, endedLoads: [], menu: null, menuUnavailable: false }
 	});
 }
 

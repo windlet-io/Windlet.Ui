@@ -89,6 +89,32 @@ describe('the models a person can load', () => {
 		expect(fetchFn.mock.calls.some(([url]) => String(url).includes('get-job-output'))).toBe(false);
 	});
 
+	it('reads the scorers that score a file a server loads, the scores, and the file a template trains on by default (spec#395)', async () => {
+		env.WINDLET_API_URL = API;
+		const scorer = { name: 'couch-score', title: 'Score', description: 'd', image: `ghcr.io/x/score@sha256:${'b'.repeat(64)}`, loads: 'checkpoint.pt', args: ['--model', '{file}', '--eval-data-path', '{eval}', '--held-out', '0.1'], deadline_seconds: 1800, disk_bytes: 1, measures: [{ name: 'bits_per_byte', title: 'Bits per byte', description: 'd', better: 'lower' }], contract: '1.0' };
+		const noEval = { ...scorer, name: 'no-eval', args: ['--model', '{file}'] };
+		const score = { order: ORDER, scorer: 'couch-score', model_order: TRAINED, model_path: 'checkpoint.pt', model_key: null, eval_key: 'shakespeare.txt', held_out: 0.1, phase: 'ended', outcome: 'finished', queued_at: '2026-12-06T10:00:00Z', ended_at: '2026-12-06T10:02:00Z', measures: { bits_per_byte: 2.25 } };
+		const couch = { name: 'couch', title: 'c', description: 'd', image: 'i', args: [], deadline_seconds: 1, arguments: [{ flag: '--steps', type: 'integer', default: '5' }, { flag: '--input-data-path', type: 'input', default: '/input/shakespeare.txt' }] };
+		const routes = (scores: () => Response) =>
+			servingApi(API, ME, {
+				[`${QUERIES}/get-templates`]: () => answer(200, { templates: [couch], servers: [SERVER], scorers: [scorer, noEval] }),
+				[`${QUERIES}/get-orders?limit=200`]: () => answer(200, { orders: [] }),
+				[NAMED('checkpoint.pt')]: () => answer(200, { objects: [], next: null, outputs: [] }),
+				[`${QUERIES}/get-model-scores?limit=200`]: scores,
+				[`${QUERIES}/get-menu`]: () => answer(200, {})
+			});
+		const models = (await (await readModels(event(asFetch(routes(() => answer(200, { scores: [score] }))), '/models'))).json()) as Models;
+		expect(models.scorers.map((s) => s.name)).toEqual(['couch-score']);
+		expect(models.scores).toEqual([score]);
+		expect(models.scoresUnavailable).toBe(false);
+		expect(models.evalDefault).toBe('shakespeare.txt');
+		vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const unread = (await (await readModels(event(asFetch(routes(() => answer(503, { error: 'down' }))), '/models'))).json()) as Models;
+		expect(unread.scores).toEqual([]);
+		expect(unread.scoresUnavailable).toBe(true);
+		expect(unread.scorers).toHaveLength(1);
+	});
+
 	it('reads the models in a few queries however many finished runs the account has, never one per output (spec#357)', async () => {
 		env.WINDLET_API_URL = API;
 		const finished = Array.from({ length: 50 }, (_, i) => ({ order: `${String(i).padStart(8, '0')}-0000-4000-8000-000000000000`, phase: 'ended', outcome: 'finished', output_state: 'stored', ended_at: '2026-11-13T14:10:00Z' }));
@@ -101,7 +127,7 @@ describe('the models a person can load', () => {
 		const models = (await (await readModels(event(asFetch(fetchFn), '/models'))).json()) as Models;
 		expect(models.models).toHaveLength(50);
 		expect(models.incomplete).toBe(false);
-		expect(fetchFn.mock.calls.filter(([url]) => String(url).startsWith(QUERIES))).toHaveLength(4);
+		expect(fetchFn.mock.calls.filter(([url]) => String(url).startsWith(QUERIES))).toHaveLength(5);
 	});
 
 	it('offers every server whose contract this page speaks, whatever its name or the file it loads, and leaves out one of another or none', async () => {

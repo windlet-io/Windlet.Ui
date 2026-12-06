@@ -1,4 +1,4 @@
-import type { ModelServer, Order, OutputFile, StoredModel, StoredObject, StoredOutput } from './apiTypes';
+import type { ModelScore, ModelScorer, ModelServer, Order, OrderTemplate, OutputFile, StoredModel, StoredObject, StoredOutput } from './apiTypes';
 import { INPUT_ROOT } from './playground';
 
 export const MODELS_LISTED = 50;
@@ -9,6 +9,9 @@ export const CHAT_TOP_K_MAX = 1000;
 export const CHAT_TEMPERATURE_MAX = 2;
 export const CHAT_SENT_BYTES_MAX = 384 * 1024;
 export const FILE_PLACEHOLDER = '{file}';
+export const EVAL_PLACEHOLDER = '{eval}';
+export const HELD_OUT_FLAG = '--held-out';
+export const SCORES_READ = 200;
 export const CHAT_CONTRACTS: readonly string[] = ['1.0'];
 export const FILE_NAMES_MAX = 16;
 export const MODEL_NAME_MAX = 80;
@@ -121,6 +124,79 @@ export function fileOf(model: Pick<StoredModel, 'source' | 'order' | 'path' | 'k
 
 export function argsOf(server: Pick<ModelServer, 'args'>, file: string): string[] {
 	return server.args.map((a) => (a === FILE_PLACEHOLDER ? file : a));
+}
+
+export interface Scale {
+	evalKey: string;
+	heldOut: number;
+}
+
+function once(args: string[], placeholder: string): boolean {
+	return args.filter((a) => a === placeholder).length === 1;
+}
+
+export function scores(scorer: Pick<ModelScorer, 'args' | 'measures'>): boolean {
+	return Array.isArray(scorer.args) && once(scorer.args, FILE_PLACEHOLDER) && once(scorer.args, EVAL_PLACEHOLDER) && Array.isArray(scorer.measures) && (scorer.measures[0]?.better ?? null) !== null;
+}
+
+export function scorerFor(scorers: ModelScorer[], path: string): ModelScorer | null {
+	const name = baseName(path);
+	return scorers.find((s) => scores(s) && s.loads === name) ?? null;
+}
+
+export function isShare(value: unknown): value is number {
+	return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= 1;
+}
+
+export function heldOutOf(scorer: Pick<ModelScorer, 'args'>): number {
+	const at = scorer.args.indexOf(HELD_OUT_FLAG);
+	const share = at >= 0 ? Number(scorer.args[at + 1]) : NaN;
+	return isShare(share) ? share : 1;
+}
+
+export function scoreArgs(scorer: Pick<ModelScorer, 'args'>, file: string, scale: Scale): string[] {
+	return scorer.args.map((a, i) => (a === FILE_PLACEHOLDER ? file : a === EVAL_PLACEHOLDER ? `${INPUT_ROOT}${scale.evalKey}` : i > 0 && scorer.args[i - 1] === HELD_OUT_FLAG ? String(scale.heldOut) : a));
+}
+
+export function evalDefaultOf(templates: Pick<OrderTemplate, 'arguments'>[]): string | null {
+	const input = templates.flatMap((t) => t.arguments ?? []).find((a) => a.type === 'input' && a.default.startsWith(INPUT_ROOT));
+	return input ? input.default.slice(INPUT_ROOT.length) : null;
+}
+
+export function scaleOf(scores: ModelScore[], fallback: Scale | null): Scale | null {
+	const newest = scores.find((s) => s.eval_key !== null && isShare(s.held_out));
+	return newest ? { evalKey: newest.eval_key!, heldOut: newest.held_out! } : fallback;
+}
+
+export function evalKeysOf(scores: ModelScore[]): string[] {
+	return [...new Set(scores.flatMap((s) => (s.eval_key ? [s.eval_key] : [])))];
+}
+
+function scoresModel(score: ModelScore, model: Pick<StoredModel, 'source' | 'order' | 'path' | 'key'>): boolean {
+	return model.source === 'order' ? score.model_order === model.order && score.model_path === model.path : score.model_key === model.key;
+}
+
+export interface ModelScoreOn {
+	value: number | null;
+	at: string | null;
+	running: string | null;
+	failed: string | null;
+}
+
+export function scoreOn(scores: ModelScore[], model: Pick<StoredModel, 'source' | 'order' | 'path' | 'key'>, scale: Scale, measure: string): ModelScoreOn {
+	const on = scores.filter((s) => scoresModel(s, model) && s.eval_key === scale.evalKey && s.held_out === scale.heldOut);
+	const running = on.find((s) => s.phase !== 'ended')?.order ?? null;
+	const scored = on.find((s) => s.phase === 'ended' && typeof s.measures?.[measure] === 'number');
+	const last = on.find((s) => s.phase === 'ended');
+	return { value: scored ? (scored.measures[measure] ?? null) : null, at: scored?.ended_at ?? null, running, failed: last && last !== scored ? last.order : null };
+}
+
+export function byScore<T>(items: T[], value: (item: T) => number | null, better: 'higher' | 'lower'): T[] {
+	const sign = better === 'higher' ? -1 : 1;
+	return items
+		.map((item, i) => ({ item, i, v: value(item) }))
+		.sort((a, b) => (a.v === null ? (b.v === null ? a.i - b.i : 1) : b.v === null ? -1 : sign * (a.v - b.v) || a.i - b.i))
+		.map((x) => x.item);
 }
 
 export function isLocalHost(hostname: string): boolean {

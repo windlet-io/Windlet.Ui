@@ -943,6 +943,10 @@ export function mockModels(now = Date.now()): Models {
 	return {
 		servers,
 		models,
+		scorers: [],
+		scores: [],
+		scoresUnavailable: false,
+		evalDefault: null,
 		incomplete: false,
 		loaded: loaded ? servedOrderOf(loaded[0], loaded[1], now) : null,
 		endedLoads: [...served].filter(([, run]) => run.to !== null).map(([order]) => order),
