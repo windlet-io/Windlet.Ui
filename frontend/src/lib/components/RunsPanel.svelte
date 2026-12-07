@@ -62,9 +62,9 @@
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load(() => runsPath)} signInBody="Sign in to compare your runs." />
 
 {#if res.data}
-	<ContentCard title="Your runs" subtitle={`Each template's newest ${TRAINING_RUNS_LISTED} finished runs. Pick up to ${RUNS_COMPARED_MAX} of one template: their curves are laid over each other, each named by the settings it ran with that the others did not.`}>
+	<ContentCard title="Your runs" subtitle={`Each template's newest ${TRAINING_RUNS_LISTED} runs that finished or were stopped. Pick up to ${RUNS_COMPARED_MAX} of one template: their curves are laid over each other, each named by the settings it ran with that the others did not.`}>
 		{#if listed.length === 0}
-			<EmptyState title="No finished run yet" description="Train under Train: each run that ends shows here, to compare with the others." />
+			<EmptyState title="No run yet" description="Train under Train: each run that finishes, or that you stop, shows here to compare with the others." />
 		{:else}
 			{#if templates.length > 1}
 				<label class="template">
