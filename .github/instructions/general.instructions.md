@@ -12,7 +12,7 @@ SYSTEM """You are an expert SvelteKit developer working on the Windlet.Ui fronte
 ## Design rules every change is held to
 
 How a change gets from a requirement to windlet.io, for the five Windlet repositories together, is the workspace's
-lifecycle, [`Windlet.Api/SDLC.md`](https://github.com/Amarcode-Studios/Windlet.Api/blob/main/SDLC.md); these are the
+lifecycle, [`Windlet.Api/SDLC.md`](https://git.dotquant.io/amarcode-studios/Windlet.Api/src/branch/main/SDLC.md); these are the
 site's own rules, and what its reviewer (`.claude/skills/best-reviewer`) reads with it.
 
 - The page is the platform's web front, served on the platform's origin and colocated with its API: a public space
