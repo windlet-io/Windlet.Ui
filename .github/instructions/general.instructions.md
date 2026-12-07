@@ -235,7 +235,7 @@ Server (runtime): `WINDLET_API_URL` (the API's origin, no path: `http://localhos
 
 ## Deployment
 
-`frontend/Dockerfile` builds with adapter-node (Node 24 alpine, `VITE_*` as build args, runtime env as above, port 3000). `.github/workflows/cicd.yaml` runs `scripts/gate.sh all` on every push and pull request; on a push to `main` it builds and pushes `ghcr.io/amarcode-studios/windlet-ui:<sha>` (built with the Windlet Hanko project's URL) beside the gate, and once the gate is green opens the DotQuant.Iac pull request that moves `upcloud/windlet/ui/base/deployment.yaml` to it. In the cluster the page runs in the `windlet` namespace behind `windlet.io`, which also routes `/.well-known/best` and `/api/best` to the API.
+`frontend/Dockerfile` builds with adapter-node (Node 24 alpine, `VITE_*` as build args, runtime env as above, port 3000). `.github/workflows/cicd.yaml` runs `scripts/gate.sh all` on every push and pull request (git.dotquant.io's Actions). Its image job fails there for now, so `C:/code/deploy-local/deploy-local.py` runs the workflow on the maintainer's machine: the gate, then `git.dotquant.io/amarcode-studios/windlet-ui:<sha>` (built with the Windlet Hanko project's URL), then the DotQuant.Iac pull request that moves `upcloud/windlet/ui/base/deployment.yaml` to it; `Windlet.Api/testbed/deploy-prod.sh ui` runs it when that pull request is not there yet, then merges it. In the cluster the page runs in the `windlet` namespace behind `windlet.io`, which also routes `/.well-known/best` and `/api/best` to the API.
 
 ## Workflow
 
