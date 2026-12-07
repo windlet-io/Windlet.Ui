@@ -35,7 +35,7 @@ site's own rules, and what its reviewer (`.claude/skills/best-reviewer`) reads w
   through the platform's API.
 - Until the API serves a surface, the page runs in `MOCK_MODE` against fixtures, and those fixtures are the page's
   statement of what it needs served. A surface the page needs and the API lacks is stated to the API's issue on the
-  board first (today [behavioralstate/spec#121](https://github.com/behavioralstate/spec/issues/121)). What the
+  board first (today amarcode-studios/Windlet.Ui#21). What the
   protocol does not mention is the platform's own, never an entry on behavioralstate/spec#37 or a spec change: the
   BEST spec is stable, and only the owner changes it (#37 holds the rule).
 - No code comments.
