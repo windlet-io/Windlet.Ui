@@ -91,11 +91,12 @@ describe('runs side by side', () => {
 		expect(templateIn([run('d')], null)).toBe('couch');
 	});
 
-	it('picks the two newest until a person picks, and lets go of a pick no longer listed', () => {
+	it('picks the two newest until a person picks under the template shown, and lets go of a pick no longer listed', () => {
 		const listed = [run('x'), run('y'), run('z')];
-		expect(picksIn(listed, null)).toEqual(['x', 'y']);
-		expect(picksIn([], null)).toEqual([]);
-		expect(picksIn(listed, ['z', 'gone'])).toEqual(['z']);
-		expect(picksIn(listed, [])).toEqual([]);
+		expect(picksIn(listed, 'couch', null)).toEqual(['x', 'y']);
+		expect(picksIn([], 'couch', null)).toEqual([]);
+		expect(picksIn(listed, 'couch', { template: 'couch', orders: ['z', 'gone'] })).toEqual(['z']);
+		expect(picksIn(listed, 'couch', { template: 'couch', orders: [] })).toEqual([]);
+		expect(picksIn(listed, 'couch', { template: 'planted-bugs', orders: ['b-1'] })).toEqual(['x', 'y']);
 	});
 });

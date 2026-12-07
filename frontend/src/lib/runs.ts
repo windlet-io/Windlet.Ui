@@ -20,8 +20,13 @@ export function firstPicks(runs: TrainingRun[]): string[] {
 	return runs.slice(0, 2).map((r) => r.order);
 }
 
-export function picksIn(listed: TrainingRun[], picks: string[] | null): string[] {
-	return picks === null ? firstPicks(listed) : picks.filter((o) => listed.some((r) => r.order === o));
+export interface Picks {
+	template: string;
+	orders: string[];
+}
+
+export function picksIn(listed: TrainingRun[], template: string, picks: Picks | null): string[] {
+	return picks === null || picks.template !== template ? firstPicks(listed) : picks.orders.filter((o) => listed.some((r) => r.order === o));
 }
 
 export function togglePick(picked: string[], order: string): string[] {

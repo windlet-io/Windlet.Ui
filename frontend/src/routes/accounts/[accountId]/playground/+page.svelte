@@ -40,7 +40,7 @@
 	{/if}
 </div>
 
-<div id="panel-train"role="tabpanel" aria-labelledby="tab-train" class="panel-section" hidden={section !== 'train'}>
+<div id="panel-train" role="tabpanel" aria-labelledby="tab-train" class="panel-section" hidden={section !== 'train'}>
 	<TrainPanel {accountId} />
 </div>
 
