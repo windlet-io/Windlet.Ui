@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelScore, ModelScorer, ModelServer, Order } from './apiTypes';
-import { byScore, evalDefaultOf, heldOutOf, holdsScore, measureOf, percentOf, rankOf, scaleOf, scoreArgs, scoreOn, scorerFor, shareOf, argsOf, CHAT_MESSAGES_MAX, loadableOf, loadNamesOf, modelsOfOutputs, serverFor, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, holdsLoad, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
+import { byScore, evalDefaultOf, heldOutOf, holdsScore, measureOf, percentOf, rankOf, scaleOf, sharedMeasure, scoreArgs, scoreOn, scorerFor, shareOf, argsOf, CHAT_MESSAGES_MAX, loadableOf, loadNamesOf, modelsOfOutputs, serverFor, CHAT_SENT_BYTES_MAX, type ChatMessage, chatOf, cutText, endedLoadsOf, endedUnasked, endpointFault, fileOf, historyToSend, holdsLoad, isOrderOutput, loadedOf, modelsOfOrder, modelsOfStorage, placedEnded, placedOver, placing, replyOf, sentBytes, withOutput } from './models';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -199,6 +199,17 @@ describe('a model scored on one file (Windlet.Ui#253)', () => {
 		expect(byScore(['a', 'b', 'c', 'd', 'e'], rank('higher'))).toEqual(['b', 'e', 'c', 'a', 'd']);
 	});
 
+	it('ranks models whose scorers share their first measure on one scale, a couch checkpoint beside an adapter', () => {
+		const adapters: ModelScorer = { ...scorer, name: 'adapter-score', loads: 'adapter.json' };
+		expect(rankOf([scorer, adapters], 'run/adapter.json', 1.4)).toEqual({ group: 0, value: 1.4, better: 'lower' });
+		expect(rankOf([scorer, adapters], 'run/checkpoint.pt', 2.1)).toEqual({ group: 0, value: 2.1, better: 'lower' });
+		const ranks: Record<string, ReturnType<typeof rankOf>> = { gpt: rankOf([scorer, adapters], 'a/checkpoint.pt', 2.1), lora: rankOf([scorer, adapters], 'b/adapter.json', 1.4), gpt2: rankOf([scorer, adapters], 'c/checkpoint.pt', 1.9) };
+		expect(byScore(['gpt', 'lora', 'gpt2'], (k) => ranks[k] ?? null)).toEqual(['lora', 'gpt2', 'gpt']);
+		expect(sharedMeasure([scorer, adapters])?.name).toBe('bits_per_byte');
+		expect(sharedMeasure([scorer])?.name).toBe('bits_per_byte');
+		expect(sharedMeasure([])).toBeNull();
+	});
+
 	it("reads and sorts each model by its own scorer's first measure, never one scorer's against another's", () => {
 		const accuracy: ModelScorer = { ...scorer, name: 'adapter-score', loads: 'adapter.json', measures: [{ name: 'accuracy', title: 'Accuracy', description: 'd', better: 'higher' }] };
 		expect(measureOf([scorer, accuracy], 'run/adapter.json')?.name).toBe('accuracy');
@@ -214,6 +225,8 @@ describe('a model scored on one file (Windlet.Ui#253)', () => {
 		expect(rankOf([scorer, accuracy], 'run/checkpoint.pt', 2)).toEqual({ group: 0, value: 2, better: 'lower' });
 		expect(rankOf([scorer, accuracy], 'run/checkpoint.pt', null)).toBeNull();
 		expect(rankOf([scorer], 'run/adapter.json', 1)).toBeNull();
+		expect(sharedMeasure([scorer, accuracy])).toBeNull();
+		expect(sharedMeasure([scorer, { ...accuracy, measures: [{ name: 'bits_per_byte', title: 'Bits per byte', description: 'd', better: 'higher' }] }])).toBeNull();
 	});
 
 	it('holds Score from a placed score until it is listed or ends, and for good when its order said no id', () => {

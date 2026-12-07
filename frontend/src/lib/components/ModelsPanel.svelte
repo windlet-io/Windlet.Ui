@@ -12,7 +12,7 @@
 	import { formatBytes, formatClock, formatDate, formatDuration, shortId } from '#lib/format.js';
 	import { endsOf } from '#lib/liveFold.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { argsOf, byScore, CHAT_CONTENT_MAX, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, endedUnasked, evalKeysOf, fileOf, heldOutOf, historyToSend, holdsLoad, holdsScore, isShare, measureOf, MODEL_NAME_MAX, rankOf, percentOf, placedEnded, placedOver, type Scale, scaleOf, scoreArgs, scoreOn, scorerFor, shareOf } from '#lib/models.js';
+	import { argsOf, byScore, CHAT_CONTENT_MAX, CHAT_DEFAULTS, CHAT_TEMPERATURE_MAX, type ChatMessage, endedUnasked, evalKeysOf, fileOf, heldOutOf, historyToSend, holdsLoad, holdsScore, isShare, measureOf, MODEL_NAME_MAX, rankOf, percentOf, sharedMeasure, placedEnded, placedOver, type Scale, scaleOf, scoreArgs, scoreOn, scorerFor, shareOf } from '#lib/models.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { cardOf, isStorageKey } from '#lib/playground.js';
 	import { live } from '#lib/state/live.svelte.js';
@@ -74,7 +74,7 @@
 	const placedEnds = $derived(placedOver(placed, placed !== null && endsOf(live.facts, placed) > 0, res.data?.endedLoads ?? []));
 	const starting = $derived(holdsLoad(placed, loaded?.order ?? null, placedEnds, unnamed));
 	const scorers = $derived(res.data?.scorers ?? []);
-	const measure = $derived(scorers[0]?.measures[0] ?? null);
+	const measure = $derived(sharedMeasure(scorers));
 	const scale = $derived<Scale | null>(isStorageKey(evalKey.trim()) && isShare(shareOf(percent)) ? { evalKey: evalKey.trim(), heldOut: shareOf(percent) } : null);
 	const scoresOf = $derived((m: StoredModel) => {
 		const first = measureOf(scorers, m.path);
@@ -331,8 +331,8 @@
 		{:else if res.data.models.length === 0}
 			<EmptyState title="No model yet" description={`Train one under Train: what it leaves in /output as ${servers.map((s) => s.loads).join(' or ')} shows here.`} />
 		{:else}
-			{#if measure && scorers.length > 0}
-				<ScoreScale bind:evalKey bind:percent bind:best known={evalKeysOf(res.data.scores)} measure={scorers.length === 1 ? measure.title : 'score'} about={`${scorers.length === 1 ? measure.description : "Each model is scored by its own scorer, and ranked by that scorer's score among the models it scores."} ${scale ? '' : 'Name a file of your storage and a share above 0 and up to 100% to score on.'}`.trim()} />
+			{#if scorers.length > 0}
+				<ScoreScale bind:evalKey bind:percent bind:best known={evalKeysOf(res.data.scores)} measure={measure ? measure.title : 'score'} about={`${measure ? measure.description : "Each model is scored by its own scorer, and ranked by that scorer's score among the models it scores."} ${scale ? '' : 'Name a file of your storage and a share above 0 and up to 100% to score on.'}`.trim()} />
 				{#if res.data.scoresUnavailable}<p class="hint pad">Scores could not be read just now. <button class="link" type="button" onclick={() => res.refresh()}>Read again</button></p>{/if}
 			{/if}
 			<ul class="models">

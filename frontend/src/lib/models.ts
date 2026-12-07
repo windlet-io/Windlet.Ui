@@ -213,10 +213,17 @@ export interface Rank {
 	better: 'higher' | 'lower';
 }
 
+const sameMeasure = (a: TemplateMeasure | undefined, b: TemplateMeasure | undefined) => !!a && !!b && a.name === b.name && a.better === b.better;
+
+export function sharedMeasure(scorers: ModelScorer[]): TemplateMeasure | null {
+	const first = scorers[0]?.measures[0];
+	return first && scorers.every((s) => sameMeasure(s.measures[0], first)) ? first : null;
+}
+
 export function rankOf(scorers: ModelScorer[], path: string, value: number | null): Rank | null {
-	const scorer = scorerFor(scorers, path);
-	const better = scorer?.measures[0]?.better ?? null;
-	return scorer && better && value !== null ? { group: scorers.indexOf(scorer), value, better } : null;
+	const first = scorerFor(scorers, path)?.measures[0];
+	const better = first?.better ?? null;
+	return first && better && value !== null ? { group: scorers.findIndex((s) => sameMeasure(s.measures[0], first)), value, better } : null;
 }
 
 export function byScore<T>(items: T[], rank: (item: T) => Rank | null): T[] {
