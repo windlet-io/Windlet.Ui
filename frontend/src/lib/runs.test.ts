@@ -91,12 +91,17 @@ describe('runs side by side', () => {
 		expect(templateIn([run('d')], null)).toBe('couch');
 	});
 
-	it('picks the two newest until a person picks under the template shown, and lets go of a pick no longer listed', () => {
-		const listed = [run('x'), run('y'), run('z')];
-		expect(picksIn(listed, 'couch', null)).toEqual(['x', 'y']);
-		expect(picksIn([], 'couch', null)).toEqual([]);
-		expect(picksIn(listed, 'couch', { template: 'couch', orders: ['z', 'gone'] })).toEqual(['z']);
-		expect(picksIn(listed, 'couch', { template: 'couch', orders: [] })).toEqual([]);
-		expect(picksIn(listed, 'couch', { template: 'planted-bugs', orders: ['b-1'] })).toEqual(['x', 'y']);
+	it("picks the two newest of a template until a person picks there, keeps each template's picks apart, and lets go of a pick no longer listed", () => {
+		const couch = [run('x'), run('y'), run('z')];
+		const bugs = [run('b-1', { template: 'planted-bugs' }), run('b-2', { template: 'planted-bugs' })];
+		let picks: Record<string, string[]> = {};
+		expect(picksIn(couch, picks['couch'])).toEqual(['x', 'y']);
+		picks = { ...picks, couch: togglePick(picksIn(couch, picks['couch']), 'z') };
+		picks = { ...picks, 'planted-bugs': togglePick(picksIn(bugs, picks['planted-bugs']), 'b-1') };
+		expect(picksIn(bugs, picks['planted-bugs'])).toEqual(['b-2']);
+		expect(picksIn(couch, picks['couch'])).toEqual(['x', 'y', 'z']);
+		expect(picksIn([], undefined)).toEqual([]);
+		expect(picksIn(couch, ['z', 'gone'])).toEqual(['z']);
+		expect(picksIn(couch, [])).toEqual([]);
 	});
 });

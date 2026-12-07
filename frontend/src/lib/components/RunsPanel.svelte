@@ -10,7 +10,7 @@
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { BEST_BY, type MetricChart } from '#lib/metrics.js';
 	import { accountHref } from '#lib/navItems.js';
-	import { colorOf, labelsOf, type Picks, picksIn, runChartsOf, RUNS_COMPARED_MAX, stepsOf, templateIn, templatesOf, TRAINING_RUNS_LISTED, togglePick } from '#lib/runs.js';
+	import { colorOf, labelsOf, picksIn, runChartsOf, RUNS_COMPARED_MAX, stepsOf, templateIn, templatesOf, TRAINING_RUNS_LISTED, togglePick } from '#lib/runs.js';
 
 	interface Props {
 		accountId: string;
@@ -22,7 +22,7 @@
 	const runsPath = $derived(accountHref(accountId, 'playground/runs'));
 
 	let chosenTemplate = $state<string | null>(null);
-	let picks = $state<Picks | null>(null);
+	let picks = $state<Record<string, string[]>>({});
 
 	onMount(() => {
 		void res.load(() => runsPath);
@@ -36,7 +36,7 @@
 	const template = $derived(templateIn(runs, chosenTemplate));
 	const titleOf = (name: string) => res.data?.templates.find((t) => t.name === name)?.title ?? name;
 	const listed = $derived(runs.filter((r) => r.template === template));
-	const picked = $derived(picksIn(listed, template, picks));
+	const picked = $derived(picksIn(listed, picks[template]));
 	const chosen = $derived(picked.flatMap((o) => listed.find((r) => r.order === o) ?? []));
 	const measures = $derived(res.data?.templates.find((t) => t.name === template)?.measures ?? []);
 	const labels = $derived(labelsOf(chosen));
@@ -46,7 +46,6 @@
 
 	function pickTemplate(name: string): void {
 		chosenTemplate = name;
-		picks = null;
 	}
 
 	const bestOf = (r: TrainingRun) => (r.best ? `${bestLabel} lowest ${formatMetric(r.best.value)} at step ${formatNumber(r.best.step, 0)}` : r.points.length === 0 ? 'no training lines kept' : `no ${BEST_BY}`);
@@ -80,7 +79,7 @@
 					{@const at = picked.indexOf(r.order)}
 					<li>
 						<label class="run" class:picked={at >= 0} class:full={at < 0 && picked.length >= RUNS_COMPARED_MAX}>
-							<input type="checkbox" checked={at >= 0} disabled={at < 0 && picked.length >= RUNS_COMPARED_MAX} onchange={() => (picks = { template, orders: togglePick(picked, r.order) })} />
+							<input type="checkbox" checked={at >= 0} disabled={at < 0 && picked.length >= RUNS_COMPARED_MAX} onchange={() => (picks = { ...picks, [template]: togglePick(picked, r.order) })} />
 							<span class="key" style={at >= 0 ? `--series: var(--viz-cat-${colorOf(at)})` : ''} aria-hidden="true"></span>
 							<span class="about">
 								<span class="title">{r.name}</span>
