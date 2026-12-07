@@ -3,7 +3,7 @@ import { applyEnvelope, EMPTY_LIVE } from './liveFold';
 import { ownKeyOf } from './playground';
 import { filesUnder, outputsCut, STORAGE_LIMIT, uploadFault, usedShare } from './storage';
 
-describe('the files an order read, shown alone (spec#374)', () => {
+describe('the files an order read, shown alone (Windlet.Ui#235)', () => {
 	const files = [{ key: 'data/a.jsonl' }, { key: 'data/b.jsonl' }, { key: 'data.csv' }];
 
 	it('is the one file of a key, every file under a prefix, and all of them when none is asked', () => {
@@ -14,7 +14,7 @@ describe('the files an order read, shown alone (spec#374)', () => {
 	});
 });
 
-describe('the Storage page (spec#344)', () => {
+describe('the Storage page (Windlet.Ui#215)', () => {
 	it('says how much of the quota is used as served, past all of it when over, and none with no quota', () => {
 		expect(usedShare({ used_bytes: 1, quota_bytes: 4 })).toBe(0.25);
 		expect(usedShare({ used_bytes: 9, quota_bytes: 4 })).toBe(2.25);

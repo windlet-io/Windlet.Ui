@@ -4,7 +4,7 @@ import { expiryBy, expiryLabel, isUntil, KEEP_CHOICES, untilOf } from './expiry'
 const NOW = Date.parse('2026-12-03T10:00:00Z');
 const DAY = 86_400_000;
 
-describe('how long an item is kept (spec#390)', () => {
+describe('how long an item is kept (Windlet.Ui#248)', () => {
 	it('turns a choice into the Until set-expiry takes: a moment so many days ahead, deleted or default', () => {
 		expect(untilOf('30', NOW)).toBe('2027-01-02T10:00:00.000Z');
 		expect(untilOf('365', NOW)).toBe('2027-12-03T10:00:00.000Z');

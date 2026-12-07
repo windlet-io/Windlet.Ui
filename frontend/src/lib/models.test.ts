@@ -68,7 +68,7 @@ describe('models', () => {
 		expect(modelsOfStorage([server], objects)).toEqual([{ source: 'upload', order: null, key: 'playground/checkpoint.pt', path: 'playground/checkpoint.pt', bytes: 9, at: '2026-11-12T10:00:00Z', server: 'couch-gpt', name: 'playground/checkpoint.pt', named: 'key' }]);
 	});
 
-	it('asks get-storage for the file names the servers this page speaks load, each a name and at most 16 (spec#357)', () => {
+	it('asks get-storage for the file names the servers this page speaks load, each a name and at most 16 (Windlet.Ui#220)', () => {
 		const named = (loads: string, contract: string | null = '1.0') => ({ ...server, loads, contract });
 		expect(loadNamesOf([server, named('checkpoint.pt'), named('model.gguf'), named('old.pt', null), named('a/b.pt'), named('..')])).toEqual({ names: ['checkpoint.pt', 'model.gguf'], cut: false });
 		expect(loadNamesOf([server, named('a,b.gguf')])).toEqual({ names: ['checkpoint.pt'], cut: true });
@@ -152,7 +152,7 @@ describe('models', () => {
 	});
 });
 
-describe('a model scored on one file (spec#395)', () => {
+describe('a model scored on one file (Windlet.Ui#253)', () => {
 	const scorer: ModelScorer = { name: 'couch-score', title: 'Score', description: 'd', image: 'i', loads: 'checkpoint.pt', args: ['--model', '{file}', '--eval-data-path', '{eval}', '--held-out', '0.1', '--output-dir', '/output'], deadline_seconds: 1800, disk_bytes: 1, measures: [{ name: 'bits_per_byte', title: 'Bits per byte', description: 'd', better: 'lower' }], contract: '1.0' };
 	const model = { source: 'order' as const, order: 'o1', key: 'orders/o1/', path: 'run/checkpoint.pt' };
 	const upload = { source: 'upload' as const, order: null, key: 'models/mine.pt', path: 'models/mine.pt' };

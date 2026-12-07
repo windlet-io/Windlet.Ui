@@ -137,7 +137,7 @@ describe('the mock templates', () => {
 	});
 });
 
-describe('the mock Playground continuing a run (spec#339)', () => {
+describe('the mock Playground continuing a run (Windlet.Ui#210)', () => {
 	it("offers couch the trained run that left a last.pt, and places an order that reads its output, but not another order's", () => {
 		forgetMockState();
 		const playground = mockPlayground(NOW);
@@ -151,7 +151,7 @@ describe('the mock Playground continuing a run (spec#339)', () => {
 	});
 });
 
-describe('the mock storage (spec#344)', () => {
+describe('the mock storage (Windlet.Ui#215)', () => {
 	it("lists the stored outputs beside the objects, counts both, and deletes and forgets them as the API's commands do", () => {
 		forgetMockState();
 		const plan = mockRequestUpload('a', 'models/checkpoint.pt', 3, 'c-1').answer;
@@ -176,7 +176,7 @@ describe('the mock storage (spec#344)', () => {
 	});
 });
 
-describe('the mock stop-job (spec#365)', () => {
+describe('the mock stop-job (Windlet.Ui#228)', () => {
 	it("stops the fixture's live order and one placed, and refuses one that has ended", () => {
 		forgetMockState();
 		expect(mockStopJob('o-0904', NOW)).toEqual({ id: 'o-0904', correlationId: 'o-0904' });

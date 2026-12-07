@@ -69,7 +69,7 @@ describe('issueBlocked', () => {
 	});
 });
 
-describe("a key's last use followed on the stream (spec#284)", () => {
+describe("a key's last use followed on the stream (Windlet.Ui#164)", () => {
 	it('reads a KeyUsed telling, and nothing without a key or a time', () => {
 		expect(keyUsedOf({ key: 'k-1', last_used_at: '2026-11-07T10:00:00Z' })).toEqual({ key: 'k-1', last_used_at: '2026-11-07T10:00:00Z' });
 		expect(keyUsedOf({ key: '', last_used_at: '2026-11-07T10:00:00Z' })).toBeNull();
@@ -96,7 +96,7 @@ describe("a key's last use followed on the stream (spec#284)", () => {
 });
 
 describe('where a machine is brought on', () => {
-	it('says an agent can rent one on the own cloud account of a person with none (spec#332)', () => {
+	it('says an agent can rent one on the own cloud account of a person with none (Windlet.Ui#203)', () => {
 		expect(RENT_HINT).toContain('rent one on your own cloud account');
 		expect(RENT_HINT).toContain('give it back');
 	});

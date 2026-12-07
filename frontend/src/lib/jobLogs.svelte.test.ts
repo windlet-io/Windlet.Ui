@@ -64,7 +64,7 @@ describe("an order's logs followed", () => {
 		expect(logs.lines.map((l) => l.seq)).toEqual([0, 1]);
 	});
 
-	it('read nothing more after the tail: new lines come on the stream, with no poll and no timer (spec#281)', async () => {
+	it('read nothing more after the tail: new lines come on the stream, with no poll and no timer (Windlet.Ui#161)', async () => {
 		const told: boolean[] = [];
 		const logs = new LogsFollower(() => PATH, (tail) => told.push(tail), () => Promise.resolve());
 		answers.queue.push(answer(page([0], false)));

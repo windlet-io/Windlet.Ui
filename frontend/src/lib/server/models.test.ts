@@ -89,7 +89,7 @@ describe('the models a person can load', () => {
 		expect(fetchFn.mock.calls.some(([url]) => String(url).includes('get-job-output'))).toBe(false);
 	});
 
-	it('reads the scorers that score a file a server loads, the scores, and the file a template trains on by default (spec#395)', async () => {
+	it('reads the scorers that score a file a server loads, the scores, and the file a template trains on by default (Windlet.Ui#253)', async () => {
 		env.WINDLET_API_URL = API;
 		const scorer = { name: 'couch-score', title: 'Score', description: 'd', image: `ghcr.io/x/score@sha256:${'b'.repeat(64)}`, loads: 'checkpoint.pt', args: ['--model', '{file}', '--eval-data-path', '{eval}', '--held-out', '0.1'], deadline_seconds: 1800, disk_bytes: 1, measures: [{ name: 'bits_per_byte', title: 'Bits per byte', description: 'd', better: 'lower' }], contract: '1.0' };
 		const noEval = { ...scorer, name: 'no-eval', args: ['--model', '{file}'] };
@@ -124,7 +124,7 @@ describe('the models a person can load', () => {
 		expect(none.mock.calls.some(([url]) => String(url).includes('get-model-scores'))).toBe(false);
 	});
 
-	it('reads the models in a few queries however many finished runs the account has, never one per output (spec#357)', async () => {
+	it('reads the models in a few queries however many finished runs the account has, never one per output (Windlet.Ui#220)', async () => {
 		env.WINDLET_API_URL = API;
 		const finished = Array.from({ length: 50 }, (_, i) => ({ order: `${String(i).padStart(8, '0')}-0000-4000-8000-000000000000`, phase: 'ended', outcome: 'finished', output_state: 'stored', ended_at: '2026-11-13T14:10:00Z' }));
 		const fetchFn = servingApi(API, ME, {

@@ -85,7 +85,7 @@ describe('a change to a node', () => {
 });
 
 describe('an order changed with no fact of its own', () => {
-	it('keeps the last change told of each order, once, by its correlation, so one told beside another is not lost (spec#246)', () => {
+	it('keeps the last change told of each order, once, by its correlation, so one told beside another is not lost (Windlet.Ui#136)', () => {
 		const resolved = ev(1, 'OrderChanged', { order: 'o-1', event: 'InputsResolved' }, 'o-1');
 		const listed = ev(2, 'OrderChanged', { order: 'o-2', event: 'OutputListed' }, 'o-2');
 		const again = ev(3, 'OrderChanged', { order: 'o-1', event: 'OutputListed' }, 'o-1');
@@ -99,7 +99,7 @@ describe('an order changed with no fact of its own', () => {
 });
 
 describe("an agent's registration", () => {
-	it("keeps the last status told of each agent by the label it gave itself, once, so another agent's does not hide it (spec#246)", () => {
+	it("keeps the last status told of each agent by the label it gave itself, once, so another agent's does not hide it (Windlet.Ui#136)", () => {
 		const approved = ev(1, 'RegistrationChanged', { status: 'approved', agent: 'laptop', event: 'RegistrationApproved' });
 		const claimed = ev(2, 'RegistrationChanged', { status: 'claimed', agent: 'laptop', event: 'RegistrationClaimed' });
 		const other = ev(3, 'RegistrationChanged', { status: 'approved', agent: 'desktop', event: 'RegistrationApproved' });
@@ -202,7 +202,7 @@ describe('folding the stream onto what the query returned', () => {
 		expect(o).not.toHaveProperty('holder');
 	});
 
-	it('keeps the machine and card the read placed an order on through a fact that does not move it (spec#372)', () => {
+	it('keeps the machine and card the read placed an order on through a fact that does not move it (Windlet.Ui#233)', () => {
 		const placed = { ...order, phase: 'running' as const, node: 'node-b', device: 'gpu-1' };
 		const [o] = foldOrders([placed], play([ev(9, 'RunMetered', { order: placed.order, seconds: 3, billed_seconds: 3, cost: 0, currency: 'EUR', cause: 'job' }, 'c-1')]).facts);
 		expect(o).toMatchObject({ node: 'node-b', device: 'gpu-1' });
@@ -317,7 +317,7 @@ describe('folding the stream onto what the query returned', () => {
 		expect(movesOf(heard.facts, 'o-1')).toBe(6);
 	});
 
-	it("counts the facts that end an order's run, that order's alone (spec#281)", () => {
+	it("counts the facts that end an order's run, that order's alone (Windlet.Ui#161)", () => {
 		const f = (type: string, correlationid: string) => ({ type, time: t(1), data: {}, correlationid });
 		expect(endsOf([f('JobStarted', 'o-1'), f('JobFinished', 'o-1'), f('JobFailed', 'o-1'), f('JobStopped', 'o-1'), f('RunMetered', 'o-1'), f('JobFinished', 'o-2')], 'o-1')).toBe(3);
 	});

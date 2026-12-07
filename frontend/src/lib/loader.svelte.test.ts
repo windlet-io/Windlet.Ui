@@ -263,7 +263,7 @@ describe('OwnResource', () => {
 		expect(calls.fetchOwn).toHaveLength(before + 1);
 	});
 
-	it('reads again on a move of any of the orders it follows, and of one it follows later from its first move (spec#395)', async () => {
+	it('reads again on a move of any of the orders it follows, and of one it follows later from its first move (Windlet.Ui#253)', async () => {
 		several.orders = ['s-1', 's-2'];
 		const res = ownFollowingSeveralOrders();
 		answers.next = () => Promise.resolve({ n: 1 });
@@ -465,7 +465,7 @@ describe('OwnResource', () => {
 		expect(calls.toasted).toEqual([]);
 	});
 
-	it('records how many node readings were told when each read was asked for, never when it landed, on a load and on a re-read (spec#280)', async () => {
+	it('records how many node readings were told when each read was asked for, never when it landed, on a load and on a re-read (Windlet.Ui#160)', async () => {
 		const res = own();
 		live.told = 4;
 		let release!: (v: { n: number }) => void;
@@ -531,7 +531,7 @@ describe('OwnResource', () => {
 		expect(calls.fetchOwn).toHaveLength(4);
 	});
 
-	it('re-reads once for each change to the account told after it began following, and not for one told before (spec#246)', async () => {
+	it('re-reads once for each change to the account told after it began following, and not for one told before (Windlet.Ui#136)', async () => {
 		live.account = 'e-1';
 		const res = ownFollowingTheAccount();
 		answers.next = () => Promise.resolve({ n: 1 });
@@ -548,7 +548,7 @@ describe('OwnResource', () => {
 		expect(calls.fetchOwn).toHaveLength(2);
 	});
 
-	it('re-reads once for each change to a node told after it began following, and not for a change to the account (spec#246)', async () => {
+	it('re-reads once for each change to a node told after it began following, and not for a change to the account (Windlet.Ui#136)', async () => {
 		live.nodeChanged = 'n-1';
 		const res = ownFollowingTheNodes();
 		answers.next = () => Promise.resolve({ n: 1 });
@@ -566,7 +566,7 @@ describe('OwnResource', () => {
 		expect(calls.fetchOwn).toHaveLength(2);
 	});
 
-	it('re-reads once for each change told of its own order, and not for another order, though both are told at once (spec#246)', async () => {
+	it('re-reads once for each change told of its own order, and not for another order, though both are told at once (Windlet.Ui#136)', async () => {
 		live.orderChanged = { 'o-1': 'c-1' };
 		const res = ownFollowingTheOrder('o-1');
 		answers.next = () => Promise.resolve({ n: 1 });
@@ -584,7 +584,7 @@ describe('OwnResource', () => {
 		expect(calls.fetchOwn).toHaveLength(2);
 	});
 
-	it('re-reads on each menu the stream tells while it waits, never on the menu being let go nor while nothing waits (spec#272)', async () => {
+	it('re-reads on each menu the stream tells while it waits, never on the menu being let go nor while nothing waits (Windlet.Ui#153)', async () => {
 		live.menu = menu(0);
 		const res = ownFollowingMenus();
 		answers.next = () => Promise.resolve({ n: 1 });

@@ -9,7 +9,7 @@ const emails = emailsOf([
 	{ member_id: MARIA, email: 'maria@example.test', role: 'member', joined_at: null }
 ]);
 
-describe('what an order read (spec#374)', () => {
+describe('what an order read (Windlet.Ui#235)', () => {
 	const order = '0b0e6f3a-5d2c-4e1b-9a7f-3c1d2e4f5a6b';
 
 	it('leads a stored key and a prefix to Storage, showing only it', () => {
@@ -22,7 +22,7 @@ describe('what an order read (spec#374)', () => {
 	});
 });
 
-describe("an order's row on the overview (spec#369)", () => {
+describe("an order's row on the overview (Windlet.Ui#230)", () => {
 	it('shortens an order id to its first eight characters, the link still the whole order', () => {
 		expect(shortOrderId('7b598eae-527e-4f97-b599-4dd7b7bc9fa9')).toBe('7b598eae');
 		expect(shortOrderId('o-0901')).toBe('o-0901');

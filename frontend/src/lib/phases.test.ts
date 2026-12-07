@@ -270,7 +270,7 @@ describe('beforeStart', () => {
 describe('waitsForNotice', () => {
 	const queued = (waits_for: string[] | null | undefined) => ({ phase: 'queued' as const, started_at: null, ended_at: null, waits_for });
 
-	it('says a queued order waits for a node that gives a port, and that it ends unplaced at no charge at its deadline (spec#272)', () => {
+	it('says a queued order waits for a node that gives a port, and that it ends unplaced at no charge at its deadline (Windlet.Ui#153)', () => {
 		expect(waitsForNotice(queued(['port']))).toBe(`Not placed yet: no node that serves it gives a port. ${UNPLACED_AT_DEADLINE}`);
 		expect(UNPLACED_AT_DEADLINE).toContain('deadline');
 		expect(UNPLACED_AT_DEADLINE).toContain('unplaced at no charge');
@@ -287,7 +287,7 @@ describe('waitsForNotice', () => {
 		for (const reason of ['owner', 'draining', 'contract', 'down']) expect(waitsForNotice(queued([reason]))).toContain('no room now: ');
 	});
 
-	it("says an order on the account's own machine that waits for disk is short of free disk there, how much it asks and what to do (spec#331)", () => {
+	it("says an order on the account's own machine that waits for disk is short of free disk there, how much it asks and what to do (Windlet.Ui#202)", () => {
 		const own = { ...queued(['disk']), asked: 'own', receipt: { asked: 'own', accepted: [], offer: null, model: null, price_per_second: 0, currency: 'EUR', disk_bytes: 53687091200 } };
 		const said = waitsForNotice(own)!;
 		expect(said).toContain('the machine has less free disk than this order asks (50 GiB)');

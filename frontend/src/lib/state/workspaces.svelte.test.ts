@@ -150,7 +150,7 @@ describe('rereadWorkspacesOnStream', () => {
 		live.workspaceChanged = null;
 	});
 
-	it("takes the list the stream tells as Workspaces, with the work going on in each (spec#379)", () => {
+	it("takes the list the stream tells as Workspaces, with the work going on in each (Windlet.Ui#240)", () => {
 		const stop = $effect.root(() => rereadWorkspacesOnStream(() => null));
 		live.workspaces = [{ ...entry, orders_running: 1 }];
 		flushSync();

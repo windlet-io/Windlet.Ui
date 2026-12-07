@@ -370,7 +370,7 @@ export const GET_SETTINGS = {
 		{
 			name: 'node.upgrades',
 			label: "How the account's nodes upgrade",
-			description: 'How the nodes this account hosts move to a newer build of the node (spec#134). manual: a node stays on its build until its owner runs the installer again. automatic: a node upgrades itself while no order runs or is placed on it.',
+			description: 'How the nodes this account hosts move to a newer build of the node (Windlet.Ui#34). manual: a node stays on its build until its owner runs the installer again. automatic: a node upgrades itself while no order runs or is placed on it.',
 			values: ['manual', 'automatic'],
 			value: 'automatic',
 			default: 'manual',

@@ -165,7 +165,7 @@ describe('the account reads', () => {
 		expect(await (await readPlayground(eventFor(asFetch(fetchFn), '/playground'))).json()).toEqual({ templates: [{ name: 'couch' }], storage, menu: GET_MENU, menuUnavailable: false, runs: [], runsShort: null });
 	});
 
-	it("serve the Storage page get-storage, outputs and all, and one object's download by its key (spec#344)", async () => {
+	it("serve the Storage page get-storage, outputs and all, and one object's download by its key (Windlet.Ui#215)", async () => {
 		env.WINDLET_API_URL = API;
 		const storage = { objects: [], used_bytes: 4096, open_uploads_bytes: 0, quota_bytes: 2 ** 30, over_quota: false, next: null, outputs: [{ order: 'o-1', bytes: 4096 }] };
 		const url = { key: 'models/checkpoint.pt', bytes: 3, url: 'https://store.test/x', expires_at: '2026-11-24T00:00:00Z' };
@@ -177,12 +177,12 @@ describe('the account reads', () => {
 		const under = servingApi(API, ME, { [`${QUERIES}/get-storage?limit=1000&prefix=data%2F`]: () => answer(200, storage), [`${QUERIES}/get-storage?limit=1000`]: () => answer(200, storage) });
 		await readStorage(eventFor(asFetch(under), '/storage?under=data%2F'));
 		await readStorage(eventFor(asFetch(under), '/storage?under=orders%2Fo-1%2F'));
-		expect(asked(under), 'the files an order read are asked by their prefix, so one past the first thousand is found (spec#374); never an order output').toEqual([`${QUERIES}/get-storage?limit=1000&prefix=data%2F`, `${QUERIES}/get-storage?limit=1000`]);
+		expect(asked(under), 'the files an order read are asked by their prefix, so one past the first thousand is found (Windlet.Ui#235); never an order output').toEqual([`${QUERIES}/get-storage?limit=1000&prefix=data%2F`, `${QUERIES}/get-storage?limit=1000`]);
 		expect(await (await readObjectUrl(eventFor(asFetch(fetchFn), '/storage?key=models%2Fcheckpoint.pt'))).json()).toEqual(url);
 		expect((await readObjectUrl(eventFor(asFetch(fetchFn), '/storage?key=orders%2Fo-1%2F'))).status, 'never an order output by its key').toBe(404);
 	});
 
-	it("serve the Playground the earlier runs a template continues: get-storage asked for its resume_file and get-orders, the runs whose output holds it (spec#339)", async () => {
+	it("serve the Playground the earlier runs a template continues: get-storage asked for its resume_file and get-orders, the runs whose output holds it (Windlet.Ui#210)", async () => {
 		env.WINDLET_API_URL = API;
 		const run = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 		const old = '6c1f4e2a-8b3d-4c5e-9f70-1a2b3c4d5e6f';
@@ -411,7 +411,7 @@ describe('the account reads', () => {
 		expect(asked(fetchFn)).toEqual([`${QUERIES}/get-job-stats?order=${order}`, `${QUERIES}/get-templates`, page]);
 	});
 
-	it("lay over an order's stats what its template says its training lines measure, found by the order's image, and nothing when no template of that image names any (spec#380)", async () => {
+	it("lay over an order's stats what its template says its training lines measure, found by the order's image, and nothing when no template of that image names any (Windlet.Ui#241)", async () => {
 		env.WINDLET_API_URL = API;
 		const order = GET_JOB_STATS.order.order;
 		const image = 'registry.windlet.io/playground/fine-tune@sha256:' + 'a'.repeat(64);
@@ -427,7 +427,7 @@ describe('the account reads', () => {
 		expect(await read([{ ...template, measures: [] }, { ...template, image: 'busybox', measures }])).not.toHaveProperty('measures');
 	});
 
-	it('lay what a queued order waits for from get-order over its stats, which never tell it, and ask get-order only while it is queued (spec#272)', async () => {
+	it('lay what a queued order waits for from get-order over its stats, which never tell it, and ask get-order only while it is queued (Windlet.Ui#153)', async () => {
 		env.WINDLET_API_URL = API;
 		const order = GET_JOB_STATS.order.order;
 		const queued = { ...GET_JOB_STATS, order: { ...GET_JOB_STATS.order, phase: 'queued', started_at: null, ended_at: null, outcome: null, waits_for: null } };

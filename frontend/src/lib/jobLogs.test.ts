@@ -89,7 +89,7 @@ describe("a job's logs", () => {
 	});
 });
 
-describe('logs told on the stream (spec#281)', () => {
+describe('logs told on the stream (Windlet.Ui#161)', () => {
 	const told = { order: 'o-1', lines: [{ seq: 0, stream: 'out', at: '2026-11-07T00:00:00Z', text: 'a\n' }], dropped_bytes: 8, last: false };
 
 	it('reads an OrderLogs telling, and nothing with a line it cannot place', () => {

@@ -131,7 +131,7 @@ describe('the charts of a run', () => {
 		expect(charts[1]!.series[0]!.points.map((p) => p.x)).toEqual([0, 100]);
 	});
 
-	it("names a chart and its series as the order's template says its measures, each with its sentence, and sets aside what is no score (spec#380)", () => {
+	it("names a chart and its series as the order's template says its measures, each with its sentence, and sets aside what is no score (Windlet.Ui#241)", () => {
 		const measures = [
 			{ name: 'loss', title: 'Training error', description: 'On what it trains on.', better: 'lower' as const },
 			{ name: 'val_loss', title: 'Held-back error', description: 'On what it never trains on.', better: 'lower' as const },

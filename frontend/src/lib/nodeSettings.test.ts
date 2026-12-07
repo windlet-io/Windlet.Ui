@@ -180,7 +180,7 @@ describe('the groups', () => {
 		expect(settingsOfGroup([bytes, setting({ name: 'busy', group: 'Sharing with your own use' })], 'Images')).toEqual([bytes]);
 	});
 
-	it("sets apart what the machine's env file pins, which is read here and never changed, keeping each side's order (spec#366)", () => {
+	it("sets apart what the machine's env file pins, which is read here and never changed, keeping each side's order (Windlet.Ui#229)", () => {
 		const pinnedFlag = setting({ name: 'update_check', unit: 'flag', pinned: true });
 		const pinnedBytes = setting({ name: 'image_bound_bytes', pinned: true });
 		expect(pinnedApart([pinnedFlag, bytes, pinnedBytes, flag])).toEqual({ changeable: [bytes, flag], pinned: [pinnedFlag, pinnedBytes] });

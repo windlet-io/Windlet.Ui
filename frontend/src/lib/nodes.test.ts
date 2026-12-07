@@ -43,7 +43,7 @@ describe('applyNodeState', () => {
 });
 
 describe('an idle node', () => {
-	it('is one the market said idle that is still open and up (spec#333)', () => {
+	it('is one the market said idle that is still open and up (Windlet.Ui#204)', () => {
 		const since = '2026-11-23T20:00:00Z';
 		expect(idleSince({ state: 'up', status: 'open', idle_since: since })).toBe(since);
 		expect(idleSince({ state: 'up', status: 'open', idle_since: null })).toBeNull();
@@ -114,7 +114,7 @@ describe('a retired node', () => {
 	});
 });
 
-describe("what a node's page reads first (spec#366)", () => {
+describe("what a node's page reads first (Windlet.Ui#229)", () => {
 	it('shortens a GPU id for the table, keeping a short one whole', () => {
 		expect(shortDeviceId('GPU-461205f8-3c5c-6e9d-93c9-06512b890b38')).toBe('GPU-461205f8…');
 		expect(shortDeviceId('gpu-0')).toBe('gpu-0');

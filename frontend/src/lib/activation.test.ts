@@ -84,7 +84,7 @@ describe('minutesLeft', () => {
 
 describe('collectedBy', () => {
 	const claimed = { id: 'e-2', status: 'claimed' };
-	it("holds once the approved agent's claim is told after the decision was sent (spec#246)", () => {
+	it("holds once the approved agent's claim is told after the decision was sent (Windlet.Ui#136)", () => {
 		expect(collectedBy(claimed, 'e-1')).toBe(true);
 		expect(collectedBy(claimed, null)).toBe(true);
 	});

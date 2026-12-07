@@ -25,7 +25,7 @@ describe('what the home page tells a search engine', () => {
 		const needs = FAQ.find((q) => q.question === 'What does a machine need?')?.answer ?? '';
 		for (const need of ['Linux on x86_64', 'systemd', 'NVIDIA', 'Docker with the NVIDIA container runtime', '8 GiB stay with the host']) expect(needs).toContain(need);
 		expect(needs).not.toMatch(/checks|names anything missing/);
-		expect(needs, 'the memory is what the answer names, not a fixed 24 GiB (spec#334)').not.toContain('24 GiB');
+		expect(needs, 'the memory is what the answer names, not a fixed 24 GiB (Windlet.Ui#205)').not.toContain('24 GiB');
 	});
 
 	it('writes its structured data so no text in it can close the script', () => {
@@ -49,7 +49,7 @@ describe('what the home page tells a search engine', () => {
 	});
 });
 
-describe('what the home page shows a visitor (spec#363)', () => {
+describe('what the home page shows a visitor (Windlet.Ui#226)', () => {
 	it('gives the three steps to a first job in their order', () => {
 		expect(STEPS.map((s) => s.title)).toEqual(['Create an account', 'Paste one command on a GPU machine', 'Run jobs from the terminal or your agent']);
 	});

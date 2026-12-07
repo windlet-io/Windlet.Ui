@@ -49,7 +49,7 @@ afterEach(() => {
 });
 
 describe('the live stream', () => {
-	it("keeps the menu's charged across a lost stream, each Menu telling it anew, and lets it go on a disconnect (spec#315)", async () => {
+	it("keeps the menu's charged across a lost stream, each Menu telling it anew, and lets it go on a disconnect (Windlet.Ui#188)", async () => {
 		const told = (charged?: boolean) => ({ type: 'Menu', time: '2026-11-10T00:00:00Z', data: { cloud: 'windlet', currency: 'EUR', sizes: [], ...(charged === undefined ? {} : { charged }) } });
 		hear(told(true));
 		expect([live.charged, quotedNow()]).toEqual([true, true]);
@@ -160,7 +160,7 @@ describe('the live stream', () => {
 		expect(live.readings).toEqual({});
 	});
 
-	it("keeps each agent key's latest use told and lets them go on a disconnect (spec#284)", () => {
+	it("keeps each agent key's latest use told and lets them go on a disconnect (Windlet.Ui#164)", () => {
 		hear({ type: 'KeyUsed', time: '2026-11-07T00:00:00Z', data: { key: 'k-1', last_used_at: '2026-11-07T10:00:00Z' } });
 		hear({ type: 'KeyUsed', time: '2026-11-07T00:00:00Z', data: { key: 'k-1' } });
 		expect(live.keyUses).toEqual({ 'k-1': '2026-11-07T10:00:00Z' });
@@ -168,7 +168,7 @@ describe('the live stream', () => {
 		expect(live.keyUses).toEqual({});
 	});
 
-	it("holds the person's workspaces as the stream tells them, ignores a frame that is not a list, and lets them go on a disconnect (spec#379)", () => {
+	it("holds the person's workspaces as the stream tells them, ignores a frame that is not a list, and lets them go on a disconnect (Windlet.Ui#240)", () => {
 		const list = [{ workspace_id: 'w-1', name: 'Lab', role: 'owner', joined_at: null, orders_queued: 0, orders_running: 1, machines_onboarding: 0 }];
 		hear({ type: 'Workspaces', time: '2026-11-29T00:00:00Z', data: { workspaces: list } });
 		hear({ type: 'Workspaces', time: '2026-11-29T00:00:01Z', data: { workspaces: [{ name: 'Lab' }] } });
@@ -177,7 +177,7 @@ describe('the live stream', () => {
 		expect(live.workspaces).toBeNull();
 	});
 
-	it("keeps each order's log lines told and lets them go on a disconnect (spec#281)", () => {
+	it("keeps each order's log lines told and lets them go on a disconnect (Windlet.Ui#161)", () => {
 		const told = (data: Record<string, unknown>) => ({ type: 'OrderLogs', time: '2026-11-07T00:00:00Z', data });
 		hear(told({ order: 'o-1', lines: [{ seq: 0, stream: 'out', at: '2026-11-07T00:00:00Z', text: 'a\n' }], dropped_bytes: 0, last: false }));
 		hear(told({ order: 'o-1', lines: [{ seq: 'x' }], dropped_bytes: 0, last: true }));
@@ -216,7 +216,7 @@ describe('the live stream', () => {
 		expect(live.cash).toBeNull();
 	});
 
-	it('notes a change to the account the stream tells and lets it go on a disconnect, so the next account never starts with it (spec#246)', async () => {
+	it('notes a change to the account the stream tells and lets it go on a disconnect, so the next account never starts with it (Windlet.Ui#136)', async () => {
 		vi.stubGlobal('window', {});
 		vi.stubGlobal('document', {});
 		const minted = formatSseFrame({ id: '7', type: 'AccountChanged', time: '2026-11-06T01:00:00.000Z', data: { event: 'ApiKeyGenerated' } });
@@ -231,7 +231,7 @@ describe('the live stream', () => {
 		expect(live.account).toBeNull();
 	});
 
-	it('notes a change to a node the stream tells and lets it go on a disconnect (spec#246)', async () => {
+	it('notes a change to a node the stream tells and lets it go on a disconnect (Windlet.Ui#136)', async () => {
 		vi.stubGlobal('window', {});
 		vi.stubGlobal('document', {});
 		const registered = formatSseFrame({ id: '9', type: 'NodeChanged', time: '2026-11-06T01:00:00.000Z', data: { node: 'lab-a', event: 'NodeRegistered' } });
@@ -245,7 +245,7 @@ describe('the live stream', () => {
 		expect(live.nodeChanged).toBeNull();
 	});
 
-	it("notes an order's change and an agent's registration the stream tells, and lets both go on a disconnect (spec#246)", async () => {
+	it("notes an order's change and an agent's registration the stream tells, and lets both go on a disconnect (Windlet.Ui#136)", async () => {
 		vi.stubGlobal('window', {});
 		vi.stubGlobal('document', {});
 		const resolved = formatSseFrame({ id: '10', type: 'OrderChanged', time: '2026-11-06T01:00:00.000Z', data: { order: 'o-1', event: 'InputsResolved' } });

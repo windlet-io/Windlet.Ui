@@ -55,7 +55,7 @@ describe('the public docs', () => {
 		for (const need of ['Linux on x86_64 with systemd', 'glibc 2.35', 'Linux 5.8', 'NVIDIA container runtime', 'mkfs.ext4', 'memory_gib', 'MemTotal', '8 GiB stay with the host', '50 GiB'])
 			expect(needs).toContain(need);
 		expect(needs).toContain('It does not check the driver, the NVIDIA runtime, memory or disk');
-		expect(needs, 'no fixed figure beside the answer, which names the memory (spec#334)').not.toContain('24 GiB');
+		expect(needs, 'no fixed figure beside the answer, which names the memory (Windlet.Ui#205)').not.toContain('24 GiB');
 		expect(codes('connect-a-machine')).toContain('journalctl -u windlet-node');
 	});
 
@@ -77,7 +77,7 @@ describe('the public docs', () => {
 		expect(codes('run-a-job-from-your-agent')).toContain('best workflows windlet io.windlet.workflows.run-a-job');
 	});
 
-	it('say a machine rented on your own cloud account is yours to pay for and to give back, your credential never sent (spec#332)', () => {
+	it('say a machine rented on your own cloud account is yours to pay for and to give back, your credential never sent (Windlet.Ui#203)', () => {
 		const text = words('connect-a-machine');
 		for (const said of ['never sent to', 'charges you directly', 'price per hour before it rents anything', 'until it is deleted', 'machine shut down is still charged', 'rents only containers does not fit', 'as idle']) expect(text).toContain(said);
 	});
@@ -94,13 +94,13 @@ describe('the public docs', () => {
 		for (const fact of ['100 to 30,000', '5,000 to start', '1.1 MB', 'up to 1 GiB', 'about 0.09 s', 'about 8 minutes', 'about 46', 'two hours', 'first 90%']) expect(text).toContain(fact);
 	});
 
-	it('say what the Playground now offers beside the run: its settings, the Models tab, the output and the fine-tune (spec#345)', () => {
+	it('say what the Playground now offers beside the run: its settings, the Models tab, the output and the fine-tune (Windlet.Ui#216)', () => {
 		const text = words('train-a-small-gpt');
 		for (const fact of ['Learning rate', '0.0001 to 0.01', 'Warm-up steps', '0 to 2,000', 'Dropout', '0 to 0.5, 0.2 by default', 'Weight decay', '0 to 0.5, 0.1 by default', 'Patience', '0 to 50, 5 by default', 'one every 100 steps', 'Models tab', 'Your models', 'Talk to a small GPT', 'One model is loaded at a time', 'output.tar.gz', 'Fine-tune a model to find a planted bug', 'LoRA', 'an hour'])
 			expect(text).toContain(fact);
 	});
 
-	it('reach the Playground from Cards and a machine’s page, since it left the rail (spec#372)', () => {
+	it('reach the Playground from Cards and a machine’s page, since it left the rail (Windlet.Ui#233)', () => {
 		const text = words('train-a-small-gpt');
 		for (const fact of ['tap Train on Your machines', 'Train on this machine', 'Talk to a model on Cards']) expect(text).toContain(fact);
 		expect(text).not.toContain('Open Playground');

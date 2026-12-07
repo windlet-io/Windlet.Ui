@@ -200,7 +200,7 @@ describe('the keypad a phone shows for an argument', () => {
 });
 
 describe('runJobOf', () => {
-	it("orders a template on the picked card with its image, args, inputs and deadline, and the disk it names, so an own card does not ask the platform's default (spec#331)", () => {
+	it("orders a template on the picked card with its image, args, inputs and deadline, and the disk it names, so an own card does not ask the platform's default (Windlet.Ui#202)", () => {
 		const args = argsWith(COUCH, defaultsOf(COUCH));
 		expect(runJobOf({ ...COUCH, disk_bytes: 2147483648 }, 'NVIDIA GeForce RTX 5090', args, ['shakespeare.txt'])).toEqual({
 			action: 'run-job',

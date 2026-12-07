@@ -4,7 +4,7 @@ import { workElsewhere, workOf, workspacesOf, workTold } from './workspaceWork';
 
 const entry = (workspace_id: string, name: string, work: Partial<WorkspaceEntry> = {}): WorkspaceEntry => ({ workspace_id, name, role: 'owner', joined_at: null, ...work });
 
-describe('the work going on in a workspace (spec#379)', () => {
+describe('the work going on in a workspace (Windlet.Ui#240)', () => {
 	it('is said from what list-workspaces counts, the running first, and is none when nothing is going on or nothing is told', () => {
 		expect(workOf(entry('w-1', 'Lab', { orders_queued: 2, orders_running: 1, machines_onboarding: 1 }))).toBe('1 order running, 2 orders waiting, 1 machine being brought on');
 		expect(workOf(entry('w-1', 'Lab', { orders_queued: 0, orders_running: 0, machines_onboarding: 0 }))).toBeNull();

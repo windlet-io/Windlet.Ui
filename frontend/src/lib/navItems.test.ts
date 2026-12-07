@@ -4,7 +4,7 @@ import { accountIdOf, ACCOUNT_NAV, breadcrumbOf, isActiveIn, homeTitleOf, isHome
 const A = '/accounts/00000000-0000-4000-8000-000000000001';
 
 describe('navigation', () => {
-	it('lists one space: the cards with everything under them, the storage, and the members in a workspace (spec#372)', () => {
+	it('lists one space: the cards with everything under them, the storage, and the members in a workspace (Windlet.Ui#233)', () => {
 		expect(ACCOUNT_NAV.map((i) => [i.label, i.segment])).toEqual([
 			['Cards', ''],
 			['Storage', 'storage']
@@ -59,14 +59,14 @@ describe('navigation', () => {
 		expect(ACCOUNT_NAV.filter((i) => i.isActive(`${A}/activate`))).toEqual([]);
 	});
 
-	it("builds crumbs without the account id, a machine's page under Cards (spec#372)", () => {
+	it("builds crumbs without the account id, a machine's page under Cards (Windlet.Ui#233)", () => {
 		expect(breadcrumbOf(`${A}/host/nodes/node-a1`)).toEqual([
 			{ label: 'Cards', href: A },
 			{ label: 'node-a1', href: `${A}/host/nodes/node-a1` }
 		]);
 	});
 
-	it('puts every machine and Bring a machine on under Cards, off the rail, at the links they always had (spec#372)', () => {
+	it('puts every machine and Bring a machine on under Cards, off the rail, at the links they always had (Windlet.Ui#233)', () => {
 		expect(breadcrumbOf(`${A}/host`)).toEqual([
 			{ label: 'Cards', href: A },
 			{ label: 'All machines', href: `${A}/host` }
@@ -78,7 +78,7 @@ describe('navigation', () => {
 		expect(movedToHost(`${A}/nodes`)).toBe(`${A}/host`);
 	});
 
-	it('puts the Playground under Cards, off the rail (spec#372)', () => {
+	it('puts the Playground under Cards, off the rail (Windlet.Ui#233)', () => {
 		expect(isHomePage(`${A}/playground`)).toBe(false);
 		expect(breadcrumbOf(`${A}/playground`)).toEqual([
 			{ label: 'Cards', href: A },
@@ -97,7 +97,7 @@ describe('navigation', () => {
 		expect(navItemsOf().filter((i) => i.isActive(order)).map((i) => i.id)).toEqual(['overview']);
 	});
 
-	it("starts an order's trail where the person came from, Storage when its link says so, and Cards otherwise (spec#384)", () => {
+	it("starts an order's trail where the person came from, Storage when its link says so, and Cards otherwise (Windlet.Ui#244)", () => {
 		const order = `${A}/orders/5d765399-d92b-4ade-8626-c27a56e7424e`;
 		expect(breadcrumbOf(order, 'storage')).toEqual([
 			{ label: 'Storage', href: `${A}/storage` },
@@ -109,7 +109,7 @@ describe('navigation', () => {
 		expect(breadcrumbOf(order, 'members')[0]).toEqual({ label: 'Cards', href: A });
 	});
 
-	it('lights the entry the trail starts at, Storage for an order opened from Storage, and Cards for the same order otherwise (spec#384)', () => {
+	it('lights the entry the trail starts at, Storage for an order opened from Storage, and Cards for the same order otherwise (Windlet.Ui#244)', () => {
 		const order = `${A}/orders/5d765399-d92b-4ade-8626-c27a56e7424e`;
 		const lit = (p: string, from: string | null) => navItemsOf(true).filter((i) => isActiveIn(i, p, from)).map((i) => i.id);
 		expect(lit(order, 'storage')).toEqual(['storage']);
@@ -133,7 +133,7 @@ describe('navigation', () => {
 	});
 });
 
-describe("a visitor's header (spec#363)", () => {
+describe("a visitor's header (Windlet.Ui#226)", () => {
 	it('offers Docs and Security to whoever is signed out on a public page', () => {
 		expect(VISITOR_LINKS.map((l) => l.href)).toEqual(['/docs', '/security']);
 		expect(primaryNavOf('/', 'anonymous')).toBe('visitor');

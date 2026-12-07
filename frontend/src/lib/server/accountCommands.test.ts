@@ -174,7 +174,7 @@ describe("the Playground's order and the files it reads", () => {
 		expect(sent(fetchFn)[0]).toMatchObject({ type: 'CompleteUpload', dataschema: 'complete-upload/1.0', data: { TenantId: ME, Upload: PLAN.upload } });
 	});
 
-	it("deletes an object with delete-objects and its key, and an order's output with forget-job-output and its order (spec#344)", async () => {
+	it("deletes an object with delete-objects and its key, and an order's output with forget-job-output and its order (Windlet.Ui#215)", async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
 		const order = '0f8fad5b-d9cb-469f-a165-70867728950e';
@@ -185,7 +185,7 @@ describe("the Playground's order and the files it reads", () => {
 		expect(sent(fetchFn)[1]).toMatchObject({ type: 'ForgetJobOutput', dataschema: 'forget-job-output/1.0', data: { TenantId: ME, Order: order } });
 	});
 
-	it("sets how long an object or an order's output is kept with set-expiry, its key or order and Until (spec#390)", async () => {
+	it("sets how long an object or an order's output is kept with set-expiry, its key or order and Until (Windlet.Ui#248)", async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
 		const order = '0f8fad5b-d9cb-469f-a165-70867728950e';
@@ -197,7 +197,7 @@ describe("the Playground's order and the files it reads", () => {
 		expect(sent(fetchFn)[1]).toMatchObject({ type: 'SetExpiry', dataschema: 'set-expiry/1.0', data: { TenantId: ME, Order: order, Until: 'deleted' } });
 	});
 
-	it('names a model an order trained with name-model, its order, path and name, a blank name sending none (spec#394)', async () => {
+	it('names a model an order trained with name-model, its order, path and name, a blank name sending none (Windlet.Ui#252)', async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
 		const order = '0f8fad5b-d9cb-469f-a165-70867728950e';
