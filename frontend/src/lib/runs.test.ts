@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TemplateMeasure, TrainingRun } from './apiTypes';
-import { colorOf, differingOf, firstPicks, labelsOf, runChartsOf, RUNS_COMPARED_MAX, stepsOf, templatesOf, togglePick } from './runs';
+import { colorOf, differingOf, firstPicks, labelsOf, picksIn, runChartsOf, RUNS_COMPARED_MAX, stepsOf, templateIn, templatesOf, togglePick } from './runs';
 
 function run(order: string, over: Partial<TrainingRun> = {}, values: Record<string, string> = {}): TrainingRun {
 	const args = { '--learning-rate': '0.001', '--dropout': '0.2', '--input-data-path': '/input/shakespeare.txt', ...values };
@@ -80,5 +80,22 @@ describe('runs side by side', () => {
 	it('lists the templates of the runs, newest first, and cycles its colours', () => {
 		expect(templatesOf([run('a', { template: 'planted-bugs' }), run('b'), run('c', { template: null }), run('d')])).toEqual(['planted-bugs', 'couch']);
 		expect([colorOf(0), colorOf(5), colorOf(6)]).toEqual([1, 6, 1]);
+	});
+
+	it('shows the template of the newest run until one is chosen, and the one chosen while it has runs', () => {
+		const runs = [run('a', { ended_at: '2026-12-07T09:00:00Z' }), run('b', { template: 'planted-bugs', ended_at: '2026-12-07T11:00:00Z' }), run('c', { template: null, ended_at: '2026-12-07T12:00:00Z' })];
+		expect(templateIn(runs, null)).toBe('planted-bugs');
+		expect(templateIn(runs, 'couch')).toBe('couch');
+		expect(templateIn(runs, 'fine-tune')).toBe('planted-bugs');
+		expect(templateIn([], null)).toBe('');
+		expect(templateIn([run('d')], null)).toBe('couch');
+	});
+
+	it('picks the two newest until a person picks, and lets go of a pick no longer listed', () => {
+		const listed = [run('x'), run('y'), run('z')];
+		expect(picksIn(listed, null)).toEqual(['x', 'y']);
+		expect(picksIn([], null)).toEqual([]);
+		expect(picksIn(listed, ['z', 'gone'])).toEqual(['z']);
+		expect(picksIn(listed, [])).toEqual([]);
 	});
 });

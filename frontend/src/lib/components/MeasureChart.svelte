@@ -3,7 +3,7 @@
 	import InfoToggle from '#lib/components/InfoToggle.svelte';
 	import SeriesChart from '#lib/components/SeriesChart.svelte';
 	import { formatMetric, formatNumber } from '#lib/format.js';
-	import { betterOf, type MetricChart } from '#lib/metrics.js';
+	import { betterOf, drawnOf, type MetricChart } from '#lib/metrics.js';
 
 	interface Props {
 		chart: MetricChart;
@@ -21,7 +21,7 @@
 <div class="measure">
 	<SeriesChart
 		title={chart.title}
-		series={chart.series.map((m, i) => ({ label: m.label, points: m.points, color: m.color ?? (i === 0 ? 1 : 2) }))}
+		series={drawnOf(chart)}
 		{domain}
 		range={axisOf(chart.series.flatMap((m) => m.points.map((p) => p.value ?? 0)))}
 		format={formatMetric}

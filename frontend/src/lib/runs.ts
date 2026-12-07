@@ -4,14 +4,24 @@ import { shortId } from './format';
 import type { MetricChart, SeriesColor } from './metrics';
 
 export const RUNS_COMPARED_MAX = 6;
-export const RUNS_LISTED = 20;
+export const TRAINING_RUNS_LISTED = 20;
 
 export function templatesOf(runs: TrainingRun[]): string[] {
 	return [...new Set(runs.flatMap((r) => (r.template ? [r.template] : [])))];
 }
 
+export function templateIn(runs: TrainingRun[], chosen: string | null): string {
+	if (chosen !== null && runs.some((r) => r.template === chosen)) return chosen;
+	const newest = runs.filter((r) => r.template).reduce<TrainingRun | null>((a, r) => (a === null || (r.ended_at ?? r.queued_at) > (a.ended_at ?? a.queued_at) ? r : a), null);
+	return newest?.template ?? '';
+}
+
 export function firstPicks(runs: TrainingRun[]): string[] {
 	return runs.slice(0, 2).map((r) => r.order);
+}
+
+export function picksIn(listed: TrainingRun[], picks: string[] | null): string[] {
+	return picks === null ? firstPicks(listed) : picks.filter((o) => listed.some((r) => r.order === o));
 }
 
 export function togglePick(picked: string[], order: string): string[] {

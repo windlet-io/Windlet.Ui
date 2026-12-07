@@ -8,7 +8,7 @@ import { measuresFor } from '#lib/metrics.js';
 import { loadableOf } from '#lib/models.js';
 import { PATH_MAX } from '#lib/outputFile.js';
 import { resumeNamesOf, RUNS_READ, runsOf } from '#lib/resume.js';
-import { RUNS_LISTED } from '#lib/runs.js';
+import { TRAINING_RUNS_LISTED } from '#lib/runs.js';
 import { emptyUsage } from './empty';
 import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockModelServers, mockNodeDetail, mockNodes, mockObjectUrl, mockOverview, mockPlayground, mockStorage, mockSupportThread } from './mockData';
 import { ACCOUNT_BOUND, proxyQueries, proxyRead } from './proxy';
@@ -221,11 +221,10 @@ export function readAccount(event: RequestEvent): Promise<Response> {
 export function readTrainingRuns(event: RequestEvent): Promise<Response> {
 	return proxyQueries<TrainingRuns>(event, {
 		read: async (run) => {
-			const [runs, templates] = await Promise.all([run<{ runs?: TrainingRun[] }>('get-training-runs', { limit: String(RUNS_LISTED) }), run<{ templates?: OrderTemplate[] }>('get-templates')]);
-			return {
-				runs: runs.runs ?? [],
-				templates: (templates.templates ?? []).filter((t) => (t.measures?.length ?? 0) > 0).map((t) => ({ name: t.name, title: t.title, measures: t.measures ?? [] }))
-			};
+			const offered = await run<{ templates?: OrderTemplate[] }>('get-templates');
+			const templates = (offered.templates ?? []).filter((t) => (t.measures?.length ?? 0) > 0).map((t) => ({ name: t.name, title: t.title, measures: t.measures ?? [] }));
+			const runs = await Promise.all(templates.map((t) => run<{ runs?: TrainingRun[] }>('get-training-runs', { template: t.name, limit: String(TRAINING_RUNS_LISTED) })));
+			return { runs: runs.flatMap((r) => r.runs ?? []), templates };
 		},
 		mock: () => ({ runs: [], templates: [] }),
 		anonymous: ACCOUNT_BOUND

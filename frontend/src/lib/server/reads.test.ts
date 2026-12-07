@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { menuWithin, readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readJobOutput, readJobTraining, readNode, readNodes, readObjectUrl, readOverview, readPlayground, readStorage } from './reads';
+import { menuWithin, readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readJobOutput, readJobTraining, readNode, readTrainingRuns, readNodes, readObjectUrl, readOverview, readPlayground, readStorage } from './reads';
 import { forgetSurfaces } from './surface';
 import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_MENU, GET_NODE, GET_NODE_SETTINGS, GET_NODES, GET_ORDERS, GET_SETTINGS, GET_USAGE } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
@@ -536,5 +536,41 @@ describe('the account reads', () => {
 		expect((await readJobLogs(eventFor(fetchFn, '/orders/o-0904/logs?from=end', { order: 'o-0904' }))).status).toBe(200);
 		expect((await readJob(eventFor(fetchFn, '/orders/o-9999', { order: 'o-9999' }))).status).toBe(404);
 		expect(fetchFn).not.toHaveBeenCalled();
+	});
+
+	it('read the newest runs of each training template apart, with its title and measures, and say so when signed out or refused', async () => {
+		env.WINDLET_API_URL = API;
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const measures = [{ name: 'val_loss', title: 'Held-back error', description: 'd', better: 'lower' }];
+		const templates = { templates: [{ name: 'hello', title: 'Hello' }, { name: 'couch', title: 'Train', measures }, { name: 'planted-bugs', title: 'Fine-tune', measures }] };
+		const couch = `${QUERIES}/get-training-runs?template=couch&limit=20`;
+		const bugs = `${QUERIES}/get-training-runs?template=planted-bugs&limit=20`;
+		let refused = false;
+		const fetchFn = servingApi(API, ME, {
+			[`${QUERIES}/get-templates`]: () => answer(200, templates),
+			[couch]: () => answer(200, { runs: [{ order: 'o-1', template: 'couch' }] }),
+			[bugs]: () => (refused ? answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } }) : answer(200, { runs: [{ order: 'o-2', template: 'planted-bugs' }] }))
+		});
+		expect(await (await readTrainingRuns(eventFor(asFetch(fetchFn), '/playground/runs'))).json()).toEqual({
+			runs: [
+				{ order: 'o-1', template: 'couch' },
+				{ order: 'o-2', template: 'planted-bugs' }
+			],
+			templates: [
+				{ name: 'couch', title: 'Train', measures },
+				{ name: 'planted-bugs', title: 'Fine-tune', measures }
+			]
+		});
+		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-templates`, couch, bugs]);
+
+		refused = true;
+		expect((await readTrainingRuns(eventFor(asFetch(fetchFn), '/playground/runs'))).status).toBe(502);
+
+		const anonymous = eventFor(asFetch(fetchFn), '/playground/runs');
+		anonymous.locals.isAuthenticated = false;
+		expect((await readTrainingRuns(anonymous)).status).toBe(401);
+
+		env.MOCK_MODE = 'true';
+		expect(await (await readTrainingRuns(eventFor(asFetch(fetchFn), '/playground/runs'))).json()).toEqual({ runs: [], templates: [] });
 	});
 });

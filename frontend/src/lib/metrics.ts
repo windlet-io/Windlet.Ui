@@ -147,6 +147,10 @@ export function metricChartsOf(read: MetricsRead, measures: TemplateMeasure[] = 
 	return charts;
 }
 
+export function drawnOf(chart: MetricChart): { label: string; points: SeriesPoint[]; color: SeriesColor }[] {
+	return chart.series.map((m, i) => ({ label: m.label, points: m.points, color: m.color ?? (i === 0 ? 1 : 2) }));
+}
+
 export function betterOf(chart: MetricChart): string | null {
 	const ways = [...new Set(chart.notes.flatMap((m) => m.better ?? []))];
 	return ways.length === 1 ? `${ways[0]} is better` : null;

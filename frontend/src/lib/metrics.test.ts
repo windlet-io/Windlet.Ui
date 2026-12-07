@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { JobLogLine } from './apiTypes';
-import { bestOf, betterOf, emptyMetrics, METRIC_LINE_MAX, METRIC_NAMES_MAX, metricChartsOf, metricLineOf, METRICS_PREFIX, keepLines, takeMetrics } from './metrics';
+import { bestOf, betterOf, drawnOf, emptyMetrics, METRIC_LINE_MAX, METRIC_NAMES_MAX, metricChartsOf, metricLineOf, METRICS_PREFIX, keepLines, takeMetrics } from './metrics';
 
 const AT = '2026-11-09T10:00:00Z';
 const out = (seq: number, text: string): JobLogLine => ({ seq, stream: 'out', at: AT, text });
@@ -185,5 +185,17 @@ describe('the training kept past the logs', () => {
 	it('leaves the read as it is when no piece holds a training line', () => {
 		const held = takeMetrics(emptyMetrics(), [out(0, line({ step: 1, loss: 3 }))]);
 		expect(keepLines(held, [out(3, ''), out(4, 'not one\n')])).toBe(held);
+	});
+});
+
+describe('a chart drawn', () => {
+	it('keeps a series its own colour, else the first and the second', () => {
+		const points = [{ x: 0, value: 1 }];
+		const chart = { name: 'loss', title: 'loss', notes: [], aside: false, series: [{ name: 'loss', label: 'a', points }, { name: 'val_loss', label: 'b', points }] };
+		expect(drawnOf(chart).map((s) => s.color)).toEqual([1, 2]);
+		expect(drawnOf({ ...chart, series: chart.series.map((s, i) => ({ ...s, color: i === 0 ? (5 as const) : (6 as const) })) }).map((s) => [s.label, s.color, s.points])).toEqual([
+			['a', 5, points],
+			['b', 6, points]
+		]);
 	});
 });
