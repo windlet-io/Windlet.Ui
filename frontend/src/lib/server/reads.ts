@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelServer, NodeDetail, NodeSettings, ObjectUrl, Order, OrderTemplate, Playground, RunsShort, Storage, SupportThread, Usage, WorkspacePeople } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelServer, NodeDetail, NodeSettings, ObjectUrl, Order, OrderTemplate, Playground, RunsShort, Storage, SupportThread, TrainingRun, TrainingRuns, Usage, WorkspacePeople } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { isStorageKey } from '#lib/playground.js';
 import { STORAGE_LIMIT, underOf } from '#lib/storage.js';
@@ -8,6 +8,7 @@ import { measuresFor } from '#lib/metrics.js';
 import { loadableOf } from '#lib/models.js';
 import { PATH_MAX } from '#lib/outputFile.js';
 import { resumeNamesOf, RUNS_READ, runsOf } from '#lib/resume.js';
+import { RUNS_LISTED } from '#lib/runs.js';
 import { emptyUsage } from './empty';
 import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockModelServers, mockNodeDetail, mockNodes, mockObjectUrl, mockOverview, mockPlayground, mockStorage, mockSupportThread } from './mockData';
 import { ACCOUNT_BOUND, proxyQueries, proxyRead } from './proxy';
@@ -213,6 +214,20 @@ export function readAccount(event: RequestEvent): Promise<Response> {
 			return { ...account, settings: settings?.settings ?? null, model_keys: modelKeys?.keys ?? null };
 		},
 		mock: (accountId) => mockAccount(accountId),
+		anonymous: ACCOUNT_BOUND
+	});
+}
+
+export function readTrainingRuns(event: RequestEvent): Promise<Response> {
+	return proxyQueries<TrainingRuns>(event, {
+		read: async (run) => {
+			const [runs, templates] = await Promise.all([run<{ runs?: TrainingRun[] }>('get-training-runs', { limit: String(RUNS_LISTED) }), run<{ templates?: OrderTemplate[] }>('get-templates')]);
+			return {
+				runs: runs.runs ?? [],
+				templates: (templates.templates ?? []).filter((t) => (t.measures?.length ?? 0) > 0).map((t) => ({ name: t.name, title: t.title, measures: t.measures ?? [] }))
+			};
+		},
+		mock: () => ({ runs: [], templates: [] }),
 		anonymous: ACCOUNT_BOUND
 	});
 }

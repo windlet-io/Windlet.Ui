@@ -406,6 +406,42 @@ export interface StoredModel {
 	named: 'own' | 'made' | 'key';
 }
 
+export interface RunArgument {
+	flag: string;
+	title: string;
+	value: string | null;
+}
+
+export interface RunPoint {
+	step: number;
+	values: Record<string, number>;
+}
+
+export interface TrainingRun {
+	order: string;
+	template: string | null;
+	name: string;
+	arguments: RunArgument[];
+	phase: string;
+	outcome: string | null;
+	queued_at: string;
+	ended_at: string | null;
+	points: RunPoint[];
+	best: { step: number; value: number } | null;
+	cut: boolean;
+}
+
+export interface RunTemplate {
+	name: string;
+	title: string;
+	measures: TemplateMeasure[];
+}
+
+export interface TrainingRuns {
+	runs: TrainingRun[];
+	templates: RunTemplate[];
+}
+
 export interface Models {
 	servers: ModelServer[];
 	models: StoredModel[];

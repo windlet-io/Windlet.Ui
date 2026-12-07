@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import type { TemplateMeasure, TrainingRun } from './apiTypes';
+import { colorOf, differingOf, firstPicks, labelsOf, runChartsOf, RUNS_COMPARED_MAX, stepsOf, templatesOf, togglePick } from './runs';
+
+function run(order: string, over: Partial<TrainingRun> = {}, values: Record<string, string> = {}): TrainingRun {
+	const args = { '--learning-rate': '0.001', '--dropout': '0.2', '--input-data-path': '/input/shakespeare.txt', ...values };
+	return {
+		order,
+		template: 'couch',
+		name: 'shakespeare.txt',
+		arguments: [
+			{ flag: '--learning-rate', title: 'Learning rate', value: args['--learning-rate'] },
+			{ flag: '--dropout', title: 'Dropout', value: args['--dropout'] },
+			{ flag: '--input-data-path', title: 'Training text', value: args['--input-data-path'] }
+		],
+		phase: 'ended',
+		outcome: 'finished',
+		queued_at: '2026-12-07T10:00:00Z',
+		ended_at: '2026-12-07T10:10:00Z',
+		points: [
+			{ step: 0, values: { loss: 4, val_loss: 4.1, lr: 0 } },
+			{ step: 100, values: { loss: 2, val_loss: 2.2, lr: 0.001 } }
+		],
+		best: { step: 100, value: 2.2 },
+		cut: false,
+		...over
+	};
+}
+
+const measures: TemplateMeasure[] = [
+	{ name: 'loss', title: 'Error on the text it trains on', description: 'd', better: 'lower' },
+	{ name: 'val_loss', title: 'Error on the held-back text', description: 'd', better: 'lower' },
+	{ name: 'lr', title: 'Learning rate', description: 'd', better: null }
+];
+
+describe('runs side by side', () => {
+	it('names each run by the arguments whose values differ', () => {
+		const runs = [run('a'.repeat(36), {}, { '--learning-rate': '0.003' }), run('b'.repeat(36))];
+		expect(differingOf(runs)).toEqual(['--learning-rate']);
+		expect([...labelsOf(runs).values()]).toEqual(['Learning rate 0.003', 'Learning rate 0.001']);
+	});
+
+	it('joins every differing argument and shows an input by its file name', () => {
+		const runs = [run('a'.repeat(36), {}, { '--dropout': '0', '--input-data-path': '/input/data/tiny.txt' }), run('b'.repeat(36))];
+		expect([...labelsOf(runs).values()]).toEqual(['Dropout 0 · Training text tiny.txt', 'Dropout 0.2 · Training text shakespeare.txt']);
+	});
+
+	it('falls back to the run name, told apart by its short id, when nothing differs', () => {
+		const labels = labelsOf([run('aaaaaa-1'), run('bbbbbb-2')]);
+		expect([...labels.values()]).toEqual(['shakespeare.txt (aaaaaa)', 'shakespeare.txt (bbbbbb)']);
+		expect([...labelsOf([run('c')]).values()]).toEqual(['shakespeare.txt']);
+	});
+
+	it('picks at most the cap and lets a pick go', () => {
+		let picked: string[] = [];
+		for (let i = 0; i < RUNS_COMPARED_MAX + 2; i++) picked = togglePick(picked, `o${i}`);
+		expect(picked).toHaveLength(RUNS_COMPARED_MAX);
+		expect(togglePick(picked, 'o0')).not.toContain('o0');
+		expect(firstPicks([run('x'), run('y'), run('z')])).toEqual(['x', 'y']);
+	});
+
+	it('lays the runs over each other, one chart per measure, each run its own colour on every chart', () => {
+		const slow = run('slow');
+		const fast = run('fast', { points: [{ step: 50, values: { val_loss: 3, extra: 1 } }] }, { '--learning-rate': '0.003' });
+		const charts = runChartsOf([slow, fast], measures);
+		expect(charts.map((c) => c.name)).toEqual(['loss', 'val_loss', 'lr', 'extra']);
+		const val = charts.find((c) => c.name === 'val_loss')!;
+		expect(val.title).toBe('Error on the held-back text');
+		expect(val.series.map((s) => [s.label, s.color, s.points])).toEqual([
+			['Learning rate 0.001', 1, [{ x: 0, value: 4.1 }, { x: 100, value: 2.2 }]],
+			['Learning rate 0.003', 2, [{ x: 50, value: 3 }]]
+		]);
+		expect(charts.find((c) => c.name === 'loss')!.series.map((s) => s.color)).toEqual([1]);
+		expect(charts.find((c) => c.name === 'extra')!.series.map((s) => s.color)).toEqual([2]);
+		expect(charts.filter((c) => c.aside).map((c) => c.name)).toEqual(['lr', 'extra']);
+		expect(stepsOf([slow, fast])).toEqual({ from: 0, to: 100 });
+		expect(stepsOf([])).toEqual({ from: 0, to: 0 });
+	});
+
+	it('lists the templates of the runs, newest first, and cycles its colours', () => {
+		expect(templatesOf([run('a', { template: 'planted-bugs' }), run('b'), run('c', { template: null }), run('d')])).toEqual(['planted-bugs', 'couch']);
+		expect([colorOf(0), colorOf(5), colorOf(6)]).toEqual([1, 6, 1]);
+	});
+});

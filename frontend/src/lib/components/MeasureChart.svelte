@@ -21,7 +21,7 @@
 <div class="measure">
 	<SeriesChart
 		title={chart.title}
-		series={chart.series.map((m, i) => ({ label: m.label, points: m.points, color: i === 0 ? 1 : 2 }))}
+		series={chart.series.map((m, i) => ({ label: m.label, points: m.points, color: m.color ?? (i === 0 ? 1 : 2) }))}
 		{domain}
 		range={axisOf(chart.series.flatMap((m) => m.points.map((p) => p.value ?? 0)))}
 		format={formatMetric}

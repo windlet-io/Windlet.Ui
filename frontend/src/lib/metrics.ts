@@ -22,10 +22,13 @@ export interface MetricsRead {
 	points: MetricPoint[];
 }
 
+export type SeriesColor = 1 | 2 | 3 | 4 | 5 | 6;
+
 export interface MetricSeries {
 	name: string;
 	label: string;
 	points: SeriesPoint[];
+	color?: SeriesColor;
 }
 
 export interface MetricChart {

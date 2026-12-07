@@ -2,18 +2,22 @@
 	import { page } from '$app/state';
 	import PageIntro from '#lib/components/PageIntro.svelte';
 	import ModelsPanel from '#lib/components/ModelsPanel.svelte';
+	import RunsPanel from '#lib/components/RunsPanel.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
 	import TrainPanel from '#lib/components/TrainPanel.svelte';
 
 	const accountId = $derived(page.params.accountId ?? '');
 	const SECTIONS = [
 		{ id: 'train', label: 'Train' },
+		{ id: 'runs', label: 'Runs' },
 		{ id: 'models', label: 'Models' }
 	];
 	let section = $state('train');
 	let modelsSeen = $state(false);
+	let runsSeen = $state(false);
 	$effect(() => {
 		if (section === 'models') modelsSeen = true;
+		if (section === 'runs') runsSeen = true;
 	});
 	const pickedModel = $derived(page.url.searchParams.get('model'));
 </script>
@@ -30,7 +34,13 @@
 	{/if}
 </div>
 
-<div id="panel-train" role="tabpanel" aria-labelledby="tab-train" class="panel-section" hidden={section !== 'train'}>
+<div id="panel-runs" role="tabpanel" aria-labelledby="tab-runs" class="panel-section" hidden={section !== 'runs'}>
+	{#if runsSeen}
+		<RunsPanel {accountId} />
+	{/if}
+</div>
+
+<div id="panel-train"role="tabpanel" aria-labelledby="tab-train" class="panel-section" hidden={section !== 'train'}>
 	<TrainPanel {accountId} />
 </div>
 
