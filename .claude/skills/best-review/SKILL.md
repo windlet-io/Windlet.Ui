@@ -148,14 +148,14 @@ that run reviews only what is new, because step 1 passes the reported findings a
 
 Only once every finding is answered and the maintainer has read the diff, since the gate builds and runs the
 contributor's code on this machine. The gate runs on what would land, the pull request squashed onto the current
-`main`. First `git fetch origin +refs/pull/<n>/head:refs/review/pr-<n>` again and compare
+`origin/<base>` (its JSON file's `base`, `main` as a rule, the branch the merge lands on). First `git fetch origin +refs/pull/<n>/head:refs/review/pr-<n>` again and compare
 `git rev-parse refs/review/pr-<n>`, all 40 characters, with the head the review ran on (the full sha of its
 `**best-review** on <sha>`; never a shortened one, which a contributor could match with other code): when they differ
 the contributor pushed since, so stop and go back to step 1, since the new commits are reviewed before they are
 gated. Then `git fetch origin`,
 `git worktree remove --force <scratch>/pr-<n>` for a leftover one, then
-`git worktree add --detach <scratch>/pr-<n> origin/main`, noting `git -C <scratch>/pr-<n> rev-parse HEAD`, the
-`main` the squash is made on, which the report shows and the merge checks; and, in it, `git merge --squash refs/review/pr-<n>` (a
+`git worktree add --detach <scratch>/pr-<n> origin/<base>`, noting `git -C <scratch>/pr-<n> rev-parse HEAD`, the
+base the squash is made on, which the report shows and the merge checks; and, in it, `git merge --squash refs/review/pr-<n>` (a
 conflict is the contributor's to resolve, so it is reported and the gate does not run), then `scripts/gate.sh all`
 (on Windows, `git -C <scratch>/pr-<n> commit -q -m gate` first, so the squash is the `HEAD` the gate archives into
 its container; the commit lives only there),
@@ -175,11 +175,11 @@ In chat, one block and nothing longer:
 - question: <the question>
 - owner's call: <what needs a decision>
 posted: <review url>
-gates on what would land: GREEN (local gate, lanes, browser) | RED (<the step>) on <head sha> squashed onto <origin/main sha> | not run yet (findings open)
+gates on what would land: GREEN (local gate, lanes, browser) | RED (<the step>) on <head sha> squashed onto <origin/<base> sha> | not run yet (findings open)
 ```
 
 `no findings` when the reviewer reported none. Approve nothing; merge nothing: a maintainer merges once every finding
 is answered, the gates are green on what would land, and CI is green, pinned to the head that was gated so a push
 after the gate cannot land unseen: `python C:/code/deploy-local/forgejo_pr.py --repo Windlet.Ui merge <n> --squash --head <the full sha of refs/review/pr-<n>>`.
-Just before it, `git fetch origin` and compare `origin/main` with the sha the gate's squash was made on: when `main`
+Just before it, `git fetch origin` and compare `origin/<base>` with the sha the gate's squash was made on: when the base
 moved since, what would land is not what was gated, so step 4 runs again first.
