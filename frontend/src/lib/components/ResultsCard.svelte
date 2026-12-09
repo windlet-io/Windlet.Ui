@@ -7,7 +7,7 @@
 	import { formatTime } from '#lib/format.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { outputFilePath, readOutputFile, readsAlone } from '#lib/outputFile.js';
-	import { imageMimeOf, renderResults, RESULTS_IMAGE_MAX_BYTES, RESULTS_IMAGES_MOST, RESULTS_MAX_BYTES, resultsBytesOf } from '#lib/results.js';
+	import { imageMimeOf, renderResults, RESULTS_IMAGE_MAX_BYTES, RESULTS_IMAGES_MOST, RESULTS_MAX_BYTES, resultsBytesOf, unreadNote } from '#lib/results.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 	import ConfirmModal from './ConfirmModal.svelte';
 	import ContentCard from './ContentCard.svelte';
@@ -30,6 +30,7 @@
 	let readFor: string | undefined;
 
 	const html = $derived(browser && results?.markdown ? renderResults(results.markdown, DOMPurify) : '');
+	const note = $derived(unreadNote(results?.unread ?? null));
 	const subtitle = $derived(results?.source === 'set' ? `Added${results.set_at ? ` ${formatTime(results.set_at)}` : ''}, in place of any the run wrote` : 'From the results.md the run left in /output');
 
 	async function read(): Promise<boolean> {
@@ -85,7 +86,7 @@
 		busy = true;
 		try {
 			await postOwn(accountHref(accountId), { action: 'set-order-results', order, markdown });
-			if (!(await read())) toast.error('The results were saved, but the page could not read them back: reload it to see them.');
+			if (!(await read())) toast.error('The change was made, but the page could not read the results back: reload it.');
 		} catch (err) {
 			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
 			toast.error(err instanceof OwnFetchError && err.status < 500 ? err.message : 'The results may not have been saved: reload the page and try again.');
@@ -123,8 +124,8 @@
 	</ConfirmModal>
 {:else if results && ended}
 	<div class="add">
-		{#if results.unread}
-			<span class="unread">The run left a results.md that is not shown: {results.unread}.</span>
+		{#if note}
+			<span class="unread">{note}</span>
 		{/if}
 		<button class="btn-secondary small" type="button" disabled={busy} onclick={() => picker?.click()}>{busy ? 'Saving…' : 'Add results'}</button>
 	</div>

@@ -198,6 +198,7 @@ describe("the mock order results (Windlet.Ui#271)", () => {
 		forgetMockState();
 		expect(mockOrderResults('o-0901', NOW)).toMatchObject({ source: 'run', set_at: null, unread: null });
 		expect(mockOrderResults('o-0903', NOW)).toEqual({ order: 'o-0903', source: null, markdown: null, set_at: null, unread: null });
+		expect(mockOrderResults('o-0902', NOW)).toMatchObject({ source: null, markdown: null, unread: expect.stringContaining('256 KiB') });
 		expect(mockOrderResults('o-nope', NOW)).toBeNull();
 		expect(mockSetOrderResults('o-0901', '# Mine', 'c-1', NOW)).toEqual({ id: 'c-1', correlationId: 'c-1' });
 		expect(mockOrderResults('o-0901', NOW)).toMatchObject({ source: 'set', markdown: '# Mine' });

@@ -16,6 +16,11 @@ export function resultsBytesOf(markdown: string): number {
 	return new TextEncoder().encode(markdown).length;
 }
 
+export function unreadNote(unread: string | null): string | null {
+	const why = unread?.trim().replace(/\.+$/, '') ?? '';
+	return why.length === 0 ? null : `The run left a results.md that is not shown: ${why}.`;
+}
+
 export function outputPathOf(link: string): string | null {
 	if (link.length === 0 || link.length > PATH_MAX * 3 || SCHEME.test(link) || /[?#\\]/.test(link) || link.startsWith('/')) return null;
 	let path: string;

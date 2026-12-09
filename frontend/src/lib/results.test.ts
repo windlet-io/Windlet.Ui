@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import createDOMPurify from 'dompurify';
 import { JSDOM } from 'jsdom';
-import { imageMimeOf, outputPathOf, renderResults, RESULTS_MAX_BYTES, resultsBytesOf } from './results';
+import { imageMimeOf, outputPathOf, renderResults, RESULTS_MAX_BYTES, resultsBytesOf, unreadNote } from './results';
 
 const purify = createDOMPurify(new JSDOM('').window);
 const render = (markdown: string) => renderResults(markdown, purify);
@@ -77,5 +77,14 @@ describe('resultsBytesOf', () => {
 		expect(RESULTS_MAX_BYTES).toBe(256 * 1024);
 		expect(resultsBytesOf('é')).toBe(2);
 		expect(resultsBytesOf('a'.repeat(10))).toBe(10);
+	});
+});
+
+describe('unreadNote', () => {
+	it("says why the run's results.md is not shown, ending in one full stop, and nothing when it is read", () => {
+		expect(unreadNote('its results.md is not valid UTF-8')).toBe('The run left a results.md that is not shown: its results.md is not valid UTF-8.');
+		expect(unreadNote('its results.md is not valid UTF-8.  ')).toBe('The run left a results.md that is not shown: its results.md is not valid UTF-8.');
+		expect(unreadNote(null)).toBeNull();
+		expect(unreadNote('  ')).toBeNull();
 	});
 });
