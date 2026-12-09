@@ -57,6 +57,13 @@ describe("an order's row on the overview (Windlet.Ui#230)", () => {
 		expect(argsLine(['cd /work/a/b && make -C /x/y/z all'])).toBe('"cd /work/a/b && make -C /x/y/z all"');
 	});
 
+	it('caps a long arg and a long line on the row, the whole left to the order page', () => {
+		const prompt = 'Explain how an aggregate keeps its invariants when two commands race for the same stream';
+		expect(argsLine(['--prompt', prompt])).toBe(`--prompt "${prompt.slice(0, 38)}…`);
+		expect(argsLine(Array.from({ length: 40 }, (_, i) => `--k${i}`))!.length).toBe(120);
+		expect(argsText(['--prompt', prompt])).toBe(`--prompt "${prompt}"`);
+	});
+
 	it('writes the args whole on the order page, quoting one with a space', () => {
 		expect(argsText(['--data', '/input/data/synion/20261209-blog-eval', 'a b'])).toBe('--data /input/data/synion/20261209-blog-eval "a b"');
 		expect(argsText([])).toBeNull();

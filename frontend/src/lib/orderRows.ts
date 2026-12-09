@@ -39,7 +39,7 @@ export function imageName(image: string | null | undefined): string | null {
 
 export function argsLine(args: string[] | null | undefined): string | null {
 	if (!args || args.length === 0) return null;
-	return args.map(shortArg).join(' ');
+	return capped(args.map(shortArg).join(' '), 120);
 }
 
 export function argsText(args: string[] | null | undefined): string | null {
@@ -49,9 +49,13 @@ export function argsText(args: string[] | null | undefined): string | null {
 
 function shortArg(arg: string): string {
 	const path = /\s/.test(arg) ? null : /^([^/]*(?:\/\/[^/]*)?)(\/.*)$/.exec(arg);
-	if (!path || arg.length <= 32) return quoted(arg);
-	const parts = (path[2] ?? '').split('/');
-	return parts.length > 3 ? `${path[1]}…/${parts.slice(-2).join('/')}` : arg;
+	const parts = (path?.[2] ?? '').split('/');
+	const short = path && arg.length > 32 && parts.length > 3 ? `${path[1]}…/${parts.slice(-2).join('/')}` : quoted(arg);
+	return capped(short, 40);
+}
+
+function capped(text: string, most: number): string {
+	return text.length > most ? `${text.slice(0, most - 1)}…` : text;
 }
 
 function quoted(arg: string): string {
