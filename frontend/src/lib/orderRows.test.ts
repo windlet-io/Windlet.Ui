@@ -45,6 +45,12 @@ describe("an order's row on the overview (Windlet.Ui#230)", () => {
 		expect(argsLine(undefined)).toBeNull();
 	});
 
+	it('keeps a flag joined to its path by = and shows an empty arg, so two rows never read alike', () => {
+		expect(argsLine(['--data=/input/data/synion/20261209-blog-eval'])).toBe('--data=…/synion/20261209-blog-eval');
+		expect(argsLine(['--tag', '', '--epochs', '3'])).toBe('--tag "" --epochs 3');
+		expect(argsText(['--tag', ''])).toBe('--tag ""');
+	});
+
 	it('writes the args whole on the order page, quoting one with a space', () => {
 		expect(argsText(['--data', '/input/data/synion/20261209-blog-eval', 'a b'])).toBe('--data /input/data/synion/20261209-blog-eval "a b"');
 		expect(argsText([])).toBeNull();

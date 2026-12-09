@@ -48,12 +48,15 @@ export function argsText(args: string[] | null | undefined): string | null {
 }
 
 function shortArg(arg: string): string {
-	const parts = arg.split('/');
-	return quoted(arg.length > 32 && parts.length > 3 ? `…/${parts.slice(-2).join('/')}` : arg);
+	const eq = arg.startsWith('-') ? arg.indexOf('=') : -1;
+	const flag = eq < 0 ? '' : arg.slice(0, eq + 1);
+	const value = arg.slice(flag.length);
+	const parts = value.split('/');
+	return quoted(flag + (value.length > 32 && parts.length > 3 ? `…/${parts.slice(-2).join('/')}` : value));
 }
 
 function quoted(arg: string): string {
-	return /\s/.test(arg) ? JSON.stringify(arg) : arg;
+	return arg === '' || /\s/.test(arg) ? JSON.stringify(arg) : arg;
 }
 
 export function emailsOf(members: WorkspaceMember[] | null | undefined): Map<string, string | null> {
