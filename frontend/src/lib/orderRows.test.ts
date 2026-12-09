@@ -51,6 +51,12 @@ describe("an order's row on the overview (Windlet.Ui#230)", () => {
 		expect(argsText(['--tag', ''])).toBe('--tag ""');
 	});
 
+	it('keeps what comes before a long path, a key= or the scheme and host of a URL, and leaves an arg with a space whole', () => {
+		expect(argsLine(['data=/input/data/a/b/20261209-blog-eval'])).toBe('data=…/b/20261209-blog-eval');
+		expect(argsLine(['https://store.example.test/bucket/x/y/z.json'])).toBe('https://store.example.test…/y/z.json');
+		expect(argsLine(['cd /work/a/b && make -C /x/y/z all'])).toBe('"cd /work/a/b && make -C /x/y/z all"');
+	});
+
 	it('writes the args whole on the order page, quoting one with a space', () => {
 		expect(argsText(['--data', '/input/data/synion/20261209-blog-eval', 'a b'])).toBe('--data /input/data/synion/20261209-blog-eval "a b"');
 		expect(argsText([])).toBeNull();

@@ -48,11 +48,10 @@ export function argsText(args: string[] | null | undefined): string | null {
 }
 
 function shortArg(arg: string): string {
-	const eq = arg.startsWith('-') ? arg.indexOf('=') : -1;
-	const flag = eq < 0 ? '' : arg.slice(0, eq + 1);
-	const value = arg.slice(flag.length);
-	const parts = value.split('/');
-	return quoted(flag + (value.length > 32 && parts.length > 3 ? `…/${parts.slice(-2).join('/')}` : value));
+	const path = /\s/.test(arg) ? null : /^([^/]*(?:\/\/[^/]*)?)(\/.*)$/.exec(arg);
+	if (!path || arg.length <= 32) return quoted(arg);
+	const parts = (path[2] ?? '').split('/');
+	return parts.length > 3 ? `${path[1]}…/${parts.slice(-2).join('/')}` : arg;
 }
 
 function quoted(arg: string): string {

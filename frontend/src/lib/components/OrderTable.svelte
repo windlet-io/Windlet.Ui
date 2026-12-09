@@ -3,7 +3,7 @@
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatDuration, formatMoney, formatTime } from '#lib/format.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
-	import { argsLine, cardOf, imageName, placedBy, shortOrderId, whyOf } from '#lib/orderRows.js';
+	import { argsLine, argsText, cardOf, imageName, placedBy, shortOrderId, whyOf } from '#lib/orderRows.js';
 	import type { OrderColumn, OrderSort } from '#lib/orderSort.js';
 	import { waitsForNotice } from '#lib/phases.js';
 	import { quotedNow } from '#lib/state/live.svelte.js';
@@ -65,7 +65,7 @@
 				{@const sent = argsLine(o.args)}
 				<tr>
 					<td data-label="Order" class="mono" title={o.order}>{#if hrefOf}<a href={hrefOf(o)}>{shortOrderId(o.order)}</a>{:else}{shortOrderId(o.order)}{/if}{#if o.attempt > 1} <span class="chip warning">attempt {o.attempt}</span>{/if}</td>
-					<td data-label="What" class="mono what" title={[o.image, ...(o.args ?? [])].filter(Boolean).join(' ') || undefined}>
+					<td data-label="What" class="mono what" title={[o.image, argsText(o.args)].filter(Boolean).join(' ') || undefined}>
 						<span class="line">{what ?? '—'}</span>
 						{#if sent}<span class="line muted small">{sent}</span>{/if}
 					</td>
