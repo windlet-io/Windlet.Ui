@@ -443,7 +443,7 @@ const MOCK_FILES: Record<string, { path: string; bytes: number }[]> = {
 		{ path: 'losses.json', bytes: 18_442 },
 		{ path: 'sample.txt', bytes: 2_048 }
 	],
-	'o-0902': [{ path: 'model/weights.safetensors', bytes: 1_204_118_528 }, { path: 'model/config.json', bytes: 912 }]
+	'o-0902': [{ path: 'model/weights.safetensors', bytes: 1_204_118_528 }, { path: 'model/config.json', bytes: 912 }, { path: 'results.md', bytes: 301_122 }]
 };
 
 const MOCK_UNREAD: Record<string, string> = { 'o-0902': 'its results.md is 301122 bytes, over 256 KiB (262144 bytes)' };
