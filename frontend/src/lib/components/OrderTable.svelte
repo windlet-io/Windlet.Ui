@@ -137,9 +137,15 @@
 
 	.what .line {
 		display: block;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: anywhere;
+	}
+
+	@media (min-width: 641px) {
+		:global(.data-table:not(.stacked)) .what .line {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
 	}
 
 	.who {
