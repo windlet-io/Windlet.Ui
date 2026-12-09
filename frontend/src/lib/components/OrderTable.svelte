@@ -3,7 +3,7 @@
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatDuration, formatMoney, formatTime } from '#lib/format.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
-	import { cardOf, imageName, placedBy, shortOrderId, whyOf } from '#lib/orderRows.js';
+	import { argsLine, cardOf, imageName, placedBy, shortOrderId, whyOf } from '#lib/orderRows.js';
 	import type { OrderColumn, OrderSort } from '#lib/orderSort.js';
 	import { waitsForNotice } from '#lib/phases.js';
 	import { quotedNow } from '#lib/state/live.svelte.js';
@@ -62,9 +62,13 @@
 			{#each orders as o (o.order)}
 				{@const by = placedBy(o, emails, me)}
 				{@const what = imageName(o.image)}
+				{@const sent = argsLine(o.args)}
 				<tr>
 					<td data-label="Order" class="mono" title={o.order}>{#if hrefOf}<a href={hrefOf(o)}>{shortOrderId(o.order)}</a>{:else}{shortOrderId(o.order)}{/if}{#if o.attempt > 1} <span class="chip warning">attempt {o.attempt}</span>{/if}</td>
-					<td data-label="What" class="mono what" title={o.image ?? undefined}>{what ?? '—'}</td>
+					<td data-label="What" class="mono what" title={[o.image, ...(o.args ?? [])].filter(Boolean).join(' ') || undefined}>
+						<span class="line">{what ?? '—'}</span>
+						{#if sent}<span class="line muted small">{sent}</span>{/if}
+					</td>
 					<td data-label="Who">
 						{#if by}<span class="who"><span>{by.who}</span><span class="muted small">{by.how}</span></span>{:else}<span class="muted">—</span>{/if}
 					</td>
@@ -129,8 +133,13 @@
 
 	.what {
 		max-width: 16rem;
+	}
+
+	.what .line {
+		display: block;
 		overflow: hidden;
 		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.who {

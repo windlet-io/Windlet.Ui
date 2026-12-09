@@ -37,6 +37,25 @@ export function imageName(image: string | null | undefined): string | null {
 	return `${last.slice(0, at)}@${digest.slice(colon + 1, colon + 13)}`;
 }
 
+export function argsLine(args: string[] | null | undefined): string | null {
+	if (!args || args.length === 0) return null;
+	return args.map(shortArg).join(' ');
+}
+
+export function argsText(args: string[] | null | undefined): string | null {
+	if (!args || args.length === 0) return null;
+	return args.map(quoted).join(' ');
+}
+
+function shortArg(arg: string): string {
+	const parts = arg.split('/');
+	return quoted(arg.length > 32 && parts.length > 3 ? `…/${parts.slice(-2).join('/')}` : arg);
+}
+
+function quoted(arg: string): string {
+	return /\s/.test(arg) ? JSON.stringify(arg) : arg;
+}
+
 export function emailsOf(members: WorkspaceMember[] | null | undefined): Map<string, string | null> {
 	return new Map((members ?? []).map((m) => [m.member_id, m.email]));
 }

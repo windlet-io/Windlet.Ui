@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardOf, cardsFree, emailsOf, imageName, inputLinkOf, placedBy, runningSub, shortOrderId, whyOf } from './orderRows';
+import { argsLine, argsText, cardOf, cardsFree, emailsOf, imageName, inputLinkOf, placedBy, runningSub, shortOrderId, whyOf } from './orderRows';
 
 const OWN = { asked: 'own', accepted: [{ offer: 'own', model: 'NVIDIA GeForce RTX 5090', price_per_second: 0 }], offer: 'own', model: 'NVIDIA GeForce RTX 5090', price_per_second: 0, currency: 'EUR' };
 const ME = 'me-0001';
@@ -34,6 +34,20 @@ describe("an order's row on the overview (Windlet.Ui#230)", () => {
 		expect(imageName('ghcr.io/team/bench@sha256:0123456789abcdef0123')).toBe('bench@0123456789ab');
 		expect(imageName(null)).toBeNull();
 		expect(imageName('')).toBeNull();
+	});
+
+	it('tells orders of one image apart by their args, a long path by its last two parts (Windlet.Ui#261)', () => {
+		expect(argsLine(['--data', '/input/data/synion/20261209-blog-eval', '--epochs', '0'])).toBe('--data …/synion/20261209-blog-eval --epochs 0');
+		expect(argsLine(['--init-adapter', '/input/orders/57a2f42c-d4a3-45e3-9bce-db1cae853b55/20261125-173005/adapter.pt'])).toBe('--init-adapter …/20261125-173005/adapter.pt');
+		expect(argsLine(['--output-dir', '/output', 'a b'])).toBe('--output-dir /output "a b"');
+		expect(argsLine([])).toBeNull();
+		expect(argsLine(null)).toBeNull();
+		expect(argsLine(undefined)).toBeNull();
+	});
+
+	it('writes the args whole on the order page, quoting one with a space', () => {
+		expect(argsText(['--data', '/input/data/synion/20261209-blog-eval', 'a b'])).toBe('--data /input/data/synion/20261209-blog-eval "a b"');
+		expect(argsText([])).toBeNull();
 	});
 
 	it('says who placed it as list-workspace-members names them, and You for the person reading', () => {

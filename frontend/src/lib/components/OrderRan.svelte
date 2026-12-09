@@ -1,15 +1,16 @@
 <script lang="ts">
 	import type { Order } from '#lib/apiTypes.js';
-	import { inputLinkOf } from '#lib/orderRows.js';
+	import { argsText, inputLinkOf } from '#lib/orderRows.js';
 
-	let { order, accountId }: { order: Pick<Order, 'image' | 'inputs'>; accountId: string } = $props();
+	let { order, accountId }: { order: Pick<Order, 'image' | 'args' | 'inputs'>; accountId: string } = $props();
 
 	const inputs = $derived([...new Set(order.inputs ?? [])].map((key) => inputLinkOf(accountId, key)));
 </script>
 
-{#if order.image || inputs.length > 0}
+{#if order.image || argsText(order.args) || inputs.length > 0}
 	<p class="ran muted">
 		{#if order.image}<span>Image <span class="mono what">{order.image}</span></span>{/if}
+		{#if argsText(order.args)}<span>Args <span class="mono what">{argsText(order.args)}</span></span>{/if}
 		{#if inputs.length > 0}
 			<span>
 				Inputs
