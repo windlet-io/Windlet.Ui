@@ -27,6 +27,7 @@ import type {
 	NodeKeyIssued,
 	Order,
 	OrderBilled,
+	OrderResults,
 	OrderTemplate,
 	OwnModel,
 	Playground,
@@ -444,6 +445,30 @@ const MOCK_FILES: Record<string, { path: string; bytes: number }[]> = {
 	],
 	'o-0902': [{ path: 'model/weights.safetensors', bytes: 1_204_118_528 }, { path: 'model/config.json', bytes: 912 }]
 };
+
+const MOCK_RESULTS: Record<string, string> = {
+	'o-0901':
+		'## What it found\n\nThe validation loss bottomed out at **1.42** at step 2,400, then rose: keep `checkpoint.pt`, not `last.pt`.\n\n| checkpoint | step | val loss |\n| --- | ---: | ---: |\n| checkpoint.pt | 2,400 | 1.42 |\n| last.pt | 3,000 | 1.47 |\n\n![Loss by step](loss.png)\n\nNext: a lower learning rate, as in [the guide](https://windlet.io/guides).\n'
+};
+
+const setResults = new Map<string, { markdown: string; at: string }>();
+
+export function mockOrderResults(order: string, now = Date.now()): OrderResults | null {
+	if (!ownRun(order, now)) return null;
+	const set = setResults.get(order);
+	if (set) return { order, source: 'set', markdown: set.markdown, set_at: set.at, unread: null };
+	const run = mockJobOutput(order, now)?.state === 'stored' ? (MOCK_RESULTS[order] ?? null) : null;
+	return { order, source: run === null ? null : 'run', markdown: run, set_at: null, unread: null };
+}
+
+export function mockSetOrderResults(order: string, markdown: string, correlationId: string, now = Date.now()): { id: string; correlationId: string } | string {
+	const run = ownRun(order, now);
+	if (!run) return 'No such order on this account.';
+	if (run.to === null) return 'Order: results are set on an order that has ended.';
+	if (markdown.length === 0) setResults.delete(order);
+	else setResults.set(order, { markdown, at: iso(now) });
+	return { id: correlationId, correlationId };
+}
 
 const PLACED_FILES = [
 	{ path: 'checkpoint.pt', bytes: 43_113_013 },

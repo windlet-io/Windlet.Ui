@@ -30,6 +30,7 @@
 	import { showsOutput } from '#lib/output.js';
 	import OrderRan from '#lib/components/OrderRan.svelte';
 	import OutputCard from '#lib/components/OutputCard.svelte';
+	import ResultsCard from '#lib/components/ResultsCard.svelte';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { costSoFar, liveSeconds } from '#lib/numbers.js';
 	import { heardSince, liveStats, rebaseDue } from '#lib/orderReadings.js';
@@ -150,6 +151,8 @@
 		{#if showsOutput(order.output_state)}
 			<OutputCard path={`${page.url.pathname}/output`} order={order.order} outputState={order.output_state!} modelsHref={`${accountHref(page.params.accountId ?? '', 'playground')}?model=${encodeURIComponent(order.order)}#models`} storagePath={accountHref(page.params.accountId ?? '', 'storage')} />
 		{/if}
+
+		<ResultsCard path={page.url.pathname} accountId={page.params.accountId ?? ''} order={order.order} outputState={order.output_state ?? null} ended={order.phase === 'ended'} />
 
 		<Tabs {tabs} bind:active={tab} label="This order" />
 

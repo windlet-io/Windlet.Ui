@@ -211,6 +211,21 @@ describe("the Playground's order and the files it reads", () => {
 		expect(sent(fetchFn)).toHaveLength(2);
 	});
 
+	it('sets and clears an order results with set-order-results, refusing more than 256 KiB of UTF-8 or no text (Windlet.Ui#271)', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
+		const order = '0f8fad5b-d9cb-469f-a165-70867728950e';
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-order-results', order, markdown: '# Found\n' }))).status).toBe(201);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-order-results', order, markdown: '' }))).status).toBe(201);
+		expect(sent(fetchFn)[0]).toMatchObject({ type: 'SetOrderResults', dataschema: 'set-order-results/1.0', data: { TenantId: ME, Order: order, Markdown: '# Found\n' } });
+		expect(sent(fetchFn)[1]?.data).toMatchObject({ Markdown: '' });
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-order-results', order, markdown: 'é'.repeat(128 * 1024 + 1) }))).status).toBe(400);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-order-results', order, markdown: 'a\uD800b' }))).status).toBe(400);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-order-results', order }))).status).toBe(400);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'set-order-results', order: 'not an order', markdown: 'x' }))).status).toBe(400);
+		expect(sent(fetchFn)).toHaveLength(2);
+	});
+
 	it.each([
 		['until', { action: 'set-expiry', key: 'k', until: 'soon' }],
 		['until', { action: 'set-expiry', key: 'k', until: '2020-01-01T00:00:00Z' }],

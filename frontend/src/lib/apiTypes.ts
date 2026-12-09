@@ -197,6 +197,14 @@ export interface JobOutput {
 
 export type Expiry = 'own' | 'account' | 'platform';
 
+export interface OrderResults {
+	order: string;
+	source: 'set' | 'run' | null;
+	markdown: string | null;
+	set_at: string | null;
+	unread: string | null;
+}
+
 export interface OrderBilled {
 	seconds: number;
 	cost: number;

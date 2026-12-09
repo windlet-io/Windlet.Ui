@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelServer, NodeDetail, NodeSettings, ObjectUrl, Order, OrderTemplate, Playground, RunsShort, Storage, SupportThread, TrainingRun, TrainingRuns, Usage, WorkspacePeople } from '#lib/apiTypes.js';
+import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelServer, NodeDetail, NodeSettings, ObjectUrl, Order, OrderResults, OrderTemplate, Playground, RunsShort, Storage, SupportThread, TrainingRun, TrainingRuns, Usage, WorkspacePeople } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { isStorageKey } from '#lib/playground.js';
 import { STORAGE_LIMIT, underOf } from '#lib/storage.js';
@@ -11,7 +11,7 @@ import { resumeNamesOf, RUNS_READ, runsOf } from '#lib/resume.js';
 import { OWN_ORDERS_READ } from '#lib/ownModels.js';
 import { ownCandidates, ownRunsOf, RUNS_COMPARED_MAX, TRAINING_RUNS_LISTED } from '#lib/runs.js';
 import { emptyUsage } from './empty';
-import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockModelServers, mockNodeDetail, mockNodes, mockObjectUrl, mockOverview, mockPlayground, mockStorage, mockSupportThread } from './mockData';
+import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockModelServers, mockOrderResults, mockNodeDetail, mockNodes, mockObjectUrl, mockOverview, mockPlayground, mockStorage, mockSupportThread } from './mockData';
 import { ACCOUNT_BOUND, proxyQueries, proxyRead } from './proxy';
 import { json } from './utils';
 
@@ -202,6 +202,12 @@ export async function readJobOutput(event: RequestEvent): Promise<Response> {
 		},
 		anonymous: ACCOUNT_BOUND
 	});
+}
+
+export function readOrderResults(event: RequestEvent): Promise<Response> {
+	const order = event.params.order;
+	if (!isOrderId(order)) return Promise.resolve(json({ error: 'Not found.' }, 404));
+	return proxyRead<OrderResults>(event, { query: 'get-order-results', params: { order }, mock: () => mockOrderResults(order), anonymous: ACCOUNT_BOUND });
 }
 
 export function readAccount(event: RequestEvent): Promise<Response> {

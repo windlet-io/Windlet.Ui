@@ -3,10 +3,11 @@ import type { CommandAccepted } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { isOrderUuid, isOrderOutput, MODEL_NAME_MAX, MODEL_PATH_MAX } from '#lib/models.js';
 import { isStorageKey } from '#lib/playground.js';
+import { RESULTS_MAX_BYTES, resultsBytesOf } from '#lib/results.js';
 import { isUntil } from '#lib/expiry.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
 import { FetchError } from './fetchTyped';
-import { mockClearModelKey, mockCompleteUpload, mockDeleteObject, mockForgetOutput, mockLoadModel, mockMintKey, mockPlaceOrder, mockStopJob, mockRegisterNode, mockRequestUpload, mockRevokeKey, mockRevokeNodeKey, mockSetModelKey, mockSetSetting } from './mockData';
+import { mockClearModelKey, mockCompleteUpload, mockDeleteObject, mockForgetOutput, mockLoadModel, mockMintKey, mockPlaceOrder, mockStopJob, mockRegisterNode, mockRequestUpload, mockRevokeKey, mockRevokeNodeKey, mockSetModelKey, mockSetOrderResults, mockSetSetting } from './mockData';
 import { refusalOf, refuseAccount, refuseNotOwnAccount, routeAccount } from './proxy';
 import { sanitiseText, UnencodableInputError } from './sanitise';
 import { sendCloudEventCommand } from './sendCloudEventCommand';
@@ -69,6 +70,7 @@ const COMMANDS = {
 	'forget-job-output': { type: 'ForgetJobOutput', dataschema: 'forget-job-output/1.0' },
 	'set-expiry': { type: 'SetExpiry', dataschema: 'set-expiry/1.0' },
 	'name-model': { type: 'NameModel', dataschema: 'name-model/1.0' },
+	'set-order-results': { type: 'SetOrderResults', dataschema: 'set-order-results/1.0' },
 	'submit-feedback': { type: 'SubmitFeedback', dataschema: 'submit-feedback/1.0' },
 	'close-account': { type: 'CloseAccount', dataschema: 'close-account/1.0' }
 } as const;
@@ -93,6 +95,7 @@ type Command =
 	| { action: 'set-expiry'; key: string; until: string }
 	| { action: 'set-expiry'; order: string; until: string }
 	| { action: 'name-model'; order: string; path: string; name: string }
+	| { action: 'set-order-results'; order: string; markdown: string }
 	| { action: 'submit-feedback'; feedbackId: string; message: string; page: string | null; context: Record<string, string>; trail: string[] };
 
 type RunOn = { Model: string };
@@ -217,16 +220,24 @@ function modelNameOf(order: unknown, path: unknown, name: unknown): Command | st
 	}
 }
 
+function orderResultsOf(order: unknown, markdown: unknown): Command | string {
+	if (!isOrderId(order)) return 'order is the id of one of your orders that has ended.';
+	if (typeof markdown !== 'string') return 'markdown is the results as text, or empty to clear them.';
+	if (/[\uD800-\uDFFF]/.test(markdown.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ''))) return 'markdown is text with no unpaired surrogate.';
+	return resultsBytesOf(markdown) > RESULTS_MAX_BYTES ? 'markdown is at most 256 KiB of UTF-8.' : { action: 'set-order-results', order, markdown };
+}
+
 function commandOf(body: unknown): Command | string {
 	if (!body || typeof body !== 'object' || Array.isArray(body)) return NOT_A_COMMAND;
 	const { action, keyId, label, node, name, value, key, feedbackId, message, page, context, trail, order, reason, until } = body as Record<string, unknown>;
-	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, onboard-node, revoke-node-key, set-setting, set-node-setting, set-model-key, clear-model-key, run-job, stop-job, request-upload, complete-upload, delete-objects, forget-job-output, set-expiry, name-model, submit-feedback or close-account.';
+	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, onboard-node, revoke-node-key, set-setting, set-node-setting, set-model-key, clear-model-key, run-job, stop-job, request-upload, complete-upload, delete-objects, forget-job-output, set-expiry, name-model, set-order-results, submit-feedback or close-account.';
 	if (action === 'request-upload' || action === 'complete-upload') return uploadOf(body as Record<string, unknown>);
 	if (action === 'clear-model-key') return { action };
 	if (action === 'delete-objects') return typeof key === 'string' && isStorageKey(key) ? { action, key } : 'key is the key of one of your objects, as Storage lists it.';
 	if (action === 'forget-job-output') return isOrderId(order) ? { action, order } : 'order is the id of one of your orders whose output is stored.';
 	if (action === 'set-expiry') return expiryOf(key, order, until);
 	if (action === 'name-model') return modelNameOf(order, (body as Record<string, unknown>).path, name);
+	if (action === 'set-order-results') return orderResultsOf(order, (body as Record<string, unknown>).markdown);
 	if (action === 'close-account') return closeOf(reason);
 	if (action === 'submit-feedback') return feedbackOf(feedbackId, message, page, context, trail);
 	if (action === 'set-model-key') {
@@ -314,6 +325,8 @@ function payloadOf(command: Command, accountId: string, correlationId: string): 
 			return { TenantId: accountId, ...('key' in command ? { Key: command.key } : { Order: command.order }), Until: command.until };
 		case 'name-model':
 			return { TenantId: accountId, Order: command.order, Path: command.path, Name: command.name || null };
+		case 'set-order-results':
+			return { TenantId: accountId, Order: command.order, Markdown: command.markdown };
 		case 'submit-feedback':
 			return {
 				FeedbackId: command.feedbackId,
@@ -372,6 +385,10 @@ function mockAnswer(command: Command, accountId: string, correlationId: string):
 		case 'forget-job-output': {
 			const forgot = mockForgetOutput(command.order, correlationId);
 			return typeof forgot === 'string' ? json({ error: forgot }, 400) : json(forgot, 201);
+		}
+		case 'set-order-results': {
+			const set = mockSetOrderResults(command.order, command.markdown, correlationId);
+			return typeof set === 'string' ? json({ error: set }, 400) : json(set, 201);
 		}
 		case 'submit-feedback':
 		case 'set-node-setting':
