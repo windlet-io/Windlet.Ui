@@ -66,7 +66,7 @@ export function renderResults(markdown: string, purify: DOMPurify): string {
 		ALLOWED_TAGS: TAGS,
 		ALLOWED_ATTR: ATTRS,
 		ADD_ATTR: ['target'],
-		ADD_URI_SAFE_ATTR: ['target', 'rel'],
+		ADD_URI_SAFE_ATTR: ['target', 'rel', 'start'],
 		ALLOWED_URI_REGEXP: LINK
 	});
 }

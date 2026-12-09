@@ -32,11 +32,12 @@
 	const html = $derived(browser && results?.markdown ? renderResults(results.markdown, DOMPurify) : '');
 	const subtitle = $derived(results?.source === 'set' ? `Added${results.set_at ? ` ${formatTime(results.set_at)}` : ''}, in place of any the run wrote` : 'From the results.md the run left in /output');
 
-	async function read() {
+	async function read(): Promise<boolean> {
 		try {
 			results = await fetchOwn<OrderResults>(`${path}/results`);
+			return true;
 		} catch {
-			results = null;
+			return false;
 		}
 	}
 
@@ -84,7 +85,7 @@
 		busy = true;
 		try {
 			await postOwn(accountHref(accountId), { action: 'set-order-results', order, markdown });
-			await read();
+			if (!(await read())) toast.error('The results were saved, but the page could not read them back: reload it to see them.');
 		} catch (err) {
 			if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
 			toast.error(err instanceof OwnFetchError && err.status < 500 ? err.message : 'The results may not have been saved: reload the page and try again.');
@@ -122,6 +123,9 @@
 	</ConfirmModal>
 {:else if results && ended}
 	<div class="add">
+		{#if results.unread}
+			<span class="unread">The run left a results.md that is not shown: {results.unread}.</span>
+		{/if}
 		<button class="btn-secondary small" type="button" disabled={busy} onclick={() => picker?.click()}>{busy ? 'Saving…' : 'Add results'}</button>
 	</div>
 {/if}
@@ -138,7 +142,16 @@
 
 	.add {
 		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
 		justify-content: flex-end;
+		gap: 8px 12px;
+	}
+
+	.unread {
+		flex: 1 1 16rem;
+		font-size: 0.8rem;
+		color: var(--color-text-lo);
 	}
 
 	.results {

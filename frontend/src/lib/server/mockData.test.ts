@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sumByCurrency } from '#lib/numbers.js';
-import { forgetMockState, MOCK_TRAINED_ORDER, mockAccount, mockBill, mockCompleteUpload, mockDeleteObject, mockForgetOutput, mockJobLogs, mockJobStats, mockMenu, mockNodeDetail, mockObjectUrl, mockOrders, mockOverview, mockPlaceOrder, mockPlayground, mockReceiveUpload, mockRequestUpload, mockStopJob, mockStorage, mockTemplates } from './mockData';
+import { forgetMockState, MOCK_TRAINED_ORDER, mockAccount, mockBill, mockCompleteUpload, mockDeleteObject, mockForgetOutput, mockJobLogs, mockJobStats, mockMenu, mockNodeDetail, mockObjectUrl, mockOrderResults, mockOrders, mockOverview, mockPlaceOrder, mockPlayground, mockReceiveUpload, mockRequestUpload, mockSetOrderResults, mockStopJob, mockStorage, mockTemplates } from './mockData';
 import { argsWith, defaultsOf, playable, valueFault } from '#lib/playground.js';
 import { outputKeyOf, resumeArgsOf, runsFor } from '#lib/resume.js';
 import { MOCK_ACCOUNT_ID, MOCK_NODE, MOCK_RETIRED_NODE } from '#lib/mockFixtures.js';
@@ -190,5 +190,22 @@ describe('the mock stop-job (Windlet.Ui#228)', () => {
 		expect(mockStopJob(placed, NOW + 60_000)).toEqual({ id: placed, correlationId: placed });
 		expect(mockOrders(NOW + 120_000).orders.find((o) => o.order === placed)?.outcome).toBe('stopped');
 		forgetMockState();
+	});
+});
+
+describe("the mock order results (Windlet.Ui#271)", () => {
+	it("reads the run's results.md, results set later first and cleared back, none for an order without, and refuses one still running", () => {
+		forgetMockState();
+		expect(mockOrderResults('o-0901', NOW)).toMatchObject({ source: 'run', set_at: null, unread: null });
+		expect(mockOrderResults('o-0903', NOW)).toEqual({ order: 'o-0903', source: null, markdown: null, set_at: null, unread: null });
+		expect(mockOrderResults('o-nope', NOW)).toBeNull();
+		expect(mockSetOrderResults('o-0901', '# Mine', 'c-1', NOW)).toEqual({ id: 'c-1', correlationId: 'c-1' });
+		expect(mockOrderResults('o-0901', NOW)).toMatchObject({ source: 'set', markdown: '# Mine' });
+		expect(mockSetOrderResults('o-0904', '# Mine', 'c-2', NOW)).toContain('ended');
+		forgetMockState();
+		expect(mockOrderResults('o-0901', NOW)?.source).toBe('run');
+		expect(mockSetOrderResults('o-0901', '# Mine', 'c-3', NOW)).toEqual({ id: 'c-3', correlationId: 'c-3' });
+		expect(mockSetOrderResults('o-0901', '', 'c-4', NOW)).toEqual({ id: 'c-4', correlationId: 'c-4' });
+		expect(mockOrderResults('o-0901', NOW)?.source).toBe('run');
 	});
 });

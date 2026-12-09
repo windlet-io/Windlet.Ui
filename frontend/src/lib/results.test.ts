@@ -16,6 +16,10 @@ describe('renderResults', () => {
 		expect(html).toContain('<pre><code>x = 1\n</code></pre>');
 	});
 
+	it('keeps where an ordered list starts', () => {
+		expect(render('3. a\n4. b\n')).toContain('<ol start="3">');
+	});
+
 	it('shows raw HTML as text, never as markup', () => {
 		const html = render('<script>alert(1)</script>\n\n<img src=x onerror="alert(1)">\n\nInline <b onclick="x()">bold</b>');
 		const body = new JSDOM(html).window.document.body;

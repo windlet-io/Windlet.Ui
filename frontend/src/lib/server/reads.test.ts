@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { menuWithin, readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readJobOutput, readJobTraining, readNode, readTrainingRuns, readNodes, readObjectUrl, readOverview, readPlayground, readStorage } from './reads';
+import { menuWithin, readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readJobOutput, readJobTraining, readNode, readOrderResults, readTrainingRuns, readNodes, readObjectUrl, readOverview, readPlayground, readStorage } from './reads';
 import { forgetSurfaces } from './surface';
 import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_MENU, GET_NODE, GET_NODE_SETTINGS, GET_NODES, GET_ORDERS, GET_SETTINGS, GET_USAGE } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
@@ -507,6 +507,18 @@ describe('the account reads', () => {
 		expect((await readJobOutput(eventFor(asFetch(fetchFn), `/orders/${order}/output?path=`, { order }))).status).toBe(400);
 		expect((await readJobOutput(eventFor(asFetch(fetchFn), `/orders/${order}/output?path=${'m'.repeat(257)}`, { order }))).status).toBe(400);
 		expect(asked(fetchFn)).toEqual([one]);
+	});
+
+	it("read an order's results by the order alone, and refuse an id that is not one without asking (Windlet.Ui#271)", async () => {
+		env.WINDLET_API_URL = API;
+		const order = GET_JOB_STATS.order.order;
+		const ask = `${QUERIES}/get-order-results?order=${order}`;
+		const results = { order, source: 'run', markdown: '# Found', set_at: null, unread: null };
+		const fetchFn = servingApi(API, ME, { [ask]: () => answer(200, results) });
+		expect(await (await readOrderResults(eventFor(asFetch(fetchFn), `/orders/${order}/results?x=1`, { order }))).json()).toEqual(results);
+		expect(asked(fetchFn)).toEqual([ask]);
+		expect((await readOrderResults(eventFor(asFetch(fetchFn), '/orders/x/results', { order: '../x' }))).status).toBe(404);
+		expect(asked(fetchFn)).toEqual([ask]);
 	});
 
 	it('refuse an order id that is not one, or a logs page out of bounds, without asking', async () => {

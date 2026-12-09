@@ -664,6 +664,7 @@ export function forgetMockState(): void {
 	uploads.clear();
 	forgotten.clear();
 	served.clear();
+	setResults.clear();
 }
 
 const MOCK_QUOTA = 50 * 1024 ** 3;
