@@ -64,6 +64,11 @@ describe("an order's row on the overview (Windlet.Ui#230)", () => {
 		expect(argsText(['--prompt', prompt])).toBe(`--prompt "${prompt}"`);
 	});
 
+	it('never cuts a character in two', () => {
+		expect(argsLine([`${'a'.repeat(38)}😀😀`])).toBe(`${'a'.repeat(38)}😀😀`);
+		expect(argsLine([`${'a'.repeat(38)}😀😀😀`])).toBe(`${'a'.repeat(38)}😀…`);
+	});
+
 	it('writes the args whole on the order page, quoting one with a space', () => {
 		expect(argsText(['--data', '/input/data/synion/20261209-blog-eval', 'a b'])).toBe('--data /input/data/synion/20261209-blog-eval "a b"');
 		expect(argsText([])).toBeNull();

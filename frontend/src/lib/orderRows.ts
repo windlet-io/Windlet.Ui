@@ -55,7 +55,8 @@ function shortArg(arg: string): string {
 }
 
 function capped(text: string, most: number): string {
-	return text.length > most ? `${text.slice(0, most - 1)}…` : text;
+	const points = Array.from(text);
+	return points.length > most ? `${points.slice(0, most - 1).join('')}…` : text;
 }
 
 function quoted(arg: string): string {
