@@ -8,42 +8,28 @@
 	import ModelResults from '#lib/components/ModelResults.svelte';
 	import PageIntro from '#lib/components/PageIntro.svelte';
 	import RenameText from '#lib/components/RenameText.svelte';
-	import { fetchOwn, OwnFetchError, postOwn } from '#lib/fetchOwn.js';
+	import { postOwn } from '#lib/fetchOwn.js';
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatTime, shortId } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { MODEL_NAME_MAX } from '#lib/models.js';
-	import { chipsOf, isModelTag, type Listing, listingOf, MODEL_TAGS_MOST, modelsQuery, placeOf, TAG_RULE, tagOf, withMore, withRow, withTag } from '#lib/modelsPage.js';
+	import { failureOf, ModelsList } from '#lib/modelsList.svelte.js';
+	import { MODEL_TAGS_MOST, placeOf } from '#lib/modelsPage.js';
 	import { accountHref } from '#lib/navItems.js';
-	import { recheckSession } from '#lib/state/session.svelte.js';
 
 	const res = new OwnResource<AccountModels>();
 	const accountId = $derived(page.params.accountId ?? '');
 	const path = $derived(accountHref(accountId, 'models'));
+	const list = new ModelsList(() => path);
 
-	let tag = $state<string | null>(null);
-	let listing = $state<Listing | null>(null);
-	let reading = $state(false);
 	let open = $state<string | null>(null);
 	let adding = $state<string | null>(null);
 	let draft = $state('');
-	let problem = $state('');
-	let working = $state<string | null>(null);
-	let known = $state<string[]>([]);
-	let reads = 0;
-
-	const models = $derived(listing?.rows ?? []);
-	const next = $derived(listing?.next ?? null);
 
 	$effect(() => {
 		const data = res.data;
-		if (!data) return;
-		untrack(() => {
-			listing = listingOf(data, ++reads);
-			known = data.tags;
-		});
+		if (data) untrack(() => list.loaded(data));
 	});
-	const tags = $derived(chipsOf(known, models, tag));
 
 	onMount(() => {
 		void read();
@@ -53,41 +39,15 @@
 	});
 
 	function read() {
-		reads++;
-		listing = null;
-		return res.load(() => `${page.url.pathname}${modelsQuery(tag, null)}`);
+		list.restart();
+		return res.load(() => `${page.url.pathname}${list.query()}`);
 	}
 
 	function filter(to: string | null) {
-		if (to === tag) return;
-		tag = to;
+		if (!list.filter(to)) return;
 		open = null;
-		problem = '';
-		void read();
-	}
-
-	async function readMore() {
-		if (!listing?.next || reading) return;
-		const of = listing.of;
-		reading = true;
-		problem = '';
-		try {
-			const page = await fetchOwn<AccountModels>(`${path}${modelsQuery(tag, listing.next)}`);
-			if (listing) listing = withMore(listing, of, page);
-		} catch (err) {
-			problem = failed(err, 'The next models could not be read. Try again.');
-		} finally {
-			reading = false;
-		}
-	}
-
-	function failed(err: unknown, fallback: string): string {
-		if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
-		return err instanceof OwnFetchError && err.status < 500 ? err.message : fallback;
-	}
-
-	function changed(model: AccountModel) {
-		if (listing) listing = withRow(listing, model);
+		adding = null;
+		void res.load(() => `${page.url.pathname}${list.query()}`);
 	}
 
 	async function rename(model: AccountModel, name: string): Promise<string | null> {
@@ -96,39 +56,21 @@
 			await res.refresh();
 			return null;
 		} catch (err) {
-			return failed(err, 'The name was not saved. Try again.');
+			return failureOf(err, 'The name was not saved. Try again.');
 		}
 	}
 
-	async function setTag(model: AccountModel, value: string, held: boolean) {
-		const t = tagOf(value);
-		problem = '';
-		if (!isModelTag(t)) {
-			problem = TAG_RULE;
-			return;
-		}
-		if (held && !model.tags.includes(t) && model.tags.length >= MODEL_TAGS_MOST) {
-			problem = `A model holds at most ${MODEL_TAGS_MOST} tags: take one off first.`;
-			return;
-		}
-		working = model.model;
-		try {
-			await postOwn(path, { action: held ? 'tag-model' : 'untag-model', model: model.model, tag: t });
-			changed(withTag(model, t, held));
-			if (held && !known.includes(t)) known = [...known, t].sort();
+	async function addTag(model: AccountModel) {
+		if (await list.setTag(model, draft, true)) {
 			adding = null;
 			draft = '';
-		} catch (err) {
-			problem = failed(err, 'The tag was not saved. Try again.');
-		} finally {
-			working = null;
 		}
 	}
 
 	function startAdding(model: AccountModel) {
 		adding = model.model;
 		draft = '';
-		problem = '';
+		list.problem = '';
 	}
 </script>
 
@@ -139,28 +81,28 @@
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => read()} signInBody="Sign in to see your account's models." />
 
-{#if listing}
+{#if list.listing || list.tag !== null}
 	<ContentCard title="Models" subtitle="Trained here or uploaded, the newest stored first" info>
-		{#if tags.length > 0}
+		{#if list.chips.length > 0 || list.tag !== null}
 			<div class="filter" role="group" aria-label="Show models with a tag">
-				<button class="chip" class:on={tag === null} type="button" aria-pressed={tag === null} onclick={() => filter(null)}>All</button>
-				{#each tags as t (t)}
-					<button class="chip" class:on={tag === t} type="button" aria-pressed={tag === t} onclick={() => filter(t)}>{t}</button>
+				<button class="chip" class:on={list.tag === null} type="button" aria-pressed={list.tag === null} onclick={() => filter(null)}>All</button>
+				{#each list.chips as t (t)}
+					<button class="chip" class:on={list.tag === t} type="button" aria-pressed={list.tag === t} onclick={() => filter(t)}>{t}</button>
 				{/each}
 			</div>
 		{/if}
-		{#if problem}<p class="error" role="alert">{problem}</p>{/if}
-		{#if models.length === 0}
+		{#if list.problem}<p class="error" role="alert">{list.problem}</p>{/if}
+		{#if list.listing && list.rows.length === 0}
 			<EmptyState
-				title={tag ? `No models tagged ${tag}` : 'No models yet'}
-				description={tag ? 'Tag one from the full list.' : 'An order that writes a model to /output lists it here once its output is stored, and so does a folder uploaded under models/ holding one, or a results.md.'}
+				title={list.tag ? `No models tagged ${list.tag}` : 'No models yet'}
+				description={list.tag ? 'Tag one from the full list.' : 'An order that writes a model to /output lists it here once its output is stored, and so does a folder uploaded under models/ holding one, or a results.md.'}
 			/>
-		{:else}
+		{:else if list.listing}
 			<div class="table-scroll" {@attach fitTable}>
 				<table class="data-table">
 					<thead><tr><th>Model</th><th>Tags</th><th>Stored</th><th>Kept</th><th></th></tr></thead>
 					<tbody>
-						{#each models as m (m.model)}
+						{#each list.rows as m (m.model)}
 							<tr>
 								<td data-label="Model" class="model">
 									<span class="name" class:made={m.named === 'made'}>{m.name}</span>
@@ -176,12 +118,12 @@
 								</td>
 								<td data-label="Tags" class="tags">
 									{#each m.tags as t (t)}
-										<span class="tag">{t}<button type="button" class="untag" aria-label={`Take ${t} off ${m.name}`} disabled={working === m.model} onclick={() => setTag(m, t, false)}>×</button></span>
+										<span class="tag">{t}<button type="button" class="untag" aria-label={`Take ${t} off ${m.name}`} disabled={list.working === m.model} onclick={() => list.setTag(m, t, false)}>×</button></span>
 									{/each}
 									{#if adding === m.model}
-										<form class="add-tag" onsubmit={(e) => { e.preventDefault(); void setTag(m, draft, true); }}>
-											<input type="text" bind:value={draft} maxlength="32" placeholder="v5" aria-label={`Tag for ${m.name}`} readonly={working === m.model} />
-											<button class="btn-secondary small" type="submit" disabled={working === m.model}>{working === m.model ? 'Saving…' : 'Add'}</button>
+										<form class="add-tag" onsubmit={(e) => { e.preventDefault(); void addTag(m); }}>
+											<input type="text" bind:value={draft} maxlength="32" placeholder="v5" aria-label={`Tag for ${m.name}`} readonly={list.working === m.model} />
+											<button class="btn-secondary small" type="submit" disabled={list.working === m.model}>{list.working === m.model ? 'Saving…' : 'Add'}</button>
 											<button class="link" type="button" onclick={() => (adding = null)}>Cancel</button>
 										</form>
 									{:else if m.tags.length < MODEL_TAGS_MOST}
@@ -198,15 +140,15 @@
 							</tr>
 							{#if open === m.model}
 								<tr class="opened">
-									<td class="wide" colspan="5"><ModelResults model={m} readOf={listing.of} {path} {accountId} /></td>
+									<td class="wide" colspan="5"><ModelResults model={m} readOf={list.listing.of} {path} {accountId} /></td>
 								</tr>
 							{/if}
 						{/each}
 					</tbody>
 				</table>
 			</div>
-			{#if next}
-				<button class="btn-secondary more" type="button" disabled={reading} onclick={readMore}>{reading ? 'Reading…' : 'Show more'}</button>
+			{#if list.listing.next}
+				<button class="btn-secondary more" type="button" disabled={list.reading} onclick={() => list.more()}>{list.reading ? 'Reading…' : 'Show more'}</button>
 			{/if}
 		{/if}
 	</ContentCard>

@@ -1,7 +1,9 @@
 <script lang="ts">
-	import type { AccountModel, JobOutput, ModelResults, ObjectUrl } from '#lib/apiTypes.js';
+	import { untrack } from 'svelte';
+	import type { AccountModel, JobOutput, ObjectUrl } from '#lib/apiTypes.js';
 	import { fetchOwn } from '#lib/fetchOwn.js';
 	import { formatTime } from '#lib/format.js';
+	import { ModelResultsReader } from '#lib/modelsList.svelte.js';
 	import { imageOf } from '#lib/modelsPage.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { outputFilePath, readOutputFile, readsAlone } from '#lib/outputFile.js';
@@ -17,8 +19,9 @@
 
 	let { model, readOf, path, accountId }: Props = $props();
 
-	let results = $state<ModelResults | null>(null);
-	let failed = $state(false);
+	const reader = new ModelResultsReader(() => path);
+	const results = $derived(reader.results);
+	const failed = $derived(reader.failed);
 
 	const note = $derived(unreadNote(results?.unread ?? null));
 	const from = $derived(
@@ -26,27 +29,11 @@
 	);
 
 	const prefix = $derived(model.model);
-	let shownFor: string | null = null;
 
 	$effect(() => {
 		const asked = prefix;
 		void readOf;
-		if (asked !== shownFor) {
-			shownFor = null;
-			results = null;
-			failed = false;
-		}
-		fetchOwn<ModelResults>(`${path}?model=${encodeURIComponent(asked)}`).then(
-			(r) => {
-				if (asked !== prefix) return;
-				results = r;
-				failed = false;
-				shownFor = asked;
-			},
-			() => {
-				if (asked === prefix && shownFor !== asked) failed = true;
-			}
-		);
+		untrack(() => void reader.read(asked));
 	});
 
 	async function showImage(file: string): Promise<string | null> {
