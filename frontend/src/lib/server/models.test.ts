@@ -121,7 +121,7 @@ describe('the models a person can load', () => {
 				[`${QUERIES}/get-model-scores?limit=200`]: scores,
 				[`${QUERIES}/get-menu`]: () => answer(200, {})
 			});
-		const models = (await (await readModels(event(asFetch(routes(() => answer(200, { scores: [score] }))), '/models'))).json()) as Models;
+		const models = (await (await readModels(event(asFetch(routes(() => answer(200, { scores: [score, { ...score, order: 'own', scorer: null, model_path: null, eval_key: 'data/eval/', held_out: null, measures: { val_loss: 1.1 } }] }))), '/models'))).json()) as Models;
 		expect(models.scorers.map((s) => s.name)).toEqual(['couch-score']);
 		expect(models.scores).toEqual([score]);
 		expect(models.scoresUnavailable).toBe(false);

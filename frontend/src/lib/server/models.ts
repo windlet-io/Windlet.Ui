@@ -30,7 +30,7 @@ export function readModels(event: RequestEvent): Promise<Response> {
 					scorers.length === 0
 						? Promise.resolve<ModelScore[] | null>([])
 						: run<{ scores?: ModelScore[] }>('get-model-scores', { limit: String(SCORES_READ) }).then(
-								(answer) => answer.scores ?? [],
+								(answer) => (answer.scores ?? []).filter((s) => s.scorer !== null),
 								(err: unknown) => {
 									console.error(`[proxy] ${event.url.pathname}: get-model-scores did not answer, so scores are left out: ${err instanceof Error ? err.message : String(err)}`);
 									return null;
