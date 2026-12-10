@@ -14,7 +14,7 @@
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { MODEL_NAME_MAX } from '#lib/models.js';
 	import { failureOf, ModelsList } from '#lib/modelsList.svelte.js';
-	import { HIDDEN_TAG, labelsOf, MODEL_TAGS_MOST, placeOf } from '#lib/modelsPage.js';
+	import { emptyOf, HIDDEN_TAG, labelsOf, MODEL_TAGS_MOST, placeOf } from '#lib/modelsPage.js';
 	import { accountHref } from '#lib/navItems.js';
 
 	const res = new OwnResource<AccountModels>();
@@ -97,10 +97,8 @@
 		{#if list.problem}<p class="error" role="alert">{list.problem}</p>{/if}
 		{#if list.cut}<p class="muted cut">Your account holds more orders' outputs or files under models/ than are read at once, so some models are not listed. Deleting outputs or files under models/ you no longer need lists them.</p>{/if}
 		{#if list.empty}
-			<EmptyState
-				title={list.tag === HIDDEN_TAG ? 'No hidden models' : list.tag ? `No models tagged ${list.tag}` : list.chips.includes(HIDDEN_TAG) ? 'Every model is hidden' : 'No models yet'}
-				description={list.tag === HIDDEN_TAG ? 'A model you hide leaves the list and waits here, to show again.' : list.tag ? 'Tag one from the full list.' : list.chips.includes(HIDDEN_TAG) ? 'Hidden lists them, each with Unhide to show it again.' : 'An order that writes a model to /output lists it here once its output is stored, and so does a folder uploaded under models/ holding one, or a results.md.'}
-			/>
+			{@const none = emptyOf(list.tag, list.chips)}
+			<EmptyState title={none.title} description={none.description} />
 		{:else if list.listing && list.rows.length > 0}
 			<div class="table-scroll" {@attach fitTable}>
 				<table class="data-table">

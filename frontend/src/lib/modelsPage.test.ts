@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AccountModel } from './apiTypes';
-import { chipsOf, folderOf, imageOf, isModelPrefix, isModelTag, labelsOf, listingOf, modelResultsUrl, modelsQuery, showsUnder, placeOf, tagOf, tagsAcross, withMore, withRow, withTag } from './modelsPage';
+import { chipsOf, emptyOf, folderOf, imageOf, isModelPrefix, isModelTag, labelsOf, listingOf, modelResultsUrl, modelsQuery, showsUnder, placeOf, tagOf, tagsAcross, withMore, withRow, withTag } from './modelsPage';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -30,6 +30,14 @@ describe('the models page (Windlet.Ui#276)', () => {
 		expect(showsUnder(row(['hidden', 'v5']), 'hidden')).toBe(true);
 		expect(showsUnder(row(['v5']), 'hidden')).toBe(false);
 		expect(labelsOf(row(['hidden', 'v5']))).toEqual(['v5']);
+	});
+
+	it('says why the list is empty: every model hidden, none hidden, none of a tag, or none yet', () => {
+		expect(emptyOf(null, ['hidden', 'v5']).title).toBe('Every model is hidden');
+		expect(emptyOf(null, ['v5']).title).toBe('No models yet');
+		expect(emptyOf(null, []).title).toBe('No models yet');
+		expect(emptyOf('hidden', ['hidden']).title).toBe('No hidden models');
+		expect(emptyOf('v5', ['hidden', 'v5']).title).toBe('No models tagged v5');
 	});
 
 	it("reads a model's results by its prefix, encoded", () => {

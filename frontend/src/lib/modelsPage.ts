@@ -91,6 +91,13 @@ export function showsUnder(model: AccountModel, tag: string | null): boolean {
 	return tag === null ? !hidden : model.tags.includes(tag) && (tag === HIDDEN_TAG || !hidden);
 }
 
+export function emptyOf(tag: string | null, chips: string[]): { title: string; description: string } {
+	if (tag === HIDDEN_TAG) return { title: 'No hidden models', description: 'A model you hide leaves the list and waits here, to show again.' };
+	if (tag) return { title: `No models tagged ${tag}`, description: 'Tag one from the full list.' };
+	if (chips.includes(HIDDEN_TAG)) return { title: 'Every model is hidden', description: 'Hidden lists them, each with Unhide to show it again.' };
+	return { title: 'No models yet', description: 'An order that writes a model to /output lists it here once its output is stored, and so does a folder uploaded under models/ holding one, or a results.md.' };
+}
+
 export function labelsOf(model: AccountModel): string[] {
 	return model.tags.filter((t) => t !== HIDDEN_TAG);
 }
