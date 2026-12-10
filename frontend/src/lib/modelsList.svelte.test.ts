@@ -28,7 +28,7 @@ function model(name: string, tags: string[] = []): AccountModel {
 	return { model: `models/${name}/`, kind: 'upload', order: null, name, named: 'made', tags, stored_at: '2026-12-10T10:00:00Z', expires_at: null, expiry: 'platform', has_results: false, files_truncated: false };
 }
 
-const listed = (models: AccountModel[], next: string | null = null, tags: string[] = []): AccountModels => ({ models, next, tags });
+const listed = (models: AccountModel[], next: string | null = null, tags: string[] = [], cut = false): AccountModels => ({ models, next, tags, cut });
 
 function deferred<T>() {
 	let resolve!: (value: T) => void, reject!: (err: unknown) => void;
@@ -57,6 +57,14 @@ describe('the models list (Windlet.Ui#276)', () => {
 		expect(list.chips).toEqual(['synion', 'v5']);
 		expect(list.query()).toBe('?tag=v5');
 		expect(list.filter('v5')).toBe(false);
+	});
+
+	it('says when the account holds more than is read at once, so a model may be missing', () => {
+		const list = new ModelsList(() => PATH);
+		list.loaded(listed([model('a')], null, [], true));
+		expect(list.cut).toBe(true);
+		list.loaded(listed([model('a')]));
+		expect(list.cut).toBe(false);
 	});
 
 	it('drops a Show more asked before a filter, its rows, its failure and its Reading…', async () => {

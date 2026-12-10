@@ -92,6 +92,7 @@
 			</div>
 		{/if}
 		{#if list.problem}<p class="error" role="alert">{list.problem}</p>{/if}
+		{#if list.cut}<p class="muted cut">Your account holds more outputs or uploads than are read at once, so some models are not listed. Deleting outputs you no longer need lists them.</p>{/if}
 		{#if list.empty}
 			<EmptyState
 				title={list.tag ? `No models tagged ${list.tag}` : 'No models yet'}
@@ -261,6 +262,11 @@
 
 	.muted {
 		color: var(--color-text-lo);
+	}
+
+	.cut {
+		margin: 0;
+		font-size: 0.8rem;
 	}
 
 	.error {

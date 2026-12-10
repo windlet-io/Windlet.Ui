@@ -526,7 +526,7 @@ describe('the account reads', () => {
 		const list = `${QUERIES}/get-models?limit=50&tag=v5`;
 		const page = `${QUERIES}/get-models?limit=50&after=2026-12-10T10%3A00%3A00Z%7Cmodels%2Fx%2F`;
 		const one = `${QUERIES}/get-model-results?model=models%2Fx%2F`;
-		const models = { models: [], next: null, tags: [] };
+		const models = { models: [], next: null, tags: [], cut: false };
 		const results = { model: 'models/x/', source: 'upload', markdown: '# 70%', set_at: null, unread: null };
 		const fetchFn = servingApi(API, ME, { [list]: () => answer(200, models), [page]: () => answer(200, models), [one]: () => answer(200, results) });
 		expect(await (await readModels(eventFor(asFetch(fetchFn), '/models?tag=v5'))).json()).toEqual(models);

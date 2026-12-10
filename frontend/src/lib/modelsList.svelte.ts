@@ -12,6 +12,7 @@ export class ModelsList {
 	tag = $state<string | null>(null);
 	listing = $state<Listing | null>(null);
 	known = $state<string[]>([]);
+	cut = $state(false);
 	problem = $state('');
 	working = $state<string | null>(null);
 	private readingOf = $state<number | null>(null);
@@ -42,6 +43,7 @@ export class ModelsList {
 	loaded(data: AccountModels): void {
 		this.listing = listingOf(data, ++this.reads);
 		this.known = data.tags;
+		this.cut = data.cut;
 	}
 
 	restart(): void {
