@@ -2,7 +2,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 import type { AccountOrders, Menu, ModelScore, ModelScorer, Models, ModelServer, Order, OrderTemplate, Storage, TrainingRun } from '#lib/apiTypes.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
 import { CHAT_CONTENT_MAX, chatOf, cutText, endedLoadsOf, endpointFault, evalDefaultOf, finishedWithOutput, loadedOf, loadNamesOf, MODELS_LISTED, modelsOfOutputs, modelsOfStorage, replyOf, scores, SCORES_READ, speaks } from '#lib/models.js';
-import { type OwnModels, OWN_ORDERS_READ, ownModelsOf, ordersToRead, PEFT_CONFIG } from '#lib/ownModels.js';
+import { type OwnModels, OWN_SCORES_READ, ownModelsOf, ordersToRead, PEFT_CONFIG } from '#lib/ownModels.js';
 import { RUNS_COMPARED_MAX } from '#lib/runs.js';
 import { FetchError, fetchRemoteApiWithAuth } from './fetchTyped';
 import { mockChatReply, mockModels, mockServedOrder } from './mockData';
@@ -71,15 +71,16 @@ export function readModels(event: RequestEvent): Promise<Response> {
 export function readOwnModels(event: RequestEvent): Promise<Response> {
 	return proxyQueries<OwnModels>(event, {
 		read: async (run) => {
-			const [storage, orders] = await Promise.all([
+			const [storage, scored] = await Promise.all([
 				run<Storage>('get-storage', { limit: String(PLAYGROUND_STORAGE_LIMIT), files_named: PEFT_CONFIG }),
-				run<AccountOrders>('get-orders', { limit: String(OWN_ORDERS_READ) })
+				run<{ scores?: ModelScore[] }>('get-model-scores', { limit: String(OWN_SCORES_READ) })
 			]);
 			const outputs = storage.outputs ?? [];
-			const { ids, cut } = ordersToRead(outputs);
+			const scores = scored.scores ?? [];
+			const { ids, cut } = ordersToRead(outputs, scores);
 			const batches = Array.from({ length: Math.ceil(ids.length / RUNS_COMPARED_MAX) }, (_, i) => ids.slice(i * RUNS_COMPARED_MAX, (i + 1) * RUNS_COMPARED_MAX));
 			const runs = await Promise.all(batches.map((b) => run<{ runs?: TrainingRun[] }>('get-training-runs', { orders: b.join(',') })));
-			return ownModelsOf(outputs, orders.orders, runs.flatMap((r) => r.runs ?? []), cut || outputs.length >= PLAYGROUND_STORAGE_LIMIT);
+			return ownModelsOf(outputs, scores, runs.flatMap((r) => r.runs ?? []), cut || outputs.length >= PLAYGROUND_STORAGE_LIMIT || scores.length >= OWN_SCORES_READ);
 		},
 		mock: () => ({ models: [], evals: [], incomplete: false }),
 		anonymous: { models: [], evals: [], incomplete: false }

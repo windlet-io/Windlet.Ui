@@ -72,7 +72,7 @@
 							{#each m.readers as r (r.order)}
 								<li>
 									<a class="mono" href={accountHref(accountId, `orders/${r.order}`)}>{shortId(r.order)}</a>
-									{r.measured ? 'measured it' : 'continued from it'}{r.data ? ` on ${evalName(r.data)}` : ''}{r.best === null ? '' : ` · val_loss ${formatMetric(r.best)}`}
+									{r.measured ? 'measured it' : r.continued ? 'continued from it' : 'read it'}{r.data ? ` on ${evalName(r.data)}` : ''}{r.best === null ? '' : ` · val_loss ${formatMetric(r.best)}`}
 								</li>
 							{/each}
 						</ul>

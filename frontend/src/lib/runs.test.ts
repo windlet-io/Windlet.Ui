@@ -129,10 +129,11 @@ describe("a team's own image's runs (Windlet.Ui#272)", () => {
 
 	it('names each run by the args it was sent, under its image', () => {
 		const group = { name: 'own:r/x', title: 'x', orders: [order('a', 'r/x:1', 'finished', ['--epochs', '1'])] };
-		const run = { order: 'a', template: null, name: 'Order a', arguments: [], phase: 'ended', outcome: 'finished', queued_at: '', ended_at: null, points: [], best: null, cut: false };
+		const run = { order: 'a', template: null, name: 'Order a', arguments: [], phase: 'ended', outcome: 'finished', queued_at: '', ended_at: null, points: [{ step: 0, values: {} }], best: null, cut: false };
 		expect(asOwnRuns([run, { ...run, order: 'b' }], group).map((r) => [r.template, r.name])).toEqual([
 			['own:r/x', '--epochs 1'],
 			['own:r/x', 'Order a']
 		]);
+		expect(asOwnRuns([{ ...run, points: [] }], group), 'a run with no training line').toEqual([]);
 	});
 });

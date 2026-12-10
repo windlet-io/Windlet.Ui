@@ -70,14 +70,13 @@ afterEach(() => {
 });
 
 describe("a team's own models (Windlet.Ui#272)", () => {
-	it('reads the outputs that hold a PEFT adapter, the orders, and the runs of each model and of what read it, six at a time', async () => {
+	it('reads the outputs that hold a PEFT adapter, the team own scores of get-model-scores, and the runs of each model, six at a time', async () => {
 		env.WINDLET_API_URL = API;
 		const readers = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'];
 		const fetchFn = servingApi(API, ME, {
 			[NAMED('adapter_config.json')]: () => answer(200, { objects: [], outputs: [{ ...stored(TRAINED, [{ path: 'peft/adapter_config.json', bytes: 1 }]), image: 'r/t/own:1', args: ['--epochs', '1'], read_by: readers }] }),
-			[`${QUERIES}/get-orders?limit=500`]: () => answer(200, { orders: [{ order: 'r1', inputs: ['data/eval/', `orders/${TRAINED}/`] }] }),
-			[`${QUERIES}/get-training-runs?orders=${encodeURIComponent([TRAINED, ...readers.slice(0, 5)].join(','))}`]: () => answer(200, { runs: [{ order: TRAINED, points: [{ step: 0, values: {} }, { step: 9, values: {} }], best: { step: 9, value: 0.85 } }, { order: 'r1', points: [{ step: 0, values: {} }], best: { step: 0, value: 1.1 } }] }),
-			[`${QUERIES}/get-training-runs?orders=r6`]: () => answer(200, { runs: [] })
+			[`${QUERIES}/get-model-scores?limit=200`]: () => answer(200, { scores: [{ order: 'r1', scorer: null, model_order: TRAINED, model_path: null, model_key: null, eval_key: 'data/eval/', held_out: null, phase: 'ended', outcome: 'finished', queued_at: '', ended_at: null, measures: { val_loss: 1.1 } }] }),
+			[`${QUERIES}/get-training-runs?orders=${TRAINED}`]: () => answer(200, { runs: [{ order: TRAINED, points: [{ step: 0, values: {} }, { step: 9, values: {} }], best: { step: 9, value: 0.85 } }] })
 		});
 		const own = (await (await readOwnModels(event(asFetch(fetchFn), '/own-models'))).json()) as OwnModels;
 		expect(own.models.map((m) => [m.order, m.best?.value, m.readers[0]])).toEqual([[TRAINED, 0.85, { order: 'r1', data: 'data/eval/', measured: true, best: 1.1 }]]);

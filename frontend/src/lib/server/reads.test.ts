@@ -542,16 +542,19 @@ describe('the account reads', () => {
 		env.WINDLET_API_URL = API;
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		const measures = [{ name: 'val_loss', title: 'Held-back error', description: 'd', better: 'lower' }];
-		const templates = { templates: [{ name: 'hello', title: 'Hello' }, { name: 'couch', title: 'Train', measures }, { name: 'planted-bugs', title: 'Fine-tune', measures }] };
+		const templates = { templates: [{ name: 'hello', title: 'Hello' }, { name: 'couch', title: 'Train', measures }, { name: 'planted-bugs', title: 'Fine-tune', measures }], servers: [{ image: 'r/windlet/chat:2' }], scorers: [{ image: 'r/windlet/score:1' }] };
 		const couch = `${QUERIES}/get-training-runs?template=couch&limit=20`;
 		const bugs = `${QUERIES}/get-training-runs?template=planted-bugs&limit=20`;
 		const orders = `${QUERIES}/get-orders?limit=500`;
 		const own = `${QUERIES}/get-training-runs?orders=o-3`;
+		const silent = `${QUERIES}/get-training-runs?orders=o-6`;
+		let ordersRefused = false;
 		let refused = false;
 		const fetchFn = servingApi(API, ME, {
 			[`${QUERIES}/get-templates`]: () => answer(200, templates),
-			[orders]: () => answer(200, { orders: [{ order: 'o-3', image: 'r/team/own:1', outcome: 'finished', args: ['--epochs', '1'] }] }),
-			[own]: () => answer(200, { runs: [{ order: 'o-3', template: null, name: 'Order o-3' }] }),
+			[orders]: () => (ordersRefused ? answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } }) : answer(200, { orders: [{ order: 'o-3', image: 'r/team/own:1', outcome: 'finished', args: ['--epochs', '1'] }, { order: 'o-4', image: 'r/windlet/chat:1', outcome: 'stopped' }, { order: 'o-5', image: 'r/windlet/score:1', outcome: 'finished' }, { order: 'o-6', image: 'busybox:1.37', outcome: 'finished' }] })),
+			[own]: () => answer(200, { runs: [{ order: 'o-3', template: null, name: 'Order o-3', points: [{ step: 0, values: {} }] }] }),
+			[silent]: () => answer(200, { runs: [{ order: 'o-6', template: null, name: 'Order o-6', points: [] }] }),
 			[couch]: () => answer(200, { runs: [{ order: 'o-1', template: 'couch' }] }),
 			[bugs]: () => (refused ? answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } }) : answer(200, { runs: [{ order: 'o-2', template: 'planted-bugs' }] }))
 		});
@@ -559,7 +562,7 @@ describe('the account reads', () => {
 			runs: [
 				{ order: 'o-1', template: 'couch' },
 				{ order: 'o-2', template: 'planted-bugs' },
-				{ order: 'o-3', template: 'own:r/team/own', name: '--epochs 1' }
+				{ order: 'o-3', template: 'own:r/team/own', name: '--epochs 1', points: [{ step: 0, values: {} }] }
 			],
 			templates: [
 				{ name: 'couch', title: 'Train', measures },
@@ -567,7 +570,11 @@ describe('the account reads', () => {
 				{ name: 'own:r/team/own', title: 'own', measures: [] }
 			]
 		});
-		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-orders?limit=500`, `${QUERIES}/get-templates`, own, couch, bugs].sort());
+		expect(asked(fetchFn).sort(), 'a model server or a scorer image is no own image, and one with no training line is left out').toEqual([`${QUERIES}/get-orders?limit=500`, `${QUERIES}/get-templates`, own, silent, couch, bugs].sort());
+
+		ordersRefused = true;
+		expect(((await (await readTrainingRuns(eventFor(asFetch(fetchFn), '/playground/runs'))).json()) as { runs: unknown[] }).runs, 'the template runs still shown').toHaveLength(2);
+		ordersRefused = false;
 
 		refused = true;
 		expect((await readTrainingRuns(eventFor(asFetch(fetchFn), '/playground/runs'))).status).toBe(502);

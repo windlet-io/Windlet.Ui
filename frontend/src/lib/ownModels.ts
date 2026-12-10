@@ -1,13 +1,15 @@
-import type { Order, StoredOutput, TrainingRun } from './apiTypes';
+import type { ModelScore, StoredOutput, TrainingRun } from './apiTypes';
 
 export const PEFT_CONFIG = 'adapter_config.json';
 export const OWN_RUNS_READ = 60;
 export const OWN_ORDERS_READ = 500;
+export const OWN_SCORES_READ = 200;
 
 export interface OwnReader {
 	order: string;
 	data: string | null;
 	measured: boolean;
+	continued?: boolean;
 	best: number | null;
 }
 
@@ -26,27 +28,26 @@ export interface OwnModels {
 	incomplete: boolean;
 }
 
-const readsAnOrder = (input: string) => input.startsWith('orders/');
+const OWN_MEASURE = 'val_loss';
 
-function dataOf(order: Order | undefined): string | null {
-	if (!order) return null;
-	return (order.inputs ?? []).filter((i) => !readsAnOrder(i)).join(', ');
-}
-
-export function ownModelsOf(outputs: StoredOutput[], orders: Order[], runs: TrainingRun[], incomplete = false): OwnModels {
-	const orderOf = new Map(orders.map((o) => [o.order, o]));
+export function ownModelsOf(outputs: StoredOutput[], scores: ModelScore[], runs: TrainingRun[], incomplete = false): OwnModels {
+	const scoreOn = new Map(scores.filter((s) => s.scorer === null).map((s) => [s.order, s]));
 	const runOf = new Map(runs.map((r) => [r.order, r]));
-	const measured = (id: string) => (orderOf.get(id)?.inputs ?? []).some(readsAnOrder) && (runOf.get(id)?.points.length ?? 0) <= 1;
-	const models = outputs
-		.filter((o) => (o.files ?? []).length > 0 && !measured(o.order))
-		.map((o) => ({
-			order: o.order,
-			image: o.image ?? null,
-			args: o.args ?? [],
-			stored_at: o.stored_at ?? null,
-			best: runOf.get(o.order)?.best ?? null,
-			readers: (o.read_by ?? []).map((id) => ({ order: id, data: dataOf(orderOf.get(id)), measured: measured(id), best: runOf.get(id)?.best?.value ?? null }))
-		}));
+	const adapters = outputs.filter((o) => (o.files ?? []).length > 0 && !scoreOn.has(o.order));
+	const trained = new Set(adapters.map((o) => o.order));
+	const readerOf = (id: string): OwnReader => {
+		const score = scoreOn.get(id);
+		if (score) return { order: id, data: score.eval_key, measured: true, best: score.measures?.[OWN_MEASURE] ?? null };
+		return { order: id, data: null, measured: false, continued: trained.has(id), best: runOf.get(id)?.best?.value ?? null };
+	};
+	const models = adapters.map((o) => ({
+		order: o.order,
+		image: o.image ?? null,
+		args: o.args ?? [],
+		stored_at: o.stored_at ?? null,
+		best: runOf.get(o.order)?.best ?? null,
+		readers: (o.read_by ?? []).map(readerOf)
+	}));
 	const evals = [...new Set(models.flatMap((m) => m.readers.filter((r) => r.measured && r.best !== null && r.data !== null).map((r) => r.data!)))].sort();
 	return { models, evals, incomplete };
 }
@@ -60,7 +61,8 @@ export function evalName(data: string): string {
 	return parts.at(-1) ?? 'no data';
 }
 
-export function ordersToRead(outputs: StoredOutput[]): { ids: string[]; cut: boolean } {
-	const wanted = [...new Set(outputs.filter((o) => (o.files ?? []).length > 0).flatMap((o) => [o.order, ...(o.read_by ?? [])]))];
+export function ordersToRead(outputs: StoredOutput[], scores: ModelScore[]): { ids: string[]; cut: boolean } {
+	const scored = new Set(scores.filter((s) => s.scorer === null).map((s) => s.order));
+	const wanted = outputs.filter((o) => (o.files ?? []).length > 0 && !scored.has(o.order)).map((o) => o.order);
 	return { ids: wanted.slice(0, OWN_RUNS_READ), cut: wanted.length > OWN_RUNS_READ };
 }

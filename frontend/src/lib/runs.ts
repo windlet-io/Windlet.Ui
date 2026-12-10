@@ -95,6 +95,9 @@ export function repositoryOf(image: string): string {
 	return colon < 0 ? bare : bare.slice(0, colon);
 }
 
+export const OWN_GROUPS_READ = 3;
+export const OWN_RUNS_LISTED = 12;
+
 export function ownRunGroups(orders: Order[], templateImages: string[]): OwnRunGroup[] {
 	const templates = new Set(templateImages.map(repositoryOf));
 	const groups = new Map<string, Order[]>();
@@ -103,11 +106,12 @@ export function ownRunGroups(orders: Order[], templateImages: string[]): OwnRunG
 		const repository = repositoryOf(o.image);
 		if (templates.has(repository)) continue;
 		const listed = groups.get(repository) ?? [];
-		if (listed.length < TRAINING_RUNS_LISTED) groups.set(repository, [...listed, o]);
+		if (!groups.has(repository) && groups.size >= OWN_GROUPS_READ) continue;
+		if (listed.length < OWN_RUNS_LISTED) groups.set(repository, [...listed, o]);
 	}
 	return [...groups].map(([repository, listed]) => ({ name: `own:${repository}`, title: repository.slice(repository.lastIndexOf('/') + 1), orders: listed }));
 }
 
 export function asOwnRuns(runs: TrainingRun[], group: OwnRunGroup): TrainingRun[] {
-	return runs.map((r) => ({ ...r, template: group.name, name: argsLine(group.orders.find((o) => o.order === r.order)?.args) ?? r.name }));
+	return runs.filter((r) => r.points.length > 0).map((r) => ({ ...r, template: group.name, name: argsLine(group.orders.find((o) => o.order === r.order)?.args) ?? r.name }));
 }
