@@ -102,6 +102,19 @@ describe('the models list (Windlet.Ui#276)', () => {
 		expect(list.chips).toEqual(['synion', 'v5']);
 	});
 
+	it('is empty only when no model is left to read, so a page emptied by untagging still offers the next', async () => {
+		const list = new ModelsList(() => PATH);
+		list.filter('v5');
+		expect(list.empty).toBe(false);
+		list.loaded(listed([model('a', ['v5'])], 'cursor-1', ['v5']));
+		await list.setTag(list.rows[0]!, 'v5', false);
+		expect(list.rows).toEqual([]);
+		expect(list.listing?.next).toBe('cursor-1');
+		expect(list.empty).toBe(false);
+		list.loaded(listed([], null, []));
+		expect(list.empty).toBe(true);
+	});
+
 	it('keeps a chip when a model it has not read may still hold the tag, and adds one for a tag given', async () => {
 		const list = new ModelsList(() => PATH);
 		list.loaded(listed([model('a', ['v5'])], 'cursor-1', ['v5']));

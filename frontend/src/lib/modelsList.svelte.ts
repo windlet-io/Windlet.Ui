@@ -27,6 +27,10 @@ export class ModelsList {
 		return chipsOf(this.known, this.rows, this.tag);
 	}
 
+	get empty(): boolean {
+		return this.listing !== null && this.listing.rows.length === 0 && this.listing.next === null;
+	}
+
 	get reading(): boolean {
 		return this.listing !== null && this.readingOf === this.listing.of;
 	}

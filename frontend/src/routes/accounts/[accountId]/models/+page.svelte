@@ -92,12 +92,12 @@
 			</div>
 		{/if}
 		{#if list.problem}<p class="error" role="alert">{list.problem}</p>{/if}
-		{#if list.listing && list.rows.length === 0}
+		{#if list.empty}
 			<EmptyState
 				title={list.tag ? `No models tagged ${list.tag}` : 'No models yet'}
 				description={list.tag ? 'Tag one from the full list.' : 'An order that writes a model to /output lists it here once its output is stored, and so does a folder uploaded under models/ holding one, or a results.md.'}
 			/>
-		{:else if list.listing}
+		{:else if list.listing && list.rows.length > 0}
 			<div class="table-scroll" {@attach fitTable}>
 				<table class="data-table">
 					<thead><tr><th>Model</th><th>Tags</th><th>Stored</th><th>Kept</th><th></th></tr></thead>
@@ -147,9 +147,9 @@
 					</tbody>
 				</table>
 			</div>
-			{#if list.listing.next}
-				<button class="btn-secondary more" type="button" disabled={list.reading} onclick={() => list.more()}>{list.reading ? 'Reading…' : 'Show more'}</button>
-			{/if}
+		{/if}
+		{#if list.listing?.next}
+			<button class="btn-secondary more" type="button" disabled={list.reading} onclick={() => list.more()}>{list.reading ? 'Reading…' : 'Show more'}</button>
 		{/if}
 	</ContentCard>
 {/if}
