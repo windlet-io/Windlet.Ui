@@ -16,6 +16,10 @@ export function resultsBytesOf(markdown: string): number {
 	return new TextEncoder().encode(markdown).length;
 }
 
+export function readKeyOf(at: { path: string; ended: boolean; outputState: string | null; setAt: string | null }): string {
+	return JSON.stringify([at.path, at.ended, at.outputState, at.setAt]);
+}
+
 export function unreadNote(unread: string | null): string | null {
 	const why = unread?.trim().replace(/\.+$/, '') ?? '';
 	return why.length === 0 ? null : `The run left a results.md that is not shown: ${why}.`;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import createDOMPurify from 'dompurify';
 import { JSDOM } from 'jsdom';
-import { imageMimeOf, outputPathOf, renderResults, RESULTS_MAX_BYTES, resultsBytesOf, unreadNote } from './results';
+import { imageMimeOf, outputPathOf, readKeyOf, renderResults, RESULTS_MAX_BYTES, resultsBytesOf, unreadNote } from './results';
 
 const purify = createDOMPurify(new JSDOM('').window);
 const render = (markdown: string) => renderResults(markdown, purify);
@@ -86,5 +86,15 @@ describe('unreadNote', () => {
 		expect(unreadNote('its results.md is not valid UTF-8.  ')).toBe('The run left a results.md that is not shown: its results.md is not valid UTF-8.');
 		expect(unreadNote(null)).toBeNull();
 		expect(unreadNote('  ')).toBeNull();
+	});
+});
+
+describe('readKeyOf', () => {
+	it('changes with the order, its end, its output or when results were set, so each reads them again', () => {
+		const at = { path: '/accounts/a/orders/o-1', ended: true, outputState: 'stored', setAt: null };
+		const key = readKeyOf(at);
+		expect(readKeyOf({ ...at })).toBe(key);
+		for (const moved of [{ path: '/accounts/a/orders/o-2' }, { ended: false }, { outputState: 'forgotten' }, { setAt: '2026-12-10T10:00:00.000Z' }])
+			expect(readKeyOf({ ...at, ...moved })).not.toBe(key);
 	});
 });

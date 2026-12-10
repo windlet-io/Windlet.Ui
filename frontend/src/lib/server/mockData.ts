@@ -184,6 +184,7 @@ function orderOf(run: Run): Order {
 		receipt: { size: run.size, price_per_second: mockSizePrice(run.size), currency: MOCK_CURRENCY },
 		output_state: outputStateOf(run),
 		results_set_at: setResults.get(run.order)?.at ?? null,
+		results_bytes: setResults.has(run.order) ? new TextEncoder().encode(setResults.get(run.order)!.markdown).length : null,
 		billed: billedOf(run)
 	};
 }

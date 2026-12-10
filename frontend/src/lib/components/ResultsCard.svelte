@@ -7,7 +7,7 @@
 	import { formatTime } from '#lib/format.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { outputFilePath, readOutputFile, readsAlone } from '#lib/outputFile.js';
-	import { imageMimeOf, renderResults, RESULTS_IMAGE_MAX_BYTES, RESULTS_IMAGES_MOST, RESULTS_MAX_BYTES, resultsBytesOf, unreadNote } from '#lib/results.js';
+	import { imageMimeOf, renderResults, RESULTS_IMAGE_MAX_BYTES, RESULTS_IMAGES_MOST, RESULTS_MAX_BYTES, resultsBytesOf, readKeyOf, unreadNote } from '#lib/results.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 	import ConfirmModal from './ConfirmModal.svelte';
 	import ContentCard from './ContentCard.svelte';
@@ -29,6 +29,7 @@
 	let picker = $state<HTMLInputElement | null>(null);
 	let body = $state<HTMLDivElement | null>(null);
 	let readFor: string | undefined;
+	let readPath: string | undefined;
 
 	const html = $derived(browser && results?.markdown ? renderResults(results.markdown, DOMPurify) : '');
 	const note = $derived(unreadNote(results?.unread ?? null));
@@ -44,9 +45,13 @@
 	}
 
 	$effect(() => {
-		const now = `${ended}:${outputState}:${setAt}`;
+		const now = readKeyOf({ path, ended, outputState, setAt });
 		if (now === readFor) return;
 		readFor = now;
+		if (path !== readPath) {
+			readPath = path;
+			results = null;
+		}
 		void read();
 	});
 

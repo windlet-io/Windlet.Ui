@@ -166,6 +166,7 @@ export interface Order {
 	landed_bytes?: number;
 	output_state?: OutputState;
 	results_set_at?: string | null;
+	results_bytes?: number | null;
 	billed?: OrderBilled | null;
 	node?: string | null;
 	device?: string | null;

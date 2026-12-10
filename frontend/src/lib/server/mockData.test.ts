@@ -208,6 +208,7 @@ describe("the mock order results (Windlet.Ui#271)", () => {
 		expect(mockOrderResults('o-0901', NOW)?.source).toBe('run');
 		expect(mockSetOrderResults('o-0901', '# Mine', 'c-3', NOW)).toEqual({ id: 'c-3', correlationId: 'c-3' });
 		expect(mockSetOrderResults('o-0901', '', 'c-4', NOW)).toEqual({ id: 'c-4', correlationId: 'c-4' });
+		expect(mockOrders(NOW).orders.find((o) => o.order === 'o-0901')?.results_set_at).toBeNull();
 		expect(mockOrderResults('o-0901', NOW)?.source).toBe('run');
 	});
 });
