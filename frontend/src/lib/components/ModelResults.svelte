@@ -24,16 +24,18 @@
 		results?.source === 'set' ? `Added to its order${results.set_at ? ` ${formatTime(results.set_at)}` : ''}` : results?.source === 'upload' ? "The results.md uploaded into the model's folder" : "The results.md the run left in the model's folder"
 	);
 
+	const prefix = $derived(model.model);
+
 	$effect(() => {
-		const asked = model.model;
+		const asked = prefix;
 		results = null;
 		failed = false;
 		fetchOwn<ModelResults>(`${path}?model=${encodeURIComponent(asked)}`).then(
 			(r) => {
-				if (asked === model.model) results = r;
+				if (asked === prefix) results = r;
 			},
 			() => {
-				if (asked === model.model) failed = true;
+				if (asked === prefix) failed = true;
 			}
 		);
 	});

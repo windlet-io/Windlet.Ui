@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import type { AccountModel, AccountModels } from '#lib/apiTypes.js';
 	import ContentCard from '#lib/components/ContentCard.svelte';
@@ -13,7 +13,7 @@
 	import { formatTime, shortId } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { MODEL_NAME_MAX } from '#lib/models.js';
-	import { isModelTag, MODEL_TAGS_MOST, modelsQuery, placeOf, TAG_RULE, tagOf, tagsAcross, withTag } from '#lib/modelsPage.js';
+	import { isModelTag, type Listing, listingOf, MODEL_TAGS_MOST, modelsQuery, placeOf, stale, TAG_RULE, tagOf, tagsAcross, withMore, withRow, withTag } from '#lib/modelsPage.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 
@@ -22,8 +22,7 @@
 	const path = $derived(accountHref(accountId, 'models'));
 
 	let tag = $state<string | null>(null);
-	let more = $state<AccountModel[]>([]);
-	let next = $state<string | null>(null);
+	let listing = $state<Listing | null>(null);
 	let reading = $state(false);
 	let open = $state<string | null>(null);
 	let adding = $state<string | null>(null);
@@ -32,7 +31,17 @@
 	let working = $state<string | null>(null);
 	let known = $state<string[]>([]);
 
-	const models = $derived([...(res.data?.models ?? []), ...more]);
+	const models = $derived(listing?.rows ?? []);
+	const next = $derived(listing?.next ?? null);
+
+	$effect(() => {
+		const data = res.data;
+		if (!data) return;
+		untrack(() => {
+			listing = listingOf(data, listing);
+			if (tag === null) known = tagsAcross(data.models, null);
+		});
+	});
 	const tags = $derived([...new Set([...tagsAcross(models, tag), ...known])].sort());
 
 	onMount(() => {
@@ -43,14 +52,8 @@
 	});
 
 	function read() {
-		more = [];
-		return res.load(
-			() => `${page.url.pathname}${modelsQuery(tag, null)}`,
-			(data) => {
-				next = data.next;
-				if (tag === null) known = tagsAcross(data.models, null);
-			}
-		);
+		if (listing) listing = stale(listing);
+		return res.load(() => `${page.url.pathname}${modelsQuery(tag, null)}`);
 	}
 
 	function filter(to: string | null) {
@@ -61,12 +64,12 @@
 	}
 
 	async function readMore() {
-		if (!next || reading) return;
+		if (!listing?.next || reading) return;
+		const of = listing.of;
 		reading = true;
 		try {
-			const page = await fetchOwn<AccountModels>(`${path}${modelsQuery(tag, next)}`);
-			more = [...more, ...page.models];
-			next = page.next;
+			const page = await fetchOwn<AccountModels>(`${path}${modelsQuery(tag, listing.next)}`);
+			if (listing) listing = withMore(listing, of, page);
 		} catch (err) {
 			refused(err, 'The next models could not be read. Try again.');
 		} finally {
@@ -82,8 +85,7 @@
 	}
 
 	function changed(model: AccountModel) {
-		if (res.data) res.data = { ...res.data, models: res.data.models.map((m) => (m.model === model.model ? model : m)) };
-		more = more.map((m) => (m.model === model.model ? model : m));
+		if (listing) listing = withRow(listing, model);
 	}
 
 	async function rename(model: AccountModel, name: string): Promise<string | null> {
@@ -135,7 +137,7 @@
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => read()} signInBody="Sign in to see your account's models." />
 
-{#if res.data}
+{#if listing}
 	<ContentCard title="Models" subtitle="Trained here or uploaded, the newest stored first" info>
 		{#if tags.length > 0}
 			<div class="filter" role="group" aria-label="Show models with a tag">

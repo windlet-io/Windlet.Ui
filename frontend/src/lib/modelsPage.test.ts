@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AccountModel } from './apiTypes';
-import { folderOf, imageOf, isModelPrefix, isModelTag, modelsQuery, placeOf, tagOf, tagsAcross, withTag } from './modelsPage';
+import { folderOf, imageOf, isModelPrefix, isModelTag, listingOf, modelsQuery, placeOf, stale, tagOf, tagsAcross, withMore, withRow, withTag } from './modelsPage';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -57,5 +57,27 @@ describe('the models page (Windlet.Ui#276)', () => {
 		expect(modelsQuery(null, null)).toBe('');
 		expect(modelsQuery('v5', null)).toBe('?tag=v5');
 		expect(modelsQuery('v5', '2026-12-10T10:00:00.0000000Z|models/x/')).toBe('?tag=v5&after=2026-12-10T10%3A00%3A00.0000000Z%7Cmodels%2Fx%2F');
+	});
+
+	it('starts the list again on every read, so a reread after Show more neither keeps old pages nor lists a row twice', () => {
+		const a = model({ model: 'models/a/' }), b = model({ model: 'models/b/' }), c = model({ model: 'models/c/' });
+		const first = listingOf({ models: [a, b], next: 'cursor-1' }, null);
+		const two = withMore(first, first.of, { models: [b, c], next: null });
+		expect(two.rows.map((m) => m.model)).toEqual(['models/a/', 'models/b/', 'models/c/']);
+		expect(two.next).toBeNull();
+		const reread = listingOf({ models: [model({ model: 'models/new/' }), a], next: 'cursor-2' }, two);
+		expect(reread.rows.map((m) => m.model)).toEqual(['models/new/', 'models/a/']);
+		expect(reread.next).toBe('cursor-2');
+		expect(withRow(reread, { ...a, name: 'Mine' }).rows[1]?.name).toBe('Mine');
+	});
+
+	it('drops a page asked for before the list was read again or filtered, so another tag never gets its rows', () => {
+		const first = listingOf({ models: [model({ model: 'models/a/' })], next: 'cursor-1' }, null);
+		const asked = first.of;
+		const filtered = stale(first);
+		expect(filtered.next).toBeNull();
+		expect(withMore(filtered, asked, { models: [model({ model: 'models/untagged/' })], next: 'cursor-2' })).toBe(filtered);
+		const tagged = listingOf({ models: [model({ model: 'models/v5/' })], next: null }, filtered);
+		expect(withMore(tagged, asked, { models: [model({ model: 'models/untagged/' })], next: 'cursor-2' })).toBe(tagged);
 	});
 });

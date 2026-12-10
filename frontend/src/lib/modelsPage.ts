@@ -1,4 +1,4 @@
-import type { AccountModel } from './apiTypes';
+import type { AccountModel, AccountModels } from './apiTypes';
 
 export const MODELS_PAGE = 50;
 export const MODEL_PREFIX_MAX = 1100;
@@ -59,4 +59,28 @@ export function modelsQuery(tag: string | null, after: string | null): string {
 	if (after) q.set('after', after);
 	const s = q.toString();
 	return s ? `?${s}` : '';
+}
+
+export interface Listing {
+	rows: AccountModel[];
+	next: string | null;
+	of: number;
+}
+
+export function listingOf(data: AccountModels, before: Listing | null): Listing {
+	return { rows: data.models, next: data.next, of: (before?.of ?? 0) + 1 };
+}
+
+export function stale(listing: Listing): Listing {
+	return { rows: listing.rows, next: null, of: listing.of + 1 };
+}
+
+export function withMore(listing: Listing, of: number, page: AccountModels): Listing {
+	if (listing.of !== of) return listing;
+	const shown = new Set(listing.rows.map((m) => m.model));
+	return { rows: [...listing.rows, ...page.models.filter((m) => !shown.has(m.model))], next: page.next, of };
+}
+
+export function withRow(listing: Listing, model: AccountModel): Listing {
+	return { ...listing, rows: listing.rows.map((m) => (m.model === model.model ? model : m)) };
 }
