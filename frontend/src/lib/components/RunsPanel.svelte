@@ -90,6 +90,7 @@
 				{/each}
 			</ul>
 		{/if}
+		{#if res.data.incomplete}<p class="muted note">Only your own images' newest runs are listed, or they could not all be read; your agent reads any run with get-training-runs.</p>{/if}
 	</ContentCard>
 
 	{#if chosen.length > 0}
@@ -113,6 +114,11 @@
 {/if}
 
 <style>
+	.note {
+		margin: 8px 0 0;
+		font-size: 0.8rem;
+	}
+
 	.template {
 		display: flex;
 		flex-wrap: wrap;

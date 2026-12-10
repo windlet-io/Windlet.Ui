@@ -82,6 +82,11 @@ describe("a team's own models (Windlet.Ui#272)", () => {
 		expect(own.models.map((m) => [m.order, m.best?.value, m.readers[0]])).toEqual([[TRAINED, 0.85, { order: 'r1', data: 'data/eval/', measured: true, best: 1.1 }]]);
 		expect(own.evals).toEqual(['data/eval/']);
 		expect(own.incomplete).toBe(false);
+		const full = servingApi(API, ME, {
+			[NAMED('adapter_config.json')]: () => answer(200, { objects: [], outputs: [] }),
+			[`${QUERIES}/get-model-scores?limit=200`]: () => answer(200, { scores: Array.from({ length: 200 }, (_, i) => ({ order: `s-${i}`, scorer: null, measures: {} })) })
+		});
+		expect(((await (await readOwnModels(event(asFetch(full), '/own-models'))).json()) as OwnModels).incomplete, 'a full page of scores may hide more').toBe(true);
 	});
 });
 

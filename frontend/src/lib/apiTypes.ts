@@ -441,6 +441,7 @@ export interface RunTemplate {
 export interface TrainingRuns {
 	runs: TrainingRun[];
 	templates: RunTemplate[];
+	incomplete?: boolean;
 }
 
 export interface Models {

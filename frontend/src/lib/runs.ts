@@ -82,12 +82,6 @@ export function runChartsOf(runs: TrainingRun[], measures: TemplateMeasure[] = [
 	});
 }
 
-export interface OwnRunGroup {
-	name: string;
-	title: string;
-	orders: Order[];
-}
-
 export function repositoryOf(image: string): string {
 	const bare = image.split('@')[0]!;
 	const slash = bare.lastIndexOf('/');
@@ -95,23 +89,26 @@ export function repositoryOf(image: string): string {
 	return colon < 0 ? bare : bare.slice(0, colon);
 }
 
+export const OWN_ORDERS_PROBED = 36;
 export const OWN_GROUPS_READ = 3;
 export const OWN_RUNS_LISTED = 12;
 
-export function ownRunGroups(orders: Order[], templateImages: string[]): OwnRunGroup[] {
-	const templates = new Set(templateImages.map(repositoryOf));
-	const groups = new Map<string, Order[]>();
-	for (const o of orders) {
-		if (!o.image || (o.outcome !== 'finished' && o.outcome !== 'stopped')) continue;
-		const repository = repositoryOf(o.image);
-		if (templates.has(repository)) continue;
-		const listed = groups.get(repository) ?? [];
-		if (!groups.has(repository) && groups.size >= OWN_GROUPS_READ) continue;
-		if (listed.length < OWN_RUNS_LISTED) groups.set(repository, [...listed, o]);
-	}
-	return [...groups].map(([repository, listed]) => ({ name: `own:${repository}`, title: repository.slice(repository.lastIndexOf('/') + 1), orders: listed }));
+export function ownCandidates(orders: Order[], catalogued: string[]): { orders: Order[]; cut: boolean } {
+	const known = new Set(catalogued.map(repositoryOf));
+	const ended = orders.filter((o) => !!o.image && (o.outcome === 'finished' || o.outcome === 'stopped') && !known.has(repositoryOf(o.image)));
+	return { orders: ended.slice(0, OWN_ORDERS_PROBED), cut: ended.length > OWN_ORDERS_PROBED };
 }
 
-export function asOwnRuns(runs: TrainingRun[], group: OwnRunGroup): TrainingRun[] {
-	return runs.filter((r) => r.points.length > 0).map((r) => ({ ...r, template: group.name, name: argsLine(group.orders.find((o) => o.order === r.order)?.args) ?? r.name }));
+export function ownRunsOf(runs: TrainingRun[], candidates: Order[]): { runs: TrainingRun[]; groups: { name: string; title: string }[] } {
+	const runOf = new Map(runs.filter((r) => r.points.length > 0).map((r) => [r.order, r]));
+	const kept = new Map<string, TrainingRun[]>();
+	for (const o of candidates) {
+		const r = runOf.get(o.order);
+		if (!r || !o.image) continue;
+		const repository = repositoryOf(o.image);
+		const listed = kept.get(repository) ?? [];
+		if (!kept.has(repository) && kept.size >= OWN_GROUPS_READ) continue;
+		if (listed.length < OWN_RUNS_LISTED) kept.set(repository, [...listed, { ...r, template: `own:${repository}`, name: argsLine(o.args) ?? r.name }]);
+	}
+	return { runs: [...kept.values()].flat(), groups: [...kept.keys()].map((repository) => ({ name: `own:${repository}`, title: repository.slice(repository.lastIndexOf('/') + 1) })) };
 }

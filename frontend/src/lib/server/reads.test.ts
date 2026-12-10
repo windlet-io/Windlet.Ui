@@ -546,15 +546,13 @@ describe('the account reads', () => {
 		const couch = `${QUERIES}/get-training-runs?template=couch&limit=20`;
 		const bugs = `${QUERIES}/get-training-runs?template=planted-bugs&limit=20`;
 		const orders = `${QUERIES}/get-orders?limit=500`;
-		const own = `${QUERIES}/get-training-runs?orders=o-3`;
-		const silent = `${QUERIES}/get-training-runs?orders=o-6`;
+		const own = `${QUERIES}/get-training-runs?orders=${encodeURIComponent('o-3,o-6')}`;
 		let ordersRefused = false;
 		let refused = false;
 		const fetchFn = servingApi(API, ME, {
 			[`${QUERIES}/get-templates`]: () => answer(200, templates),
 			[orders]: () => (ordersRefused ? answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } }) : answer(200, { orders: [{ order: 'o-3', image: 'r/team/own:1', outcome: 'finished', args: ['--epochs', '1'] }, { order: 'o-4', image: 'r/windlet/chat:1', outcome: 'stopped' }, { order: 'o-5', image: 'r/windlet/score:1', outcome: 'finished' }, { order: 'o-6', image: 'busybox:1.37', outcome: 'finished' }] })),
-			[own]: () => answer(200, { runs: [{ order: 'o-3', template: null, name: 'Order o-3', points: [{ step: 0, values: {} }] }] }),
-			[silent]: () => answer(200, { runs: [{ order: 'o-6', template: null, name: 'Order o-6', points: [] }] }),
+			[own]: () => answer(200, { runs: [{ order: 'o-3', template: null, name: 'Order o-3', points: [{ step: 0, values: {} }] }, { order: 'o-6', template: null, name: 'Order o-6', points: [] }] }),
 			[couch]: () => answer(200, { runs: [{ order: 'o-1', template: 'couch' }] }),
 			[bugs]: () => (refused ? answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } }) : answer(200, { runs: [{ order: 'o-2', template: 'planted-bugs' }] }))
 		});
@@ -568,12 +566,14 @@ describe('the account reads', () => {
 				{ name: 'couch', title: 'Train', measures },
 				{ name: 'planted-bugs', title: 'Fine-tune', measures },
 				{ name: 'own:r/team/own', title: 'own', measures: [] }
-			]
+			],
+			incomplete: false
 		});
-		expect(asked(fetchFn).sort(), 'a model server or a scorer image is no own image, and one with no training line is left out').toEqual([`${QUERIES}/get-orders?limit=500`, `${QUERIES}/get-templates`, own, silent, couch, bugs].sort());
+		expect(asked(fetchFn).sort(), 'a model server or a scorer image is no own image, and one with no training line is left out').toEqual([`${QUERIES}/get-orders?limit=500`, `${QUERIES}/get-templates`, own, couch, bugs].sort());
 
 		ordersRefused = true;
-		expect(((await (await readTrainingRuns(eventFor(asFetch(fetchFn), '/playground/runs'))).json()) as { runs: unknown[] }).runs, 'the template runs still shown').toHaveLength(2);
+		const partial = (await (await readTrainingRuns(eventFor(asFetch(fetchFn), '/playground/runs'))).json()) as { runs: unknown[]; incomplete: boolean };
+		expect([partial.runs.length, partial.incomplete], 'the template runs still shown, and that the rest could not be read').toEqual([2, true]);
 		ordersRefused = false;
 
 		refused = true;

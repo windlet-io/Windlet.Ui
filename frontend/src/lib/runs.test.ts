@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Order, TemplateMeasure, TrainingRun } from './apiTypes';
-import { asOwnRuns, colorOf, differingOf, firstPicks, ownRunGroups, repositoryOf, labelsOf, picksIn, runChartsOf, RUNS_COMPARED_MAX, stepsOf, templateIn, templatesOf, togglePick } from './runs';
+import { colorOf, differingOf, firstPicks, labelsOf, OWN_GROUPS_READ, OWN_ORDERS_PROBED, OWN_RUNS_LISTED, ownCandidates, ownRunsOf, picksIn, repositoryOf, runChartsOf, RUNS_COMPARED_MAX, stepsOf, templateIn, templatesOf, togglePick } from './runs';
 
 function run(order: string, over: Partial<TrainingRun> = {}, values: Record<string, string> = {}): TrainingRun {
 	const args = { '--learning-rate': '0.001', '--dropout': '0.2', '--input-data-path': '/input/shakespeare.txt', ...values };
@@ -108,32 +108,41 @@ describe('runs side by side', () => {
 
 describe("a team's own image's runs (Windlet.Ui#272)", () => {
 	const order = (id: string, image: string, outcome: string | null, args: string[] = []) => ({ order: id, image, outcome, args }) as unknown as Order;
+	const run = (id: string, points = 1) => ({ order: id, template: null, name: `Order ${id}`, arguments: [], phase: 'ended', outcome: 'finished', queued_at: '', ended_at: null, points: Array.from({ length: points }, (_, step) => ({ step, values: {} })), best: null, cut: false });
 
-	it('groups the runs that ended by their image, apart from the templates, newest first', () => {
-		const groups = ownRunGroups(
+	it('reads the ended runs of images no template, server or scorer runs, newest first, a bounded few', () => {
+		const { orders, cut } = ownCandidates(
 			[
 				order('a', 'registry.windlet.io/t/synion-finetune:resume-1@sha256:61b2', 'finished'),
-				order('b', 'registry.windlet.io/t/synion-finetune@sha256:fdc8', 'finished'),
 				order('c', 'registry.windlet.io/t/synion-finetune:resume-1', null),
 				order('d', 'registry.windlet.io/playground/couch@sha256:0e66', 'finished'),
 				order('e', 'busybox:1.36', 'stopped')
 			],
 			['registry.windlet.io/playground/couch@sha256:1111']
 		);
-		expect(groups.map((g) => [g.name, g.title, g.orders.map((o) => o.order)])).toEqual([
-			['own:registry.windlet.io/t/synion-finetune', 'synion-finetune', ['a', 'b']],
-			['own:busybox', 'busybox', ['e']]
-		]);
+		expect([orders.map((o) => o.order), cut]).toEqual([['a', 'e'], false]);
+		const many = Array.from({ length: OWN_ORDERS_PROBED + 1 }, (_, i) => order(`o-${i}`, 'r/t/x:1', 'finished'));
+		expect(ownCandidates(many, []).orders).toHaveLength(OWN_ORDERS_PROBED);
+		expect(ownCandidates(many, []).cut).toBe(true);
 		expect(repositoryOf('localhost:5187/t/x:1')).toBe('localhost:5187/t/x');
 	});
 
-	it('names each run by the args it was sent, under its image', () => {
-		const group = { name: 'own:r/x', title: 'x', orders: [order('a', 'r/x:1', 'finished', ['--epochs', '1'])] };
-		const run = { order: 'a', template: null, name: 'Order a', arguments: [], phase: 'ended', outcome: 'finished', queued_at: '', ended_at: null, points: [{ step: 0, values: {} }], best: null, cut: false };
-		expect(asOwnRuns([run, { ...run, order: 'b' }], group).map((r) => [r.template, r.name])).toEqual([
-			['own:r/x', '--epochs 1'],
-			['own:r/x', 'Order a']
+	it('groups by image only the runs that printed a training line, so a tool image takes no place, each named by its args', () => {
+		const candidates = [order('t1', 'busybox:1', 'finished'), order('t2', 'r/t/probe:1', 'finished'), order('t3', 'r/t/prep:1', 'finished'), order('f1', 'r/t/finetune:2', 'finished', ['--epochs', '1']), order('f2', 'r/t/finetune@sha256:aa', 'finished')];
+		const own = ownRunsOf([run('t1', 0), run('t2', 0), run('t3', 0), run('f1'), run('f2')], candidates);
+		expect(own.groups).toEqual([{ name: 'own:r/t/finetune', title: 'finetune' }]);
+		expect(own.runs.map((r) => [r.order, r.template, r.name])).toEqual([
+			['f1', 'own:r/t/finetune', '--epochs 1'],
+			['f2', 'own:r/t/finetune', 'Order f2']
 		]);
-		expect(asOwnRuns([{ ...run, points: [] }], group), 'a run with no training line').toEqual([]);
+	});
+
+	it('keeps the newest few images and runs of each', () => {
+		const images = Array.from({ length: OWN_GROUPS_READ + 1 }, (_, i) => order(`i-${i}`, `r/t/m${i}:1`, 'finished'));
+		const runsOfOne = Array.from({ length: OWN_RUNS_LISTED + 1 }, (_, i) => order(`r-${i}`, 'r/t/m0:1', 'finished'));
+		const candidates = [...runsOfOne, ...images];
+		const own = ownRunsOf(candidates.map((o) => run(o.order)), candidates);
+		expect(own.groups.map((g) => g.title)).toEqual(['m0', 'm1', 'm2']);
+		expect(own.runs.filter((r) => r.template === 'own:r/t/m0')).toHaveLength(OWN_RUNS_LISTED);
 	});
 });

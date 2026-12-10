@@ -9,7 +9,7 @@ import { loadableOf } from '#lib/models.js';
 import { PATH_MAX } from '#lib/outputFile.js';
 import { resumeNamesOf, RUNS_READ, runsOf } from '#lib/resume.js';
 import { OWN_ORDERS_READ } from '#lib/ownModels.js';
-import { asOwnRuns, ownRunGroups, RUNS_COMPARED_MAX, TRAINING_RUNS_LISTED } from '#lib/runs.js';
+import { ownCandidates, ownRunsOf, RUNS_COMPARED_MAX, TRAINING_RUNS_LISTED } from '#lib/runs.js';
 import { emptyUsage } from './empty';
 import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockModelServers, mockNodeDetail, mockNodes, mockObjectUrl, mockOverview, mockPlayground, mockStorage, mockSupportThread } from './mockData';
 import { ACCOUNT_BOUND, proxyQueries, proxyRead } from './proxy';
@@ -226,19 +226,21 @@ export function readTrainingRuns(event: RequestEvent): Promise<Response> {
 			const templates = (offered.templates ?? []).filter((t) => (t.measures?.length ?? 0) > 0).map((t) => ({ name: t.name, title: t.title, measures: t.measures ?? [] }));
 			const catalogued = [...(offered.templates ?? []), ...(offered.servers ?? []), ...(offered.scorers ?? [])].flatMap((t) => (t.image ? [t.image] : []));
 			const ownRuns = async () => {
-				const groups = ownRunGroups((await run<AccountOrders>('get-orders', { limit: String(OWN_ORDERS_READ) })).orders, catalogued);
-				const batches = groups.flatMap((g) => Array.from({ length: Math.ceil(g.orders.length / RUNS_COMPARED_MAX) }, (_, i) => ({ group: g, ids: g.orders.slice(i * RUNS_COMPARED_MAX, (i + 1) * RUNS_COMPARED_MAX).map((o) => o.order) })));
-				const runs = (await Promise.all(batches.map((b) => run<{ runs?: TrainingRun[] }>('get-training-runs', { orders: b.ids.join(',') }).then((r) => asOwnRuns(r.runs ?? [], b.group))))).flat();
-				return { runs, groups: groups.filter((g) => runs.some((r) => r.template === g.name)) };
+				const listed = (await run<AccountOrders>('get-orders', { limit: String(OWN_ORDERS_READ) })).orders;
+				const candidates = ownCandidates(listed, catalogued);
+				const ids = candidates.orders.map((o) => o.order);
+				const batches = Array.from({ length: Math.ceil(ids.length / RUNS_COMPARED_MAX) }, (_, i) => ids.slice(i * RUNS_COMPARED_MAX, (i + 1) * RUNS_COMPARED_MAX));
+				const read = await Promise.all(batches.map((b) => run<{ runs?: TrainingRun[] }>('get-training-runs', { orders: b.join(',') })));
+				return { ...ownRunsOf(read.flatMap((r) => r.runs ?? []), candidates.orders), incomplete: candidates.cut || listed.length >= OWN_ORDERS_READ };
 			};
 			const [runs, own] = await Promise.all([
 				Promise.all(templates.map((t) => run<{ runs?: TrainingRun[] }>('get-training-runs', { template: t.name, limit: String(TRAINING_RUNS_LISTED) }))),
 				ownRuns().catch((err: unknown) => {
 					console.error(`[proxy] ${event.url.pathname}: your own images' runs could not be read, so only the templates' are shown: ${err instanceof Error ? err.message : String(err)}`);
-					return { runs: [], groups: [] };
+					return { runs: [], groups: [], incomplete: true };
 				})
 			]);
-			return { runs: [...runs.flatMap((r) => r.runs ?? []), ...own.runs], templates: [...templates, ...own.groups.map((g) => ({ name: g.name, title: g.title, measures: [] }))] };
+			return { runs: [...runs.flatMap((r) => r.runs ?? []), ...own.runs], templates: [...templates, ...own.groups.map((g) => ({ ...g, measures: [] }))], incomplete: own.incomplete };
 		},
 		mock: () => ({ runs: [], templates: [] }),
 		anonymous: ACCOUNT_BOUND
