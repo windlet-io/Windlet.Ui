@@ -231,7 +231,8 @@ export function readTrainingRuns(event: RequestEvent): Promise<Response> {
 				const ids = candidates.orders.map((o) => o.order);
 				const batches = Array.from({ length: Math.ceil(ids.length / RUNS_COMPARED_MAX) }, (_, i) => ids.slice(i * RUNS_COMPARED_MAX, (i + 1) * RUNS_COMPARED_MAX));
 				const read = await Promise.all(batches.map((b) => run<{ runs?: TrainingRun[] }>('get-training-runs', { orders: b.join(',') })));
-				return { ...ownRunsOf(read.flatMap((r) => r.runs ?? []), candidates.orders), incomplete: candidates.cut || listed.length >= OWN_ORDERS_READ };
+				const own = ownRunsOf(read.flatMap((r) => r.runs ?? []), candidates.orders);
+				return { runs: own.runs, groups: own.groups, incomplete: own.dropped || candidates.cut || listed.length >= OWN_ORDERS_READ };
 			};
 			const [runs, own] = await Promise.all([
 				Promise.all(templates.map((t) => run<{ runs?: TrainingRun[] }>('get-training-runs', { template: t.name, limit: String(TRAINING_RUNS_LISTED) }))),

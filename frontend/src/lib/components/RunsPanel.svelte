@@ -10,7 +10,7 @@
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { BEST_BY, type MetricChart } from '#lib/metrics.js';
 	import { accountHref } from '#lib/navItems.js';
-	import { colorOf, labelsOf, picksIn, runChartsOf, RUNS_COMPARED_MAX, stepsOf, templateIn, templatesOf, TRAINING_RUNS_LISTED, togglePick } from '#lib/runs.js';
+	import { colorOf, labelsOf, OWN_GROUPS_READ, OWN_RUNS_LISTED, picksIn, runChartsOf, RUNS_COMPARED_MAX, stepsOf, templateIn, templatesOf, TRAINING_RUNS_LISTED, togglePick } from '#lib/runs.js';
 
 	interface Props {
 		accountId: string;
@@ -62,7 +62,7 @@
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => res.load(() => runsPath)} signInBody="Sign in to compare your runs." />
 
 {#if res.data}
-	<ContentCard title="Your runs" subtitle={`Each template's, and each of your own images', newest ${TRAINING_RUNS_LISTED} runs that finished or were stopped. Pick up to ${RUNS_COMPARED_MAX} of one: their curves are laid over each other, each named by the settings it ran with that the others did not.`}>
+	<ContentCard title="Your runs" subtitle={`Each template's newest ${TRAINING_RUNS_LISTED} runs that finished or were stopped, and of your own images the newest ${OWN_GROUPS_READ} that printed training lines, ${OWN_RUNS_LISTED} runs each. Pick up to ${RUNS_COMPARED_MAX} of one: their curves are laid over each other, each named by the settings it ran with that the others did not.`}>
 		{#if listed.length === 0}
 			<EmptyState title="No run yet" description="Train under Train: each run that finishes or is stopped shows here, to compare with the others." />
 		{:else}

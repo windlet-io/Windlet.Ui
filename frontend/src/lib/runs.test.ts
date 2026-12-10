@@ -144,5 +144,7 @@ describe("a team's own image's runs (Windlet.Ui#272)", () => {
 		const own = ownRunsOf(candidates.map((o) => run(o.order)), candidates);
 		expect(own.groups.map((g) => g.title)).toEqual(['m0', 'm1', 'm2']);
 		expect(own.runs.filter((r) => r.template === 'own:r/t/m0')).toHaveLength(OWN_RUNS_LISTED);
+		expect(own.dropped).toBe(true);
+		expect(ownRunsOf([run('a')], [order('a', 'r/t/x:1', 'finished')]).dropped).toBe(false);
 	});
 });

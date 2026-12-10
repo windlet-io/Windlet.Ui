@@ -575,6 +575,20 @@ describe('the account reads', () => {
 		const partial = (await (await readTrainingRuns(eventFor(asFetch(fetchFn), '/playground/runs'))).json()) as { runs: unknown[]; incomplete: boolean };
 		expect([partial.runs.length, partial.incomplete], 'the template runs still shown, and that the rest could not be read').toEqual([2, true]);
 		ordersRefused = false;
+		const served = (ordersAnswer: unknown, ownAnswer?: () => Response) =>
+			asFetch(
+				servingApi(API, ME, {
+					[`${QUERIES}/get-templates`]: () => answer(200, templates),
+					[orders]: () => answer(200, ordersAnswer),
+					[`${QUERIES}/get-training-runs?orders=o-3`]: ownAnswer ?? (() => answer(200, { runs: [] })),
+					[couch]: () => answer(200, { runs: [{ order: 'o-1', template: 'couch' }] }),
+					[bugs]: () => answer(200, { runs: [] })
+				})
+			);
+		const fullPage = (await (await readTrainingRuns(eventFor(served({ orders: Array.from({ length: 500 }, (_, i) => ({ order: `p-${i}`, image: 'r/team/own:1', outcome: null })) }), '/playground/runs'))).json()) as { incomplete: boolean };
+		expect(fullPage.incomplete, 'a full page of orders may hide older runs').toBe(true);
+		const batchRefused = (await (await readTrainingRuns(eventFor(served({ orders: [{ order: 'o-3', image: 'r/team/own:1', outcome: 'finished' }] }, () => answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } })), '/playground/runs'))).json()) as { runs: unknown[]; incomplete: boolean };
+		expect([batchRefused.runs.length, batchRefused.incomplete], 'a refused own read keeps the template runs and says so').toEqual([1, true]);
 
 		refused = true;
 		expect((await readTrainingRuns(eventFor(asFetch(fetchFn), '/playground/runs'))).status).toBe(502);

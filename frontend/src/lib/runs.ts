@@ -99,16 +99,20 @@ export function ownCandidates(orders: Order[], catalogued: string[]): { orders: 
 	return { orders: ended.slice(0, OWN_ORDERS_PROBED), cut: ended.length > OWN_ORDERS_PROBED };
 }
 
-export function ownRunsOf(runs: TrainingRun[], candidates: Order[]): { runs: TrainingRun[]; groups: { name: string; title: string }[] } {
+export function ownRunsOf(runs: TrainingRun[], candidates: Order[]): { runs: TrainingRun[]; groups: { name: string; title: string }[]; dropped: boolean } {
 	const runOf = new Map(runs.filter((r) => r.points.length > 0).map((r) => [r.order, r]));
 	const kept = new Map<string, TrainingRun[]>();
+	let dropped = false;
 	for (const o of candidates) {
 		const r = runOf.get(o.order);
 		if (!r || !o.image) continue;
 		const repository = repositoryOf(o.image);
 		const listed = kept.get(repository) ?? [];
-		if (!kept.has(repository) && kept.size >= OWN_GROUPS_READ) continue;
-		if (listed.length < OWN_RUNS_LISTED) kept.set(repository, [...listed, { ...r, template: `own:${repository}`, name: argsLine(o.args) ?? r.name }]);
+		if ((!kept.has(repository) && kept.size >= OWN_GROUPS_READ) || listed.length >= OWN_RUNS_LISTED) {
+			dropped = true;
+			continue;
+		}
+		kept.set(repository, [...listed, { ...r, template: `own:${repository}`, name: argsLine(o.args) ?? r.name }]);
 	}
-	return { runs: [...kept.values()].flat(), groups: [...kept.keys()].map((repository) => ({ name: `own:${repository}`, title: repository.slice(repository.lastIndexOf('/') + 1) })) };
+	return { runs: [...kept.values()].flat(), groups: [...kept.keys()].map((repository) => ({ name: `own:${repository}`, title: repository.slice(repository.lastIndexOf('/') + 1) })), dropped };
 }
