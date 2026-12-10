@@ -13,7 +13,7 @@
 	import { formatTime, shortId } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { MODEL_NAME_MAX } from '#lib/models.js';
-	import { isModelTag, type Listing, listingOf, MODEL_TAGS_MOST, modelsQuery, placeOf, stale, TAG_RULE, tagOf, tagsAcross, withMore, withRow, withTag } from '#lib/modelsPage.js';
+	import { chipsOf, isModelTag, type Listing, listingOf, MODEL_TAGS_MOST, modelsQuery, placeOf, TAG_RULE, tagOf, withMore, withRow, withTag } from '#lib/modelsPage.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 
@@ -30,6 +30,7 @@
 	let problem = $state('');
 	let working = $state<string | null>(null);
 	let known = $state<string[]>([]);
+	let reads = 0;
 
 	const models = $derived(listing?.rows ?? []);
 	const next = $derived(listing?.next ?? null);
@@ -38,11 +39,11 @@
 		const data = res.data;
 		if (!data) return;
 		untrack(() => {
-			listing = listingOf(data, listing);
-			if (tag === null) known = tagsAcross(data.models, null);
+			listing = listingOf(data, ++reads);
+			known = data.tags;
 		});
 	});
-	const tags = $derived([...new Set([...tagsAcross(models, tag), ...known])].sort());
+	const tags = $derived(chipsOf(known, models, tag));
 
 	onMount(() => {
 		void read();
@@ -52,7 +53,8 @@
 	});
 
 	function read() {
-		if (listing) listing = stale(listing);
+		reads++;
+		listing = null;
 		return res.load(() => `${page.url.pathname}${modelsQuery(tag, null)}`);
 	}
 
@@ -60,6 +62,7 @@
 		if (to === tag) return;
 		tag = to;
 		open = null;
+		problem = '';
 		void read();
 	}
 
@@ -67,21 +70,20 @@
 		if (!listing?.next || reading) return;
 		const of = listing.of;
 		reading = true;
+		problem = '';
 		try {
 			const page = await fetchOwn<AccountModels>(`${path}${modelsQuery(tag, listing.next)}`);
 			if (listing) listing = withMore(listing, of, page);
 		} catch (err) {
-			refused(err, 'The next models could not be read. Try again.');
+			problem = failed(err, 'The next models could not be read. Try again.');
 		} finally {
 			reading = false;
 		}
 	}
 
-	function refused(err: unknown, fallback: string): string {
+	function failed(err: unknown, fallback: string): string {
 		if (err instanceof OwnFetchError && err.status === 401) void recheckSession();
-		const message = err instanceof OwnFetchError && err.status < 500 ? err.message : fallback;
-		problem = message;
-		return message;
+		return err instanceof OwnFetchError && err.status < 500 ? err.message : fallback;
 	}
 
 	function changed(model: AccountModel) {
@@ -94,7 +96,7 @@
 			await res.refresh();
 			return null;
 		} catch (err) {
-			return refused(err, 'The name was not saved. Try again.');
+			return failed(err, 'The name was not saved. Try again.');
 		}
 	}
 
@@ -117,7 +119,7 @@
 			adding = null;
 			draft = '';
 		} catch (err) {
-			refused(err, 'The tag was not saved. Try again.');
+			problem = failed(err, 'The tag was not saved. Try again.');
 		} finally {
 			working = null;
 		}
@@ -196,7 +198,7 @@
 							</tr>
 							{#if open === m.model}
 								<tr class="opened">
-									<td class="wide" colspan="5"><ModelResults model={m} {path} {accountId} /></td>
+									<td class="wide" colspan="5"><ModelResults model={m} readOf={listing.of} {path} {accountId} /></td>
 								</tr>
 							{/if}
 						{/each}

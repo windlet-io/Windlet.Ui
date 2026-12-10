@@ -10,11 +10,12 @@
 
 	interface Props {
 		model: AccountModel;
+		readOf: number;
 		path: string;
 		accountId: string;
 	}
 
-	let { model, path, accountId }: Props = $props();
+	let { model, readOf, path, accountId }: Props = $props();
 
 	let results = $state<ModelResults | null>(null);
 	let failed = $state(false);
@@ -25,17 +26,25 @@
 	);
 
 	const prefix = $derived(model.model);
+	let shownFor: string | null = null;
 
 	$effect(() => {
 		const asked = prefix;
-		results = null;
-		failed = false;
+		void readOf;
+		if (asked !== shownFor) {
+			shownFor = null;
+			results = null;
+			failed = false;
+		}
 		fetchOwn<ModelResults>(`${path}?model=${encodeURIComponent(asked)}`).then(
 			(r) => {
-				if (asked === prefix) results = r;
+				if (asked !== prefix) return;
+				results = r;
+				failed = false;
+				shownFor = asked;
 			},
 			() => {
-				if (asked === prefix) failed = true;
+				if (asked === prefix && shownFor !== asked) failed = true;
 			}
 		);
 	});

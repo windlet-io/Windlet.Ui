@@ -224,6 +224,7 @@ export interface AccountModel {
 export interface AccountModels {
 	models: AccountModel[];
 	next: string | null;
+	tags: string[];
 }
 
 export interface ModelResults {

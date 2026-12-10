@@ -67,12 +67,12 @@ export interface Listing {
 	of: number;
 }
 
-export function listingOf(data: AccountModels, before: Listing | null): Listing {
-	return { rows: data.models, next: data.next, of: (before?.of ?? 0) + 1 };
+export function listingOf(data: AccountModels, of: number): Listing {
+	return { rows: data.models, next: data.next, of };
 }
 
-export function stale(listing: Listing): Listing {
-	return { rows: listing.rows, next: null, of: listing.of + 1 };
+export function chipsOf(known: string[], rows: AccountModel[], chosen: string | null): string[] {
+	return [...new Set([...known, ...tagsAcross(rows, chosen)])].sort();
 }
 
 export function withMore(listing: Listing, of: number, page: AccountModels): Listing {

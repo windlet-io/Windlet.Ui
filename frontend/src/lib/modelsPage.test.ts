@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AccountModel } from './apiTypes';
-import { folderOf, imageOf, isModelPrefix, isModelTag, listingOf, modelsQuery, placeOf, stale, tagOf, tagsAcross, withMore, withRow, withTag } from './modelsPage';
+import { chipsOf, folderOf, imageOf, isModelPrefix, isModelTag, listingOf, modelsQuery, placeOf, tagOf, tagsAcross, withMore, withRow, withTag } from './modelsPage';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -61,23 +61,25 @@ describe('the models page (Windlet.Ui#276)', () => {
 
 	it('starts the list again on every read, so a reread after Show more neither keeps old pages nor lists a row twice', () => {
 		const a = model({ model: 'models/a/' }), b = model({ model: 'models/b/' }), c = model({ model: 'models/c/' });
-		const first = listingOf({ models: [a, b], next: 'cursor-1' }, null);
-		const two = withMore(first, first.of, { models: [b, c], next: null });
+		const first = listingOf({ models: [a, b], next: 'cursor-1', tags: [] }, 1);
+		const two = withMore(first, first.of, { models: [b, c], next: null, tags: [] });
 		expect(two.rows.map((m) => m.model)).toEqual(['models/a/', 'models/b/', 'models/c/']);
 		expect(two.next).toBeNull();
-		const reread = listingOf({ models: [model({ model: 'models/new/' }), a], next: 'cursor-2' }, two);
+		const reread = listingOf({ models: [model({ model: 'models/new/' }), a], next: 'cursor-2', tags: [] }, 2);
 		expect(reread.rows.map((m) => m.model)).toEqual(['models/new/', 'models/a/']);
 		expect(reread.next).toBe('cursor-2');
 		expect(withRow(reread, { ...a, name: 'Mine' }).rows[1]?.name).toBe('Mine');
+		expect(withRow(reread, { ...a, name: 'Mine' }).of).toBe(2);
 	});
 
 	it('drops a page asked for before the list was read again or filtered, so another tag never gets its rows', () => {
-		const first = listingOf({ models: [model({ model: 'models/a/' })], next: 'cursor-1' }, null);
-		const asked = first.of;
-		const filtered = stale(first);
-		expect(filtered.next).toBeNull();
-		expect(withMore(filtered, asked, { models: [model({ model: 'models/untagged/' })], next: 'cursor-2' })).toBe(filtered);
-		const tagged = listingOf({ models: [model({ model: 'models/v5/' })], next: null }, filtered);
-		expect(withMore(tagged, asked, { models: [model({ model: 'models/untagged/' })], next: 'cursor-2' })).toBe(tagged);
+		const first = listingOf({ models: [model({ model: 'models/a/' })], next: 'cursor-1', tags: [] }, 1);
+		const tagged = listingOf({ models: [model({ model: 'models/v5/' })], next: null, tags: [] }, 3);
+		expect(withMore(tagged, first.of, { models: [model({ model: 'models/untagged/' })], next: 'cursor-2', tags: [] })).toBe(tagged);
+	});
+
+	it('offers every tag of the account as a chip, the one chosen and those added on rows since, not only the rows read', () => {
+		expect(chipsOf(['v5', 'synion'], [model({ tags: ['candidate'] })], 'gone')).toEqual(['candidate', 'gone', 'synion', 'v5']);
+		expect(chipsOf([], [], null)).toEqual([]);
 	});
 });

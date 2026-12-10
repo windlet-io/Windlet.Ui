@@ -1074,9 +1074,10 @@ function mockModelRows(now: number): AccountModel[] {
 }
 
 export function mockAccountModels(tag: string | null, after: string | null, now = Date.now()): AccountModels {
-	const rows = mockModelRows(now).filter((m) => tag === null || m.tags.includes(tag));
+	const all = mockModelRows(now);
+	const rows = all.filter((m) => tag === null || m.tags.includes(tag));
 	const from = after === null ? 0 : rows.findIndex((m) => `${m.stored_at}|${m.model}` === after) + 1;
-	return { models: rows.slice(from), next: null };
+	return { models: rows.slice(from), next: null, tags: [...new Set(all.flatMap((m) => m.tags))].sort() };
 }
 
 export function mockAccountModelResults(model: string, now = Date.now()): ModelResults | null {

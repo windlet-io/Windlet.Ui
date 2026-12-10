@@ -220,6 +220,7 @@ describe('the mock models (Windlet.Ui#276)', () => {
 		expect(listed.map((m) => m.model)).toEqual(expect.arrayContaining(['orders/o-0901/', 'orders/o-0902/model/', 'models/synion/20261203-full154-epoch-3/']));
 		expect(listed.map((m) => m.stored_at)).toEqual([...listed.map((m) => m.stored_at)].sort().reverse());
 		expect(mockAccountModels('synion', null, NOW).models.map((m) => m.model)).toEqual(['models/synion/20261203-full154-epoch-3/']);
+		expect(mockAccountModels('synion', null, NOW).tags).toEqual(['synion']);
 		expect(mockAccountModelResults('models/synion/20261203-full154-epoch-3/', NOW)).toMatchObject({ source: 'upload', markdown: expect.stringContaining('# 70% solved') });
 		expect(mockAccountModelResults('orders/o-0901/', NOW)).toMatchObject({ source: 'run' });
 		expect(mockAccountModelResults('orders/o-0902/model/', NOW)).toEqual({ model: 'orders/o-0902/model/', source: null, markdown: null, set_at: null, unread: null });
