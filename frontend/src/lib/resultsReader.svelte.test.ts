@@ -84,4 +84,25 @@ describe('a results read (Windlet.Ui#271, #276)', () => {
 		expect(await a).toBe(true);
 		expect(reader.results?.markdown).toBe('# New');
 	});
+
+	it('answers a read overtaken by another with how the last one ended, so a change is not said unread while its results show', async () => {
+		const reader = new ResultsReader<OrderResults>();
+		const first = deferred<OrderResults>(), second = deferred<OrderResults>();
+		calls.answers.push(() => first.promise, () => second.promise);
+		const a = reader.read(A);
+		const b = reader.read(A);
+		first.reject(new Error('down'));
+		second.resolve(results('# New'));
+		expect(await a).toBe(true);
+		expect(await b).toBe(true);
+
+		const third = deferred<OrderResults>(), fourth = deferred<OrderResults>();
+		calls.answers.push(() => third.promise, () => fourth.promise);
+		const c = reader.read(B);
+		const d = reader.read(B);
+		third.resolve(results('# Old'));
+		fourth.reject(new Error('down'));
+		expect(await c).toBe(false);
+		expect(await d).toBe(false);
+	});
 });

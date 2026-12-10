@@ -67,6 +67,10 @@ export interface Listing {
 	of: number;
 }
 
+export function modelResultsUrl(path: string, model: string): string {
+	return `${path}?model=${encodeURIComponent(model)}`;
+}
+
 export function listingOf(data: AccountModels, of: number): Listing {
 	return { rows: data.models, next: data.next, of };
 }

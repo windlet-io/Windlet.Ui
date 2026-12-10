@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AccountModel, AccountModels, ModelResults } from './apiTypes';
+import type { AccountModel, AccountModels } from './apiTypes';
 import { OwnFetchError } from './fetchOwn';
 
 const calls = vi.hoisted(() => ({ fetched: [] as string[], posted: [] as unknown[] }));
@@ -34,10 +34,6 @@ function deferred<T>() {
 	let resolve!: (value: T) => void, reject!: (err: unknown) => void;
 	const promise = new Promise<T>((res, rej) => ((resolve = res), (reject = rej)));
 	return { promise, resolve, reject };
-}
-
-function results(markdown: string | null): ModelResults {
-	return { model: 'models/a/', source: markdown ? 'upload' : null, markdown, set_at: null, unread: null };
 }
 
 beforeEach(() => {

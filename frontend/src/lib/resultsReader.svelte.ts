@@ -5,6 +5,7 @@ export class ResultsReader<T> {
 	failed = $state(false);
 	private shownFor: string | null = null;
 	private asked = 0;
+	private latest: Promise<boolean> = Promise.resolve(true);
 
 	async read(url: string): Promise<boolean> {
 		const n = ++this.asked;
@@ -13,6 +14,16 @@ export class ResultsReader<T> {
 			this.results = null;
 			this.failed = false;
 		}
+		this.latest = this.fetch(n, url);
+		let reading: Promise<boolean>;
+		do {
+			reading = this.latest;
+			await reading;
+		} while (reading !== this.latest);
+		return reading;
+	}
+
+	private async fetch(n: number, url: string): Promise<boolean> {
 		try {
 			const results = await fetchOwn<T>(url);
 			if (n !== this.asked) return true;

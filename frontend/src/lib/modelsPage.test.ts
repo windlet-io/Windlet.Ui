@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AccountModel } from './apiTypes';
-import { chipsOf, folderOf, imageOf, isModelPrefix, isModelTag, listingOf, modelsQuery, placeOf, tagOf, tagsAcross, withMore, withRow, withTag } from './modelsPage';
+import { chipsOf, folderOf, imageOf, isModelPrefix, isModelTag, listingOf, modelResultsUrl, modelsQuery, placeOf, tagOf, tagsAcross, withMore, withRow, withTag } from './modelsPage';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -22,6 +22,10 @@ function model(over: Partial<AccountModel>): AccountModel {
 }
 
 describe('the models page (Windlet.Ui#276)', () => {
+	it("reads a model's results by its prefix, encoded", () => {
+		expect(modelResultsUrl('/accounts/me/models/results', 'models/a b/')).toBe('/accounts/me/models/results?model=models%2Fa%20b%2F');
+	});
+
 	it('takes a tag as the platform does: lowercase, 1 to 32 of a-z, 0-9, . _ and -, and no key=value', () => {
 		expect(['synion', 'v5', 'candidate', 'a.b_c-d', 'a'.repeat(32)].every(isModelTag)).toBe(true);
 		expect(['', 'V5', 'a=b', 'a:b', 'with space', 'a'.repeat(33), 5, null].some(isModelTag)).toBe(false);

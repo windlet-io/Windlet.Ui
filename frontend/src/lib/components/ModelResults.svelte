@@ -3,7 +3,7 @@
 	import type { AccountModel, JobOutput, ModelResults, ObjectUrl } from '#lib/apiTypes.js';
 	import { fetchOwn } from '#lib/fetchOwn.js';
 	import { formatTime } from '#lib/format.js';
-	import { imageOf } from '#lib/modelsPage.js';
+	import { imageOf, modelResultsUrl } from '#lib/modelsPage.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { outputFilePath, readOutputFile, readsAlone } from '#lib/outputFile.js';
 	import { imageMimeOf, RESULTS_IMAGE_MAX_BYTES, unreadNote } from '#lib/results.js';
@@ -33,7 +33,7 @@
 	$effect(() => {
 		const asked = prefix;
 		void readOf;
-		untrack(() => void reader.read(`${path}?model=${encodeURIComponent(asked)}`));
+		untrack(() => void reader.read(modelResultsUrl(path, asked)));
 	});
 
 	async function showImage(file: string): Promise<string | null> {
