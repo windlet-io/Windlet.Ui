@@ -183,6 +183,7 @@ function orderOf(run: Run): Order {
 		deadline_seconds: run.holder === 'self' ? MOCK_DEADLINE_SECONDS : null,
 		receipt: { size: run.size, price_per_second: mockSizePrice(run.size), currency: MOCK_CURRENCY },
 		output_state: outputStateOf(run),
+		results_set_at: setResults.get(run.order)?.at ?? null,
 		billed: billedOf(run)
 	};
 }

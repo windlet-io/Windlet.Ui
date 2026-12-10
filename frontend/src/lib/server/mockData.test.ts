@@ -202,6 +202,7 @@ describe("the mock order results (Windlet.Ui#271)", () => {
 		expect(mockOrderResults('o-nope', NOW)).toBeNull();
 		expect(mockSetOrderResults('o-0901', '# Mine', 'c-1', NOW)).toEqual({ id: 'c-1', correlationId: 'c-1' });
 		expect(mockOrderResults('o-0901', NOW)).toMatchObject({ source: 'set', markdown: '# Mine' });
+		expect(mockOrders(NOW).orders.find((o) => o.order === 'o-0901')?.results_set_at).toBe(new Date(NOW).toISOString());
 		expect(mockSetOrderResults('o-0904', '# Mine', 'c-2', NOW)).toContain('ended');
 		forgetMockState();
 		expect(mockOrderResults('o-0901', NOW)?.source).toBe('run');

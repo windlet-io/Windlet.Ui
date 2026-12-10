@@ -17,10 +17,11 @@
 		accountId: string;
 		order: string;
 		outputState: string | null;
+		setAt: string | null;
 		ended: boolean;
 	}
 
-	let { path, accountId, order, outputState, ended }: Props = $props();
+	let { path, accountId, order, outputState, setAt, ended }: Props = $props();
 
 	let results = $state<OrderResults | null>(null);
 	let busy = $state(false);
@@ -43,7 +44,7 @@
 	}
 
 	$effect(() => {
-		const now = `${ended}:${outputState}`;
+		const now = `${ended}:${outputState}:${setAt}`;
 		if (now === readFor) return;
 		readFor = now;
 		void read();

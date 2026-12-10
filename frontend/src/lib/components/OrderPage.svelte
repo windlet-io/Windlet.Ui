@@ -152,7 +152,7 @@
 			<OutputCard path={`${page.url.pathname}/output`} order={order.order} outputState={order.output_state!} modelsHref={`${accountHref(page.params.accountId ?? '', 'playground')}?model=${encodeURIComponent(order.order)}#models`} storagePath={accountHref(page.params.accountId ?? '', 'storage')} />
 		{/if}
 
-		<ResultsCard path={page.url.pathname} accountId={page.params.accountId ?? ''} order={order.order} outputState={order.output_state ?? null} ended={order.phase === 'ended'} />
+		<ResultsCard path={page.url.pathname} accountId={page.params.accountId ?? ''} order={order.order} outputState={order.output_state ?? null} setAt={order.results_set_at ?? null} ended={order.phase === 'ended'} />
 
 		<Tabs {tabs} bind:active={tab} label="This order" />
 
