@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import type { AccountModel, JobOutput, ObjectUrl } from '#lib/apiTypes.js';
+	import type { AccountModel, JobOutput, ModelResults, ObjectUrl } from '#lib/apiTypes.js';
 	import { fetchOwn } from '#lib/fetchOwn.js';
 	import { formatTime } from '#lib/format.js';
-	import { ModelResultsReader } from '#lib/modelsList.svelte.js';
 	import { imageOf } from '#lib/modelsPage.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { outputFilePath, readOutputFile, readsAlone } from '#lib/outputFile.js';
 	import { imageMimeOf, RESULTS_IMAGE_MAX_BYTES, unreadNote } from '#lib/results.js';
+	import { ResultsReader } from '#lib/resultsReader.svelte.js';
 	import ResultsBody from './ResultsBody.svelte';
 
 	interface Props {
@@ -19,7 +19,7 @@
 
 	let { model, readOf, path, accountId }: Props = $props();
 
-	const reader = new ModelResultsReader(() => path);
+	const reader = new ResultsReader<ModelResults>();
 	const results = $derived(reader.results);
 	const failed = $derived(reader.failed);
 
@@ -33,7 +33,7 @@
 	$effect(() => {
 		const asked = prefix;
 		void readOf;
-		untrack(() => void reader.read(asked));
+		untrack(() => void reader.read(`${path}?model=${encodeURIComponent(asked)}`));
 	});
 
 	async function showImage(file: string): Promise<string | null> {

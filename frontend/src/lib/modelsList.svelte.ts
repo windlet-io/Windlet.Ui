@@ -1,4 +1,4 @@
-import type { AccountModel, AccountModels, ModelResults } from './apiTypes';
+import type { AccountModel, AccountModels } from './apiTypes';
 import { fetchOwn, OwnFetchError, postOwn } from './fetchOwn';
 import { chipsOf, isModelTag, type Listing, listingOf, MODEL_TAGS_MOST, modelsQuery, TAG_RULE, tagOf, withMore, withRow, withTag } from './modelsPage';
 import { recheckSession } from './state/session.svelte';
@@ -105,32 +105,5 @@ export class ModelsList {
 		this.listing = listing;
 		if (held) this.known = [...new Set([...this.known, t])].sort();
 		else if (listing.next === null && !listing.rows.some((m) => m.tags.includes(t)) && (this.tag === null || this.tag === t)) this.known = this.known.filter((k) => k !== t);
-	}
-}
-
-export class ModelResultsReader {
-	results = $state<ModelResults | null>(null);
-	failed = $state(false);
-	private shownFor: string | null = null;
-	private asked = 0;
-
-	constructor(private readonly path: () => string) {}
-
-	async read(prefix: string): Promise<void> {
-		const n = ++this.asked;
-		if (prefix !== this.shownFor) {
-			this.shownFor = null;
-			this.results = null;
-			this.failed = false;
-		}
-		try {
-			const results = await fetchOwn<ModelResults>(`${this.path()}?model=${encodeURIComponent(prefix)}`);
-			if (n !== this.asked) return;
-			this.results = results;
-			this.failed = false;
-			this.shownFor = prefix;
-		} catch {
-			if (n === this.asked && this.shownFor !== prefix) this.failed = true;
-		}
 	}
 }

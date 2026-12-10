@@ -121,6 +121,7 @@
 		padding: 6px 10px;
 		border: 1px solid var(--color-border);
 		text-align: left;
+		overflow-wrap: normal;
 	}
 
 	.results :global(img) {

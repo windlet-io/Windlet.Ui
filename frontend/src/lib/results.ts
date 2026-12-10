@@ -16,6 +16,20 @@ export function resultsBytesOf(markdown: string): number {
 	return new TextEncoder().encode(markdown).length;
 }
 
+export async function resultsFileOf(file: File): Promise<{ markdown: string } | { problem: string }> {
+	if (!file.name.toLowerCase().endsWith('.md')) return { problem: `${file.name} is not a Markdown file: results are a .md file.` };
+	if (file.size > RESULTS_MAX_BYTES) return { problem: `${file.name} is over 256 KiB, the most results can hold.` };
+	let markdown: string;
+	try {
+		markdown = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+	} catch {
+		return { problem: `${file.name} is not UTF-8 text.` };
+	}
+	if (markdown.trim().length === 0) return { problem: `${file.name} is empty.` };
+	if (resultsBytesOf(markdown) > RESULTS_MAX_BYTES) return { problem: `${file.name} is over 256 KiB, the most results can hold.` };
+	return { markdown };
+}
+
 export function readKeyOf(at: { path: string; ended: boolean; outputState: string | null; setAt: string | null }): string {
 	return JSON.stringify([at.path, at.ended, at.outputState, at.setAt]);
 }

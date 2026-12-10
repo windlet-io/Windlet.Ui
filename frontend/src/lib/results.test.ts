@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import createDOMPurify from 'dompurify';
 import { JSDOM } from 'jsdom';
-import { imageMimeOf, outputPathOf, readKeyOf, renderResults, RESULTS_MAX_BYTES, resultsBytesOf, unreadNote } from './results';
+import { imageMimeOf, outputPathOf, readKeyOf, renderResults, RESULTS_MAX_BYTES, resultsBytesOf, resultsFileOf, unreadNote } from './results';
 
 const purify = createDOMPurify(new JSDOM('').window);
 const render = (markdown: string) => renderResults(markdown, purify);
@@ -77,6 +77,31 @@ describe('resultsBytesOf', () => {
 		expect(RESULTS_MAX_BYTES).toBe(256 * 1024);
 		expect(resultsBytesOf('é')).toBe(2);
 		expect(resultsBytesOf('a'.repeat(10))).toBe(10);
+	});
+});
+
+describe('resultsFileOf (Windlet.Ui#271)', () => {
+	const file = (name: string, body: BlobPart) => new File([body], name);
+
+	it('reads a .md file of UTF-8 text', async () => {
+		expect(await resultsFileOf(file('Results.MD', '# Solved 70%\n'))).toEqual({ markdown: '# Solved 70%\n' });
+	});
+
+	it('refuses a file that is not .md, whatever it holds', async () => {
+		expect(await resultsFileOf(file('results.txt', '# x'))).toEqual({ problem: 'results.txt is not a Markdown file: results are a .md file.' });
+		expect(await resultsFileOf(file('loss.png', new Uint8Array([0x89, 0x50, 0x4e, 0x47])))).toHaveProperty('problem');
+	});
+
+	it('refuses bytes that are not UTF-8, rather than decoding them to garbled text', async () => {
+		expect(await resultsFileOf(file('results.md', new Uint8Array([0x23, 0x20, 0xff, 0xfe])))).toEqual({ problem: 'results.md is not UTF-8 text.' });
+	});
+
+	it('refuses a file of only spaces and newlines', async () => {
+		expect(await resultsFileOf(file('results.md', '  \n\t\n'))).toEqual({ problem: 'results.md is empty.' });
+	});
+
+	it('refuses one over 256 KiB', async () => {
+		expect(await resultsFileOf(file('results.md', 'a'.repeat(RESULTS_MAX_BYTES + 1)))).toHaveProperty('problem', 'results.md is over 256 KiB, the most results can hold.');
 	});
 });
 

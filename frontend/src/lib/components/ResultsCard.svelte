@@ -1,11 +1,13 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { toast } from 'svelte-5-french-toast';
 	import type { JobOutput, OrderResults } from '#lib/apiTypes.js';
 	import { fetchOwn, OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatTime } from '#lib/format.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { outputFilePath, readOutputFile, readsAlone } from '#lib/outputFile.js';
-	import { imageMimeOf, RESULTS_IMAGE_MAX_BYTES, RESULTS_MAX_BYTES, resultsBytesOf, readKeyOf, unreadNote } from '#lib/results.js';
+	import { imageMimeOf, RESULTS_IMAGE_MAX_BYTES, readKeyOf, resultsFileOf, unreadNote } from '#lib/results.js';
+	import { ResultsReader } from '#lib/resultsReader.svelte.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
 	import ConfirmModal from './ConfirmModal.svelte';
 	import ContentCard from './ContentCard.svelte';
@@ -22,34 +24,23 @@
 
 	let { path, accountId, order, outputState, setAt, ended }: Props = $props();
 
-	let results = $state<OrderResults | null>(null);
+	const reader = new ResultsReader<OrderResults>();
+	const results = $derived(reader.results);
 	let busy = $state(false);
 	let clearing = $state(false);
 	let picker = $state<HTMLInputElement | null>(null);
 	let readFor: string | undefined;
-	let readPath: string | undefined;
 
 	const note = $derived(unreadNote(results?.unread ?? null));
 	const subtitle = $derived(results?.source === 'set' ? `Added${results.set_at ? ` ${formatTime(results.set_at)}` : ''}, in place of any the run wrote` : 'From the results.md the run left in /output');
 
-	async function read(): Promise<boolean> {
-		try {
-			results = await fetchOwn<OrderResults>(`${path}/results`);
-			return true;
-		} catch {
-			return false;
-		}
-	}
+	const read = (): Promise<boolean> => reader.read(`${path}/results`);
 
 	$effect(() => {
 		const now = readKeyOf({ path, ended, outputState, setAt });
 		if (now === readFor) return;
 		readFor = now;
-		if (path !== readPath) {
-			readPath = path;
-			results = null;
-		}
-		void read();
+		untrack(() => void read());
 	});
 
 	async function showImage(file: string): Promise<string | null> {
@@ -82,14 +73,13 @@
 		const file = input.files?.[0];
 		input.value = '';
 		if (!file) return;
-		if (file.size > RESULTS_MAX_BYTES) return void toast.error(`${file.name} is over 256 KiB, the most results can hold.`);
-		const markdown = await file.text();
-		if (markdown.length === 0 || resultsBytesOf(markdown) > RESULTS_MAX_BYTES) return void toast.error(`${file.name} is empty or over 256 KiB.`);
-		await send(markdown);
+		const read = await resultsFileOf(file);
+		if ('problem' in read) return void toast.error(read.problem);
+		await send(read.markdown);
 	}
 </script>
 
-<input bind:this={picker} class="picker" type="file" accept=".md,text/markdown,text/plain" onchange={picked} />
+<input bind:this={picker} class="picker" type="file" accept=".md" onchange={picked} />
 
 {#if results?.markdown}
 	<ContentCard title="Results" {subtitle}>

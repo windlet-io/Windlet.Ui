@@ -20,7 +20,7 @@ vi.mock('./fetchOwn', async (orig) => ({
 }));
 vi.mock('./state/session.svelte', () => ({ recheckSession: () => Promise.resolve() }));
 
-const { ModelsList, ModelResultsReader } = await import('./modelsList.svelte');
+const { ModelsList } = await import('./modelsList.svelte');
 
 const PATH = '/accounts/me/models';
 
@@ -144,52 +144,5 @@ describe('the models list (Windlet.Ui#276)', () => {
 		expect(list.problem).toBe('Model: the account holds no such model.');
 		expect(calls.posted).toHaveLength(1);
 		expect(list.working).toBeNull();
-	});
-});
-
-describe("a model's results read (Windlet.Ui#276)", () => {
-	it('keeps what it shows while it reads them again, and through a read again that fails', async () => {
-		const reader = new ModelResultsReader(() => PATH);
-		answers.fetch.push(() => Promise.resolve(results('# One')));
-		await reader.read('models/a/');
-		expect(reader.results?.markdown).toBe('# One');
-		const again = deferred<ModelResults>();
-		answers.fetch.push(() => again.promise);
-		const reading = reader.read('models/a/');
-		expect(reader.results?.markdown).toBe('# One');
-		again.reject(new Error('down'));
-		await reading;
-		expect(reader.results?.markdown).toBe('# One');
-		expect(reader.failed).toBe(false);
-		expect(calls.fetched).toEqual([`${PATH}?model=models%2Fa%2F`, `${PATH}?model=models%2Fa%2F`]);
-	});
-
-	it('says a first read failed, and shows nothing of another model while it reads this one', async () => {
-		const reader = new ModelResultsReader(() => PATH);
-		answers.fetch.push(() => Promise.reject(new Error('down')));
-		await reader.read('models/a/');
-		expect(reader.failed).toBe(true);
-		answers.fetch.push(() => Promise.resolve(results('# A')));
-		await reader.read('models/a/');
-		const other = deferred<ModelResults>();
-		answers.fetch.push(() => other.promise);
-		const reading = reader.read('models/b/');
-		expect(reader.results).toBeNull();
-		other.resolve(results(null));
-		await reading;
-		expect(reader.results?.markdown).toBeNull();
-	});
-
-	it('applies only the last read started, whatever order the answers land in', async () => {
-		const reader = new ModelResultsReader(() => PATH);
-		const first = deferred<ModelResults>(), second = deferred<ModelResults>();
-		answers.fetch.push(() => first.promise, () => second.promise);
-		const a = reader.read('models/a/');
-		const b = reader.read('models/a/');
-		second.resolve(results('# New'));
-		await b;
-		first.resolve(results('# Old'));
-		await a;
-		expect(reader.results?.markdown).toBe('# New');
 	});
 });
