@@ -137,6 +137,17 @@ describe('the models list (Windlet.Ui#276)', () => {
 		expect(calls.posted).toEqual([{ action: 'tag-model', model: 'models/a/', tag: 'hidden' }]);
 	});
 
+	it('refuses a 17th tag before sending, whether or not the model is hidden', async () => {
+		const full = Array.from({ length: 16 }, (_, i) => `t${i}`);
+		for (const tags of [full, [...full, 'hidden']]) {
+			const list = new ModelsList(() => PATH);
+			list.loaded(listed([model('a', tags)]));
+			expect(await list.setTag(list.rows[0]!, 'more', true)).toBe(false);
+			expect(list.problem).toContain('at most 16 tags');
+		}
+		expect(calls.posted).toEqual([]);
+	});
+
 	it('takes a row hidden under another tag off that tag too', async () => {
 		const list = new ModelsList(() => PATH);
 		list.filter('synion');

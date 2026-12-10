@@ -1,6 +1,6 @@
 import type { AccountModel, AccountModels } from './apiTypes';
 import { fetchOwn, OwnFetchError, postOwn } from './fetchOwn';
-import { chipsOf, isModelTag, type Listing, HIDDEN_TAG, labelsOf, listingOf, MODEL_TAGS_MOST, modelsQuery, showsUnder, TAG_RULE, tagOf, withMore, withRow, withTag } from './modelsPage';
+import { canAddTag, chipsOf, HIDDEN_TAG, isModelTag, type Listing, listingOf, MODEL_TAGS_MOST, modelsQuery, showsUnder, TAG_RULE, tagOf, withMore, withRow, withTag } from './modelsPage';
 import { recheckSession } from './state/session.svelte';
 
 export function failureOf(err: unknown, fallback: string): string {
@@ -82,7 +82,7 @@ export class ModelsList {
 			this.problem = TAG_RULE;
 			return false;
 		}
-		if (held && t !== HIDDEN_TAG && !model.tags.includes(t) && labelsOf(model).length >= MODEL_TAGS_MOST) {
+		if (held && !canAddTag(model, t)) {
 			this.problem = `A model holds at most ${MODEL_TAGS_MOST} tags: take one off first.`;
 			return false;
 		}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AccountModel } from './apiTypes';
-import { chipsOf, emptyOf, folderOf, imageOf, isModelPrefix, isModelTag, labelsOf, listingOf, modelResultsUrl, modelsQuery, showsUnder, placeOf, tagOf, tagsAcross, withMore, withRow, withTag } from './modelsPage';
+import { canAddTag, chipsOf, emptyOf, folderOf, imageOf, isModelPrefix, isModelTag, labelsOf, listingOf, modelResultsUrl, modelsQuery, showsUnder, placeOf, tagOf, tagsAcross, withMore, withRow, withTag } from './modelsPage';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -30,6 +30,17 @@ describe('the models page (Windlet.Ui#276)', () => {
 		expect(showsUnder(row(['hidden', 'v5']), 'hidden')).toBe(true);
 		expect(showsUnder(row(['v5']), 'hidden')).toBe(false);
 		expect(labelsOf(row(['hidden', 'v5']))).toEqual(['v5']);
+	});
+
+	it('takes a 16th tag but not a 17th, hidden aside, and hidden always', () => {
+		const row = (tags: string[]) => ({ model: 'models/a/', kind: 'upload' as const, order: null, name: 'a', named: 'made' as const, tags, stored_at: '', expires_at: null, expiry: 'platform' as const, has_results: false, files_truncated: false });
+		const labels = (n: number) => Array.from({ length: n }, (_, i) => `t${i}`);
+		expect(canAddTag(row(labels(15)))).toBe(true);
+		expect(canAddTag(row([...labels(15), 'hidden']))).toBe(true);
+		expect(canAddTag(row(labels(16)))).toBe(false);
+		expect(canAddTag(row([...labels(16), 'hidden']), 'x')).toBe(false);
+		expect(canAddTag(row(labels(16)), 'hidden')).toBe(true);
+		expect(canAddTag(row(labels(16)), 't3')).toBe(true);
 	});
 
 	it('says why the list is empty: every model hidden, none hidden, none of a tag, or none yet', () => {

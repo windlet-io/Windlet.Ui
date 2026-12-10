@@ -14,7 +14,7 @@
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { MODEL_NAME_MAX } from '#lib/models.js';
 	import { failureOf, ModelsList } from '#lib/modelsList.svelte.js';
-	import { emptyOf, HIDDEN_TAG, labelsOf, MODEL_TAGS_MOST, placeOf } from '#lib/modelsPage.js';
+	import { canAddTag, emptyOf, HIDDEN_TAG, labelsOf, placeOf } from '#lib/modelsPage.js';
 	import { accountHref } from '#lib/navItems.js';
 
 	const res = new OwnResource<AccountModels>();
@@ -128,7 +128,7 @@
 											<button class="btn-secondary small" type="submit" disabled={list.working === m.model}>{list.working === m.model ? 'Saving…' : 'Add'}</button>
 											<button class="link" type="button" onclick={() => (adding = null)}>Cancel</button>
 										</form>
-									{:else if labelsOf(m).length < MODEL_TAGS_MOST}
+									{:else if canAddTag(m)}
 										<button class="link" type="button" onclick={() => startAdding(m)}>Add tag</button>
 									{/if}
 								</td>

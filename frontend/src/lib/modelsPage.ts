@@ -98,6 +98,10 @@ export function emptyOf(tag: string | null, chips: string[]): { title: string; d
 	return { title: 'No models yet', description: 'An order that writes a model to /output lists it here once its output is stored, and so does a folder uploaded under models/ holding one, or a results.md.' };
 }
 
+export function canAddTag(model: AccountModel, tag?: string): boolean {
+	return tag === HIDDEN_TAG || (tag !== undefined && model.tags.includes(tag)) || labelsOf(model).length < MODEL_TAGS_MOST;
+}
+
 export function labelsOf(model: AccountModel): string[] {
 	return model.tags.filter((t) => t !== HIDDEN_TAG);
 }

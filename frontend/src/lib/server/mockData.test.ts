@@ -234,6 +234,11 @@ describe('the mock models (Windlet.Ui#276)', () => {
 		expect(mockAccountModels(null, null, NOW).models.map((m) => m.model)).not.toContain('orders/o-0901/');
 		expect(mockAccountModels('hidden', null, NOW).models.map((m) => m.model)).toEqual(['orders/o-0901/']);
 		mockTagModel('orders/o-0901/', 'hidden', false, 'c-u', NOW);
+		for (let i = 0; i < 16; i++) mockTagModel('orders/o-0901/', `t${i}`, true, `c-t${i}`, NOW);
+		expect(mockTagModel('orders/o-0901/', 'hidden', true, 'c-h2', NOW)).toEqual({ id: 'c-h2', correlationId: 'c-h2' });
+		expect(mockTagModel('orders/o-0901/', 'more', true, 'c-m', NOW)).toMatch(/^Tag:/);
+		mockTagModel('orders/o-0901/', 'hidden', false, 'c-u2', NOW);
+		for (let i = 0; i < 16; i++) mockTagModel('orders/o-0901/', `t${i}`, false, `c-r${i}`, NOW);
 		expect(mockAccountModels('v5', null, NOW).models).toEqual([]);
 		expect(mockTagModel('models/none/', 'v5', true, 'c-4', NOW)).toContain('Model:');
 		forgetMockState();
