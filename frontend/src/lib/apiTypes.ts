@@ -741,6 +741,7 @@ export interface JobLogs {
 	complete: boolean;
 	dropped_bytes: number;
 	kept_until: string | null;
+	let_go?: boolean;
 }
 
 export interface Spread {

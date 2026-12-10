@@ -82,7 +82,7 @@
 			{#if logs.loading}
 				<span class="muted">Reading the logs…</span>
 			{:else if logs.complete}
-				<span class="chip neutral">Complete</span>
+				<span class="chip neutral">{logs.letGo && lines.length === 0 ? 'Deleted' : 'Complete'}</span>
 			{:else if logs.stopped}
 				<span class="chip neutral">Stopped</span>
 				<button class="btn-secondary small" type="button" onclick={() => void logs.again().then(() => logs.hear(live.orderLogs[order]))}>Try again</button>
@@ -107,6 +107,8 @@
 	{#if !logs.loading && lines.length === 0}
 		{#if before && !logs.stopped}
 			<EmptyState title="No lines" description={before} />
+		{:else if logs.letGo}
+			<EmptyState title="Its logs were deleted" description="Logs are kept for some days after a run, then let go: this run's are gone. Training lines it printed stay under Training while they are kept." />
 		{:else if logs.complete}
 			<EmptyState title="The workload wrote nothing" description="Nothing reached its standard output or error." />
 		{:else if logs.stopped}

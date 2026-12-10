@@ -16,6 +16,7 @@ export class LogsFollower {
 	complete = $state(false);
 	dropped = $state(0);
 	keptUntil = $state<string | null>(null);
+	letGo = $state(false);
 	loading = $state(true);
 	error = $state('');
 	stopped = $state(false);
@@ -158,6 +159,7 @@ export class LogsFollower {
 		this.complete = this.complete || caughtUp(page, tail ? LOGS_PAGE : this.#limit, tail);
 		this.dropped = Math.max(this.dropped, page.dropped_bytes);
 		this.keptUntil = page.kept_until;
+		this.letGo = page.let_go ?? false;
 	}
 
 	async #read(url: string): Promise<JobLogs | null> {

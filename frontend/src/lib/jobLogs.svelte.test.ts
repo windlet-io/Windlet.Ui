@@ -51,6 +51,17 @@ beforeEach(() => {
 });
 
 describe("an order's logs followed", () => {
+	it('say the lines were let go when the platform says so, apart from a job that wrote none (Windlet.Ui#273)', async () => {
+		const gone = follower();
+		answers.queue.push(answer({ ...page([], true), let_go: true }));
+		await gone.start();
+		expect([gone.complete, gone.letGo]).toEqual([true, true]);
+		const silent = follower();
+		answers.queue.push(answer(page([], true)));
+		await silent.start();
+		expect([silent.complete, silent.letGo]).toEqual([true, false]);
+	});
+
 	it('stop on a refused first read, saying why, and read the tail when tried again', async () => {
 		const logs = follower();
 		answers.queue.push(refuse(404, 'Not found.'));
