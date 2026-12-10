@@ -122,6 +122,13 @@ describe('the models list (Windlet.Ui#276)', () => {
 		expect(list.empty).toBe(true);
 	});
 
+	it('keeps a chip a hidden model may still hold when the last row shown loses it', async () => {
+		const list = new ModelsList(() => PATH);
+		list.loaded(listed([model('a', ['synion'])], null, ['hidden', 'synion']));
+		await list.setTag(list.rows[0]!, 'synion', false);
+		expect(list.chips).toEqual(['hidden', 'synion']);
+	});
+
 	it('takes a row hidden under another tag off that tag too', async () => {
 		const list = new ModelsList(() => PATH);
 		list.filter('synion');
