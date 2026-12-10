@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AccountModel } from './apiTypes';
-import { chipsOf, folderOf, imageOf, isModelPrefix, isModelTag, listingOf, modelResultsUrl, modelsQuery, placeOf, tagOf, tagsAcross, withMore, withRow, withTag } from './modelsPage';
+import { chipsOf, folderOf, imageOf, isModelPrefix, isModelTag, labelsOf, listingOf, modelResultsUrl, modelsQuery, showsUnder, placeOf, tagOf, tagsAcross, withMore, withRow, withTag } from './modelsPage';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -22,6 +22,16 @@ function model(over: Partial<AccountModel>): AccountModel {
 }
 
 describe('the models page (Windlet.Ui#276)', () => {
+	it('lists a hidden model only under hidden, and keeps hidden out of the tags a row shows', () => {
+		const row = (tags: string[]) => ({ model: 'models/a/', kind: 'upload' as const, order: null, name: 'a', named: 'made' as const, tags, stored_at: '', expires_at: null, expiry: 'platform' as const, has_results: false, files_truncated: false });
+		expect(showsUnder(row(['v5']), null)).toBe(true);
+		expect(showsUnder(row(['hidden', 'v5']), null)).toBe(false);
+		expect(showsUnder(row(['hidden', 'v5']), 'v5')).toBe(false);
+		expect(showsUnder(row(['hidden', 'v5']), 'hidden')).toBe(true);
+		expect(showsUnder(row(['v5']), 'hidden')).toBe(false);
+		expect(labelsOf(row(['hidden', 'v5']))).toEqual(['v5']);
+	});
+
 	it("reads a model's results by its prefix, encoded", () => {
 		expect(modelResultsUrl('/accounts/me/models/results', 'models/a b/')).toBe('/accounts/me/models/results?model=models%2Fa%20b%2F');
 	});

@@ -60,6 +60,7 @@ import {
 	mockSizePrice
 } from '#lib/mockFixtures.js';
 import { baseName, type ChatMessage, isOrderOutput, modelsOfOrder, modelsOfStorage } from '#lib/models.js';
+import { showsUnder } from '#lib/modelsPage.js';
 import { sumByCurrency } from '#lib/numbers.js';
 import { NOT_BILLED } from '#lib/phases.js';
 import { outputKeyOf, resumeNamesOf } from '#lib/resume.js';
@@ -1045,7 +1046,7 @@ function mockModelRows(now: number): AccountModel[] {
 					model,
 					kind: 'order',
 					order: r.order,
-					name: own ?? `Order ${r.order.slice(0, 6)}`,
+					name: own ?? `Order ${r.order.slice(0, 6)}${folder ? ` · ${folder.replace(/\/$/, '')}` : ''}`,
 					named: own ? 'own' : 'made',
 					tags: modelTags.get(model) ?? [],
 					stored_at: iso(r.to ?? now),
@@ -1075,7 +1076,7 @@ function mockModelRows(now: number): AccountModel[] {
 
 export function mockAccountModels(tag: string | null, after: string | null, now = Date.now()): AccountModels {
 	const all = mockModelRows(now);
-	const rows = all.filter((m) => tag === null || m.tags.includes(tag));
+	const rows = all.filter((m) => showsUnder(m, tag));
 	const from = after === null ? 0 : rows.findIndex((m) => `${m.stored_at}|${m.model}` === after) + 1;
 	return { models: rows.slice(from), next: null, tags: [...new Set(all.flatMap((m) => m.tags))].sort(), cut: false };
 }

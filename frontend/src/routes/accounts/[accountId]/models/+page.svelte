@@ -14,7 +14,7 @@
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { MODEL_NAME_MAX } from '#lib/models.js';
 	import { failureOf, ModelsList } from '#lib/modelsList.svelte.js';
-	import { MODEL_TAGS_MOST, placeOf } from '#lib/modelsPage.js';
+	import { HIDDEN_TAG, labelsOf, MODEL_TAGS_MOST, placeOf } from '#lib/modelsPage.js';
 	import { accountHref } from '#lib/navItems.js';
 
 	const res = new OwnResource<AccountModels>();
@@ -86,17 +86,20 @@
 		{#if list.chips.length > 0 || list.tag !== null}
 			<div class="filter" role="group" aria-label="Show models with a tag">
 				<button class="chip" class:on={list.tag === null} type="button" aria-pressed={list.tag === null} onclick={() => filter(null)}>All</button>
-				{#each list.chips as t (t)}
+				{#each list.chips.filter((t) => t !== HIDDEN_TAG) as t (t)}
 					<button class="chip" class:on={list.tag === t} type="button" aria-pressed={list.tag === t} onclick={() => filter(t)}>{t}</button>
 				{/each}
+				{#if list.chips.includes(HIDDEN_TAG)}
+					<button class="chip hidden-chip" class:on={list.tag === HIDDEN_TAG} type="button" aria-pressed={list.tag === HIDDEN_TAG} onclick={() => filter(HIDDEN_TAG)}>Hidden</button>
+				{/if}
 			</div>
 		{/if}
 		{#if list.problem}<p class="error" role="alert">{list.problem}</p>{/if}
 		{#if list.cut}<p class="muted cut">Your account holds more orders' outputs or files under models/ than are read at once, so some models are not listed. Deleting outputs or files under models/ you no longer need lists them.</p>{/if}
 		{#if list.empty}
 			<EmptyState
-				title={list.tag ? `No models tagged ${list.tag}` : 'No models yet'}
-				description={list.tag ? 'Tag one from the full list.' : 'An order that writes a model to /output lists it here once its output is stored, and so does a folder uploaded under models/ holding one, or a results.md.'}
+				title={list.tag === HIDDEN_TAG ? 'No hidden models' : list.tag ? `No models tagged ${list.tag}` : 'No models yet'}
+				description={list.tag === HIDDEN_TAG ? 'A model you hide leaves the list and waits here, to show again.' : list.tag ? 'Tag one from the full list.' : 'An order that writes a model to /output lists it here once its output is stored, and so does a folder uploaded under models/ holding one, or a results.md.'}
 			/>
 		{:else if list.listing && list.rows.length > 0}
 			<div class="table-scroll" {@attach fitTable}>
@@ -118,7 +121,7 @@
 									<RenameText label={`Rename ${m.name}`} value={m.named === 'own' ? m.name : ''} placeholder={m.named === 'own' ? '' : m.name} max={MODEL_NAME_MAX} hint="Leave it empty for the name made for it." save={(name) => rename(m, name)} />
 								</td>
 								<td data-label="Tags" class="tags">
-									{#each m.tags as t (t)}
+									{#each labelsOf(m) as t (t)}
 										<span class="tag">{t}<button type="button" class="untag" aria-label={`Take ${t} off ${m.name}`} disabled={list.working === m.model} onclick={() => list.setTag(m, t, false)}>×</button></span>
 									{/each}
 									{#if adding === m.model}
@@ -134,9 +137,16 @@
 								<td data-label="Stored">{formatTime(m.stored_at)}</td>
 								<td data-label="Kept">{m.expires_at ? `Until ${formatTime(m.expires_at)}` : 'Until deleted'}</td>
 								<td class="row-actions">
+									<span class="actions">
 									<button class="btn-secondary small" type="button" aria-expanded={open === m.model} onclick={() => (open = open === m.model ? null : m.model)}>
-										{open === m.model ? 'Hide results' : m.has_results ? 'Results' : 'No results'}
+										{open === m.model ? 'Close results' : m.has_results ? 'Results' : 'No results'}
 									</button>
+									{#if m.tags.includes(HIDDEN_TAG)}
+										<button class="btn-secondary small" type="button" disabled={list.working === m.model} onclick={() => list.setTag(m, HIDDEN_TAG, false)}>Unhide</button>
+									{:else}
+										<button class="btn-secondary small" type="button" disabled={list.working === m.model} aria-label={`Hide ${m.name}`} onclick={() => list.setTag(m, HIDDEN_TAG, true)}>Hide</button>
+									{/if}
+									</span>
 								</td>
 							</tr>
 							{#if open === m.model}
@@ -244,6 +254,16 @@
 
 	.row-actions {
 		text-align: right;
+	}
+
+	.actions {
+		display: inline-flex;
+		flex-wrap: nowrap;
+		gap: 6px;
+	}
+
+	.hidden-chip {
+		margin-left: auto;
 	}
 
 	.small {

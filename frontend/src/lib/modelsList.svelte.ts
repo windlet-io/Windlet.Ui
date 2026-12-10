@@ -1,6 +1,6 @@
 import type { AccountModel, AccountModels } from './apiTypes';
 import { fetchOwn, OwnFetchError, postOwn } from './fetchOwn';
-import { chipsOf, isModelTag, type Listing, listingOf, MODEL_TAGS_MOST, modelsQuery, TAG_RULE, tagOf, withMore, withRow, withTag } from './modelsPage';
+import { chipsOf, isModelTag, type Listing, listingOf, MODEL_TAGS_MOST, modelsQuery, showsUnder, TAG_RULE, tagOf, withMore, withRow, withTag } from './modelsPage';
 import { recheckSession } from './state/session.svelte';
 
 export function failureOf(err: unknown, fallback: string): string {
@@ -101,7 +101,7 @@ export class ModelsList {
 
 	private tagged(model: AccountModel, t: string, held: boolean): void {
 		if (!this.listing) return;
-		const listing = !held && this.tag === t ? { ...this.listing, rows: this.listing.rows.filter((m) => m.model !== model.model) } : withRow(this.listing, model);
+		const listing = showsUnder(model, this.tag) ? withRow(this.listing, model) : { ...this.listing, rows: this.listing.rows.filter((m) => m.model !== model.model) };
 		this.listing = listing;
 		if (held) this.known = [...new Set([...this.known, t])].sort();
 		else if (listing.next === null && !listing.rows.some((m) => m.tags.includes(t)) && (this.tag === null || this.tag === t)) this.known = this.known.filter((k) => k !== t);

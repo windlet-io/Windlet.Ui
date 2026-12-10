@@ -106,6 +106,30 @@ describe('the models list (Windlet.Ui#276)', () => {
 		expect(list.chips).toEqual(['synion', 'v5']);
 	});
 
+	it('takes a hidden row off the list and an unhidden one off the hidden list, and shows Hidden as a chip to find them', async () => {
+		const list = new ModelsList(() => PATH);
+		list.loaded(listed([model('a', ['synion']), model('b')], null, ['synion']));
+		expect(await list.setTag(list.rows[0]!, 'hidden', true)).toBe(true);
+		expect(calls.posted).toEqual([{ action: 'tag-model', model: 'models/a/', tag: 'hidden' }]);
+		expect(list.rows.map((m) => m.model)).toEqual(['models/b/']);
+		expect(list.chips).toEqual(['hidden', 'synion']);
+
+		list.filter('hidden');
+		list.loaded(listed([model('a', ['hidden', 'synion'])], null, ['hidden', 'synion']));
+		expect(await list.setTag(list.rows[0]!, 'hidden', false)).toBe(true);
+		expect(list.rows).toEqual([]);
+		expect(list.known).toEqual(['synion']);
+		expect(list.empty).toBe(true);
+	});
+
+	it('takes a row hidden under another tag off that tag too', async () => {
+		const list = new ModelsList(() => PATH);
+		list.filter('synion');
+		list.loaded(listed([model('a', ['synion'])], null, ['synion']));
+		await list.setTag(list.rows[0]!, 'hidden', true);
+		expect(list.rows).toEqual([]);
+	});
+
 	it('is empty only when no model is left to read, so a page emptied by untagging still offers the next', async () => {
 		const list = new ModelsList(() => PATH);
 		list.filter('v5');

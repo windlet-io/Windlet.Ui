@@ -3,6 +3,7 @@ import type { AccountModel, AccountModels } from './apiTypes';
 export const MODELS_PAGE = 50;
 export const MODEL_PREFIX_MAX = 1100;
 export const MODEL_TAGS_MOST = 16;
+export const HIDDEN_TAG = 'hidden';
 export const TAG_RULE = 'A tag is 1 to 32 of a-z, 0-9, ".", "_" and "-", such as synion, v5 or candidate.';
 
 const TAG = /^[a-z0-9._-]{1,32}$/;
@@ -83,6 +84,15 @@ export function withMore(listing: Listing, of: number, page: AccountModels): Lis
 	if (listing.of !== of) return listing;
 	const shown = new Set(listing.rows.map((m) => m.model));
 	return { rows: [...listing.rows, ...page.models.filter((m) => !shown.has(m.model))], next: page.next, of };
+}
+
+export function showsUnder(model: AccountModel, tag: string | null): boolean {
+	const hidden = model.tags.includes(HIDDEN_TAG);
+	return tag === null ? !hidden : model.tags.includes(tag) && (tag === HIDDEN_TAG || !hidden);
+}
+
+export function labelsOf(model: AccountModel): string[] {
+	return model.tags.filter((t) => t !== HIDDEN_TAG);
 }
 
 export function withRow(listing: Listing, model: AccountModel): Listing {

@@ -230,6 +230,10 @@ describe('the mock models (Windlet.Ui#276)', () => {
 		expect(mockNameModel('orders/o-0901/', 'Shakespeare', 'c-2', NOW)).toEqual({ id: 'c-2', correlationId: 'c-2' });
 		expect(mockAccountModels('v5', null, NOW).models).toMatchObject([{ model: 'orders/o-0901/', name: 'Shakespeare', named: 'own', tags: ['v5'] }]);
 		expect(mockTagModel('orders/o-0901/', 'v5', false, 'c-3', NOW)).toEqual({ id: 'c-3', correlationId: 'c-3' });
+		mockTagModel('orders/o-0901/', 'hidden', true, 'c-h', NOW);
+		expect(mockAccountModels(null, null, NOW).models.map((m) => m.model)).not.toContain('orders/o-0901/');
+		expect(mockAccountModels('hidden', null, NOW).models.map((m) => m.model)).toEqual(['orders/o-0901/']);
+		mockTagModel('orders/o-0901/', 'hidden', false, 'c-u', NOW);
 		expect(mockAccountModels('v5', null, NOW).models).toEqual([]);
 		expect(mockTagModel('models/none/', 'v5', true, 'c-4', NOW)).toContain('Model:');
 		forgetMockState();
