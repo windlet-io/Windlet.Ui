@@ -1052,7 +1052,7 @@ function mockModelRows(now: number): AccountModel[] {
 					stored_at: iso(r.to ?? now),
 					expires_at: null,
 					expiry: 'platform',
-					has_results: files.some((f) => f.path === `${folder}results.md`) || (folder === '' && (mockOrderResults(r.order, now)?.markdown ?? null) !== null),
+					has_results: files.some((f) => f.path === `${folder}results.md` || f.path === 'results.md') || mockOrderResults(r.order, now)?.source === 'set',
 					files_truncated: false
 				};
 			});
@@ -1085,9 +1085,11 @@ export function mockAccountModelResults(model: string, now = Date.now()): ModelR
 	const row = mockModelRows(now).find((m) => m.model === model);
 	if (!row) return null;
 	if (row.kind === 'upload') return { model, source: 'upload', markdown: MOCK_UPLOADED_RESULTS, set_at: null, unread: null };
-	const root = row.order !== null && model === `orders/${row.order}/`;
-	const results = root ? mockOrderResults(row.order!, now) : null;
-	return { model, source: results?.source ?? null, markdown: results?.markdown ?? null, set_at: results?.set_at ?? null, unread: results?.unread ?? null };
+	const root = model === `orders/${row.order}/`;
+	const results = mockOrderResults(row.order!, now);
+	const source = !root && results?.source === 'run' ? 'order' : (results?.source ?? null);
+	const unread = !root && results?.unread ? `its order's ${results.unread.replace(/^its /, '')}` : (results?.unread ?? null);
+	return { model, source, markdown: results?.markdown ?? null, set_at: results?.set_at ?? null, unread };
 }
 
 export function mockTagModel(model: string, tag: string, held: boolean, correlationId: string, now = Date.now()): CommandAccepted | string {

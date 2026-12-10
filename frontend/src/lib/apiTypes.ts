@@ -230,7 +230,7 @@ export interface AccountModels {
 
 export interface ModelResults {
 	model: string;
-	source: 'set' | 'run' | 'upload' | null;
+	source: 'set' | 'run' | 'order' | 'upload' | null;
 	markdown: string | null;
 	set_at: string | null;
 	unread: string | null;

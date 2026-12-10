@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { AccountModel } from './apiTypes';
-import { canAddTag, chipsOf, emptyOf, folderOf, imageOf, isModelPrefix, isModelTag, labelsOf, listingOf, modelResultsUrl, modelsQuery, showsUnder, placeOf, tagOf, tagsAcross, withMore, withRow, withTag } from './modelsPage';
+import type { AccountModel, ModelResults } from './apiTypes';
+import { canAddTag, chipsOf, emptyOf, folderOf, imageOf, noResultsOf, resultsFromOf, isModelPrefix, isModelTag, labelsOf, listingOf, modelResultsUrl, modelsQuery, showsUnder, placeOf, tagOf, tagsAcross, withMore, withRow, withTag } from './modelsPage';
 
 const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
 
@@ -75,6 +75,25 @@ describe('the models page (Windlet.Ui#276)', () => {
 		expect(imageOf(trained, 'loss.png')).toEqual({ order: ORDER, path: 'peft-epoch-1/loss.png' });
 		expect(imageOf(root, 'charts/loss.png')).toEqual({ order: ORDER, path: 'charts/loss.png' });
 		expect(imageOf(uploaded, 'loss.png')).toEqual({ key: 'models/synion/x/loss.png' });
+	});
+
+	it("reads an image of its order's results from the order's output, as the order's page does", () => {
+		const trained = model({});
+		expect(imageOf(trained, 'loss.png', 'set')).toEqual({ order: ORDER, path: 'loss.png' });
+		expect(imageOf(trained, 'loss.png', 'order')).toEqual({ order: ORDER, path: 'loss.png' });
+		expect(imageOf(trained, 'loss.png', 'run')).toEqual({ order: ORDER, path: 'peft-epoch-1/loss.png' });
+		expect(imageOf(model({ model: 'models/synion/x/', kind: 'upload', order: null }), 'loss.png', 'upload')).toEqual({ key: 'models/synion/x/loss.png' });
+	});
+
+	it('says where the results it shows came from, and how a model has some when it has none', () => {
+		const at = '2026-12-10T12:00:00Z';
+		const of = (source: ModelResults['source'], set_at: string | null = null): ModelResults => ({ model: 'm/', source, markdown: '# x', set_at, unread: null });
+		expect(resultsFromOf(of('set', at), (t) => `at ${t}`)).toBe(`Added to its order at ${at}`);
+		expect(resultsFromOf(of('order'), (t) => t)).toBe("The results.md its order's run left at its output's root");
+		expect(resultsFromOf(of('run'), (t) => t)).toBe("The results.md the run left in the model's folder");
+		expect(resultsFromOf(of('upload'), (t) => t)).toBe("The results.md uploaded into the model's folder");
+		expect(noResultsOf(model({}))).toBe('No results: add them to its order, or have its run write results.md beside the model.');
+		expect(noResultsOf(model({ model: 'models/synion/x/', kind: 'upload', order: null }))).toBe("No results: upload them as results.md into the model's folder.");
 	});
 
 	it('lists the tags to filter by, and changes one on a row without reading the list again', () => {

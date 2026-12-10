@@ -3,7 +3,7 @@
 	import type { AccountModel, JobOutput, ModelResults, ObjectUrl } from '#lib/apiTypes.js';
 	import { fetchOwn } from '#lib/fetchOwn.js';
 	import { formatTime } from '#lib/format.js';
-	import { imageOf, modelResultsUrl } from '#lib/modelsPage.js';
+	import { imageOf, modelResultsUrl, noResultsOf, resultsFromOf } from '#lib/modelsPage.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { outputFilePath, readOutputFile, readsAlone } from '#lib/outputFile.js';
 	import { imageMimeOf, RESULTS_IMAGE_MAX_BYTES, unreadNote } from '#lib/results.js';
@@ -24,9 +24,7 @@
 	const failed = $derived(reader.failed);
 
 	const note = $derived(unreadNote(results?.unread ?? null));
-	const from = $derived(
-		results?.source === 'set' ? `Added to its order${results.set_at ? ` ${formatTime(results.set_at)}` : ''}` : results?.source === 'upload' ? "The results.md uploaded into the model's folder" : "The results.md the run left in the model's folder"
-	);
+	const from = $derived(results ? resultsFromOf(results, formatTime) : '');
 
 	const prefix = $derived(model.model);
 
@@ -39,7 +37,7 @@
 	async function showImage(file: string): Promise<string | null> {
 		const mime = imageMimeOf(file);
 		if (!mime) return null;
-		const at = imageOf(model, file);
+		const at = imageOf(model, file, results?.source ?? null);
 		try {
 			if ('order' in at) {
 				const output = await fetchOwn<JobOutput>(outputFilePath(accountHref(accountId, `orders/${at.order}/output`), at.path));
@@ -67,7 +65,7 @@
 		<p class="from muted">{from}</p>
 		<ResultsBody markdown={results.markdown} imageOf={showImage} />
 	{:else}
-		<p class="muted">{note ?? (model.kind === 'upload' ? "No results: upload them as results.md into the model's folder." : 'No results: a run shows them by writing results.md beside the model.')}</p>
+		<p class="muted">{note ?? noResultsOf(model)}</p>
 	{/if}
 </div>
 

@@ -223,7 +223,10 @@ describe('the mock models (Windlet.Ui#276)', () => {
 		expect(mockAccountModels('synion', null, NOW).tags).toEqual(['synion']);
 		expect(mockAccountModelResults('models/synion/20261203-full154-epoch-3/', NOW)).toMatchObject({ source: 'upload', markdown: expect.stringContaining('# 70% solved') });
 		expect(mockAccountModelResults('orders/o-0901/', NOW)).toMatchObject({ source: 'run' });
-		expect(mockAccountModelResults('orders/o-0902/model/', NOW)).toEqual({ model: 'orders/o-0902/model/', source: null, markdown: null, set_at: null, unread: null });
+		expect(mockAccountModelResults('orders/o-0902/model/', NOW)).toMatchObject({ source: null, markdown: null, unread: expect.stringMatching(/^its order's results\.md is .* over 256 KiB/) });
+		expect(mockAccountModels(null, null, NOW).models.find((m) => m.model === 'orders/o-0902/model/')?.has_results).toBe(true);
+		mockSetOrderResults('o-0902', '# Kept epoch 2', 'c-9', NOW);
+		expect(mockAccountModelResults('orders/o-0902/model/', NOW)).toMatchObject({ source: 'set', markdown: '# Kept epoch 2' });
 		expect(mockAccountModelResults('models/none/', NOW)).toBeNull();
 
 		expect(mockTagModel('orders/o-0901/', 'v5', true, 'c-1', NOW)).toEqual({ id: 'c-1', correlationId: 'c-1' });

@@ -1,4 +1,4 @@
-import type { AccountModel, AccountModels } from './apiTypes';
+import type { AccountModel, AccountModels, ModelResults } from './apiTypes';
 
 export const MODELS_PAGE = 50;
 export const MODEL_PREFIX_MAX = 1100;
@@ -39,8 +39,26 @@ export function placeOf(model: AccountModel): string {
 
 export type ModelImage = { order: string; path: string } | { key: string };
 
-export function imageOf(model: AccountModel, file: string): ModelImage {
-	return model.kind === 'order' && model.order !== null ? { order: model.order, path: `${folderOf(model)}${file}` } : { key: `${model.model}${file}` };
+export function imageOf(model: AccountModel, file: string, source: ModelResults['source'] = null): ModelImage {
+	if (model.kind !== 'order' || model.order === null) return { key: `${model.model}${file}` };
+	return { order: model.order, path: source === 'set' || source === 'order' ? file : `${folderOf(model)}${file}` };
+}
+
+export function resultsFromOf(results: ModelResults, timeOf: (at: string) => string): string {
+	switch (results.source) {
+		case 'set':
+			return `Added to its order${results.set_at ? ` ${timeOf(results.set_at)}` : ''}`;
+		case 'order':
+			return "The results.md its order's run left at its output's root";
+		case 'upload':
+			return "The results.md uploaded into the model's folder";
+		default:
+			return "The results.md the run left in the model's folder";
+	}
+}
+
+export function noResultsOf(model: AccountModel): string {
+	return model.kind === 'upload' ? "No results: upload them as results.md into the model's folder." : 'No results: add them to its order, or have its run write results.md beside the model.';
 }
 
 export function tagsAcross(models: AccountModel[], chosen: string | null): string[] {
