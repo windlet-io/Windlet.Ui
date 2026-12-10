@@ -75,7 +75,7 @@
 				{@const sent = argsLine(m.args)}
 				<li class="model">
 					<a class="title" href={accountHref(accountId, `orders/${m.order}`)}>{titleOf(m)}</a>
-					<span class="mono muted image" title={m.image ?? ''}>{imageName(m.image) ?? 'its own image'}</span>
+					{#if m.data && m.image}<span class="mono muted image" title={m.image}>{imageName(m.image)}</span>{/if}
 					{#if sent}<span class="mono muted args" title={m.args.join(' ')}>{sent}</span>{/if}
 					<span class="muted">Trained by order {shortId(m.order)}{m.stored_at ? `, ${formatDate(m.stored_at)}` : ''} · {m.best ? `val_loss lowest ${formatMetric(m.best.value)} at step ${formatNumber(m.best.step, 0)}` : 'no training lines kept'}</span>
 					{#if m.readers.length > 0}

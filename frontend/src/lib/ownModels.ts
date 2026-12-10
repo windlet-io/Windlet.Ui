@@ -1,6 +1,5 @@
 import type { ModelScore, StoredOutput, TrainingRun } from './apiTypes';
 import { imageName } from './orderRows';
-import { repositoryOf } from './runs';
 
 export const PEFT_CONFIG = 'adapter_config.json';
 export const OWN_RUNS_READ = 60;
@@ -62,10 +61,9 @@ export function ownModelsOf(outputs: StoredOutput[], scores: ModelScore[], runs:
 	for (const score of scoreOn.values()) {
 		const value = score.measures?.[OWN_MEASURE];
 		if (score.model_order !== null || !score.eval_key || !score.image || typeof value !== 'number') continue;
-		const repository = repositoryOf(score.image);
-		const base = bases.get(repository) ?? { image: score.image, scores: {} };
+		const base = bases.get(score.image) ?? { image: score.image, scores: {} };
 		if (!(score.eval_key in base.scores)) base.scores[score.eval_key] = value;
-		bases.set(repository, base);
+		bases.set(score.image, base);
 	}
 	const measuredOn = models.flatMap((m) => m.readers.filter((r) => r.measured && r.best !== null && r.data !== null).map((r) => r.data!));
 	const evals = [...new Set([...measuredOn, ...[...bases.values()].flatMap((b) => Object.keys(b.scores))])].sort();

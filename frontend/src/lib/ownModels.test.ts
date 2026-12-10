@@ -49,6 +49,16 @@ describe("a team's own models (Windlet.Ui#272)", () => {
 		expect(own.models.map((m) => m.order)).not.toContain('base-pilot');
 	});
 
+	it('gives a base its own column on data no model was measured on, one row per image, and skips a base score it cannot place', () => {
+		const img = (image: string, data: string | null, val_loss: number | string, id: string): ModelScore => ({ ...score(id, null, data ?? '', 0), image, eval_key: data, measures: { val_loss } as unknown as Record<string, number> });
+		const alone = ownModelsOf([], [img('r/t/x:1', 'data/only-base/', 1.5, 'a'), img('r/t/x:2', 'data/only-base/', 1.7, 'b'), img('r/t/x:1', null, 1, 'c'), img('r/t/x:1', 'data/odd/', 'n/a', 'd'), { ...img('r/t/x:1', 'data/no-image/', 1, 'e'), image: undefined }], []);
+		expect(alone.evals).toEqual(['data/only-base/']);
+		expect(alone.bases).toEqual([
+			{ image: 'r/t/x:1', scores: { 'data/only-base/': 1.5 } },
+			{ image: 'r/t/x:2', scores: { 'data/only-base/': 1.7 } }
+		]);
+	});
+
 	it('names a model by the data it trained on, else its image (Windlet.Ui#275)', () => {
 		const pilot = own.models.find((m) => m.order === 'pilot')!;
 		expect(modelName(pilot)).toBe('pilot');
