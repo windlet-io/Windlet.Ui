@@ -4,7 +4,8 @@ import type { Models } from '#lib/apiTypes.js';
 import { MOCK_ACCOUNT_ID } from '#lib/mockFixtures.js';
 import { sendAccountCommand } from './accountCommands';
 import { forgetMockState, MOCK_TRAINED_ORDER } from './mockData';
-import { chatWithModel, forgetTokens, readModels, textWithin } from './models';
+import type { OwnModels } from '#lib/ownModels.js';
+import { chatWithModel, forgetTokens, readModels, readOwnModels, textWithin } from './models';
 import { gatewayDomainOf } from './utils';
 import { forgetSurfaces } from './surface';
 import { answer, asFetch, servingApi } from './testApi';
@@ -66,6 +67,23 @@ afterEach(() => {
 	env.WINDLET_API_URL = '';
 	env.WINDLET_GATEWAY_DOMAIN = '';
 	vi.restoreAllMocks();
+});
+
+describe("a team's own models (Windlet.Ui#272)", () => {
+	it('reads the outputs that hold a PEFT adapter, the orders, and the runs of each model and of what read it, six at a time', async () => {
+		env.WINDLET_API_URL = API;
+		const readers = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'];
+		const fetchFn = servingApi(API, ME, {
+			[NAMED('adapter_config.json')]: () => answer(200, { objects: [], outputs: [{ ...stored(TRAINED, [{ path: 'peft/adapter_config.json', bytes: 1 }]), image: 'r/t/own:1', args: ['--epochs', '1'], read_by: readers }] }),
+			[`${QUERIES}/get-orders?limit=500`]: () => answer(200, { orders: [{ order: 'r1', inputs: ['data/eval/', `orders/${TRAINED}/`] }] }),
+			[`${QUERIES}/get-training-runs?orders=${encodeURIComponent([TRAINED, ...readers.slice(0, 5)].join(','))}`]: () => answer(200, { runs: [{ order: TRAINED, points: [{ step: 0, values: {} }, { step: 9, values: {} }], best: { step: 9, value: 0.85 } }, { order: 'r1', points: [{ step: 0, values: {} }], best: { step: 0, value: 1.1 } }] }),
+			[`${QUERIES}/get-training-runs?orders=r6`]: () => answer(200, { runs: [] })
+		});
+		const own = (await (await readOwnModels(event(asFetch(fetchFn), '/own-models'))).json()) as OwnModels;
+		expect(own.models.map((m) => [m.order, m.best?.value, m.readers[0]])).toEqual([[TRAINED, 0.85, { order: 'r1', data: 'data/eval/', measured: true, best: 1.1 }]]);
+		expect(own.evals).toEqual(['data/eval/']);
+		expect(own.incomplete).toBe(false);
+	});
 });
 
 describe('the models a person can load', () => {

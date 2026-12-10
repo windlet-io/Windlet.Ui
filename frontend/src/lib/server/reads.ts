@@ -8,7 +8,8 @@ import { measuresFor } from '#lib/metrics.js';
 import { loadableOf } from '#lib/models.js';
 import { PATH_MAX } from '#lib/outputFile.js';
 import { resumeNamesOf, RUNS_READ, runsOf } from '#lib/resume.js';
-import { TRAINING_RUNS_LISTED } from '#lib/runs.js';
+import { OWN_ORDERS_READ } from '#lib/ownModels.js';
+import { asOwnRuns, ownRunGroups, RUNS_COMPARED_MAX, TRAINING_RUNS_LISTED } from '#lib/runs.js';
 import { emptyUsage } from './empty';
 import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockModelServers, mockNodeDetail, mockNodes, mockObjectUrl, mockOverview, mockPlayground, mockStorage, mockSupportThread } from './mockData';
 import { ACCOUNT_BOUND, proxyQueries, proxyRead } from './proxy';
@@ -221,10 +222,15 @@ export function readAccount(event: RequestEvent): Promise<Response> {
 export function readTrainingRuns(event: RequestEvent): Promise<Response> {
 	return proxyQueries<TrainingRuns>(event, {
 		read: async (run) => {
-			const offered = await run<{ templates?: OrderTemplate[] }>('get-templates');
+			const [offered, orders] = await Promise.all([run<{ templates?: OrderTemplate[] }>('get-templates'), run<AccountOrders>('get-orders', { limit: String(OWN_ORDERS_READ) })]);
 			const templates = (offered.templates ?? []).filter((t) => (t.measures?.length ?? 0) > 0).map((t) => ({ name: t.name, title: t.title, measures: t.measures ?? [] }));
-			const runs = await Promise.all(templates.map((t) => run<{ runs?: TrainingRun[] }>('get-training-runs', { template: t.name, limit: String(TRAINING_RUNS_LISTED) })));
-			return { runs: runs.flatMap((r) => r.runs ?? []), templates };
+			const groups = ownRunGroups(orders.orders, (offered.templates ?? []).flatMap((t) => (t.image ? [t.image] : [])));
+			const batches = groups.flatMap((g) => Array.from({ length: Math.ceil(g.orders.length / RUNS_COMPARED_MAX) }, (_, i) => ({ group: g, ids: g.orders.slice(i * RUNS_COMPARED_MAX, (i + 1) * RUNS_COMPARED_MAX).map((o) => o.order) })));
+			const [runs, own] = await Promise.all([
+				Promise.all(templates.map((t) => run<{ runs?: TrainingRun[] }>('get-training-runs', { template: t.name, limit: String(TRAINING_RUNS_LISTED) }))),
+				Promise.all(batches.map((b) => run<{ runs?: TrainingRun[] }>('get-training-runs', { orders: b.ids.join(',') }).then((r) => asOwnRuns(r.runs ?? [], b.group))))
+			]);
+			return { runs: [...runs.flatMap((r) => r.runs ?? []), ...own.flat()], templates: [...templates, ...groups.map((g) => ({ name: g.name, title: g.title, measures: [] }))] };
 		},
 		mock: () => ({ runs: [], templates: [] }),
 		anonymous: ACCOUNT_BOUND

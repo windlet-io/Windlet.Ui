@@ -18,6 +18,7 @@
 	import { accountHref } from '#lib/navItems.js';
 	import { ownKeyOf } from '#lib/playground.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
+	import { argsLine, argsText, imageName } from '#lib/orderRows.js';
 	import { filesUnder, outputsCut, underOf, uploadFault, usedShare } from '#lib/storage.js';
 	import { putInStorage, uploadMessage } from '#lib/upload.js';
 
@@ -191,11 +192,16 @@
 		{:else}
 			<div class="table-scroll" {@attach fitTable}>
 				<table class="data-table">
-					<thead><tr><th>Order</th><th class="right">Size</th><th>Kept</th><th></th></tr></thead>
+					<thead><tr><th>Order</th><th>What ran</th><th class="right">Size</th><th>Kept</th><th></th></tr></thead>
 					<tbody>
 						{#each outputs.items as o (o.order)}
+							{@const sent = argsLine(o.args)}
 							<tr>
 								<td data-label="Order" class="mono"><a href={accountHref(accountId, `orders/${o.order}?from=storage`)}>{shortId(o.order, 8)}</a></td>
+								<td data-label="What ran" class="mono what" title={[o.image, argsText(o.args)].filter(Boolean).join(' ') || undefined}>
+									<span class="line">{imageName(o.image) ?? '—'}</span>
+									{#if sent}<span class="line muted args">{sent}</span>{/if}
+								</td>
 								<td data-label="Size" class="num right">{formatBytes(o.bytes)}</td>
 								<td data-label="Kept">{#if o.expires_at !== undefined}<ExpiryControl {path} target={{ order: o.order }} expiresAt={o.expires_at} expiry={o.expiry} onchanged={() => res.refresh()} />{/if}</td>
 								<td class="row-actions">
@@ -226,6 +232,27 @@
 />
 
 <style>
+	.what {
+		max-width: 18rem;
+	}
+
+	.what .line {
+		display: block;
+		overflow-wrap: anywhere;
+	}
+
+	.what .args {
+		font-size: 0.74rem;
+	}
+
+	@media (min-width: 641px) {
+		:global(.data-table:not(.stacked)) .what .line {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+
 	.tiles {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));

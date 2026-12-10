@@ -545,23 +545,29 @@ describe('the account reads', () => {
 		const templates = { templates: [{ name: 'hello', title: 'Hello' }, { name: 'couch', title: 'Train', measures }, { name: 'planted-bugs', title: 'Fine-tune', measures }] };
 		const couch = `${QUERIES}/get-training-runs?template=couch&limit=20`;
 		const bugs = `${QUERIES}/get-training-runs?template=planted-bugs&limit=20`;
+		const orders = `${QUERIES}/get-orders?limit=500`;
+		const own = `${QUERIES}/get-training-runs?orders=o-3`;
 		let refused = false;
 		const fetchFn = servingApi(API, ME, {
 			[`${QUERIES}/get-templates`]: () => answer(200, templates),
+			[orders]: () => answer(200, { orders: [{ order: 'o-3', image: 'r/team/own:1', outcome: 'finished', args: ['--epochs', '1'] }] }),
+			[own]: () => answer(200, { runs: [{ order: 'o-3', template: null, name: 'Order o-3' }] }),
 			[couch]: () => answer(200, { runs: [{ order: 'o-1', template: 'couch' }] }),
 			[bugs]: () => (refused ? answer(503, { error: { code: 'UNAVAILABLE', message: 'Try again.' } }) : answer(200, { runs: [{ order: 'o-2', template: 'planted-bugs' }] }))
 		});
 		expect(await (await readTrainingRuns(eventFor(asFetch(fetchFn), '/playground/runs'))).json()).toEqual({
 			runs: [
 				{ order: 'o-1', template: 'couch' },
-				{ order: 'o-2', template: 'planted-bugs' }
+				{ order: 'o-2', template: 'planted-bugs' },
+				{ order: 'o-3', template: 'own:r/team/own', name: '--epochs 1' }
 			],
 			templates: [
 				{ name: 'couch', title: 'Train', measures },
-				{ name: 'planted-bugs', title: 'Fine-tune', measures }
+				{ name: 'planted-bugs', title: 'Fine-tune', measures },
+				{ name: 'own:r/team/own', title: 'own', measures: [] }
 			]
 		});
-		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-templates`, couch, bugs]);
+		expect(asked(fetchFn).sort()).toEqual([`${QUERIES}/get-orders?limit=500`, `${QUERIES}/get-templates`, own, couch, bugs].sort());
 
 		refused = true;
 		expect((await readTrainingRuns(eventFor(asFetch(fetchFn), '/playground/runs'))).status).toBe(502);

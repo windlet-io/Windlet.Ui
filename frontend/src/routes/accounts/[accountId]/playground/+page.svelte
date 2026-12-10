@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import PageIntro from '#lib/components/PageIntro.svelte';
 	import ModelsPanel from '#lib/components/ModelsPanel.svelte';
+	import OwnModels from '#lib/components/OwnModels.svelte';
 	import RunsPanel from '#lib/components/RunsPanel.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
 	import TrainPanel from '#lib/components/TrainPanel.svelte';
@@ -31,6 +32,7 @@
 <div id="panel-models" role="tabpanel" aria-labelledby="tab-models" class="panel-section" hidden={section !== 'models'}>
 	{#if modelsSeen || pickedModel}
 		<ModelsPanel {accountId} picked={pickedModel} />
+		<OwnModels {accountId} />
 	{/if}
 </div>
 

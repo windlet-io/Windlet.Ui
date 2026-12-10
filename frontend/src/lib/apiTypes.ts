@@ -473,6 +473,9 @@ export interface StoredOutput {
 	stored_at?: string;
 	expires_at?: string | null;
 	expiry?: Expiry;
+	image?: string | null;
+	args?: string[];
+	read_by?: string[] | null;
 }
 
 export interface Storage {

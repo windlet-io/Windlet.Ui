@@ -1,6 +1,7 @@
-import type { RunArgument, TemplateMeasure, TrainingRun } from './apiTypes';
+import type { Order, RunArgument, TemplateMeasure, TrainingRun } from './apiTypes';
 import type { Domain } from './charts';
 import { shortId } from './format';
+import { argsLine } from './orderRows';
 import type { MetricChart, SeriesColor } from './metrics';
 
 export const RUNS_COMPARED_MAX = 6;
@@ -79,4 +80,34 @@ export function runChartsOf(runs: TrainingRun[], measures: TemplateMeasure[] = [
 			aside: measures.length > 0 && !measure?.better
 		};
 	});
+}
+
+export interface OwnRunGroup {
+	name: string;
+	title: string;
+	orders: Order[];
+}
+
+export function repositoryOf(image: string): string {
+	const bare = image.split('@')[0]!;
+	const slash = bare.lastIndexOf('/');
+	const colon = bare.indexOf(':', slash + 1);
+	return colon < 0 ? bare : bare.slice(0, colon);
+}
+
+export function ownRunGroups(orders: Order[], templateImages: string[]): OwnRunGroup[] {
+	const templates = new Set(templateImages.map(repositoryOf));
+	const groups = new Map<string, Order[]>();
+	for (const o of orders) {
+		if (!o.image || (o.outcome !== 'finished' && o.outcome !== 'stopped')) continue;
+		const repository = repositoryOf(o.image);
+		if (templates.has(repository)) continue;
+		const listed = groups.get(repository) ?? [];
+		if (listed.length < TRAINING_RUNS_LISTED) groups.set(repository, [...listed, o]);
+	}
+	return [...groups].map(([repository, listed]) => ({ name: `own:${repository}`, title: repository.slice(repository.lastIndexOf('/') + 1), orders: listed }));
+}
+
+export function asOwnRuns(runs: TrainingRun[], group: OwnRunGroup): TrainingRun[] {
+	return runs.map((r) => ({ ...r, template: group.name, name: argsLine(group.orders.find((o) => o.order === r.order)?.args) ?? r.name }));
 }

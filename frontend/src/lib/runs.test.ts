@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { TemplateMeasure, TrainingRun } from './apiTypes';
-import { colorOf, differingOf, firstPicks, labelsOf, picksIn, runChartsOf, RUNS_COMPARED_MAX, stepsOf, templateIn, templatesOf, togglePick } from './runs';
+import type { Order, TemplateMeasure, TrainingRun } from './apiTypes';
+import { asOwnRuns, colorOf, differingOf, firstPicks, ownRunGroups, repositoryOf, labelsOf, picksIn, runChartsOf, RUNS_COMPARED_MAX, stepsOf, templateIn, templatesOf, togglePick } from './runs';
 
 function run(order: string, over: Partial<TrainingRun> = {}, values: Record<string, string> = {}): TrainingRun {
 	const args = { '--learning-rate': '0.001', '--dropout': '0.2', '--input-data-path': '/input/shakespeare.txt', ...values };
@@ -103,5 +103,36 @@ describe('runs side by side', () => {
 		expect(picksIn([], undefined)).toEqual([]);
 		expect(picksIn(couch, ['z', 'gone'])).toEqual(['z']);
 		expect(picksIn(couch, [])).toEqual([]);
+	});
+});
+
+describe("a team's own image's runs (Windlet.Ui#272)", () => {
+	const order = (id: string, image: string, outcome: string | null, args: string[] = []) => ({ order: id, image, outcome, args }) as unknown as Order;
+
+	it('groups the runs that ended by their image, apart from the templates, newest first', () => {
+		const groups = ownRunGroups(
+			[
+				order('a', 'registry.windlet.io/t/synion-finetune:resume-1@sha256:61b2', 'finished'),
+				order('b', 'registry.windlet.io/t/synion-finetune@sha256:fdc8', 'finished'),
+				order('c', 'registry.windlet.io/t/synion-finetune:resume-1', null),
+				order('d', 'registry.windlet.io/playground/couch@sha256:0e66', 'finished'),
+				order('e', 'busybox:1.36', 'stopped')
+			],
+			['registry.windlet.io/playground/couch@sha256:1111']
+		);
+		expect(groups.map((g) => [g.name, g.title, g.orders.map((o) => o.order)])).toEqual([
+			['own:registry.windlet.io/t/synion-finetune', 'synion-finetune', ['a', 'b']],
+			['own:busybox', 'busybox', ['e']]
+		]);
+		expect(repositoryOf('localhost:5187/t/x:1')).toBe('localhost:5187/t/x');
+	});
+
+	it('names each run by the args it was sent, under its image', () => {
+		const group = { name: 'own:r/x', title: 'x', orders: [order('a', 'r/x:1', 'finished', ['--epochs', '1'])] };
+		const run = { order: 'a', template: null, name: 'Order a', arguments: [], phase: 'ended', outcome: 'finished', queued_at: '', ended_at: null, points: [], best: null, cut: false };
+		expect(asOwnRuns([run, { ...run, order: 'b' }], group).map((r) => [r.template, r.name])).toEqual([
+			['own:r/x', '--epochs 1'],
+			['own:r/x', 'Order a']
+		]);
 	});
 });
