@@ -129,6 +129,14 @@ describe('the models list (Windlet.Ui#276)', () => {
 		expect(list.chips).toEqual(['hidden', 'synion']);
 	});
 
+	it('hides a model of 16 tags, since hidden is not one of them', async () => {
+		const list = new ModelsList(() => PATH);
+		const full = Array.from({ length: 16 }, (_, i) => `t${i}`);
+		list.loaded(listed([model('a', full)]));
+		expect(await list.setTag(list.rows[0]!, 'hidden', true)).toBe(true);
+		expect(calls.posted).toEqual([{ action: 'tag-model', model: 'models/a/', tag: 'hidden' }]);
+	});
+
 	it('takes a row hidden under another tag off that tag too', async () => {
 		const list = new ModelsList(() => PATH);
 		list.filter('synion');

@@ -128,7 +128,7 @@
 											<button class="btn-secondary small" type="submit" disabled={list.working === m.model}>{list.working === m.model ? 'Saving…' : 'Add'}</button>
 											<button class="link" type="button" onclick={() => (adding = null)}>Cancel</button>
 										</form>
-									{:else if m.tags.length < MODEL_TAGS_MOST}
+									{:else if labelsOf(m).length < MODEL_TAGS_MOST}
 										<button class="link" type="button" onclick={() => startAdding(m)}>Add tag</button>
 									{/if}
 								</td>

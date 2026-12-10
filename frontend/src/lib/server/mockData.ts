@@ -1094,7 +1094,7 @@ export function mockTagModel(model: string, tag: string, held: boolean, correlat
 	const row = mockModelRows(now).find((m) => m.model === model);
 	if (!row) return 'Model: the account holds no such model. get-models lists them.';
 	const tags = row.tags.filter((t) => t !== tag);
-	if (held && !row.tags.includes(tag) && row.tags.length >= 16) return 'Tag: a model holds at most 16 tags; untag-model takes one off first.';
+	if (held && tag !== 'hidden' && !row.tags.includes(tag) && row.tags.filter((t) => t !== 'hidden').length >= 16) return 'Tag: a model holds at most 16 tags; untag-model takes one off first.';
 	modelTags.set(model, held ? [...tags, tag].sort() : tags);
 	return { id: correlationId, correlationId };
 }
