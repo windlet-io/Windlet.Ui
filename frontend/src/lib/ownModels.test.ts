@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelScore, StoredOutput, TrainingRun } from './apiTypes';
-import { evalName, ordersToRead, ownModelsOf, scoreOf } from './ownModels';
+import { evalName, modelName, ordersToRead, ownModelsOf, scoreOf } from './ownModels';
 
-const score = (id: string, model: string, data: string, val_loss: number, scorer: string | null = null): ModelScore => ({ order: id, scorer, model_order: model, model_path: null, model_key: null, eval_key: data, held_out: null, phase: 'ended', outcome: 'finished', queued_at: '', ended_at: null, measures: { val_loss, loss: 9 } });
-const output = (id: string, read_by: string[]): StoredOutput => ({ order: id, bytes: 1, files: [{ path: 'peft/adapter_config.json', bytes: 1 }], image: 'registry.windlet.io/t/synion-finetune:1', args: ['--epochs', '1'], read_by, stored_at: '2026-12-09T19:10:00Z' });
+const score = (id: string, model: string | null, data: string, val_loss: number, scorer: string | null = null): ModelScore => ({ order: id, scorer, image: 'registry.windlet.io/t/synion-finetune:resume-1@sha256:61b2', model_order: model, model_path: null, model_key: null, eval_key: data, held_out: null, phase: 'ended', outcome: 'finished', queued_at: '', ended_at: null, measures: { val_loss, loss: 9 } });
+const output = (id: string, read_by: string[]): StoredOutput => ({ order: id, bytes: 1, files: [{ path: 'peft/adapter_config.json', bytes: 1 }], image: 'registry.windlet.io/t/synion-finetune:1', args: ['--epochs', '1'], inputs: [`data/synion/${id}/`, 'orders/x/'], read_by, stored_at: '2026-12-09T19:10:00Z' });
 const run = (id: string, steps: number[], best: number | null): TrainingRun => ({ order: id, template: null, name: id, arguments: [], phase: 'ended', outcome: 'finished', queued_at: '', ended_at: null, points: steps.map((step) => ({ step, values: { val_loss: best ?? 0 } })), best: best === null ? null : { step: steps.at(-1) ?? 0, value: best }, cut: false });
 
 describe("a team's own models (Windlet.Ui#272)", () => {
@@ -11,9 +11,12 @@ describe("a team's own models (Windlet.Ui#272)", () => {
 		score('score-cam', 'cam', 'data/synion/pilot-eval/', 1.164),
 		score('score-pilot', 'pilot', 'data/synion/pilot-eval/', 0.85),
 		score('score-pilot-blog', 'pilot', 'data/synion/blog-eval/', 2.86),
-		score('catalogue', 'cam', 'shakespeare.txt', 0.1, 'couch-score')
+		score('catalogue', 'cam', 'shakespeare.txt', 0.1, 'couch-score'),
+		score('base-pilot', null, 'data/synion/pilot-eval/', 1.196),
+		score('base-pilot-again', null, 'data/synion/pilot-eval/', 1.3),
+		score('base-blog', null, 'data/synion/blog-eval/', 2.95)
 	];
-	const outputs = [output('score-pilot-blog', []), output('score-pilot', []), output('pilot', ['score-pilot-blog', 'score-pilot']), output('score-cam', []), output('blog', ['pilot']), output('cam', ['score-cam', 'blog', 'chat'])];
+	const outputs = [output('score-pilot-blog', []), output('score-pilot', []), output('pilot', ['score-pilot-blog', 'score-pilot']), output('score-cam', []), output('blog', ['pilot']), output('cam', ['score-cam', 'blog', 'chat']), output('base-pilot', []), output('base-blog', [])];
 	const runs = [run('cam', [], null), run('pilot', [0, 24, 115], 0.8497), run('blog', [0, 50], 2.81)];
 	const own = ownModelsOf(outputs, scores, runs);
 
@@ -39,6 +42,17 @@ describe("a team's own models (Windlet.Ui#272)", () => {
 		expect(scoreOf(pilot, 'data/synion/pilot-eval/')).toBe(0.85);
 		expect(scoreOf(cam, 'data/synion/pilot-eval/')).toBe(1.164);
 		expect(scoreOf(cam, 'data/synion/blog-eval/')).toBeNull();
+	});
+
+	it('puts a run that read no model on the score table as its image’s base, the newest score of each data, not as a model (Windlet.Ui#274)', () => {
+		expect(own.bases).toEqual([{ image: 'registry.windlet.io/t/synion-finetune:resume-1@sha256:61b2', scores: { 'data/synion/pilot-eval/': 1.196, 'data/synion/blog-eval/': 2.95 } }]);
+		expect(own.models.map((m) => m.order)).not.toContain('base-pilot');
+	});
+
+	it('names a model by the data it trained on, else its image (Windlet.Ui#275)', () => {
+		const pilot = own.models.find((m) => m.order === 'pilot')!;
+		expect(modelName(pilot)).toBe('pilot');
+		expect(modelName({ ...pilot, data: null })).toBe('synion-finetune:1');
 	});
 
 	it('names data by its last part', () => {

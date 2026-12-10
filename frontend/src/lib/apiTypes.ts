@@ -383,6 +383,7 @@ export interface ModelScorer {
 export interface ModelScore {
 	order: string;
 	scorer: string | null;
+	image?: string;
 	model_order: string | null;
 	model_path: string | null;
 	model_key: string | null;
@@ -476,6 +477,7 @@ export interface StoredOutput {
 	expiry?: Expiry;
 	image?: string | null;
 	args?: string[];
+	inputs?: string[];
 	read_by?: string[] | null;
 }
 

@@ -82,8 +82,8 @@ export function readOwnModels(event: RequestEvent): Promise<Response> {
 			const runs = await Promise.all(batches.map((b) => run<{ runs?: TrainingRun[] }>('get-training-runs', { orders: b.join(',') })));
 			return ownModelsOf(outputs, scores, runs.flatMap((r) => r.runs ?? []), cut || outputs.length >= PLAYGROUND_STORAGE_LIMIT || scores.length >= OWN_SCORES_READ);
 		},
-		mock: () => ({ models: [], evals: [], incomplete: false }),
-		anonymous: { models: [], evals: [], incomplete: false }
+		mock: () => ({ models: [], bases: [], evals: [], incomplete: false }),
+		anonymous: { models: [], bases: [], evals: [], incomplete: false }
 	});
 }
 

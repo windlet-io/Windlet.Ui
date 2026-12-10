@@ -6,7 +6,7 @@
 	import { OwnResource } from '#lib/loader.svelte.js';
 	import { accountHref } from '#lib/navItems.js';
 	import { argsLine, imageName } from '#lib/orderRows.js';
-	import { evalName, type OwnModel, type OwnModels, scoreOf } from '#lib/ownModels.js';
+	import { evalName, modelName, type OwnModel, type OwnModels, scoreOf } from '#lib/ownModels.js';
 
 	interface Props {
 		accountId: string;
@@ -25,9 +25,10 @@
 	res.rereadOnRunEdges();
 
 	const models = $derived(res.data?.models ?? []);
+	const bases = $derived(res.data?.bases ?? []);
 	const evals = $derived(res.data?.evals ?? []);
-	const lowest = (data: string) => Math.min(...models.map((m) => scoreOf(m, data) ?? Infinity));
-	const titleOf = (m: OwnModel) => `${imageName(m.image) ?? 'Order'} · ${shortId(m.order)}`;
+	const lowest = (data: string) => Math.min(...models.map((m) => scoreOf(m, data) ?? Infinity), ...bases.map((b) => b.scores[data] ?? Infinity));
+	const titleOf = (m: OwnModel) => `${modelName(m)} · ${shortId(m.order)}`;
 </script>
 
 {#if res.loading || res.error || res.anonymous || models.length > 0}
@@ -39,7 +40,7 @@
 		{#if evals.length > 0}
 			<div class="table-scroll">
 				<table class="data-table scores">
-					<caption>val_loss each model scored, by the data it was measured on</caption>
+					<caption>val_loss each model scored, by the data it was measured on; Base is its image's model before any training</caption>
 					<thead>
 						<tr>
 							<th scope="col">Model</th>
@@ -49,9 +50,18 @@
 					<tbody>
 						{#each models as m (m.order)}
 							<tr>
-								<th scope="row" data-label="Model"><a href={accountHref(accountId, `orders/${m.order}`)}>{titleOf(m)}</a></th>
+								<th scope="row" data-label="Model"><a href={accountHref(accountId, `orders/${m.order}`)} title={m.image ?? ''}>{titleOf(m)}</a></th>
 								{#each evals as data (data)}
 									{@const score = scoreOf(m, data)}
+									<td data-label={evalName(data)} class="right mono" class:best={score !== null && score === lowest(data)}>{score === null ? '—' : formatMetric(score)}</td>
+								{/each}
+							</tr>
+						{/each}
+						{#each bases as b (b.image)}
+							<tr class="base">
+								<th scope="row" data-label="Model" title={b.image}>Base · {imageName(b.image) ?? b.image}</th>
+								{#each evals as data (data)}
+									{@const score = b.scores[data] ?? null}
 									<td data-label={evalName(data)} class="right mono" class:best={score !== null && score === lowest(data)}>{score === null ? '—' : formatMetric(score)}</td>
 								{/each}
 							</tr>
@@ -65,6 +75,7 @@
 				{@const sent = argsLine(m.args)}
 				<li class="model">
 					<a class="title" href={accountHref(accountId, `orders/${m.order}`)}>{titleOf(m)}</a>
+					<span class="mono muted image" title={m.image ?? ''}>{imageName(m.image) ?? 'its own image'}</span>
 					{#if sent}<span class="mono muted args" title={m.args.join(' ')}>{sent}</span>{/if}
 					<span class="muted">Trained by order {shortId(m.order)}{m.stored_at ? `, ${formatDate(m.stored_at)}` : ''} · {m.best ? `val_loss lowest ${formatMetric(m.best.value)} at step ${formatNumber(m.best.step, 0)}` : 'no training lines kept'}</span>
 					{#if m.readers.length > 0}
@@ -93,6 +104,30 @@
 		padding: 12px 12px 4px;
 		font-size: 0.8rem;
 		color: var(--color-text-med);
+	}
+
+	.scores tbody th {
+		text-transform: none;
+		letter-spacing: normal;
+		font-size: 0.82rem;
+		white-space: normal;
+		background: none;
+		color: var(--color-text-hi);
+	}
+
+	.scores thead th {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
+	.scores .base th {
+		color: var(--color-text-med);
+		font-style: italic;
+	}
+
+	.image {
+		font-size: 0.75rem;
+		overflow-wrap: anywhere;
 	}
 
 	.scores .best {

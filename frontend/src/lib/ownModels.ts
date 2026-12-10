@@ -1,4 +1,6 @@
 import type { ModelScore, StoredOutput, TrainingRun } from './apiTypes';
+import { imageName } from './orderRows';
+import { repositoryOf } from './runs';
 
 export const PEFT_CONFIG = 'adapter_config.json';
 export const OWN_RUNS_READ = 60;
@@ -16,14 +18,21 @@ export interface OwnReader {
 export interface OwnModel {
 	order: string;
 	image: string | null;
+	data: string | null;
 	args: string[];
 	stored_at: string | null;
 	best: { step: number; value: number } | null;
 	readers: OwnReader[];
 }
 
+export interface OwnBase {
+	image: string;
+	scores: Record<string, number>;
+}
+
 export interface OwnModels {
 	models: OwnModel[];
+	bases: OwnBase[];
 	evals: string[];
 	incomplete: boolean;
 }
@@ -43,17 +52,32 @@ export function ownModelsOf(outputs: StoredOutput[], scores: ModelScore[], runs:
 	const models = adapters.map((o) => ({
 		order: o.order,
 		image: o.image ?? null,
+		data: (o.inputs ?? []).find((i) => !i.startsWith('orders/')) ?? null,
 		args: o.args ?? [],
 		stored_at: o.stored_at ?? null,
 		best: runOf.get(o.order)?.best ?? null,
 		readers: (o.read_by ?? []).map(readerOf)
 	}));
-	const evals = [...new Set(models.flatMap((m) => m.readers.filter((r) => r.measured && r.best !== null && r.data !== null).map((r) => r.data!)))].sort();
-	return { models, evals, incomplete };
+	const bases = new Map<string, OwnBase>();
+	for (const score of scoreOn.values()) {
+		const value = score.measures?.[OWN_MEASURE];
+		if (score.model_order !== null || !score.eval_key || !score.image || typeof value !== 'number') continue;
+		const repository = repositoryOf(score.image);
+		const base = bases.get(repository) ?? { image: score.image, scores: {} };
+		if (!(score.eval_key in base.scores)) base.scores[score.eval_key] = value;
+		bases.set(repository, base);
+	}
+	const measuredOn = models.flatMap((m) => m.readers.filter((r) => r.measured && r.best !== null && r.data !== null).map((r) => r.data!));
+	const evals = [...new Set([...measuredOn, ...[...bases.values()].flatMap((b) => Object.keys(b.scores))])].sort();
+	return { models, bases: [...bases.values()], evals, incomplete };
 }
 
 export function scoreOf(model: OwnModel, data: string): number | null {
 	return model.readers.find((r) => r.measured && r.data === data && r.best !== null)?.best ?? null;
+}
+
+export function modelName(model: OwnModel): string {
+	return model.data ? evalName(model.data) : (imageName(model.image) ?? 'Order');
 }
 
 export function evalName(data: string): string {
