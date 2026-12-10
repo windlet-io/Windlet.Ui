@@ -211,6 +211,26 @@ describe("the Playground's order and the files it reads", () => {
 		expect(sent(fetchFn)).toHaveLength(2);
 	});
 
+	it('names a model by its prefix with name-model/2.0 and tags it one tag at a time, refusing a bad prefix or tag before sending (Windlet.Ui#276)', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });
+		const model = 'models/synion/full154-epoch-3/';
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'rename-model', model, name: '  Synion full  ' }))).status).toBe(201);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'rename-model', model, name: '' }))).status).toBe(201);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'tag-model', model, tag: 'v5' }))).status).toBe(201);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'untag-model', model, tag: 'v5' }))).status).toBe(201);
+		expect(sent(fetchFn)[0]).toMatchObject({ type: 'NameModel', dataschema: 'name-model/2.0', data: { TenantId: ME, Model: model, Name: 'Synion full' } });
+		expect(sent(fetchFn)[1]?.data).toMatchObject({ Name: null });
+		expect(sent(fetchFn)[2]).toMatchObject({ type: 'TagModel', dataschema: 'tag-model/1.0', data: { TenantId: ME, Model: model, Tag: 'v5' } });
+		expect(sent(fetchFn)[3]).toMatchObject({ type: 'UntagModel', dataschema: 'untag-model/1.0', data: { TenantId: ME, Model: model, Tag: 'v5' } });
+		for (const bad of ['V5', 'a=b', 'a:b', 'a'.repeat(33), '', 5])
+			expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'tag-model', model, tag: bad }))).status).toBe(400);
+		for (const bad of ['models/x', '/models/x/', 'models//x/', 'models/../x/', 'a'.repeat(1101) + '/', null])
+			expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'rename-model', model: bad, name: 'x' }))).status).toBe(400);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'rename-model', model, name: 'a'.repeat(81) }))).status).toBe(400);
+		expect(sent(fetchFn)).toHaveLength(4);
+	});
+
 	it('sets and clears an order results with set-order-results, refusing more than 256 KiB of UTF-8 or no text (Windlet.Ui#271)', async () => {
 		env.WINDLET_API_URL = API;
 		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1' }) });

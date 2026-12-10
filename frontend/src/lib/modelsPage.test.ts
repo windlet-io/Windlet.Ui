@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import type { AccountModel } from './apiTypes';
+import { folderOf, imageOf, isModelPrefix, isModelTag, modelsQuery, placeOf, tagOf, tagsAcross, withTag } from './modelsPage';
+
+const ORDER = '3f2a0c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
+
+function model(over: Partial<AccountModel>): AccountModel {
+	return {
+		model: `orders/${ORDER}/peft-epoch-1/`,
+		kind: 'order',
+		order: ORDER,
+		name: 'train.jsonl',
+		named: 'made',
+		tags: [],
+		stored_at: '2026-12-10T10:00:00Z',
+		expires_at: null,
+		expiry: 'platform',
+		has_results: false,
+		files_truncated: false,
+		...over
+	};
+}
+
+describe('the models page (Windlet.Ui#276)', () => {
+	it('takes a tag as the platform does: lowercase, 1 to 32 of a-z, 0-9, . _ and -, and no key=value', () => {
+		expect(['synion', 'v5', 'candidate', 'a.b_c-d', 'a'.repeat(32)].every(isModelTag)).toBe(true);
+		expect(['', 'V5', 'a=b', 'a:b', 'with space', 'a'.repeat(33), 5, null].some(isModelTag)).toBe(false);
+		expect(tagOf('  V5 ')).toBe('v5');
+	});
+
+	it('takes a model by its prefix: relative, ending in /, with no empty, . or .. part', () => {
+		expect(['orders/x/', `orders/${ORDER}/peft/`, 'models/synion/x/'].every(isModelPrefix)).toBe(true);
+		expect(['models/x', '/models/x/', 'models//x/', 'models/./x/', 'models/../x/', 'models\\x/', '/', 'a'.repeat(1101) + '/', 1].some(isModelPrefix)).toBe(false);
+	});
+
+	it("says where a model is, and reads an image of its results inside its own folder only", () => {
+		const trained = model({});
+		const root = model({ model: `orders/${ORDER}/` });
+		const uploaded = model({ model: 'models/synion/x/', kind: 'upload', order: null });
+		expect([folderOf(trained), folderOf(root), folderOf(uploaded)]).toEqual(['peft-epoch-1/', '', 'models/synion/x/']);
+		expect([placeOf(trained), placeOf(root), placeOf(uploaded)]).toEqual(['peft-epoch-1/', 'its output', 'models/synion/x/']);
+		expect(imageOf(trained, 'loss.png')).toEqual({ order: ORDER, path: 'peft-epoch-1/loss.png' });
+		expect(imageOf(root, 'charts/loss.png')).toEqual({ order: ORDER, path: 'charts/loss.png' });
+		expect(imageOf(uploaded, 'loss.png')).toEqual({ key: 'models/synion/x/loss.png' });
+	});
+
+	it('lists the tags to filter by, and changes one on a row without reading the list again', () => {
+		const rows = [model({ tags: ['v5', 'synion'] }), model({ model: 'models/x/', kind: 'upload', order: null, tags: ['synion'] })];
+		expect(tagsAcross(rows, null)).toEqual(['synion', 'v5']);
+		expect(tagsAcross([], 'v5')).toEqual(['v5']);
+		expect(withTag(rows[0]!, 'candidate', true).tags).toEqual(['candidate', 'synion', 'v5']);
+		expect(withTag(rows[0]!, 'v5', false).tags).toEqual(['synion']);
+		expect(withTag(rows[0]!, 'v5', true).tags).toEqual(['synion', 'v5']);
+	});
+
+	it('asks for a tag and a page by the query string', () => {
+		expect(modelsQuery(null, null)).toBe('');
+		expect(modelsQuery('v5', null)).toBe('?tag=v5');
+		expect(modelsQuery('v5', '2026-12-10T10:00:00.0000000Z|models/x/')).toBe('?tag=v5&after=2026-12-10T10%3A00%3A00.0000000Z%7Cmodels%2Fx%2F');
+	});
+});

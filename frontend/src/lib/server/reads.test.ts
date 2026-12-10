@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { menuWithin, readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readJobOutput, readJobTraining, readNode, readOrderResults, readTrainingRuns, readNodes, readObjectUrl, readOverview, readPlayground, readStorage } from './reads';
+import { menuWithin, readAccount, readBill, readCash, readSupport, readJob, readJobLogs, readJobOutput, readJobTraining, readModels, readNode, readOrderResults, readTrainingRuns, readNodes, readObjectUrl, readOverview, readPlayground, readStorage } from './reads';
 import { forgetSurfaces } from './surface';
 import { GET_ACCOUNT, GET_JOB_LOGS, GET_JOB_STATS, GET_MENU, GET_NODE, GET_NODE_SETTINGS, GET_NODES, GET_ORDERS, GET_SETTINGS, GET_USAGE } from './testAnswers';
 import { answer, asFetch, servingApi } from './testApi';
@@ -519,6 +519,23 @@ describe('the account reads', () => {
 		expect(asked(fetchFn)).toEqual([ask]);
 		expect((await readOrderResults(eventFor(asFetch(fetchFn), '/orders/x/results', { order: '../x' }))).status).toBe(404);
 		expect(asked(fetchFn)).toEqual([ask]);
+	});
+
+	it("read the account's models a page at a time by tag, and a model's results by its prefix, refusing a bad tag or prefix without asking (Windlet.Ui#276)", async () => {
+		env.WINDLET_API_URL = API;
+		const list = `${QUERIES}/get-models?limit=50&tag=v5`;
+		const page = `${QUERIES}/get-models?limit=50&after=2026-12-10T10%3A00%3A00Z%7Cmodels%2Fx%2F`;
+		const one = `${QUERIES}/get-model-results?model=models%2Fx%2F`;
+		const models = { models: [], next: null };
+		const results = { model: 'models/x/', source: 'upload', markdown: '# 70%', set_at: null, unread: null };
+		const fetchFn = servingApi(API, ME, { [list]: () => answer(200, models), [page]: () => answer(200, models), [one]: () => answer(200, results) });
+		expect(await (await readModels(eventFor(asFetch(fetchFn), '/models?tag=v5'))).json()).toEqual(models);
+		expect((await readModels(eventFor(asFetch(fetchFn), `/models?after=${encodeURIComponent('2026-12-10T10:00:00Z|models/x/')}`))).status).toBe(200);
+		expect(await (await readModels(eventFor(asFetch(fetchFn), `/models?model=${encodeURIComponent('models/x/')}`))).json()).toEqual(results);
+		expect(asked(fetchFn)).toEqual([list, page, one]);
+		for (const bad of ['tag=V5', 'tag=a%3Db', 'after=', `after=${'a'.repeat(1201)}`, 'model=models%2Fx', 'model=..%2F'])
+			expect((await readModels(eventFor(asFetch(fetchFn), `/models?${bad}`))).status).toBe(400);
+		expect(asked(fetchFn)).toEqual([list, page, one]);
 	});
 
 	it('refuse an order id that is not one, or a logs page out of bounds, without asking', async () => {

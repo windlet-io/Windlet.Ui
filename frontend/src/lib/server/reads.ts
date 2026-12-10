@@ -1,17 +1,18 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelServer, NodeDetail, NodeSettings, ObjectUrl, Order, OrderResults, OrderTemplate, Playground, RunsShort, Storage, SupportThread, TrainingRun, TrainingRuns, Usage, WorkspacePeople } from '#lib/apiTypes.js';
+import type { AccountModels, AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelResults, ModelServer, NodeDetail, NodeSettings, ObjectUrl, Order, OrderResults, OrderTemplate, Playground, RunsShort, Storage, SupportThread, TrainingRun, TrainingRuns, Usage, WorkspacePeople } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { isStorageKey } from '#lib/playground.js';
 import { STORAGE_LIMIT, underOf } from '#lib/storage.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { measuresFor } from '#lib/metrics.js';
 import { loadableOf } from '#lib/models.js';
+import { isModelPrefix, isModelTag, MODELS_PAGE } from '#lib/modelsPage.js';
 import { PATH_MAX } from '#lib/outputFile.js';
 import { resumeNamesOf, RUNS_READ, runsOf } from '#lib/resume.js';
 import { OWN_ORDERS_READ } from '#lib/ownModels.js';
 import { ownCandidates, ownRunsOf, RUNS_COMPARED_MAX, TRAINING_RUNS_LISTED } from '#lib/runs.js';
 import { emptyUsage } from './empty';
-import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockModelServers, mockOrderResults, mockNodeDetail, mockNodes, mockObjectUrl, mockOverview, mockPlayground, mockStorage, mockSupportThread } from './mockData';
+import { mockAccount, mockBill, mockCash, mockJobLogs, mockJobOutput, mockJobStats, mockAccountModelResults, mockAccountModels, mockModelServers, mockOrderResults, mockNodeDetail, mockNodes, mockObjectUrl, mockOverview, mockPlayground, mockStorage, mockSupportThread } from './mockData';
 import { ACCOUNT_BOUND, proxyQueries, proxyRead } from './proxy';
 import { json } from './utils';
 
@@ -250,6 +251,27 @@ export function readTrainingRuns(event: RequestEvent): Promise<Response> {
 			return { runs: [...runs.flatMap((r) => r.runs ?? []), ...own.runs], templates: [...templates, ...own.groups.map((g) => ({ ...g, measures: [] }))], incomplete: own.incomplete };
 		},
 		mock: () => ({ runs: [], templates: [] }),
+		anonymous: ACCOUNT_BOUND
+	});
+}
+
+const AFTER_MAX = 1200;
+
+export function readModels(event: RequestEvent): Promise<Response> {
+	const search = event.url.searchParams;
+	const model = search.get('model');
+	if (model !== null) {
+		if (!isModelPrefix(model)) return Promise.resolve(json({ error: 'model is one of your models, as Models lists it.' }, 400));
+		return proxyRead<ModelResults>(event, { query: 'get-model-results', params: { model }, mock: () => mockAccountModelResults(model), anonymous: ACCOUNT_BOUND });
+	}
+	const tag = search.get('tag');
+	const after = search.get('after');
+	if (tag !== null && !isModelTag(tag)) return Promise.resolve(json({ error: 'tag is 1 to 32 of a-z, 0-9, ".", "_" and "-".' }, 400));
+	if (after !== null && (after.length === 0 || after.length > AFTER_MAX)) return Promise.resolve(json({ error: 'after is the next of the page before.' }, 400));
+	return proxyRead<AccountModels>(event, {
+		query: 'get-models',
+		params: { limit: String(MODELS_PAGE), tag: tag ?? undefined, after: after ?? undefined },
+		mock: () => mockAccountModels(tag, after),
 		anonymous: ACCOUNT_BOUND
 	});
 }

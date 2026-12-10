@@ -1,4 +1,7 @@
 import type {
+	AccountModel,
+	AccountModels,
+	ModelResults,
 	Cash,
 	ObjectUrl,
 	SupportThread,
@@ -669,6 +672,8 @@ export function forgetMockState(): void {
 	forgotten.clear();
 	served.clear();
 	setResults.clear();
+	resetModelTags();
+	modelNames.clear();
 }
 
 const MOCK_QUOTA = 50 * 1024 ** 3;
@@ -1010,4 +1015,90 @@ export function mockServedOrder(order: string, now = Date.now()): Order | null {
 export function mockChatReply(messages: ChatMessage[], maxTokens: number): string {
 	const last = messages.at(-1)?.content ?? '';
 	return `${last.length % 2 === 0 ? '' : ' '}${MOCK_REPLY}`.slice(0, maxTokens);
+}
+
+const MOCK_UPLOADED_MODEL = 'models/synion/20261203-full154-epoch-3/';
+const MOCK_UPLOADED_RESULTS = '# 70% solved\n\n140 of 200 samples on the Synion bench (95% interval 62% to 78%).\n\n| Section | Solved |\n| --- | ---: |\n| Planted bugs | 81% |\n| Refactors | 58% |\n';
+const MOCK_MODEL_MARKERS = new Set(['adapter_config.json', 'config.json', 'checkpoint.pt', 'adapter.json']);
+const modelTags = new Map<string, string[]>([[MOCK_UPLOADED_MODEL, ['synion']]]);
+
+function resetModelTags(): void {
+	modelTags.clear();
+	modelTags.set(MOCK_UPLOADED_MODEL, ['synion']);
+}
+const modelNames = new Map<string, string | null>();
+
+function folderOfPath(path: string): string {
+	return path.slice(0, path.lastIndexOf('/') + 1);
+}
+
+function mockModelRows(now: number): AccountModel[] {
+	const trained = ownRuns(now)
+		.filter((r) => outputStateOf(r) === 'stored')
+		.flatMap((r) => {
+			const files = mockJobOutput(r.order, now)?.files ?? [];
+			const folders = [...new Set(files.filter((f) => MOCK_MODEL_MARKERS.has(baseName(f.path))).map((f) => folderOfPath(f.path)))];
+			return folders.map((folder): AccountModel => {
+				const model = `orders/${r.order}/${folder}`;
+				const own = modelNames.get(model);
+				return {
+					model,
+					kind: 'order',
+					order: r.order,
+					name: own ?? `Order ${r.order.slice(0, 6)}`,
+					named: own ? 'own' : 'made',
+					tags: modelTags.get(model) ?? [],
+					stored_at: iso(r.to ?? now),
+					expires_at: null,
+					expiry: 'platform',
+					has_results: files.some((f) => f.path === `${folder}results.md`) || (folder === '' && (mockOrderResults(r.order, now)?.markdown ?? null) !== null),
+					files_truncated: false
+				};
+			});
+		});
+	const own = modelNames.get(MOCK_UPLOADED_MODEL);
+	const uploaded: AccountModel = {
+		model: MOCK_UPLOADED_MODEL,
+		kind: 'upload',
+		order: null,
+		name: own ?? '20261203-full154-epoch-3',
+		named: own ? 'own' : 'made',
+		tags: modelTags.get(MOCK_UPLOADED_MODEL) ?? [],
+		stored_at: iso(windowFrom(now) + DAY),
+		expires_at: null,
+		expiry: 'platform',
+		has_results: true,
+		files_truncated: false
+	};
+	return [...trained, uploaded].sort((a, b) => (a.stored_at === b.stored_at ? (a.model < b.model ? -1 : 1) : a.stored_at < b.stored_at ? 1 : -1));
+}
+
+export function mockAccountModels(tag: string | null, after: string | null, now = Date.now()): AccountModels {
+	const rows = mockModelRows(now).filter((m) => tag === null || m.tags.includes(tag));
+	const from = after === null ? 0 : rows.findIndex((m) => `${m.stored_at}|${m.model}` === after) + 1;
+	return { models: rows.slice(from), next: null };
+}
+
+export function mockAccountModelResults(model: string, now = Date.now()): ModelResults | null {
+	const row = mockModelRows(now).find((m) => m.model === model);
+	if (!row) return null;
+	if (row.kind === 'upload') return { model, source: 'upload', markdown: MOCK_UPLOADED_RESULTS, set_at: null, unread: null };
+	const root = row.order !== null && model === `orders/${row.order}/`;
+	const results = root ? mockOrderResults(row.order!, now) : null;
+	return { model, source: results?.source ?? null, markdown: results?.markdown ?? null, set_at: results?.set_at ?? null, unread: results?.unread ?? null };
+}
+
+export function mockTagModel(model: string, tag: string, held: boolean, correlationId: string, now = Date.now()): CommandAccepted | string {
+	const row = mockModelRows(now).find((m) => m.model === model);
+	if (!row) return 'Model: the account holds no such model. get-models lists them.';
+	const tags = row.tags.filter((t) => t !== tag);
+	if (held && !row.tags.includes(tag) && row.tags.length >= 16) return 'Tag: a model holds at most 16 tags; untag-model takes one off first.';
+	modelTags.set(model, held ? [...tags, tag].sort() : tags);
+	return { id: correlationId, correlationId };
+}
+
+export function mockNameModel(model: string, name: string, correlationId: string, now = Date.now()): CommandAccepted | string {
+	if (!mockModelRows(now).some((m) => m.model === model)) return 'Model: the account holds no such model. get-models lists them.';
+	modelNames.set(model, name || null);
+	return { id: correlationId, correlationId };
 }

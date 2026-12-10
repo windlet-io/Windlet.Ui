@@ -1,6 +1,6 @@
 import type { SessionState } from '#lib/state/session.svelte.js';
 
-export type NavId = 'overview' | 'storage' | 'bill' | 'members';
+export type NavId = 'overview' | 'models' | 'storage' | 'bill' | 'members';
 
 export interface NavItem {
 	id: NavId;
@@ -21,6 +21,7 @@ function under(segment: string, deep: boolean): (path: string) => boolean {
 
 export const ACCOUNT_NAV: NavItem[] = [
 	{ id: 'overview', label: 'Cards', shortLabel: 'Cards', segment: '', accountBound: true, isActive: (p) => under('', false)(p) || under('orders', true)(p) || under('host', true)(p) || under('playground', true)(p) },
+	{ id: 'models', label: 'Models', shortLabel: 'Models', segment: 'models', accountBound: true, isActive: under('models', true) },
 	{ id: 'storage', label: 'Storage', shortLabel: 'Storage', segment: 'storage', accountBound: true, isActive: under('storage', true) }
 ];
 
@@ -51,6 +52,7 @@ const NAME_OF: Record<string, string> = {
 	activate: 'Approve an agent',
 	playground: 'Playground',
 	storage: 'Storage',
+	models: 'Models',
 	members: 'Members',
 	workspaces: 'Workspaces',
 	host: 'All machines',
@@ -58,7 +60,7 @@ const NAME_OF: Record<string, string> = {
 };
 
 export function isHomePage(path: string): boolean {
-	return /^\/accounts\/[^/]+(\/(bill|account|activate|storage|members|workspaces))?\/?$/.test(path);
+	return /^\/accounts\/[^/]+(\/(bill|account|activate|models|storage|members|workspaces))?\/?$/.test(path);
 }
 
 export function homeTitleOf(path: string): string {

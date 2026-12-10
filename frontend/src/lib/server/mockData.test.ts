@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sumByCurrency } from '#lib/numbers.js';
-import { forgetMockState, MOCK_TRAINED_ORDER, mockAccount, mockBill, mockCompleteUpload, mockDeleteObject, mockForgetOutput, mockJobLogs, mockJobStats, mockMenu, mockNodeDetail, mockObjectUrl, mockOrderResults, mockOrders, mockOverview, mockPlaceOrder, mockPlayground, mockReceiveUpload, mockRequestUpload, mockSetOrderResults, mockStopJob, mockStorage, mockTemplates } from './mockData';
+import { forgetMockState, MOCK_TRAINED_ORDER, mockAccount, mockAccountModelResults, mockAccountModels, mockNameModel, mockTagModel, mockBill, mockCompleteUpload, mockDeleteObject, mockForgetOutput, mockJobLogs, mockJobStats, mockMenu, mockNodeDetail, mockObjectUrl, mockOrderResults, mockOrders, mockOverview, mockPlaceOrder, mockPlayground, mockReceiveUpload, mockRequestUpload, mockSetOrderResults, mockStopJob, mockStorage, mockTemplates } from './mockData';
 import { argsWith, defaultsOf, playable, valueFault } from '#lib/playground.js';
 import { outputKeyOf, resumeArgsOf, runsFor } from '#lib/resume.js';
 import { MOCK_ACCOUNT_ID, MOCK_NODE, MOCK_RETIRED_NODE } from '#lib/mockFixtures.js';
@@ -210,5 +210,28 @@ describe("the mock order results (Windlet.Ui#271)", () => {
 		expect(mockSetOrderResults('o-0901', '', 'c-4', NOW)).toEqual({ id: 'c-4', correlationId: 'c-4' });
 		expect(mockOrders(NOW).orders.find((o) => o.order === 'o-0901')?.results_set_at).toBeNull();
 		expect(mockOrderResults('o-0901', NOW)?.source).toBe('run');
+	});
+});
+
+describe('the mock models (Windlet.Ui#276)', () => {
+	it('lists the models of the stored outputs and an upload, newest first, filtered by tag, with their results, tags and names', () => {
+		forgetMockState();
+		const listed = mockAccountModels(null, null, NOW).models;
+		expect(listed.map((m) => m.model)).toEqual(expect.arrayContaining(['orders/o-0901/', 'orders/o-0902/model/', 'models/synion/20261203-full154-epoch-3/']));
+		expect(listed.map((m) => m.stored_at)).toEqual([...listed.map((m) => m.stored_at)].sort().reverse());
+		expect(mockAccountModels('synion', null, NOW).models.map((m) => m.model)).toEqual(['models/synion/20261203-full154-epoch-3/']);
+		expect(mockAccountModelResults('models/synion/20261203-full154-epoch-3/', NOW)).toMatchObject({ source: 'upload', markdown: expect.stringContaining('# 70% solved') });
+		expect(mockAccountModelResults('orders/o-0901/', NOW)).toMatchObject({ source: 'run' });
+		expect(mockAccountModelResults('orders/o-0902/model/', NOW)).toEqual({ model: 'orders/o-0902/model/', source: null, markdown: null, set_at: null, unread: null });
+		expect(mockAccountModelResults('models/none/', NOW)).toBeNull();
+
+		expect(mockTagModel('orders/o-0901/', 'v5', true, 'c-1', NOW)).toEqual({ id: 'c-1', correlationId: 'c-1' });
+		expect(mockNameModel('orders/o-0901/', 'Shakespeare', 'c-2', NOW)).toEqual({ id: 'c-2', correlationId: 'c-2' });
+		expect(mockAccountModels('v5', null, NOW).models).toMatchObject([{ model: 'orders/o-0901/', name: 'Shakespeare', named: 'own', tags: ['v5'] }]);
+		expect(mockTagModel('orders/o-0901/', 'v5', false, 'c-3', NOW)).toEqual({ id: 'c-3', correlationId: 'c-3' });
+		expect(mockAccountModels('v5', null, NOW).models).toEqual([]);
+		expect(mockTagModel('models/none/', 'v5', true, 'c-4', NOW)).toContain('Model:');
+		forgetMockState();
+		expect(mockAccountModels(null, null, NOW).models.find((m) => m.model === 'orders/o-0901/')?.named).toBe('made');
 	});
 });

@@ -4,17 +4,19 @@ import { accountIdOf, ACCOUNT_NAV, breadcrumbOf, isActiveIn, homeTitleOf, isHome
 const A = '/accounts/00000000-0000-4000-8000-000000000001';
 
 describe('navigation', () => {
-	it('lists one space: the cards with everything under them, the storage, and the members in a workspace (Windlet.Ui#233)', () => {
+	it('lists one space: the cards with everything under them, the models (Windlet.Ui#276), the storage, and the members in a workspace (Windlet.Ui#233)', () => {
 		expect(ACCOUNT_NAV.map((i) => [i.label, i.segment])).toEqual([
 			['Cards', ''],
+			['Models', 'models'],
 			['Storage', 'storage']
 		]);
 		expect(navItemsOf()).toBe(ACCOUNT_NAV);
-		expect(navItemsOf(true).map((i) => i.id)).toEqual(['overview', 'storage', 'members']);
+		expect(navItemsOf(true).map((i) => i.id)).toEqual(['overview', 'models', 'storage', 'members']);
+		expect(navItemsOf().filter((i) => i.isActive('/accounts/a/models')).map((i) => i.id)).toEqual(['models']);
 	});
 
 	it("keeps every phone tab's label to the width of 'Members', so every tab in a workspace fits at 375 px uncut", () => {
-		expect(navItemsOf(true).map((i) => i.shortLabel)).toEqual(['Cards', 'Storage', 'Members']);
+		expect(navItemsOf(true).map((i) => i.shortLabel)).toEqual(['Cards', 'Models', 'Storage', 'Members']);
 		for (const item of navItemsOf(true)) expect(item.shortLabel.length).toBeLessThanOrEqual('Members'.length);
 	});
 

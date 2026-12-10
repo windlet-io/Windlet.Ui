@@ -1,0 +1,62 @@
+import type { AccountModel } from './apiTypes';
+
+export const MODELS_PAGE = 50;
+export const MODEL_PREFIX_MAX = 1100;
+export const MODEL_TAGS_MOST = 16;
+export const TAG_RULE = 'A tag is 1 to 32 of a-z, 0-9, ".", "_" and "-", such as synion, v5 or candidate.';
+
+const TAG = /^[a-z0-9._-]{1,32}$/;
+const ORDERS = 'orders/';
+
+export function isModelTag(value: unknown): value is string {
+	return typeof value === 'string' && TAG.test(value);
+}
+
+export function tagOf(text: string): string {
+	return text.trim().toLowerCase();
+}
+
+export function isModelPrefix(value: unknown): value is string {
+	if (typeof value !== 'string' || value.length < 2 || value.length > MODEL_PREFIX_MAX || !value.endsWith('/')) return false;
+	if (/[\\\u0000-\u001f\u007f]/.test(value)) return false;
+	return value
+		.slice(0, -1)
+		.split('/')
+		.every((s) => s !== '' && s !== '.' && s !== '..');
+}
+
+export function folderOf(model: AccountModel): string {
+	if (model.kind !== 'order' || model.order === null) return model.model;
+	return model.model.slice(`${ORDERS}${model.order}/`.length);
+}
+
+export function placeOf(model: AccountModel): string {
+	const folder = folderOf(model);
+	if (model.kind === 'upload') return model.model;
+	return folder.length === 0 ? 'its output' : folder;
+}
+
+export type ModelImage = { order: string; path: string } | { key: string };
+
+export function imageOf(model: AccountModel, file: string): ModelImage {
+	return model.kind === 'order' && model.order !== null ? { order: model.order, path: `${folderOf(model)}${file}` } : { key: `${model.model}${file}` };
+}
+
+export function tagsAcross(models: AccountModel[], chosen: string | null): string[] {
+	const all = new Set(models.flatMap((m) => m.tags));
+	if (chosen) all.add(chosen);
+	return [...all].sort();
+}
+
+export function withTag(model: AccountModel, tag: string, held: boolean): AccountModel {
+	const tags = model.tags.filter((t) => t !== tag);
+	return { ...model, tags: held ? [...tags, tag].sort() : tags };
+}
+
+export function modelsQuery(tag: string | null, after: string | null): string {
+	const q = new URLSearchParams();
+	if (tag) q.set('tag', tag);
+	if (after) q.set('after', after);
+	const s = q.toString();
+	return s ? `?${s}` : '';
+}

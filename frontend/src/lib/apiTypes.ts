@@ -207,6 +207,33 @@ export interface OrderResults {
 	unread: string | null;
 }
 
+export interface AccountModel {
+	model: string;
+	kind: 'order' | 'upload';
+	order: string | null;
+	name: string;
+	named: 'own' | 'made';
+	tags: string[];
+	stored_at: string;
+	expires_at: string | null;
+	expiry: Expiry;
+	has_results: boolean;
+	files_truncated: boolean;
+}
+
+export interface AccountModels {
+	models: AccountModel[];
+	next: string | null;
+}
+
+export interface ModelResults {
+	model: string;
+	source: 'set' | 'run' | 'upload' | null;
+	markdown: string | null;
+	set_at: string | null;
+	unread: string | null;
+}
+
 export interface OrderBilled {
 	seconds: number;
 	cost: number;
