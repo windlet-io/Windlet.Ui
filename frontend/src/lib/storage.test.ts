@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyEnvelope, EMPTY_LIVE } from './liveFold';
 import { ownKeyOf } from './playground';
-import { filesUnder, outputsCut, STORAGE_LIMIT, uploadFault, usedShare } from './storage';
+import { filesUnder, keptWithOutput, outputsCut, STORAGE_LIMIT, uploadFault, usedShare } from './storage';
 
 describe('the files an order read, shown alone (Windlet.Ui#235)', () => {
 	const files = [{ key: 'data/a.jsonl' }, { key: 'data/b.jsonl' }, { key: 'data.csv' }];
@@ -44,6 +44,11 @@ describe('the Storage page (Windlet.Ui#215)', () => {
 		expect(uploadFault(`orders/${order}/${'a/'.repeat(30)}results.md`, 1)).toContain('never under orders/');
 		expect(uploadFault(`orders/${order}/${'a'.repeat(220)}/results.md`, 1)).toContain('never under orders/');
 		expect(uploadFault('', 1)).toContain('key');
+	});
+
+	it("leaves a model's results.md under orders/ to its output's expiry, and every other key to its own", () => {
+		expect(keptWithOutput('orders/57a2f42c-0000-4000-8000-000000000001/peft/results.md')).toBe(true);
+		expect(keptWithOutput('models/x/results.md')).toBe(false);
 	});
 
 	it("offers a file's own name as its key, so a model file keeps the name a server loads", () => {

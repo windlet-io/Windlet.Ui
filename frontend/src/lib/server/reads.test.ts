@@ -44,6 +44,8 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
+const RESULTS = 'orders/57a2f42c-0000-4000-8000-000000000001/peft/results.md';
+
 describe("the overview's menu", () => {
 	it('gives up on a menu that does not answer within its wait, and says a refused one could not be read', async () => {
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -171,7 +173,8 @@ describe('the account reads', () => {
 		const url = { key: 'models/checkpoint.pt', bytes: 3, url: 'https://store.test/x', expires_at: '2026-11-24T00:00:00Z' };
 		const fetchFn = servingApi(API, ME, {
 			[`${QUERIES}/get-storage?limit=1000`]: () => answer(200, storage),
-			[`${QUERIES}/get-object-url?key=models%2Fcheckpoint.pt`]: () => answer(200, url)
+			[`${QUERIES}/get-object-url?key=models%2Fcheckpoint.pt`]: () => answer(200, url),
+			[`${QUERIES}/get-object-url?key=${encodeURIComponent(RESULTS)}`]: () => answer(200, { ...url, key: RESULTS })
 		});
 		expect(await (await readStorage(eventFor(asFetch(fetchFn), '/storage'))).json()).toEqual(storage);
 		const under = servingApi(API, ME, { [`${QUERIES}/get-storage?limit=1000&prefix=data%2F`]: () => answer(200, storage), [`${QUERIES}/get-storage?limit=1000`]: () => answer(200, storage) });
@@ -180,6 +183,7 @@ describe('the account reads', () => {
 		expect(asked(under), 'the files an order read are asked by their prefix, so one past the first thousand is found (Windlet.Ui#235); never an order output').toEqual([`${QUERIES}/get-storage?limit=1000&prefix=data%2F`, `${QUERIES}/get-storage?limit=1000`]);
 		expect(await (await readObjectUrl(eventFor(asFetch(fetchFn), '/storage?key=models%2Fcheckpoint.pt'))).json()).toEqual(url);
 		expect((await readObjectUrl(eventFor(asFetch(fetchFn), '/storage?key=orders%2Fo-1%2F'))).status, 'never an order output by its key').toBe(404);
+		expect((await readObjectUrl(eventFor(asFetch(fetchFn), `/storage?key=${encodeURIComponent(RESULTS)}`))).status, "a model's results.md is the account's own").toBe(200);
 	});
 
 	it("serve the Playground the earlier runs a template continues: get-storage asked for its resume_file and get-orders, the runs whose output holds it (Windlet.Ui#210)", async () => {

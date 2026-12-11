@@ -19,7 +19,7 @@
 	import { ownKeyOf } from '#lib/playground.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
 	import { argsLine, argsText, imageName } from '#lib/orderRows.js';
-	import { filesUnder, outputsCut, underOf, uploadFault, usedShare } from '#lib/storage.js';
+	import { filesUnder, keptWithOutput, outputsCut, underOf, uploadFault, usedShare } from '#lib/storage.js';
 	import { putInStorage, uploadMessage } from '#lib/upload.js';
 
 	type Deleting = { kind: 'object'; key: string } | { kind: 'output'; order: string };
@@ -171,7 +171,7 @@
 								<td data-label="Key" class="mono path">{o.key}</td>
 								<td data-label="Size" class="num right">{formatBytes(o.bytes)}</td>
 								<td data-label="Stored">{formatTime(o.stored_at)}</td>
-								<td data-label="Kept">{#if o.expires_at !== undefined}<ExpiryControl {path} target={{ key: o.key }} expiresAt={o.expires_at} expiry={o.expiry} onchanged={() => res.refresh()} />{/if}</td>
+								<td data-label="Kept">{#if keptWithOutput(o.key)}<span class="muted">With its order's output</span>{:else if o.expires_at !== undefined}<ExpiryControl {path} target={{ key: o.key }} expiresAt={o.expires_at} expiry={o.expiry} onchanged={() => res.refresh()} />{/if}</td>
 								<td class="row-actions">
 									<button class="btn-secondary small" type="button" onclick={() => downloadObject(o.key)} disabled={fetching === o.key}>{fetching === o.key ? 'Asking…' : 'Download'}</button>
 									<button class="btn-secondary small" type="button" onclick={() => (deleting = { kind: 'object', key: o.key })}>Delete</button>

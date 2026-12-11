@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import type { AccountModels, AccountNodes, AccountOrders, Cash, AccountOverview, AccountSettings, AccountView, JobLogs, Menu, JobOutput, JobStats, ModelKey, ModelResults, ModelServer, NodeDetail, NodeSettings, ObjectUrl, Order, OrderResults, OrderTemplate, Playground, RunsShort, Storage, SupportThread, TrainingRun, TrainingRuns, Usage, WorkspacePeople } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
-import { isStorageKey } from '#lib/playground.js';
+import { isModelResultsKey, isStorageKey } from '#lib/playground.js';
 import { STORAGE_LIMIT, underOf } from '#lib/storage.js';
 import { parseLogsQuery } from '#lib/jobLogs.js';
 import { measuresFor } from '#lib/metrics.js';
@@ -94,7 +94,7 @@ export function readStorage(event: RequestEvent): Promise<Response> {
 
 export function readObjectUrl(event: RequestEvent): Promise<Response> {
 	const key = event.url.searchParams.get('key') ?? '';
-	if (!isStorageKey(key)) return Promise.resolve(json({ error: 'Not found.' }, 404));
+	if (!isStorageKey(key) && !isModelResultsKey(key)) return Promise.resolve(json({ error: 'Not found.' }, 404));
 	return proxyRead<ObjectUrl>(event, { query: 'get-object-url', params: { key }, mock: () => mockObjectUrl(key), anonymous: ACCOUNT_BOUND });
 }
 

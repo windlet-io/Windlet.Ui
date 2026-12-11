@@ -22,6 +22,10 @@ export function outputsCut(storage: Pick<Storage, 'outputs'>): boolean {
 	return (storage.outputs?.length ?? 0) >= STORAGE_LIMIT;
 }
 
+export function keptWithOutput(key: string): boolean {
+	return isModelResultsKey(key);
+}
+
 export function uploadFault(key: string, bytes: number | null): string | null {
 	if (bytes === null) return 'Choose a file.';
 	if (bytes < 1) return 'The file is empty.';
