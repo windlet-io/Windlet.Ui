@@ -326,6 +326,7 @@
 		gap: 16px;
 		padding: 16px 20px;
 		align-self: stretch;
+		white-space: normal;
 		contain: inline-size;
 		overflow-x: auto;
 	}
