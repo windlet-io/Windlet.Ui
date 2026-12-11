@@ -76,7 +76,7 @@
 
 <PageIntro
 	label="About Models"
-	text="Every model your account holds, the newest first: each folder of an order's output that holds a model (adapter_config.json, config.json, or a file a server loads), and each folder you uploaded under models/. Open a row for the results.md in its folder. Tags are your own labels, such as a version or a benchmark, to find models by; nothing here is scored or ranked."
+	text="Every model your account holds, the newest first: each folder of an order's output that holds a model (adapter_config.json, config.json, or a file a server loads), and each folder you uploaded under models/. Open a row with its arrow for its details, such as its results. Tags are your own labels, such as a version or a benchmark, to find models by; nothing here is scored or ranked."
 />
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => read()} signInBody="Sign in to see your account's models." />
@@ -136,20 +136,35 @@
 								<td data-label="Kept">{m.expires_at ? `Until ${formatTime(m.expires_at)}` : 'Until deleted'}</td>
 								<td class="row-actions">
 									<span class="actions">
-									<button class="btn-secondary small" type="button" aria-expanded={open === m.model} onclick={() => (open = open === m.model ? null : m.model)}>
-										{open === m.model ? 'Close results' : m.has_results ? 'Results' : 'No results'}
-									</button>
 									{#if m.tags.includes(HIDDEN_TAG)}
 										<button class="btn-secondary small" type="button" disabled={list.working === m.model} onclick={() => list.setTag(m, HIDDEN_TAG, false)}>Unhide</button>
 									{:else}
 										<button class="btn-secondary small" type="button" disabled={list.working === m.model} aria-label={`Hide ${m.name}`} onclick={() => list.setTag(m, HIDDEN_TAG, true)}>Hide</button>
 									{/if}
+									<button
+										class="fold"
+										class:shut={open !== m.model}
+										type="button"
+										aria-expanded={open === m.model}
+										aria-controls={`details-${m.model}`}
+										aria-label={open === m.model ? `Close the details of ${m.name}` : `Open the details of ${m.name}`}
+										onclick={() => (open = open === m.model ? null : m.model)}
+									>
+										<svg viewBox="0 0 16 16" aria-hidden="true"><polyline points="4,6 8,10 12,6" /></svg>
+									</button>
 									</span>
 								</td>
 							</tr>
 							{#if open === m.model}
 								<tr class="opened">
-									<td class="wide" colspan="5"><ModelResults model={m} readOf={list.listing.of} {path} {accountId} /></td>
+									<td class="wide" colspan="5">
+										<div class="details" id={`details-${m.model}`}>
+											<section aria-label="Results">
+												<h3 class="pane-title">Results</h3>
+												<ModelResults model={m} readOf={list.listing.of} {path} {accountId} />
+											</section>
+										</div>
+									</td>
 								</tr>
 							{/if}
 						{/each}
@@ -257,7 +272,67 @@
 	.actions {
 		display: inline-flex;
 		flex-wrap: nowrap;
+		align-items: center;
 		gap: 6px;
+	}
+
+	.fold {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		padding: 0;
+		border: 1px solid var(--color-border);
+		border-radius: 6px;
+		background: none;
+		color: var(--color-text-med);
+		cursor: pointer;
+	}
+
+	.fold:hover {
+		color: var(--color-text-hi);
+	}
+
+	.fold:focus-visible {
+		outline: 2px solid var(--color-success);
+		outline-offset: 1px;
+	}
+
+	.fold svg {
+		width: 14px;
+		height: 14px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition: transform 150ms ease-out;
+	}
+
+	.fold.shut svg {
+		transform: rotate(-90deg);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.fold svg {
+			transition: none;
+		}
+	}
+
+	.details {
+		display: grid;
+		gap: 16px;
+		padding: 16px 20px;
+	}
+
+	.pane-title {
+		margin: 0 0 6px;
+		font-size: 0.72rem;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--color-text-lo);
 	}
 
 	.hidden-chip {
