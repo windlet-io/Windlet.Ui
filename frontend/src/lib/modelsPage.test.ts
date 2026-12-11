@@ -80,6 +80,7 @@ describe('the models page (Windlet.Ui#276)', () => {
 	it("reads an image of its order's results from the order's output, as the order's page does", () => {
 		const trained = model({});
 		expect(imageOf(trained, 'loss.png', 'set')).toEqual({ order: ORDER, path: 'loss.png' });
+		expect(imageOf(trained, 'loss.png', 'upload')).toEqual({ order: ORDER, path: 'peft-epoch-1/loss.png' });
 		expect(imageOf(trained, 'loss.png', 'order')).toEqual({ order: ORDER, path: 'loss.png' });
 		expect(imageOf(trained, 'loss.png', 'run')).toEqual({ order: ORDER, path: 'peft-epoch-1/loss.png' });
 		expect(imageOf(model({ model: 'models/synion/x/', kind: 'upload', order: null }), 'loss.png', 'upload')).toEqual({ key: 'models/synion/x/loss.png' });
@@ -92,7 +93,8 @@ describe('the models page (Windlet.Ui#276)', () => {
 		expect(resultsFromOf(of('order'), (t) => t)).toBe("The results.md its order's run left at its output's root");
 		expect(resultsFromOf(of('run'), (t) => t)).toBe("The results.md the run left in the model's folder");
 		expect(resultsFromOf(of('upload'), (t) => t)).toBe("The results.md uploaded into the model's folder");
-		expect(noResultsOf(model({}))).toBe('No results: add them to its order, or have its run write results.md beside the model.');
+		expect(noResultsOf(model({}))).toBe(`No results: upload them as orders/${ORDER}/peft-epoch-1/results.md, add them to its order, or have its run write results.md beside the model.`);
+		expect(noResultsOf(model({ model: `orders/${ORDER}/` }))).toBe("No results: add them to its order, or have its run write results.md at its output's root.");
 		expect(noResultsOf(model({ model: 'models/synion/x/', kind: 'upload', order: null }))).toBe("No results: upload them as results.md into the model's folder.");
 	});
 

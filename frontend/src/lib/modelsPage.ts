@@ -58,7 +58,9 @@ export function resultsFromOf(results: ModelResults, timeOf: (at: string) => str
 }
 
 export function noResultsOf(model: AccountModel): string {
-	return model.kind === 'upload' ? "No results: upload them as results.md into the model's folder." : 'No results: add them to its order, or have its run write results.md beside the model.';
+	if (model.kind === 'upload') return "No results: upload them as results.md into the model's folder.";
+	if (folderOf(model).length === 0) return 'No results: add them to its order, or have its run write results.md at its output\'s root.';
+	return `No results: upload them as ${model.model}results.md, add them to its order, or have its run write results.md beside the model.`;
 }
 
 export function tagsAcross(models: AccountModel[], chosen: string | null): string[] {

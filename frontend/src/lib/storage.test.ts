@@ -34,6 +34,12 @@ describe('the Storage page (Windlet.Ui#215)', () => {
 		expect(uploadFault('models/checkpoint.pt', 0)).toBe('The file is empty.');
 		expect(uploadFault('models/checkpoint.pt', 1024 ** 3 + 1)).toContain('1 GiB');
 		expect(uploadFault('orders/x/checkpoint.pt', 1)).toContain('never under orders/');
+		const order = '57a2f42c-0000-4000-8000-000000000001';
+		expect(uploadFault(`orders/${order}/peft-epoch-1/results.md`, 1)).toBeNull();
+		expect(uploadFault(`orders/${order}/results.md`, 1)).toContain('orders/<order>/<model folder>/results.md');
+		expect(uploadFault(`orders/${order}/peft/adapter_config.json`, 1)).toContain('never under orders/');
+		expect(uploadFault(`orders/${order}/../x/results.md`, 1)).toContain('never under orders/');
+		expect(uploadFault('orders/x/peft/results.md', 1)).toContain('never under orders/');
 		expect(uploadFault('', 1)).toContain('key');
 	});
 
