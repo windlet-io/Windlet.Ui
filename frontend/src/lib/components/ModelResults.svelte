@@ -72,8 +72,8 @@
 <style>
 	.model-results {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 8px;
-		padding: 4px 0 8px;
 	}
 
 	.muted {

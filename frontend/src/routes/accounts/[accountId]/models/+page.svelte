@@ -143,7 +143,7 @@
 									{/if}
 									<button
 										class="fold"
-										class:shut={open !== m.model}
+										class:up={open === m.model}
 										type="button"
 										aria-expanded={open === m.model}
 										aria-controls={`details-${m.model}`}
@@ -283,10 +283,10 @@
 		width: 28px;
 		height: 28px;
 		padding: 0;
-		border: 1px solid var(--color-border);
-		border-radius: 6px;
+		border: 0;
+		border-radius: 4px;
 		background: none;
-		color: var(--color-text-med);
+		color: var(--color-text-lo);
 		cursor: pointer;
 	}
 
@@ -300,8 +300,8 @@
 	}
 
 	.fold svg {
-		width: 14px;
-		height: 14px;
+		width: 16px;
+		height: 16px;
 		fill: none;
 		stroke: currentColor;
 		stroke-width: 1.6;
@@ -310,8 +310,8 @@
 		transition: transform 150ms ease-out;
 	}
 
-	.fold.shut svg {
-		transform: rotate(-90deg);
+	.fold.up svg {
+		transform: rotate(180deg);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
@@ -322,8 +322,12 @@
 
 	.details {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 16px;
 		padding: 16px 20px;
+		align-self: stretch;
+		contain: inline-size;
+		overflow-x: auto;
 	}
 
 	.pane-title {
