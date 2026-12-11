@@ -16,6 +16,7 @@
 	import { failureOf, ModelsList } from '#lib/modelsList.svelte.js';
 	import { canAddTag, emptyOf, HIDDEN_TAG, labelsOf, placeOf } from '#lib/modelsPage.js';
 	import { accountHref } from '#lib/navItems.js';
+	import { foldsOnClick } from '#lib/rowFold.js';
 
 	const res = new OwnResource<AccountModels>();
 	const accountId = $derived(page.params.accountId ?? '');
@@ -67,6 +68,10 @@
 		}
 	}
 
+	function toggle(model: string) {
+		open = open === model ? null : model;
+	}
+
 	function startAdding(model: AccountModel) {
 		adding = model.model;
 		draft = '';
@@ -76,7 +81,7 @@
 
 <PageIntro
 	label="About Models"
-	text="Every model your account holds, the newest first: each folder of an order's output that holds a model (adapter_config.json, config.json, or a file a server loads), and each folder you uploaded under models/. Open a row with its arrow for its details, such as its results. Tags are your own labels, such as a version or a benchmark, to find models by; nothing here is scored or ranked."
+	text="Every model your account holds, the newest first: each folder of an order's output that holds a model (adapter_config.json, config.json, or a file a server loads), and each folder you uploaded under models/. Open a row for its details, such as its results. Tags are your own labels, such as a version or a benchmark, to find models by; nothing here is scored or ranked."
 />
 
 <LoadState loading={res.loading} anonymous={res.anonymous} error={res.error} onretry={() => read()} signInBody="Sign in to see your account's models." />
@@ -105,18 +110,33 @@
 					<thead><tr><th>Model</th><th>Tags</th><th>Stored</th><th>Kept</th><th></th></tr></thead>
 					<tbody>
 						{#each list.rows as m (m.model)}
-							<tr>
+							<tr class="folds" class:open={open === m.model} {@attach foldsOnClick(() => toggle(m.model))}>
 								<td data-label="Model" class="model">
-									<span class="name" class:made={m.named === 'made'}>{m.name}</span>
-									<span class="where muted mono">
-										{#if m.kind === 'order' && m.order}
-											<a href={accountHref(accountId, `orders/${m.order}`)}>Order {shortId(m.order, 8)}</a> · {placeOf(m)}
-										{:else}
-											<a href={`${accountHref(accountId, 'storage')}?under=${encodeURIComponent(m.model)}`}>{m.model}</a>
-										{/if}
-									</span>
-									{#if m.files_truncated}<span class="muted note">Its output's list of files was cut: a model past it is not listed.</span>{/if}
-									<RenameText label={`Rename ${m.name}`} value={m.named === 'own' ? m.name : ''} placeholder={m.named === 'own' ? '' : m.name} max={MODEL_NAME_MAX} hint="Leave it empty for the name made for it." save={(name) => rename(m, name)} />
+									<div class="model-line">
+										<button
+											class="fold"
+											class:up={open === m.model}
+											type="button"
+											aria-expanded={open === m.model}
+											aria-controls={`details-${m.model}`}
+											aria-label={open === m.model ? `Close the details of ${m.name}` : `Open the details of ${m.name}`}
+											onclick={() => toggle(m.model)}
+										>
+											<svg viewBox="0 0 16 16" aria-hidden="true"><polyline points="4,6 8,10 12,6" /></svg>
+										</button>
+										<div class="model-text">
+											<span class="name" class:made={m.named === 'made'}>{m.name}</span>
+											<span class="where muted mono">
+												{#if m.kind === 'order' && m.order}
+													<a href={accountHref(accountId, `orders/${m.order}`)}>Order {shortId(m.order, 8)}</a> · {placeOf(m)}
+												{:else}
+													<a href={`${accountHref(accountId, 'storage')}?under=${encodeURIComponent(m.model)}`}>{m.model}</a>
+												{/if}
+											</span>
+											{#if m.files_truncated}<span class="muted note">Its output's list of files was cut: a model past it is not listed.</span>{/if}
+											<RenameText label={`Rename ${m.name}`} value={m.named === 'own' ? m.name : ''} placeholder={m.named === 'own' ? '' : m.name} max={MODEL_NAME_MAX} hint="Leave it empty for the name made for it." save={(name) => rename(m, name)} />
+										</div>
+									</div>
 								</td>
 								<td data-label="Tags" class="tags">
 									{#each labelsOf(m) as t (t)}
@@ -135,24 +155,11 @@
 								<td data-label="Stored">{formatTime(m.stored_at)}</td>
 								<td data-label="Kept">{m.expires_at ? `Until ${formatTime(m.expires_at)}` : 'Until deleted'}</td>
 								<td class="row-actions">
-									<span class="actions">
 									{#if m.tags.includes(HIDDEN_TAG)}
 										<button class="btn-secondary small" type="button" disabled={list.working === m.model} onclick={() => list.setTag(m, HIDDEN_TAG, false)}>Unhide</button>
 									{:else}
 										<button class="btn-secondary small" type="button" disabled={list.working === m.model} aria-label={`Hide ${m.name}`} onclick={() => list.setTag(m, HIDDEN_TAG, true)}>Hide</button>
 									{/if}
-									<button
-										class="fold"
-										class:up={open === m.model}
-										type="button"
-										aria-expanded={open === m.model}
-										aria-controls={`details-${m.model}`}
-										aria-label={open === m.model ? `Close the details of ${m.name}` : `Open the details of ${m.name}`}
-										onclick={() => (open = open === m.model ? null : m.model)}
-									>
-										<svg viewBox="0 0 16 16" aria-hidden="true"><polyline points="4,6 8,10 12,6" /></svg>
-									</button>
-									</span>
 								</td>
 							</tr>
 							{#if open === m.model}
@@ -269,19 +276,33 @@
 		text-align: right;
 	}
 
-	.actions {
-		display: inline-flex;
-		flex-wrap: nowrap;
-		align-items: center;
-		gap: 6px;
+	.folds {
+		cursor: pointer;
+	}
+
+	.folds.open td {
+		border-bottom-color: transparent;
+	}
+
+	.model-line {
+		display: flex;
+		align-items: flex-start;
+		gap: 4px;
+		min-width: 0;
+	}
+
+	.model-text {
+		min-width: 0;
 	}
 
 	.fold {
 		display: inline-flex;
+		flex: none;
 		align-items: center;
 		justify-content: center;
-		width: 28px;
-		height: 28px;
+		width: 22px;
+		height: 22px;
+		margin-left: -4px;
 		padding: 0;
 		border: 0;
 		border-radius: 4px;
@@ -290,7 +311,8 @@
 		cursor: pointer;
 	}
 
-	.fold:hover {
+	.fold:hover,
+	.folds:hover .fold {
 		color: var(--color-text-hi);
 	}
 
