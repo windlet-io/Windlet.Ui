@@ -3,7 +3,7 @@ import type { CommandAccepted } from '#lib/apiTypes.js';
 import { isNodeName, isOrderId } from '#lib/ids.js';
 import { isOrderUuid, isOrderOutput, MODEL_NAME_MAX, MODEL_PATH_MAX } from '#lib/models.js';
 import { isModelPrefix, isModelTag, TAG_RULE } from '#lib/modelsPage.js';
-import { isStorageKey } from '#lib/playground.js';
+import { isModelResultsKey, isStorageKey, MODEL_RESULTS_MAX } from '#lib/playground.js';
 import { RESULTS_MAX_BYTES, resultsBytesOf } from '#lib/results.js';
 import { isUntil } from '#lib/expiry.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
@@ -200,8 +200,9 @@ function runJobOf(body: Record<string, unknown>): Command | string {
 function uploadOf(body: Record<string, unknown>): Command | string {
 	const { action, key, bytes, upload } = body;
 	if (action === 'complete-upload') return typeof upload === 'string' && UPLOAD_ID.test(upload) ? { action, upload } : 'upload is the id request-upload answered.';
-	if (typeof key !== 'string' || !isStorageKey(key)) return 'key is a key of your storage, such as data/train.txt.';
+	if (typeof key !== 'string' || !(isStorageKey(key) || isModelResultsKey(key))) return "key is a key of your storage, such as data/train.txt, or a model's results, orders/<order>/<model folder>/results.md.";
 	if (typeof bytes !== 'number' || !Number.isSafeInteger(bytes) || bytes < 1 || bytes > UPLOAD_BYTES_MAX) return 'bytes is the size of the file, 1 B to 1 GiB from this page.';
+	if (isModelResultsKey(key) && bytes > MODEL_RESULTS_MAX) return "bytes: a model's results.md is at most 256 KiB.";
 	return { action: 'request-upload', key, bytes };
 }
 
@@ -258,7 +259,7 @@ function commandOf(body: unknown): Command | string {
 	if (!isAction(action)) return 'action is mint-key, revoke-key, register-node, onboard-node, revoke-node-key, set-setting, set-node-setting, set-model-key, clear-model-key, run-job, stop-job, request-upload, complete-upload, delete-objects, forget-job-output, set-expiry, name-model, rename-model, tag-model, untag-model, set-order-results, submit-feedback or close-account.';
 	if (action === 'request-upload' || action === 'complete-upload') return uploadOf(body as Record<string, unknown>);
 	if (action === 'clear-model-key') return { action };
-	if (action === 'delete-objects') return typeof key === 'string' && isStorageKey(key) ? { action, key } : 'key is the key of one of your objects, as Storage lists it.';
+	if (action === 'delete-objects') return typeof key === 'string' && (isStorageKey(key) || isModelResultsKey(key)) ? { action, key } : 'key is the key of one of your objects, as Storage lists it.';
 	if (action === 'forget-job-output') return isOrderId(order) ? { action, order } : 'order is the id of one of your orders whose output is stored.';
 	if (action === 'set-expiry') return expiryOf(key, order, until);
 	if (action === 'name-model') return modelNameOf(order, (body as Record<string, unknown>).path, name);

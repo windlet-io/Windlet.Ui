@@ -60,6 +60,8 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
+const RESULTS_ORDER = '57a2f42c-0000-4000-8000-000000000001';
+
 describe("the Overview's order", () => {
 	const ORDER = { action: 'run-job', model: 'NVIDIA RTX PRO 6000 Blackwell', image: ' busybox ', args: ['echo', 'hello'], deadlineSeconds: 300 };
 
@@ -157,6 +159,15 @@ describe("the Playground's order and the files it reads", () => {
 		expect(res.status).toBe(201);
 		expect(await res.json()).toEqual({ id: 'c-1', correlationId: 'c-1', answer: PLAN });
 		expect(sent(fetchFn)[0]).toMatchObject({ type: 'RequestUpload', dataschema: 'request-upload/1.0', data: { TenantId: ME, Key: 'shakespeare.txt', Bytes: 1115394 } });
+	});
+
+	it("asks for an upload of a model's results.md into its folder of an order's output, and deletes it by its key", async () => {
+		env.WINDLET_API_URL = API;
+		const key = `orders/${RESULTS_ORDER}/peft-epoch-1/results.md`;
+		const fetchFn = servingApi(API, ME, { [COMMANDS]: () => answer(201, { id: 'c-1', correlationId: 'c-1', answer: PLAN }) });
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'request-upload', key, bytes: 256 * 1024 }))).status).toBe(201);
+		expect((await sendAccountCommand(postFor(asFetch(fetchFn), { action: 'delete-objects', key }))).status).toBe(201);
+		expect(sent(fetchFn).map((c) => c.data)).toMatchObject([{ Key: key, Bytes: 256 * 1024 }, { Key: key }]);
 	});
 
 	it('answers 502 when the 201 carries no upload', async () => {
@@ -259,6 +270,10 @@ describe("the Playground's order and the files it reads", () => {
 		['order', { action: 'forget-job-output', order: 'a/b' }],
 		['key', { action: 'request-upload', key: '/abs', bytes: 1 }],
 		['key', { action: 'request-upload', key: 'orders/x', bytes: 1 }],
+		['key', { action: 'request-upload', key: `orders/${RESULTS_ORDER}/results.md`, bytes: 1 }],
+		['key', { action: 'request-upload', key: `orders/${RESULTS_ORDER}/peft/adapter_config.json`, bytes: 1 }],
+		['bytes', { action: 'request-upload', key: `orders/${RESULTS_ORDER}/peft/results.md`, bytes: 256 * 1024 + 1 }],
+		['key', { action: 'set-expiry', key: `orders/${RESULTS_ORDER}/peft/results.md`, until: 'deleted' }],
 		['bytes', { action: 'request-upload', key: 'k', bytes: 0 }],
 		['bytes', { action: 'request-upload', key: 'k', bytes: 1024 ** 3 + 1 }],
 		['bytes', { action: 'request-upload', key: 'k', bytes: 1.5 }],

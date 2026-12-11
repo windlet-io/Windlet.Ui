@@ -23,6 +23,15 @@ export function isStorageKey(key: string): boolean {
 	return segments.length <= KEY_SEGMENTS && segments.every((s) => s !== '' && s !== '.' && s !== '..') && segments[0] !== 'orders';
 }
 
+export const MODEL_RESULTS_MAX = 256 * 1024;
+const MODEL_RESULTS = /^orders\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/.+\/results\.md$/;
+
+export function isModelResultsKey(key: string): boolean {
+	if (!MODEL_RESULTS.test(key) || new TextEncoder().encode(key).length > KEY_MAX || !KEY.test(key)) return false;
+	const segments = key.split('/');
+	return segments.length <= KEY_SEGMENTS && segments.every((s) => s !== '' && s !== '.' && s !== '..');
+}
+
 export function inputKeyOf(value: string): string | null {
 	if (!value.startsWith(INPUT_ROOT)) return null;
 	const key = value.slice(INPUT_ROOT.length);

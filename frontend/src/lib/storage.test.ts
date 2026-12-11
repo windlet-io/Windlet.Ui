@@ -40,6 +40,9 @@ describe('the Storage page (Windlet.Ui#215)', () => {
 		expect(uploadFault(`orders/${order}/peft/adapter_config.json`, 1)).toContain('never under orders/');
 		expect(uploadFault(`orders/${order}/../x/results.md`, 1)).toContain('never under orders/');
 		expect(uploadFault('orders/x/peft/results.md', 1)).toContain('never under orders/');
+		expect(uploadFault(`orders/${order}/peft/results.md`, 256 * 1024 + 1)).toContain('256 KiB');
+		expect(uploadFault(`orders/${order}/${'a/'.repeat(30)}results.md`, 1)).toContain('never under orders/');
+		expect(uploadFault(`orders/${order}/${'a'.repeat(220)}/results.md`, 1)).toContain('never under orders/');
 		expect(uploadFault('', 1)).toContain('key');
 	});
 
