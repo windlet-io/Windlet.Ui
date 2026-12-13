@@ -15,7 +15,7 @@ const COLUMNS: readonly OrderColumn[] = ['changed', 'order', 'what', 'who', 'car
 
 const instant = (iso: string): number => Date.parse(iso) || 0;
 
-type Row = Pick<Order, 'order' | 'image' | 'args' | 'phase' | 'outcome' | 'queued_at' | 'started_at' | 'ended_at' | 'size' | 'asked' | 'receipt' | 'reason'>;
+type Row = Pick<Order, 'order' | 'name' | 'image' | 'args' | 'phase' | 'outcome' | 'queued_at' | 'started_at' | 'ended_at' | 'size' | 'asked' | 'receipt' | 'reason'>;
 
 export function changedAt(o: Pick<Order, 'queued_at' | 'started_at' | 'ended_at'>): string {
 	return o.ended_at ?? o.started_at ?? o.queued_at;
@@ -32,7 +32,7 @@ function keyOf(o: Row, column: OrderColumn, who: (o: Row) => string | null, now:
 		case 'order':
 			return o.order;
 		case 'what':
-			return imageName(o.image)?.toLowerCase() ?? null;
+			return (o.name || imageName(o.image))?.toLowerCase() ?? null;
 		case 'who':
 			return who(o)?.toLowerCase() ?? null;
 		case 'card':
@@ -62,7 +62,7 @@ export function sortOrders<T extends Row>(orders: T[], sort: OrderSort, who: (o:
 export function matchesSearch<T extends Row>(o: T, query: string, who: (o: T) => string | null): boolean {
 	const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 	if (words.length === 0) return true;
-	const text = [o.order, o.image ?? '', imageName(o.image) ?? '', ...(o.args ?? []), who(o) ?? '', cardOf(o), phaseOf(o), whyOf(o) ?? ''].join(' ').toLowerCase();
+	const text = [o.order, o.name ?? '', o.image ?? '', imageName(o.image) ?? '', ...(o.args ?? []), who(o) ?? '', cardOf(o), phaseOf(o), whyOf(o) ?? ''].join(' ').toLowerCase();
 	return words.every((w) => text.includes(w));
 }
 

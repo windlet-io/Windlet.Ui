@@ -124,7 +124,7 @@
 		{:else}
 			{#if listed > 0}
 				<div class="tools">
-					<input class="search" type="search" placeholder="Search orders: id, image, who, card, phase or why" aria-label="Search the orders" value={query} oninput={(e) => search(e.currentTarget.value)} />
+					<input class="search" type="search" placeholder="Search orders: id, name, image, who, card, phase or why" aria-label="Search the orders" value={query} oninput={(e) => search(e.currentTarget.value)} />
 					{#if shownSort.column !== 'changed'}<button type="button" class="btn-secondary small" onclick={sortByChange}>Last changed first</button>{/if}
 				</div>
 			{/if}

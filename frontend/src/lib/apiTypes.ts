@@ -140,6 +140,7 @@ export interface Order {
 	cloud: string;
 	size: string | null;
 	asked?: string | null;
+	name?: string | null;
 	image?: string | null;
 	args?: string[] | null;
 	inputs?: string[];

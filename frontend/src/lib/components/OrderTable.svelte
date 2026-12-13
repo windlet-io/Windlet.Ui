@@ -65,9 +65,14 @@
 				{@const sent = argsLine(o.args)}
 				<tr>
 					<td data-label="Order" class="mono" title={o.order}>{#if hrefOf}<a href={hrefOf(o)}>{shortOrderId(o.order)}</a>{:else}{shortOrderId(o.order)}{/if}{#if o.attempt > 1} <span class="chip warning">attempt {o.attempt}</span>{/if}</td>
-					<td data-label="What" class="mono what" title={[o.image, argsText(o.args)].filter(Boolean).join(' ') || undefined}>
-						<span class="line">{what ?? '—'}</span>
-						{#if sent}<span class="line muted small">{sent}</span>{/if}
+					<td data-label="What" class="mono what" title={[o.name, o.image, argsText(o.args)].filter(Boolean).join(' ') || undefined}>
+						{#if o.name}
+							<span class="line name">{o.name}</span>
+							<span class="line muted small">{what ?? '—'}</span>
+						{:else}
+							<span class="line">{what ?? '—'}</span>
+							{#if sent}<span class="line muted small">{sent}</span>{/if}
+						{/if}
 					</td>
 					<td data-label="Who">
 						{#if by}<span class="who"><span>{by.who}</span><span class="muted small">{by.how}</span></span>{:else}<span class="muted">—</span>{/if}
@@ -138,6 +143,11 @@
 	.what .line {
 		display: block;
 		overflow-wrap: anywhere;
+	}
+
+	.what .name {
+		font-family: inherit;
+		font-weight: 600;
 	}
 
 	@media (min-width: 641px) {

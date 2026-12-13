@@ -92,6 +92,14 @@ describe('searching the orders', () => {
 		expect(matchesSearch(running, 'planted ended', whoOf)).toBe(false);
 	});
 
+	it('matches an order by its name and sorts What by the name before the image (Windlet.Ui#281)', () => {
+		const named = { ...failed, name: 'eval full154 on blog' };
+		expect(matchesSearch(named, 'full154 blog', whoOf)).toBe(true);
+		expect(matchesSearch(failed, 'full154', whoOf)).toBe(false);
+		const alpha = { ...running, name: 'alpha run' };
+		expect(sortOrders([failed, alpha], { column: 'what', descending: false }, whoOf, NOW).map((o) => o.order)).toEqual(['b', 'c']);
+	});
+
 	it('matches an order by the args it was sent, so orders of one image are found apart (Windlet.Ui#261)', () => {
 		const scored = { ...finished, args: ['--data', '/input/data/synion/20261209-blog-eval', '--epochs', '0'] };
 		expect(matchesSearch(scored, 'blog-eval', whoOf)).toBe(true);
