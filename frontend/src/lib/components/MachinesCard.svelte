@@ -87,7 +87,7 @@
 											<a class="run {c.now}" href={orderHref(c.order.order)} title={c.order.image ?? undefined}>
 												<span class="status-dot {c.now === 'running' ? 'success' : 'warning'} live"></span>
 												<span class="run-text">
-													<span>{c.now === 'running' ? 'Running' : 'Getting ready'} <span class="mono">{imageName(c.order.image) ?? c.order.order.slice(0, 8)}</span></span>
+													<span class="run-label">{c.now === 'running' ? 'Running' : 'Getting ready'} <span class="mono">{imageName(c.order.image) ?? c.order.order.slice(0, 8)}</span></span>
 													{#if c.order.started_at}<span class="muted since">since {formatTime(c.order.started_at)}</span>{/if}
 												</span>
 											</a>
@@ -300,6 +300,7 @@
 	.run {
 		display: inline-flex;
 		align-items: center;
+		min-width: 0;
 		gap: 8px;
 		padding: 4px 8px;
 		border-radius: var(--radius-btn);
@@ -324,7 +325,17 @@
 	.run-text {
 		display: flex;
 		flex-direction: column;
+		min-width: 0;
 		line-height: 1.25;
+	}
+
+	.run-label {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		overflow-wrap: anywhere;
 	}
 
 	.order {
@@ -456,9 +467,15 @@
 			gap: 12px;
 		}
 
+		.what {
+			flex: 0 1 auto;
+			min-width: min(11rem, 40%);
+		}
+
 		.now {
 			width: auto;
-			flex-shrink: 0;
+			flex: 0 1 auto;
+			min-width: 0;
 			justify-content: flex-end;
 		}
 
