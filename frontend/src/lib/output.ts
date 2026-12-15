@@ -1,13 +1,13 @@
 import type { JobOutput, OutputState } from './apiTypes';
 
-export type OutputListing = Pick<JobOutput, 'state' | 'bytes' | 'files' | 'files_truncated' | 'reason' | 'archive' | 'expires_at' | 'expiry'> & { loadable: string[] };
+export type OutputListing = Pick<JobOutput, 'state' | 'bytes' | 'files' | 'files_truncated' | 'reason' | 'archive' | 'expires_at' | 'expiry' | 'store' | 'sha256'> & { loadable: string[] };
 
 export function showsOutput(state: OutputState | undefined): boolean {
 	return state !== undefined && state !== 'none';
 }
 
 export function listingOf(output: JobOutput): OutputListing {
-	return { state: output.state, bytes: output.bytes, files: output.files, files_truncated: output.files_truncated, reason: output.reason, archive: output.archive, expires_at: output.expires_at, expiry: output.expiry, loadable: output.loadable ?? [] };
+	return { state: output.state, bytes: output.bytes, files: output.files, files_truncated: output.files_truncated, reason: output.reason, archive: output.archive, expires_at: output.expires_at, expiry: output.expiry, store: output.store, sha256: output.sha256, loadable: output.loadable ?? [] };
 }
 
 export function outputNotice(state: OutputState, reason: string | null): string | null {

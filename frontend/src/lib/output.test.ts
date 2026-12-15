@@ -24,6 +24,12 @@ describe("an order's output", () => {
 		expect(JSON.stringify(listing)).not.toContain('sig=abc');
 	});
 
+	it('keeps where an output in the team\'s own store is and its hash, with no address to download', () => {
+		const own = listingOf({ ...stored, url: undefined, url_expires_at: undefined, store: { url: 'https://s3.team.example/models?region=us-east-1', key: 'orders/o-1/output.tar' }, sha256: 'a'.repeat(64) });
+		expect(own.store).toEqual({ url: 'https://s3.team.example/models?region=us-east-1', key: 'orders/o-1/output.tar' });
+		expect(own.sha256).toBe('a'.repeat(64));
+	});
+
 	it('keeps which of its files a model server loads', () => {
 		expect(listingOf({ ...stored, loadable: ['checkpoint.pt'] }).loadable).toEqual(['checkpoint.pt']);
 	});

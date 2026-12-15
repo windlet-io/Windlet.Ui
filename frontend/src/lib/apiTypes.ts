@@ -193,6 +193,8 @@ export interface JobOutput {
 	archive?: 'output.tar' | 'output.tar.gz';
 	url?: string;
 	url_expires_at?: string;
+	store?: { url: string; key: string };
+	sha256?: string;
 	file?: { path: string; bytes: number; range: string | null };
 	loadable?: string[];
 	expires_at?: string | null;

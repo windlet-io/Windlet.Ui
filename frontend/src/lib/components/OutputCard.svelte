@@ -32,7 +32,8 @@
 	const paging = new Paging('output-files');
 	const shown = $derived(paging.of(listing?.files ?? []));
 	const notice = $derived(outputState === 'forgotten' && !listing ? null : outputNotice(outputState, listing?.reason ?? null));
-	const alone = $derived(readsAlone(listing?.archive));
+	const own = $derived(listing?.store ?? null);
+	const alone = $derived(!own && readsAlone(listing?.archive));
 	const subtitle = $derived(
 		outputState === 'stored' && listing
 			? `${formatNumber(listing.files.length, 0)}${listing.files_truncated ? '+' : ''} ${listing.files.length === 1 ? 'file' : 'files'}${listing.bytes !== null ? `, ${formatBytes(listing.bytes)} packed` : ''}`
@@ -101,12 +102,12 @@
 		{#if outputState === 'stored' && listing && listing.loadable.length > 0}
 			<a class="btn-secondary small" href={modelsHref}>Load model</a>
 		{/if}
-		{#if outputState === 'stored'}
+		{#if outputState === 'stored' && !own}
 			<button class="btn-primary small" type="button" onclick={download} disabled={downloading}>{downloading ? 'Asking…' : 'Download'}</button>
 		{/if}
 	{/snippet}
 	{#if notice}<p class="notice muted">{notice}</p>{/if}
-	{#if outputState === 'stored' && listing && listing.expires_at !== undefined}
+	{#if outputState === 'stored' && listing && !own && listing.expires_at !== undefined}
 		<ExpiryControl path={storagePath} target={{ order }} expiresAt={listing.expires_at} expiry={listing.expiry} onchanged={() => read(outputState)} />
 	{/if}
 	{#if error}<p class="error" role="status">{error}</p>{/if}
@@ -135,7 +136,11 @@
 			<Pager {shown} {paging} label="Pages of output files" />
 			{#if listing.files_truncated}<p class="notice muted">The node listed only these; the download holds every file. A model past these is not offered to load.</p>{/if}
 		{/if}
-		<p class="notice muted">{alone ? "Download takes every file as one output.tar; a file's own Download reads just that file." : 'Downloads as one output.tar.gz, read whole only.'} Each download asks for a fresh address, which works for a few minutes.</p>
+		{#if own}
+			<p class="notice muted">Kept in your team's own store, which Windlet cannot read: <span class="mono path">{own.key}</span> in <span class="mono path">{own.url}</span>. Read it there with your team's key.{#if listing.sha256} SHA-256 <span class="mono path">{listing.sha256}</span>.{/if}</p>
+		{:else}
+			<p class="notice muted">{alone ? "Download takes every file as one output.tar; a file's own Download reads just that file." : 'Downloads as one output.tar.gz, read whole only.'} Each download asks for a fresh address, which works for a few minutes.</p>
+		{/if}
 	{/if}
 </ContentCard>
 
