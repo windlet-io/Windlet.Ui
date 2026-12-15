@@ -76,13 +76,13 @@ export function guides(bestEndpoint: string): Guide[] {
 							items: [
 								`Sign up on ${BRAND}. For a team, open a workspace under Workspaces, in your account's menu at the top, and invite your people: a team's machines go on its workspace. On a workspace, anyone in it brings a machine of their own on, and its owner and admins manage every machine.`,
 								'Open Cards and choose Bring a machine on, under Your machines. Name the node in lowercase letters, digits and hyphens, such as lab-a, and choose Get the startup script.',
-								'The script is shown once, and its token works once, until the time it shows. Save it on the machine in a file only you can read, such as windlet-node.sh.',
+								'The script is shown once, and its token works once, until the time it shows. Save it on the machine in a file only you can read, such as best-peer-member.sh.',
 								'Run it as root on the machine. The machine makes its own key, claims the node, and starts taking jobs with nothing more to do.',
 								'Open Cards: the machine shows under Your machines, up once it is heard.'
 							]
 						},
-						{ kind: 'code', text: 'sudo sh windlet-node.sh', note: 'On the machine.' },
-						{ kind: 'code', text: "ssh root@the-machine 'sh -s' < windlet-node.sh", note: 'Or from your own computer, over SSH.' }
+						{ kind: 'code', text: 'sudo sh best-peer-member.sh', note: 'On the machine.' },
+						{ kind: 'code', text: "ssh root@the-machine 'sh -s' < best-peer-member.sh", note: 'Or from your own computer, over SSH.' }
 					]
 				},
 				{
@@ -127,7 +127,7 @@ export function guides(bestEndpoint: string): Guide[] {
 								'To stop a machine taking jobs, ask your agent to close its node: the jobs it runs end first. Ask it to retire the node when the machine goes for good.'
 							]
 						},
-						{ kind: 'code', text: 'journalctl -u windlet-node', note: 'On the machine.' }
+						{ kind: 'code', text: 'journalctl -u best-peer-member', note: 'On the machine.' }
 					]
 				},
 				{

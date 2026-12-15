@@ -1,11 +1,11 @@
 import type { NodeKeyIssued, OnboardingNeed } from './apiTypes';
 
-export const NODE_INSTALL_URL = 'https://erske.upcloudobjects.com/windlet-releases/windlet-node/install.sh';
+export const NODE_INSTALL_URL = 'https://github.com/behavioralstate/best-peer/releases/latest/download/install-member.sh';
 export const NODE_INSTALL_COMMAND = `curl -fsSL ${NODE_INSTALL_URL} | sudo sh`;
-export const NODE_ENV_EDIT = 'sudoedit /etc/windlet-node/env';
-export const NODE_START = 'sudo systemctl restart windlet-node';
-export const NODE_LOG = 'journalctl -u windlet-node -n 20';
-export const NODE_DATA = '/var/lib/windlet-node';
+export const NODE_ENV_EDIT = 'sudoedit /etc/best-peer-member/env';
+export const NODE_START = 'sudo systemctl restart best-peer-member';
+export const NODE_LOG = 'journalctl -u best-peer-member -n 20';
+export const NODE_DATA = '/var/lib/best-peer-member';
 
 function originOf(endpoint: unknown): string | null {
 	if (typeof endpoint !== 'string') return null;
@@ -21,11 +21,11 @@ export function nodeEnvFile(issued: NodeKeyIssued): string | null {
 	const origin = originOf(issued.endpoint);
 	if (!origin || typeof issued.tenant_id !== 'string' || !issued.tenant_id || typeof issued.node !== 'string' || !issued.node) return null;
 	return [
-		`WINDLET_URL=${origin}`,
-		`WINDLET_ACCOUNT=${issued.tenant_id}`,
-		`WINDLET_NODE=${issued.node}`,
-		`WINDLET_NODE_KEY=${issued.access_token}`,
-		`WINDLET_DATA=${NODE_DATA}`
+		`BEST_PEER_MEMBER_DOOR=${origin}`,
+		`BEST_PEER_MEMBER_ACCOUNT=${issued.tenant_id}`,
+		`BEST_PEER_MEMBER_NODE=${issued.node}`,
+		`BEST_PEER_MEMBER_NODE_KEY=${issued.access_token}`,
+		`BEST_PEER_MEMBER_DATA=${NODE_DATA}`
 	].join('\n');
 }
 

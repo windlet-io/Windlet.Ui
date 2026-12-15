@@ -3,29 +3,29 @@ import { NODE_ENV_EDIT, NODE_INSTALL_COMMAND, NODE_INSTALL_URL, NODE_LOG, NODE_S
 import { NODE_REGISTERED } from './server/testAnswers';
 
 describe('the node install steps', () => {
-	it('install the published release with the installer Windlet.Node publishes, as root, and run it as its service', () => {
-		expect(NODE_INSTALL_URL).toBe('https://erske.upcloudobjects.com/windlet-releases/windlet-node/install.sh');
-		expect(NODE_INSTALL_COMMAND).toBe('curl -fsSL https://erske.upcloudobjects.com/windlet-releases/windlet-node/install.sh | sudo sh');
-		expect(NODE_ENV_EDIT).toBe('sudoedit /etc/windlet-node/env');
-		expect(NODE_START).toBe('sudo systemctl restart windlet-node');
-		expect(NODE_LOG).toBe('journalctl -u windlet-node -n 20');
+	it("install best-peer member from best-peer's latest release with the installer it publishes, as root, and run it as its service", () => {
+		expect(NODE_INSTALL_URL).toBe('https://github.com/behavioralstate/best-peer/releases/latest/download/install-member.sh');
+		expect(NODE_INSTALL_COMMAND).toBe('curl -fsSL https://github.com/behavioralstate/best-peer/releases/latest/download/install-member.sh | sudo sh');
+		expect(NODE_ENV_EDIT).toBe('sudoedit /etc/best-peer-member/env');
+		expect(NODE_START).toBe('sudo systemctl restart best-peer-member');
+		expect(NODE_LOG).toBe('journalctl -u best-peer-member -n 20');
 	});
 
 	it("fill the node's env file from the answer that registered it: the platform's origin, the account, the node, its key, and the service's data", () => {
 		expect(nodeEnvFile(NODE_REGISTERED.answer)).toBe(
 			[
-				'WINDLET_URL=http://localhost:5180',
-				'WINDLET_ACCOUNT=00000000-0000-4000-8000-000000000001',
-				'WINDLET_NODE=lab-a',
-				'WINDLET_NODE_KEY=fake-node-key-not-a-secret',
-				'WINDLET_DATA=/var/lib/windlet-node'
+				'BEST_PEER_MEMBER_DOOR=http://localhost:5180',
+				'BEST_PEER_MEMBER_ACCOUNT=00000000-0000-4000-8000-000000000001',
+				'BEST_PEER_MEMBER_NODE=lab-a',
+				'BEST_PEER_MEMBER_NODE_KEY=fake-node-key-not-a-secret',
+				'BEST_PEER_MEMBER_DATA=/var/lib/best-peer-member'
 			].join('\n')
 		);
 	});
 
 	it('take the platform from the endpoint the answer names', () => {
 		const prod = { ...NODE_REGISTERED.answer, endpoint: 'https://windlet.io/api/best/tenants/acct-1', tenant_id: 'acct-1' };
-		expect(nodeEnvFile(prod)?.split('\n').slice(0, 2)).toEqual(['WINDLET_URL=https://windlet.io', 'WINDLET_ACCOUNT=acct-1']);
+		expect(nodeEnvFile(prod)?.split('\n').slice(0, 2)).toEqual(['BEST_PEER_MEMBER_DOOR=https://windlet.io', 'BEST_PEER_MEMBER_ACCOUNT=acct-1']);
 	});
 
 	it('give no settings, rather than wrong ones, for an answer that does not name an absolute endpoint, the account or the node', () => {

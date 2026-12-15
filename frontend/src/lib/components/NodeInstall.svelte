@@ -18,10 +18,10 @@
 			<p>Give it its settings, this key among them: open the file with</p>
 			<CopyLine text={NODE_ENV_EDIT} />
 			{#if settings}
-				<p>and put this in it (on a node installed before, change only <code>WINDLET_NODE_KEY</code> and keep the rest):</p>
+				<p>and put this in it (on a node installed before, change only <code>BEST_PEER_MEMBER_NODE_KEY</code> and keep the rest):</p>
 				<CopyLine text={settings} label="Copy settings" block />
 			{:else}
-				<p>and put in it the platform's address, the account, the node's name and the key above, as <code>WINDLET_URL</code>, <code>WINDLET_ACCOUNT</code>, <code>WINDLET_NODE</code> and <code>WINDLET_NODE_KEY</code>.</p>
+				<p>and put in it the platform's address, the account, the node's name and the key above, as <code>BEST_PEER_MEMBER_DOOR</code>, <code>BEST_PEER_MEMBER_ACCOUNT</code>, <code>BEST_PEER_MEMBER_NODE</code> and <code>BEST_PEER_MEMBER_NODE_KEY</code>.</p>
 			{/if}
 		</li>
 		<li>
