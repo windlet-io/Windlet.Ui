@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BestFact, Workload, WorkloadPhase } from './apiTypes';
-import { beforeStart, earlierAttempts, endedNewestFirst, exitNotice, fetchingNotice, foldWorkloads, inputsFetchingOf, phaseOf, UNPLACED_AT_DEADLINE, waitsForNotice } from './phases';
+import { beforeStart, earlierAttempts, endedNewestFirst, exitNotice, fetchingNotice, foldWorkloads, inputsFetchingOf, phaseOf, UNPLACED_WHEN_WAIT_ENDS, waitsForNotice } from './phases';
 
 const t = (s: number) => new Date(Date.UTC(2026, 9, 20, 10, 0, s)).toISOString();
 const f = (s: number, type: string, data: Record<string, unknown>, correlationid = 'c-1'): BestFact => ({ type, time: t(s), correlationid, data });
@@ -270,10 +270,10 @@ describe('beforeStart', () => {
 describe('waitsForNotice', () => {
 	const queued = (waits_for: string[] | null | undefined) => ({ phase: 'queued' as const, started_at: null, ended_at: null, waits_for });
 
-	it('says a queued order waits for a node that gives a port, and that it ends unplaced at no charge at its deadline (Windlet.Ui#153)', () => {
-		expect(waitsForNotice(queued(['port']))).toBe(`Not placed yet: no node that serves it gives a port. ${UNPLACED_AT_DEADLINE}`);
-		expect(UNPLACED_AT_DEADLINE).toContain('wait is over');
-		expect(UNPLACED_AT_DEADLINE).toContain('unplaced at no charge');
+	it('says a queued order waits for a node that gives a port, and that it ends unplaced at no charge once its wait is over (Windlet.Ui#153, #278)', () => {
+		expect(waitsForNotice(queued(['port']))).toBe(`Not placed yet: no node that serves it gives a port. ${UNPLACED_WHEN_WAIT_ENDS}`);
+		expect(UNPLACED_WHEN_WAIT_ENDS).toContain('wait is over');
+		expect(UNPLACED_WHEN_WAIT_ENDS).toContain('unplaced at no charge');
 	});
 
 	it("says each of get-menu's reasons in plain words, the menu's own for short_of's", () => {
@@ -293,7 +293,7 @@ describe('waitsForNotice', () => {
 		expect(said).toContain('the machine has less free disk than this order asks (50 GiB)');
 		expect(said).toContain('free some on it');
 		expect(said).not.toContain('a node is short of disk');
-		expect(said).toContain(UNPLACED_AT_DEADLINE);
+		expect(said).toContain(UNPLACED_WHEN_WAIT_ENDS);
 		expect(waitsForNotice({ ...own, receipt: null })).toContain('the machine has less free disk than this order asks:');
 		expect(waitsForNotice({ ...own, waits_for: ['booked', 'disk'] })).toContain('Not placed yet: all booked; the machine has less free disk');
 		expect(waitsForNotice({ ...own, asked: 'gpu-a' })).toContain('no room now: a node is short of disk');

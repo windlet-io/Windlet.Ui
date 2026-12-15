@@ -62,7 +62,7 @@ const WAITS_FOR: Record<string, string> = {
 	image: 'no node that serves it can pull its image'
 };
 
-export const UNPLACED_AT_DEADLINE = 'If no card takes it before its wait is over, it ends unplaced at no charge.';
+export const UNPLACED_WHEN_WAIT_ENDS = 'If no card takes it before its wait is over, it ends unplaced at no charge.';
 
 function ownDiskWords(diskBytes: number | null | undefined): string {
 	const asks = typeof diskBytes === 'number' && diskBytes > 0 ? ` (${formatBytes(diskBytes)})` : '';
@@ -81,7 +81,7 @@ export function waitsForNotice(order: Pick<Order, 'phase' | 'started_at' | 'ende
 		...(short.length === 0 ? [] : allBooked(short) ? ['all booked'] : [`no room now: ${whyNoRoom(short)}`]),
 		...(ownDisk ? [ownDiskWords(order.receipt?.disk_bytes)] : [])
 	];
-	return `Not placed yet: ${words.join('; ')}. ${UNPLACED_AT_DEADLINE}`;
+	return `Not placed yet: ${words.join('; ')}. ${UNPLACED_WHEN_WAIT_ENDS}`;
 }
 
 export type InputsFetching = { order: string; attempt: number; objects: number; objects_fetched: number; bytes: number; total_bytes: number; heard_at: number };

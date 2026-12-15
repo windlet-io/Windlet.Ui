@@ -157,6 +157,7 @@ export interface Order {
 	outcome: WorkloadOutcome | null;
 	reason: string | null;
 	waits_for?: string[] | null;
+	gives_up_at?: string | null;
 	deadline_seconds: number | null;
 	receipt: Receipt | null;
 	port?: number | null;
