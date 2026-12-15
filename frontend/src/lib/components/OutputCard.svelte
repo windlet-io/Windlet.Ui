@@ -4,7 +4,7 @@
 	import { fitTable } from '#lib/fitTable.js';
 	import { formatBytes, formatNumber } from '#lib/format.js';
 	import { handlePromiseError } from '#lib/handlePromiseError.js';
-	import { listingOf, outputNotice, type OutputListing } from '#lib/output.js';
+	import { listingOf, outputNotice, outputOffers, type OutputListing } from '#lib/output.js';
 	import { archiveNameOf, fileNameOf, outputFilePath, readOutputFile, readsAlone } from '#lib/outputFile.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
 	import ContentCard from './ContentCard.svelte';
@@ -31,9 +31,10 @@
 
 	const paging = new Paging('output-files');
 	const shown = $derived(paging.of(listing?.files ?? []));
-	const notice = $derived(outputState === 'forgotten' && !listing ? null : outputNotice(outputState, listing?.reason ?? null));
+	const notice = $derived(outputState === 'forgotten' && !listing ? null : outputNotice(outputState, listing?.reason ?? null, Boolean(listing?.store)));
 	const own = $derived(listing?.store ?? null);
-	const alone = $derived(!own && readsAlone(listing?.archive));
+	const offers = $derived(outputOffers(outputState, listing));
+	const alone = $derived(offers.download && readsAlone(listing?.archive));
 	const subtitle = $derived(
 		outputState === 'stored' && listing
 			? `${formatNumber(listing.files.length, 0)}${listing.files_truncated ? '+' : ''} ${listing.files.length === 1 ? 'file' : 'files'}${listing.bytes !== null ? `, ${formatBytes(listing.bytes)} packed` : ''}`
@@ -99,16 +100,16 @@
 
 <ContentCard title="Output" {subtitle}>
 	{#snippet actions()}
-		{#if outputState === 'stored' && listing && listing.loadable.length > 0}
+		{#if offers.load}
 			<a class="btn-secondary small" href={modelsHref}>Load model</a>
 		{/if}
-		{#if outputState === 'stored' && !own}
+		{#if offers.download}
 			<button class="btn-primary small" type="button" onclick={download} disabled={downloading}>{downloading ? 'Asking…' : 'Download'}</button>
 		{/if}
 	{/snippet}
 	{#if notice}<p class="notice muted">{notice}</p>{/if}
-	{#if outputState === 'stored' && listing && !own && listing.expires_at !== undefined}
-		<ExpiryControl path={storagePath} target={{ order }} expiresAt={listing.expires_at} expiry={listing.expiry} onchanged={() => read(outputState)} />
+	{#if offers.expiry && listing}
+		<ExpiryControl path={storagePath} target={{ order }} expiresAt={listing.expires_at ?? null} expiry={listing.expiry} onchanged={() => read(outputState)} />
 	{/if}
 	{#if error}<p class="error" role="status">{error}</p>{/if}
 	{#if outputState === 'stored' && listing}

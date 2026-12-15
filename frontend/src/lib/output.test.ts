@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { JobOutput } from './apiTypes';
-import { listingOf, machineOutputs, outputNotice, showsOutput } from './output';
+import { listingOf, machineOutputs, outputNotice, outputOffers, showsOutput } from './output';
 
 const stored: JobOutput = {
 	order: 'o-1',
@@ -28,6 +28,20 @@ describe("an order's output", () => {
 		const own = listingOf({ ...stored, url: undefined, url_expires_at: undefined, store: { url: 'https://s3.team.example/models?region=us-east-1', key: 'orders/o-1/output.tar' }, sha256: 'a'.repeat(64) });
 		expect(own.store).toEqual({ url: 'https://s3.team.example/models?region=us-east-1', key: 'orders/o-1/output.tar' });
 		expect(own.sha256).toBe('a'.repeat(64));
+	});
+
+	it('offers a download, its expiry and loading only for a read output in Windlet\'s storage', () => {
+		const here = listingOf({ ...stored, loadable: ['model.safetensors'] });
+		const theirs = listingOf({ ...stored, url: undefined, url_expires_at: undefined, loadable: ['model.safetensors'], store: { url: 'https://s3.team.example/models?region=us-east-1', key: 'orders/o-1/output.tar' }, sha256: 'a'.repeat(64) });
+		expect(outputOffers('stored', here)).toEqual({ download: true, expiry: here.expires_at !== undefined, load: true });
+		expect(outputOffers('stored', theirs)).toEqual({ download: false, expiry: false, load: false });
+		expect(outputOffers('stored', null)).toEqual({ download: false, expiry: false, load: false });
+		expect(outputOffers('pending', here)).toEqual({ download: false, expiry: false, load: false });
+	});
+
+	it('says a forgotten output in the team\'s own store stays there', () => {
+		expect(outputNotice('forgotten', null, true)).toContain("stays in your team's own store");
+		expect(outputNotice('forgotten', null)).toBe('Deleted with forget-job-output.');
 	});
 
 	it('keeps which of its files a model server loads', () => {

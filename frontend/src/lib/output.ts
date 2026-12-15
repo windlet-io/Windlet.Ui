@@ -10,13 +10,21 @@ export function listingOf(output: JobOutput): OutputListing {
 	return { state: output.state, bytes: output.bytes, files: output.files, files_truncated: output.files_truncated, reason: output.reason, archive: output.archive, expires_at: output.expires_at, expiry: output.expiry, store: output.store, sha256: output.sha256, loadable: output.loadable ?? [] };
 }
 
-export function outputNotice(state: OutputState, reason: string | null): string | null {
+export type OutputOffers = { download: boolean; expiry: boolean; load: boolean };
+
+export function outputOffers(state: OutputState, listing: OutputListing | null): OutputOffers {
+	if (state !== 'stored' || !listing || listing.store) return { download: false, expiry: false, load: false };
+	return { download: true, expiry: listing.expires_at !== undefined, load: listing.loadable.length > 0 };
+}
+
+export function outputNotice(state: OutputState, reason: string | null, inTeamStore = false): string | null {
 	switch (state) {
 		case 'pending':
 			return 'Its node is uploading what the job left in /output.';
 		case 'failed':
 			return reason ? `Not stored: ${reason}` : 'Not stored.';
 		case 'forgotten':
+			if (inTeamStore) return "Forgotten by Windlet with forget-job-output; the archive stays in your team's own store, where only your team deletes it.";
 			return reason ? `Deleted: ${reason}.` : 'Deleted with forget-job-output.';
 		default:
 			return null;
