@@ -135,7 +135,7 @@
 				</table>
 			</div>
 			<Pager {shown} {paging} label="Pages of output files" />
-			{#if listing.files_truncated}<p class="notice muted">The node listed only these; the download holds every file. A model past these is not offered to load.</p>{/if}
+			{#if listing.files_truncated}<p class="notice muted">The node listed only these; {own ? "the archive in your team's store holds every file." : 'the download holds every file. A model past these is not offered to load.'}</p>{/if}
 		{/if}
 		{#if !own}
 			<p class="notice muted">{alone ? "Download takes every file as one output.tar; a file's own Download reads just that file." : 'Downloads as one output.tar.gz, read whole only.'} Each download asks for a fresh address, which works for a few minutes.</p>
