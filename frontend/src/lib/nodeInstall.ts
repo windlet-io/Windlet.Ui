@@ -3,6 +3,11 @@ import type { NodeKeyIssued, OnboardingNeed } from './apiTypes';
 export const NODE_RELEASES = 'https://github.com/behavioralstate/best-peer/releases/latest/download';
 export const NODE_INSTALL_URL = `${NODE_RELEASES}/install-member.sh`;
 export const OLD_NODE_STOP = 'sudo systemctl disable --now windlet-node windlet-node-upgrade.path';
+export const OLD_NODE_HELPER =
+	'sudo rm -f /etc/systemd/system/best-peer-disk.socket.d/windlet.conf /etc/systemd/system/best-peer-disk@.service.d/windlet.conf && sudo systemctl daemon-reload';
+export const OLD_NODE_CARRY = `sudo sh -c 'install -d -m 0700 /etc/best-peer-member && umask 077 && . /etc/windlet-node/env && key="\${WINDLET_NODE_KEY:-$(cat "\${WINDLET_DATA:-/var/lib/windlet-node}/$WINDLET_NODE.key")}" && sed -e "/^WINDLET_\\(ONBOARDING_TOKEN\\|NODE_KEY\\|DATA\\|RELEASES\\)=/d" -e "s/^WINDLET_URL=/BEST_PEER_MEMBER_DOOR=/" -e "s/^WINDLET_/BEST_PEER_MEMBER_/" /etc/windlet-node/env > /etc/best-peer-member/env && printf "BEST_PEER_MEMBER_NODE_KEY=%s\\nBEST_PEER_MEMBER_DATA=/var/lib/best-peer-member\\nBEST_PEER_MEMBER_RELEASES=%s\\n" "$key" "${NODE_RELEASES}" >> /etc/best-peer-member/env'`;
+export const OLD_NODE_MOVE = 'A machine that still runs the earlier node, Windlet.Node, is moved over instead, keeping its node and key:';
+export const OLD_NODE_GUIDE = 'Move a machine from Windlet.Node';
 export const NODE_INSTALL_COMMAND = `curl -fsSL ${NODE_INSTALL_URL} | sudo sh`;
 export const NODE_ENV_EDIT = 'sudoedit /etc/best-peer-member/env';
 export const NODE_START = 'sudo systemctl restart best-peer-member';

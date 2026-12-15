@@ -16,7 +16,8 @@
 	import { formatDate, formatTime } from '#lib/format.js';
 	import { issueBlocked, keyLastUsed, nodeNameOf, splitKeys } from '#lib/keys.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
-	import { NODE_INSTALL_COMMAND } from '#lib/nodeInstall.js';
+	import { NODE_INSTALL_COMMAND, OLD_NODE_GUIDE, OLD_NODE_MOVE } from '#lib/nodeInstall.js';
+	import { guideHref } from '#lib/docs.js';
 	import { live } from '#lib/state/live.svelte.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
 	import { recheckSession } from '#lib/state/session.svelte.js';
@@ -155,6 +156,7 @@
 				<div class="upgrade">
 					<p class="hint">To upgrade a node, run the install command on its machine again when it is not rented:</p>
 					<CopyLine text={NODE_INSTALL_COMMAND} />
+					<p class="hint">{OLD_NODE_MOVE} <a href={guideHref('connect-a-machine')}>{OLD_NODE_GUIDE}</a>.</p>
 				</div>
 			{/if}
 			<form

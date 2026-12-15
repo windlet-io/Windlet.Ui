@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NODE_ENV_EDIT, NODE_INSTALL_COMMAND, NODE_INSTALL_URL, NODE_LOG, NODE_START, OLD_NODE_STOP, needLabel, nodeEnvFile } from './nodeInstall';
+import { NODE_ENV_EDIT, NODE_INSTALL_COMMAND, NODE_INSTALL_URL, NODE_LOG, NODE_START, OLD_NODE_CARRY, OLD_NODE_HELPER, OLD_NODE_MOVE, OLD_NODE_STOP, needLabel, nodeEnvFile } from './nodeInstall';
 import { NODE_REGISTERED } from './server/testAnswers';
 
 describe('the node install steps', () => {
@@ -10,6 +10,12 @@ describe('the node install steps', () => {
 		expect(NODE_START).toBe('sudo systemctl restart best-peer-member');
 		expect(NODE_LOG).toBe('journalctl -u best-peer-member -n 20');
 		expect(OLD_NODE_STOP).toBe('sudo systemctl disable --now windlet-node windlet-node-upgrade.path');
+		expect(OLD_NODE_MOVE).toContain('keeping its node and key');
+		expect(OLD_NODE_HELPER).toContain('best-peer-disk.socket.d/windlet.conf');
+		expect(OLD_NODE_CARRY).toContain('s/^WINDLET_URL=/BEST_PEER_MEMBER_DOOR=/');
+		expect(OLD_NODE_CARRY).toContain('/var/lib/windlet-node}/$WINDLET_NODE.key');
+		expect(OLD_NODE_CARRY).toContain('BEST_PEER_MEMBER_RELEASES=%s');
+		expect(OLD_NODE_CARRY).toContain('https://github.com/behavioralstate/best-peer/releases/latest/download');
 	});
 
 	it("fill the node's env file from the answer that registered it: the platform's origin, the account, the node, its key, and the service's data", () => {

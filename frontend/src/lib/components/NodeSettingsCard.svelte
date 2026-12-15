@@ -5,7 +5,8 @@
 	import NodeSettingRow from '#lib/components/NodeSettingRow.svelte';
 	import SettingGrid from '#lib/components/SettingGrid.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
-	import { NODE_INSTALL_COMMAND } from '#lib/nodeInstall.js';
+	import { NODE_INSTALL_COMMAND, OLD_NODE_GUIDE, OLD_NODE_MOVE } from '#lib/nodeInstall.js';
+	import { guideHref } from '#lib/docs.js';
 	import { groupId, pinnedApart, settingNow, settingsNow, settingsOfGroup } from '#lib/nodeSettings.js';
 
 	interface Props {
@@ -35,6 +36,7 @@
 			<p>To upgrade a node, run the install command on its machine again when it is not rented:</p>
 		</div>
 		<CopyLine text={NODE_INSTALL_COMMAND} />
+		<p class="hint">{OLD_NODE_MOVE} <a href={guideHref('connect-a-machine')}>{OLD_NODE_GUIDE}</a>.</p>
 	{:else}
 		{#if shown.waiting}
 			<div class="notice warning" role="status">

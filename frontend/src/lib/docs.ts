@@ -1,5 +1,6 @@
 import { INSTALL_BEST, INSTALL_BEST_WINDOWS, signUpCommand, signUpPrompt } from '#lib/agentCommands.js';
 import { BRAND, PLACEHOLDER_SITE_URL } from '#lib/config.js';
+import { NODE_INSTALL_COMMAND, NODE_LOG, OLD_NODE_CARRY, OLD_NODE_GUIDE, OLD_NODE_HELPER, OLD_NODE_STOP } from '#lib/nodeInstall.js';
 
 export type Block =
 	| { kind: 'p'; text: string }
@@ -114,6 +115,20 @@ export function guides(bestEndpoint: string): Guide[] {
 						},
 						{ kind: 'code', text: `Rent a GPU machine on my cloud account and bring it on ${BRAND}.`, note: 'Say this to your agent.' },
 						{ kind: 'code', text: `best workflows windlet ${RENT}`, note: 'The recipe it follows, with every step.' }
+					]
+				},
+				{
+					heading: OLD_NODE_GUIDE,
+					blocks: [
+						{
+							kind: 'p',
+							text: `A machine brought on before the node was best-peer member runs the earlier node, Windlet.Node, and keeps working as it is. To move it over, keeping its node, its key and its settings, run these on it in order, when it is not rented, since the jobs it runs end.`
+						},
+						{ kind: 'code', text: OLD_NODE_STOP, note: 'Stop Windlet.Node.' },
+						{ kind: 'code', text: OLD_NODE_HELPER, note: 'Give the disk helper back to best-peer member.' },
+						{ kind: 'code', text: OLD_NODE_CARRY, note: "Carry its settings and key into best-peer member's." },
+						{ kind: 'code', text: NODE_INSTALL_COMMAND, note: 'Install best-peer member, which starts as the same node.' },
+						{ kind: 'code', text: NODE_LOG, note: 'Read its log.' }
 					]
 				},
 				{

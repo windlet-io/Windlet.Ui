@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { NodeKeyIssued } from '#lib/apiTypes.js';
-	import { NODE_ENV_EDIT, NODE_INSTALL_COMMAND, NODE_LOG, NODE_START, OLD_NODE_STOP, nodeEnvFile } from '#lib/nodeInstall.js';
+	import { NODE_ENV_EDIT, NODE_INSTALL_COMMAND, NODE_LOG, NODE_START, OLD_NODE_GUIDE, OLD_NODE_MOVE, nodeEnvFile } from '#lib/nodeInstall.js';
+	import { guideHref } from '#lib/docs.js';
 	import CopyLine from './CopyLine.svelte';
 
 	let { issued }: { issued: NodeKeyIssued } = $props();
@@ -13,8 +14,6 @@
 		<li>
 			<p>Install the node, best-peer member, as root:</p>
 			<CopyLine text={NODE_INSTALL_COMMAND} />
-			<p class="needs">A machine that ran the earlier node, Windlet.Node, stops it first; this key replaces the one in its <code>/etc/windlet-node/env</code>:</p>
-			<CopyLine text={OLD_NODE_STOP} />
 		</li>
 		<li>
 			<p>Give it its settings, this key among them: open the file with</p>
@@ -34,6 +33,7 @@
 	</ol>
 	<p class="needs">Once it is up, what it offers and how it behaves are changed under Settings on its page; this file keeps its address, key and registries.</p>
 	<p class="needs">To upgrade it later, run the install command again when it is not rented.</p>
+	<p class="needs">{OLD_NODE_MOVE} <a href={guideHref('connect-a-machine')}>{OLD_NODE_GUIDE}</a>.</p>
 </section>
 
 <style>
