@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NODE_ENV_EDIT, NODE_INSTALL_COMMAND, NODE_INSTALL_URL, NODE_LOG, NODE_START, needLabel, nodeEnvFile } from './nodeInstall';
+import { NODE_ENV_EDIT, NODE_INSTALL_COMMAND, NODE_INSTALL_URL, NODE_LOG, NODE_START, OLD_NODE_STOP, needLabel, nodeEnvFile } from './nodeInstall';
 import { NODE_REGISTERED } from './server/testAnswers';
 
 describe('the node install steps', () => {
@@ -9,6 +9,7 @@ describe('the node install steps', () => {
 		expect(NODE_ENV_EDIT).toBe('sudoedit /etc/best-peer-member/env');
 		expect(NODE_START).toBe('sudo systemctl restart best-peer-member');
 		expect(NODE_LOG).toBe('journalctl -u best-peer-member -n 20');
+		expect(OLD_NODE_STOP).toBe('sudo systemctl disable --now windlet-node windlet-node-upgrade.path');
 	});
 
 	it("fill the node's env file from the answer that registered it: the platform's origin, the account, the node, its key, and the service's data", () => {
@@ -18,7 +19,8 @@ describe('the node install steps', () => {
 				'BEST_PEER_MEMBER_ACCOUNT=00000000-0000-4000-8000-000000000001',
 				'BEST_PEER_MEMBER_NODE=lab-a',
 				'BEST_PEER_MEMBER_NODE_KEY=fake-node-key-not-a-secret',
-				'BEST_PEER_MEMBER_DATA=/var/lib/best-peer-member'
+				'BEST_PEER_MEMBER_DATA=/var/lib/best-peer-member',
+				'BEST_PEER_MEMBER_RELEASES=https://github.com/behavioralstate/best-peer/releases/latest/download'
 			].join('\n')
 		);
 	});

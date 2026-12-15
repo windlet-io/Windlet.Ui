@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { NodeKeyIssued } from '#lib/apiTypes.js';
-	import { NODE_ENV_EDIT, NODE_INSTALL_COMMAND, NODE_LOG, NODE_START, nodeEnvFile } from '#lib/nodeInstall.js';
+	import { NODE_ENV_EDIT, NODE_INSTALL_COMMAND, NODE_LOG, NODE_START, OLD_NODE_STOP, nodeEnvFile } from '#lib/nodeInstall.js';
 	import CopyLine from './CopyLine.svelte';
 
 	let { issued }: { issued: NodeKeyIssued } = $props();
@@ -11,17 +11,19 @@
 	<p class="needs">On the node's machine: Linux on x86_64, its NVIDIA driver, and Docker with the NVIDIA Container Toolkit as its <code>nvidia</code> runtime.</p>
 	<ol class="steps">
 		<li>
-			<p>Install the node, as root:</p>
+			<p>Install the node, best-peer member, as root:</p>
 			<CopyLine text={NODE_INSTALL_COMMAND} />
+			<p class="needs">A machine that ran the earlier node, Windlet.Node, stops it first; this key replaces the one in its <code>/etc/windlet-node/env</code>:</p>
+			<CopyLine text={OLD_NODE_STOP} />
 		</li>
 		<li>
 			<p>Give it its settings, this key among them: open the file with</p>
 			<CopyLine text={NODE_ENV_EDIT} />
 			{#if settings}
-				<p>and put this in it (on a node installed before, change only <code>BEST_PEER_MEMBER_NODE_KEY</code> and keep the rest):</p>
+				<p>and put this in it, in place of what the installer wrote:</p>
 				<CopyLine text={settings} label="Copy settings" block />
 			{:else}
-				<p>and put in it the platform's address, the account, the node's name and the key above, as <code>BEST_PEER_MEMBER_DOOR</code>, <code>BEST_PEER_MEMBER_ACCOUNT</code>, <code>BEST_PEER_MEMBER_NODE</code> and <code>BEST_PEER_MEMBER_NODE_KEY</code>.</p>
+				<p>and set in it the platform's address, the account, the node's name and the key above, as <code>BEST_PEER_MEMBER_DOOR</code>, <code>BEST_PEER_MEMBER_ACCOUNT</code>, <code>BEST_PEER_MEMBER_NODE</code> and <code>BEST_PEER_MEMBER_NODE_KEY</code>, keeping the rest.</p>
 			{/if}
 		</li>
 		<li>

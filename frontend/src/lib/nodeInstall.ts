@@ -1,6 +1,8 @@
 import type { NodeKeyIssued, OnboardingNeed } from './apiTypes';
 
-export const NODE_INSTALL_URL = 'https://github.com/behavioralstate/best-peer/releases/latest/download/install-member.sh';
+export const NODE_RELEASES = 'https://github.com/behavioralstate/best-peer/releases/latest/download';
+export const NODE_INSTALL_URL = `${NODE_RELEASES}/install-member.sh`;
+export const OLD_NODE_STOP = 'sudo systemctl disable --now windlet-node windlet-node-upgrade.path';
 export const NODE_INSTALL_COMMAND = `curl -fsSL ${NODE_INSTALL_URL} | sudo sh`;
 export const NODE_ENV_EDIT = 'sudoedit /etc/best-peer-member/env';
 export const NODE_START = 'sudo systemctl restart best-peer-member';
@@ -25,7 +27,8 @@ export function nodeEnvFile(issued: NodeKeyIssued): string | null {
 		`BEST_PEER_MEMBER_ACCOUNT=${issued.tenant_id}`,
 		`BEST_PEER_MEMBER_NODE=${issued.node}`,
 		`BEST_PEER_MEMBER_NODE_KEY=${issued.access_token}`,
-		`BEST_PEER_MEMBER_DATA=${NODE_DATA}`
+		`BEST_PEER_MEMBER_DATA=${NODE_DATA}`,
+		`BEST_PEER_MEMBER_RELEASES=${NODE_RELEASES}`
 	].join('\n');
 }
 
