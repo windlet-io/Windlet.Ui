@@ -137,11 +137,12 @@
 			<Pager {shown} {paging} label="Pages of output files" />
 			{#if listing.files_truncated}<p class="notice muted">The node listed only these; the download holds every file. A model past these is not offered to load.</p>{/if}
 		{/if}
-		{#if own}
-			<p class="notice muted">Kept in your team's own store, which Windlet cannot read: <span class="mono path">{own.key}</span> in <span class="mono path">{own.url}</span>. Read it there with your team's key.{#if listing.sha256} SHA-256 <span class="mono path">{listing.sha256}</span>.{/if}</p>
-		{:else}
+		{#if !own}
 			<p class="notice muted">{alone ? "Download takes every file as one output.tar; a file's own Download reads just that file." : 'Downloads as one output.tar.gz, read whole only.'} Each download asks for a fresh address, which works for a few minutes.</p>
 		{/if}
+	{/if}
+	{#if own && listing && (outputState === 'stored' || outputState === 'forgotten')}
+		<p class="notice muted">Kept in your team's own store, which Windlet cannot read: <span class="mono path">{own.key}</span> in <span class="mono path">{own.url}</span>. Read it there with your team's key.{#if listing.sha256} SHA-256 <span class="mono path">{listing.sha256}</span>.{/if}</p>
 	{/if}
 </ContentCard>
 

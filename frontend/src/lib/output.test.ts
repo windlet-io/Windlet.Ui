@@ -31,9 +31,10 @@ describe("an order's output", () => {
 	});
 
 	it('offers a download, its expiry and loading only for a read output in Windlet\'s storage', () => {
-		const here = listingOf({ ...stored, loadable: ['model.safetensors'] });
+		const here = listingOf({ ...stored, expires_at: '2026-12-30T00:00:00Z', expiry: 'account', loadable: ['model.safetensors'] });
 		const theirs = listingOf({ ...stored, url: undefined, url_expires_at: undefined, loadable: ['model.safetensors'], store: { url: 'https://s3.team.example/models?region=us-east-1', key: 'orders/o-1/output.tar' }, sha256: 'a'.repeat(64) });
-		expect(outputOffers('stored', here)).toEqual({ download: true, expiry: here.expires_at !== undefined, load: true });
+		expect(outputOffers('stored', here)).toEqual({ download: true, expiry: true, load: true });
+		expect(outputOffers('stored', listingOf(stored))).toEqual({ download: true, expiry: false, load: false });
 		expect(outputOffers('stored', theirs)).toEqual({ download: false, expiry: false, load: false });
 		expect(outputOffers('stored', null)).toEqual({ download: false, expiry: false, load: false });
 		expect(outputOffers('pending', here)).toEqual({ download: false, expiry: false, load: false });
