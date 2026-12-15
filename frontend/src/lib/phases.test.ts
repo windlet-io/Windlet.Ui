@@ -272,7 +272,7 @@ describe('waitsForNotice', () => {
 
 	it('says a queued order waits for a node that gives a port, and that it ends unplaced at no charge at its deadline (Windlet.Ui#153)', () => {
 		expect(waitsForNotice(queued(['port']))).toBe(`Not placed yet: no node that serves it gives a port. ${UNPLACED_AT_DEADLINE}`);
-		expect(UNPLACED_AT_DEADLINE).toContain('deadline');
+		expect(UNPLACED_AT_DEADLINE).toContain('wait is over');
 		expect(UNPLACED_AT_DEADLINE).toContain('unplaced at no charge');
 	});
 

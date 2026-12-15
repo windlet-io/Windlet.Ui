@@ -62,7 +62,7 @@ const WAITS_FOR: Record<string, string> = {
 	image: 'no node that serves it can pull its image'
 };
 
-export const UNPLACED_AT_DEADLINE = 'If no node takes it by its deadline, it ends unplaced at no charge.';
+export const UNPLACED_AT_DEADLINE = 'If no card takes it before its wait is over, it ends unplaced at no charge.';
 
 function ownDiskWords(diskBytes: number | null | undefined): string {
 	const asks = typeof diskBytes === 'number' && diskBytes > 0 ? ` (${formatBytes(diskBytes)})` : '';
