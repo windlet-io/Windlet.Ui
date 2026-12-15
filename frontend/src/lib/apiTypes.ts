@@ -676,6 +676,7 @@ export interface AgentKeyIssued extends IssuedKey {
 
 export interface NodeKeyIssued extends IssuedKey {
 	node: string;
+	door_registry?: string | null;
 }
 
 export type WorkspaceRole = 'owner' | 'admin' | 'member';

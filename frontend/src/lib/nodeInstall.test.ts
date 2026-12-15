@@ -9,12 +9,15 @@ describe('the node install steps', () => {
 		expect(NODE_ENV_EDIT).toBe('sudoedit /etc/best-peer-member/env');
 		expect(NODE_START).toBe('sudo systemctl restart best-peer-member');
 		expect(NODE_LOG).toBe('journalctl -u best-peer-member -n 20');
-		expect(OLD_NODE_STOP).toBe('sudo systemctl disable --now windlet-node windlet-node-upgrade.path');
+		expect(OLD_NODE_STOP).toBe('sudo systemctl disable --now windlet-node; sudo systemctl disable --now windlet-node-upgrade.path 2>/dev/null; true');
+		expect(OLD_NODE_CARRY).toContain('/^WINDLET_PINNED=/s/WINDLET_/BEST_PEER_MEMBER_/g');
 		expect(OLD_NODE_MOVE).toContain('keeping its node and key');
 		expect(OLD_NODE_HELPER).toContain('best-peer-disk.socket.d/windlet.conf');
 		expect(OLD_NODE_CARRY).toContain('s/^WINDLET_URL=/BEST_PEER_MEMBER_DOOR=/');
-		expect(OLD_NODE_CARRY).toContain('/var/lib/windlet-node}/$WINDLET_NODE.key');
+		expect(OLD_NODE_CARRY).toContain('/var/lib/windlet-node}/$n.key');
+		expect(OLD_NODE_CARRY).not.toContain('. /etc/windlet-node/env');
 		expect(OLD_NODE_CARRY).toContain('BEST_PEER_MEMBER_RELEASES=%s');
+		expect(OLD_NODE_CARRY).toContain('BEST_PEER_MEMBER_DOOR_REGISTRY=registry.windlet.io');
 		expect(OLD_NODE_CARRY).toContain('https://github.com/behavioralstate/best-peer/releases/latest/download');
 	});
 
@@ -34,6 +37,11 @@ describe('the node install steps', () => {
 	it('take the platform from the endpoint the answer names', () => {
 		const prod = { ...NODE_REGISTERED.answer, endpoint: 'https://windlet.io/api/best/tenants/acct-1', tenant_id: 'acct-1' };
 		expect(nodeEnvFile(prod)?.split('\n').slice(0, 2)).toEqual(['BEST_PEER_MEMBER_DOOR=https://windlet.io', 'BEST_PEER_MEMBER_ACCOUNT=acct-1']);
+	});
+
+	it('name the platform\'s registry when the answer gives it, and none otherwise', () => {
+		expect(nodeEnvFile({ ...NODE_REGISTERED.answer, door_registry: 'registry.windlet.io' })?.split('\n').at(-1)).toBe('BEST_PEER_MEMBER_DOOR_REGISTRY=registry.windlet.io');
+		expect(nodeEnvFile({ ...NODE_REGISTERED.answer, door_registry: null })).not.toContain('DOOR_REGISTRY');
 	});
 
 	it('give no settings, rather than wrong ones, for an answer that does not name an absolute endpoint, the account or the node', () => {
