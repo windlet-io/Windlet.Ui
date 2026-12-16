@@ -129,7 +129,7 @@
 		<OrderRan {order} accountId={page.params.accountId ?? ''} />
 		{#if fetching ?? before?.notice}<p class="reason muted">{fetching ?? before?.notice}</p>{/if}
 		{#if waits}<p class="reason muted">{waits}</p>{/if}
-		{#if order.landed_store}<p class="reason muted">Landed files are kept in your team's own store, which Windlet cannot read: under <span class="mono">{order.landed_store.prefix}</span> in <span class="mono">{order.landed_store.url}</span>. Read them there with your team's key.</p>{/if}
+		{#if order.landed_store}<p class="reason muted wrap">Landed files are kept in your team's own store, which Windlet cannot read: under <span class="mono">{order.landed_store.prefix}</span> in <span class="mono">{order.landed_store.url}</span>. Read them there with your team's key.</p>{/if}
 		{#if exited}<p class="reason muted">{exited}</p>{/if}
 		{#if order.reason && order.outcome !== 'finished'}<p class="reason muted">{order.reason}</p>{/if}
 		{#each earlierAttempts(order) as a (a.attempt)}
@@ -240,6 +240,10 @@
 	.reason {
 		margin: 0;
 		font-size: 0.82rem;
+	}
+
+	.wrap {
+		overflow-wrap: anywhere;
 	}
 
 	.small {
