@@ -84,7 +84,7 @@ export function waitsForNotice(order: Pick<Order, 'phase' | 'started_at' | 'ende
 	return `Not placed yet: ${words.join('; ')}. ${UNPLACED_WHEN_WAIT_ENDS}`;
 }
 
-export type InputsFetching = { order: string; attempt: number; objects: number; objects_fetched: number; bytes: number; total_bytes: number; heard_at: number };
+export type InputsFetching = { order: string; attempt: number; objects: number; objects_fetched: number; bytes: number; total_bytes: number | null; heard_at: number };
 
 export const FETCHING_HEARD_WITHIN_MS = 120_000;
 
@@ -96,8 +96,8 @@ export function inputsFetchingOf(data: unknown, heardAt: number): InputsFetching
 	const objects = int(d.objects);
 	const fetched = int(d.objects_fetched);
 	const bytes = int(d.bytes);
-	const total = int(d.total_bytes);
-	if (order === null || attempt === null || objects === null || fetched === null || bytes === null || total === null) return null;
+	const total = d.total_bytes === null ? null : int(d.total_bytes);
+	if (order === null || attempt === null || objects === null || fetched === null || bytes === null || (total === null && d.total_bytes !== null)) return null;
 	return { order, attempt, objects, objects_fetched: fetched, bytes, total_bytes: total, heard_at: heardAt };
 }
 
@@ -110,7 +110,7 @@ export function fetchingNotice(
 ): string | null {
 	if (!fetching || fetched || order.phase !== 'pulling' || order.started_at || order.ended_at) return null;
 	if (fetching.attempt !== order.attempt || now - fetching.heard_at > FETCHING_HEARD_WITHIN_MS) return null;
-	return `Its node is fetching its inputs: ${fetching.objects_fetched} of ${fetching.objects} ${fetching.objects === 1 ? 'object' : 'objects'} done, ${bytes(fetching.bytes)} of ${bytes(fetching.total_bytes)}. Nothing runs yet. ${UNTIL_IT_STARTS}`;
+	return `Its node is fetching its inputs: ${fetching.objects_fetched} of ${fetching.objects} ${fetching.objects === 1 ? 'object' : 'objects'} done, ${fetching.total_bytes === null ? `${bytes(fetching.bytes)} so far` : `${bytes(fetching.bytes)} of ${bytes(fetching.total_bytes)}`}. Nothing runs yet. ${UNTIL_IT_STARTS}`;
 }
 
 export function exitNotice(order: Pick<Order, 'exit_code'>): string | null {

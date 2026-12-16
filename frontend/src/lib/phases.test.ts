@@ -190,6 +190,12 @@ describe('the inputs being fetched', () => {
 		expect(words).toContain('nothing is billed');
 	});
 
+	it("says what is read so far when an input's size is not known, one in the team's own store", () => {
+		const unsized = inputsFetchingOf({ order: 'o-1', attempt: 1, objects: 2, objects_fetched: 1, bytes: 1024, total_bytes: null }, 1000)!;
+		expect(fetchingNotice(pulling, unsized, 2000, bytes)).toContain('1 of 2 objects done, 1024 B so far');
+		expect(inputsFetchingOf({ order: 'o-1', attempt: 1, objects: 2, objects_fetched: 1, bytes: 1024 }, 1000)).toBeNull();
+	});
+
 	it('says nothing once the stream has been quiet, or the order moved on', () => {
 		expect(fetchingNotice(pulling, heard, 1000 + 120_001, bytes)).toBeNull();
 		expect(fetchingNotice({ ...pulling, attempt: 2 }, heard, 2000, bytes), 'what the node before it fetched').toBeNull();
