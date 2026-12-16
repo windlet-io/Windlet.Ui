@@ -25,14 +25,14 @@ describe("an order's output", () => {
 	});
 
 	it('keeps where an output in the team\'s own store is and its hash, with no address to download', () => {
-		const own = listingOf({ ...stored, url: undefined, url_expires_at: undefined, store: { url: 'https://s3.team.example/models?region=us-east-1', key: 'orders/o-1/output.tar' }, sha256: 'a'.repeat(64) });
-		expect(own.store).toEqual({ url: 'https://s3.team.example/models?region=us-east-1', key: 'orders/o-1/output.tar' });
+		const own = listingOf({ ...stored, url: undefined, url_expires_at: undefined, store: { url: 'azure-blob:https://teamacct.blob.core.windows.net/models', key: 'orders/o-1/output.tar' }, sha256: 'a'.repeat(64) });
+		expect(own.store).toEqual({ url: 'azure-blob:https://teamacct.blob.core.windows.net/models', key: 'orders/o-1/output.tar' });
 		expect(own.sha256).toBe('a'.repeat(64));
 	});
 
 	it('offers a download, its expiry and loading only for a read output in Windlet\'s storage', () => {
 		const here = listingOf({ ...stored, expires_at: '2026-12-30T00:00:00Z', expiry: 'account', loadable: ['model.safetensors'] });
-		const theirs = listingOf({ ...stored, url: undefined, url_expires_at: undefined, loadable: ['model.safetensors'], store: { url: 'https://s3.team.example/models?region=us-east-1', key: 'orders/o-1/output.tar' }, sha256: 'a'.repeat(64) });
+		const theirs = listingOf({ ...stored, url: undefined, url_expires_at: undefined, loadable: ['model.safetensors'], store: { url: 'azure-blob:https://teamacct.blob.core.windows.net/models', key: 'orders/o-1/output.tar' }, sha256: 'a'.repeat(64) });
 		expect(outputOffers('stored', here)).toEqual({ download: true, expiry: true, load: true });
 		expect(outputOffers('stored', listingOf(stored))).toEqual({ download: true, expiry: false, load: false });
 		expect(outputOffers('stored', theirs)).toEqual({ download: false, expiry: false, load: false });
