@@ -120,7 +120,7 @@
 			<span class="mono">{orderedAs(order) ?? '—'}</span>
 			{#if order.receipt && !('size' in order.receipt)}<span><ReceiptLine receipt={order.receipt} /></span>{/if}
 			{#if order.receipt?.disk_bytes}<span class="muted">{formatBytes(order.receipt.disk_bytes)} disk</span>{/if}
-			{#if landed}<span class="muted">{formatNumber(landed.count, 0)} {landed.count === 1 ? 'file' : 'files'} landed{landed.bytes > 0 ? `, ${formatBytes(landed.bytes)}` : ''}</span>{/if}
+			{#if landed}<span class="muted" title={order.landed_store ? `${order.landed_store.prefix} in ${order.landed_store.url}` : undefined}>{formatNumber(landed.count, 0)} {landed.count === 1 ? 'file' : 'files'} landed{landed.own ? " in your team's store" : ''}{landed.bytes > 0 ? `, ${formatBytes(landed.bytes)}` : ''}</span>{/if}
 			<span class="muted">queued {formatTime(order.queued_at)}</span>
 			{#if order.started_at}<span class="muted">started {formatTime(order.started_at)}</span>{/if}
 			{#if order.ended_at}<span class="muted">ended {formatTime(order.ended_at)}</span>{/if}

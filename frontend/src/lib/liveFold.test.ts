@@ -34,13 +34,20 @@ describe('what an order has landed', () => {
 
 	it('is what the stream told since the read, for this order alone', () => {
 		const state = play([landed(1, 'o-1', 2, 9), landed(2, 'o-2', 7, 70), landed(3, 'o-1', 3, 12)]);
-		expect(landedOf(order, state.facts)).toEqual({ count: 3, bytes: 12 });
+		expect(landedOf(order, state.facts)).toEqual({ count: 3, bytes: 12, own: false });
 	});
 
 	it('never goes back to a fact older than the read', () => {
 		const state = play([landed(1, 'o-1', 1, 5)]);
-		expect(landedOf({ ...order, landed_count: 4, landed_bytes: 40 }, state.facts)).toEqual({ count: 4, bytes: 40 });
-		expect(landedOf({ order: 'o-1' } as Order, [])).toEqual({ count: 0, bytes: 0 });
+		expect(landedOf({ ...order, landed_count: 4, landed_bytes: 40 }, state.facts)).toEqual({ count: 4, bytes: 40, own: false });
+		expect(landedOf({ order: 'o-1' } as Order, [])).toEqual({ count: 0, bytes: 0, own: false });
+	});
+
+	it("says the files are in the team's own store, from the read or from the stream", () => {
+		const store = { url: 'azure-blob:https://teamacct.blob.core.windows.net/runs', prefix: 'landed/o-1/' };
+		expect(landedOf({ ...order, landed_store: store }, []).own).toBe(true);
+		const told = play([ev(1, 'ResultLanded', { order: 'o-1', name: 'm.bin', store: store.url, landed_count: 2, landed_bytes: 9 }, 'o-1')]);
+		expect(landedOf(order, told.facts)).toEqual({ count: 2, bytes: 9, own: true });
 	});
 
 	it('changes no row of a table', () => {

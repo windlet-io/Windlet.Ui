@@ -166,6 +166,7 @@ export interface Order {
 	landed_count?: number;
 	exit_code?: number | null;
 	landed_bytes?: number;
+	landed_store?: { url: string; prefix: string } | null;
 	output_state?: OutputState;
 	results_set_at?: string | null;
 	results_bytes?: number | null;

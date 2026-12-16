@@ -71,16 +71,19 @@ export function applyEnvelope(state: LiveState, envelope: CloudEventEnvelope): L
 	return state;
 }
 
-export function landedOf(order: Order, facts: BestFact[]): { count: number; bytes: number } {
+export function landedOf(order: Order, facts: BestFact[]): { count: number; bytes: number; own: boolean } {
 	let count = order.landed_count ?? 0;
 	let bytes = order.landed_bytes ?? 0;
+	let own = Boolean(order.landed_store);
 	for (const f of facts) {
+		if (f.type !== 'ResultLanded' || f.data.order !== order.order) continue;
+		if (typeof f.data.store === 'string') own = true;
 		const told = f.data.landed_count;
-		if (f.type !== 'ResultLanded' || f.data.order !== order.order || typeof told !== 'number' || told <= count) continue;
+		if (typeof told !== 'number' || told <= count) continue;
 		count = told;
 		bytes = typeof f.data.landed_bytes === 'number' ? f.data.landed_bytes : bytes;
 	}
-	return { count, bytes };
+	return { count, bytes, own };
 }
 
 export function factsSince(facts: BestFact[], seq: number): BestFact[] {
