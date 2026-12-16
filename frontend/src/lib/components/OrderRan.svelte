@@ -15,7 +15,7 @@
 			<span>
 				Inputs
 				{#each inputs as input, i (input.key)}
-					<a class="mono" href={input.href} title={input.title}>{input.label}</a>{i < inputs.length - 1 ? ', ' : ''}
+					{#if input.href}<a class="mono" href={input.href} title={input.title}>{input.label}</a>{:else}<span class="mono" title={input.title}>{input.label}</span>{/if}{i < inputs.length - 1 ? ', ' : ''}
 				{/each}
 			</span>
 		{/if}

@@ -17,6 +17,10 @@ describe('what an order read (Windlet.Ui#235)', () => {
 		expect(inputLinkOf('acc', 'data/').title).toBe('The files under this prefix, in Storage');
 	});
 
+	it("names a file of the team's own store with no link, since Windlet never holds it", () => {
+		expect(inputLinkOf('acc', 'store:data/train.csv')).toEqual({ key: 'store:data/train.csv', label: 'data/train.csv', href: null, title: "In your team's own store, read by the node; Windlet never holds it" });
+	});
+
 	it("leads an earlier order's output to that order", () => {
 		expect(inputLinkOf('acc', `orders/${order}/`)).toEqual({ key: `orders/${order}/`, label: "order 0b0e6f3a's output", href: `/accounts/acc/orders/${order}`, title: 'The earlier order whose output it read' });
 	});

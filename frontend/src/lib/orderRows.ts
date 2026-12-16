@@ -15,13 +15,14 @@ export function shortOrderId(id: string): string {
 export interface InputLink {
 	key: string;
 	label: string;
-	href: string;
+	href: string | null;
 	title: string;
 }
 
 const EARLIER = /^orders\/([^/]+)\/$/;
 
 export function inputLinkOf(accountId: string, key: string): InputLink {
+	if (key.startsWith('store:')) return { key, label: key.slice('store:'.length), href: null, title: "In your team's own store, read by the node; Windlet never holds it" };
 	const earlier = EARLIER.exec(key)?.[1];
 	if (earlier && isOrderId(earlier)) return { key, label: `order ${shortOrderId(earlier)}'s output`, href: accountHref(accountId, `orders/${earlier}`), title: 'The earlier order whose output it read' };
 	return { key, label: key, href: `${accountHref(accountId, 'storage')}?under=${encodeURIComponent(key)}`, title: key.endsWith('/') ? 'The files under this prefix, in Storage' : 'This file, in Storage' };
