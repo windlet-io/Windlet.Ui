@@ -56,7 +56,7 @@ describe('the public docs', () => {
 			expect(needs).toContain(need);
 		expect(needs).toContain('It does not check the driver, the NVIDIA runtime, memory or disk');
 		expect(needs, 'no fixed figure beside the answer, which names the memory (Windlet.Ui#205)').not.toContain('24 GiB');
-		expect(codes('connect-a-machine')).toContain('journalctl -u best-peer-member');
+		expect(codes('connect-a-machine')).toContain('journalctl -u windlet-node-member');
 	});
 
 	it('send to an agent what no page does, and check an image with every mount a job writes to', () => {

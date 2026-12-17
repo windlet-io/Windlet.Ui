@@ -33,7 +33,7 @@ export const STEPS: Point[] = [
 export const ON_YOUR_MACHINE: Point[] = [
 	{
 		title: 'One service, not root',
-		text: 'The command installs best-peer member, open source, as a system service that runs under a user of its own, never as root.'
+		text: 'The command installs windlet-node member, open source, as a system service that runs under a user of its own, never as root.'
 	},
 	{
 		title: 'No open port',

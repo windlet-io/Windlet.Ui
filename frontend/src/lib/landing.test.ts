@@ -54,7 +54,7 @@ describe('what the home page shows a visitor (Windlet.Ui#226)', () => {
 		expect(STEPS.map((s) => s.title)).toEqual(['Create an account', 'Paste one command on a GPU machine', 'Run jobs from the terminal or your agent']);
 	});
 
-	it("says what best-peer member's README says runs on a machine", () => {
+	it("says what windlet-node member's README says runs on a machine", () => {
 		const said = ON_YOUR_MACHINE.map((p) => `${p.title} ${p.text}`).join(' ');
 		for (const fact of ['never as root', 'serves nothing inbound', 'tunnel the machine itself opens', 'unprivileged user', 'no network unless it asks']) expect(said).toContain(fact);
 	});

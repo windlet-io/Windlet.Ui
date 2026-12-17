@@ -12,7 +12,7 @@
 	<p class="needs">On the node's machine: Linux on x86_64, its NVIDIA driver, and Docker with the NVIDIA Container Toolkit as its <code>nvidia</code> runtime.</p>
 	<ol class="steps">
 		<li>
-			<p>Install the node, best-peer member, as root:</p>
+			<p>Install the node, windlet-node member, as root:</p>
 			<CopyLine text={NODE_INSTALL_COMMAND} />
 		</li>
 		<li>
@@ -22,7 +22,7 @@
 				<p>and put this in it, in place of what the installer wrote:</p>
 				<CopyLine text={settings} label="Copy settings" block />
 			{:else}
-				<p>and set in it the platform's address, the account, the node's name and the key above, as <code>BEST_PEER_MEMBER_DOOR</code>, <code>BEST_PEER_MEMBER_ACCOUNT</code>, <code>BEST_PEER_MEMBER_NODE</code> and <code>BEST_PEER_MEMBER_NODE_KEY</code>, keeping the rest.</p>
+				<p>and set in it the platform's address, the account, the node's name and the key above, as <code>WINDLET_NODE_MEMBER_DOOR</code>, <code>WINDLET_NODE_MEMBER_ACCOUNT</code>, <code>WINDLET_NODE_MEMBER_NODE</code> and <code>WINDLET_NODE_MEMBER_NODE_KEY</code>, keeping the rest.</p>
 			{/if}
 		</li>
 		<li>
