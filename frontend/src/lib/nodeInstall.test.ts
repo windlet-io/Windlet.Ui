@@ -14,6 +14,8 @@ describe('the node install steps', () => {
 		expect(OLD_NODE_MOVE).toContain('keeping its node and key');
 		expect(OLD_NODE_HELPER).toContain('best-peer-disk.socket.d/windlet.conf');
 		expect(OLD_NODE_CARRY).toContain('s/^WINDLET_URL=/WINDLET_NODE_MEMBER_DOOR=/');
+		expect(OLD_NODE_CARRY).toContain('-e "/^WINDLET_NODE_MEMBER_/!s/^WINDLET_/WINDLET_NODE_MEMBER_/" $e');
+		expect(OLD_NODE_CARRY).not.toContain('-e "s/^WINDLET_/WINDLET_NODE_MEMBER_/"');
 		expect(OLD_NODE_CARRY).toContain('/var/lib/windlet-node}/$n.key');
 		expect(OLD_NODE_CARRY).not.toContain('. /etc/windlet-node/env');
 		expect(OLD_NODE_CARRY).toContain('WINDLET_NODE_MEMBER_RELEASES=%s');
