@@ -32,6 +32,7 @@ function browser(fetchFn: typeof fetch, path: string, jar: Record<string, string
 	const event = {
 		url,
 		fetch: fetchFn,
+		locals: {},
 		getClientAddress: () => '203.0.113.7',
 		cookies: {
 			get: (name: string) => jar[name],
@@ -62,7 +63,7 @@ describe('the session of a company sign-in', () => {
 		const cookies = { get: (n: string) => (n === 'hanko' ? 'hanko-1' : 'unchecked') };
 		expect(withSession({ cookies, locals: { directoryToken: 'checked' } }).get('authorization')).toBe('Bearer checked');
 		expect(withSession({ cookies, locals: {} }).get('authorization')).toBe('Bearer hanko-1');
-		expect(withSession({ cookies: { get: () => undefined } }).get('authorization')).toBeNull();
+		expect(withSession({ cookies: { get: () => undefined }, locals: {} }).get('authorization')).toBeNull();
 	});
 
 	it('is whose the API says, never what the cookie says of itself', async () => {

@@ -29,11 +29,11 @@ export async function fetchTyped<T>(fetchFn: typeof fetch, url: string, options?
 	}
 }
 
-export type AuthEvent = { cookies: { get(name: string): string | undefined }; locals?: { directoryToken?: string } };
+export type AuthEvent = { cookies: { get(name: string): string | undefined }; locals: { directoryToken?: string } };
 
 export function withSession(event: AuthEvent, init?: HeadersInit): Headers {
 	const headers = new Headers(init ?? {});
-	const jwt = event.locals?.directoryToken || event.cookies.get('hanko') || '';
+	const jwt = event.locals.directoryToken || event.cookies.get('hanko') || '';
 	if (jwt) headers.set('Authorization', `Bearer ${jwt}`);
 	return headers;
 }
