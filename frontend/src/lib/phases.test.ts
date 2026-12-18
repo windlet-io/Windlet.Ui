@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BestFact, Order, Workload, WorkloadPhase } from './apiTypes';
-import { beforeStart, earlierAttempts, endedNewestFirst, exitNotice, fetchingNotice, foldWorkloads, inputsFetchingOf, phaseOf, pullNotice, pullProgressOf, readyingNotice, UNPLACED_WHEN_WAIT_ENDS, waitsForNotice } from './phases';
+import { beforeStart, earlierAttempts, endedNewestFirst, exitNotice, fetchingNotice, foldWorkloads, inputsFetchingOf, phaseOf, pullNotice, pullProgressOf, readiedThisAttempt, readyingNotice, UNPLACED_WHEN_WAIT_ENDS, waitsForNotice } from './phases';
 
 const t = (s: number) => new Date(Date.UTC(2026, 9, 20, 10, 0, s)).toISOString();
 const f = (s: number, type: string, data: Record<string, unknown>, correlationid = 'c-1'): BestFact => ({ type, time: t(s), correlationid, data });
@@ -210,6 +210,13 @@ describe('what the node is readying before its job starts', () => {
 	const duration = (s: number) => `${s}s`;
 	const pull = pullProgressOf({ order: 'o-1', attempt: 1, bytes: 10, total_bytes: 90, bytes_per_second: 2, seconds_left: 40 }, 1000)!;
 	const fetching = inputsFetchingOf({ order: 'o-1', attempt: 1, objects: 2, objects_fetched: 1, bytes: 5, total_bytes: 9 }, 1000)!;
+
+	it('counts an image pulled or inputs fetched only since the order was last placed, so a next attempt is told its own pull', () => {
+		const first = [f(1, 'JobPlaced', {}, 'o-1'), f(2, 'ImagePulled', {}, 'o-1'), f(3, 'InputsFetched', {}, 'o-1'), f(4, 'ImagePulled', {}, 'o-2')];
+		expect(readiedThisAttempt(first, 'o-1')).toEqual({ pulled: true, fetched: true });
+		expect(readiedThisAttempt([...first, f(5, 'JobQueued', {}, 'o-1'), f(6, 'JobPlaced', {}, 'o-1')], 'o-1')).toEqual({ pulled: false, fetched: false });
+		expect(readiedThisAttempt([f(1, 'ImagePulled', {}, 'o-1')], 'o-1')).toEqual({ pulled: true, fetched: false });
+	});
 
 	it('says the inputs being fetched before the image, the image while no fetch is told, and neither once both are done', () => {
 		expect(readyingNotice(pulling, fetching, pull, 2000, bytes, duration, { pulled: true, fetched: false })).toContain('fetching its inputs');

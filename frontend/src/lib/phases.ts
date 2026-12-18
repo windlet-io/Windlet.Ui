@@ -144,6 +144,12 @@ export function pullNotice(
 	return `Its node is pulling its image: ${bytes(pull.bytes)} of ${bytes(pull.total_bytes)}${rate}${left}. ${UNTIL_IT_STARTS}`;
 }
 
+export function readiedThisAttempt(facts: readonly BestFact[], order: string): { pulled: boolean; fetched: boolean } {
+	const own = facts.filter((f) => f.correlationid === order);
+	const since = own.slice(own.findLastIndex((f) => f.type === 'JobPlaced') + 1);
+	return { pulled: since.some((f) => f.type === 'ImagePulled'), fetched: since.some((f) => f.type === 'InputsFetched') };
+}
+
 export function readyingNotice(
 	order: Pick<Order, 'phase' | 'started_at' | 'ended_at' | 'attempt'>,
 	fetching: InputsFetching | undefined,
