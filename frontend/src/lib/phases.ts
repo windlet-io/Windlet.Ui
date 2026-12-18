@@ -113,7 +113,7 @@ export function fetchingNotice(
 	return `Its node is fetching its inputs: ${fetching.objects_fetched} of ${fetching.objects} ${fetching.objects === 1 ? 'object' : 'objects'} done, ${fetching.total_bytes === null ? `${bytes(fetching.bytes)} so far` : `${bytes(fetching.bytes)} of ${bytes(fetching.total_bytes)}`}. Nothing runs yet. ${UNTIL_IT_STARTS}`;
 }
 
-export type PullProgress = { order: string; attempt: number; bytes: number; total_bytes: number; bytes_per_second: number; seconds_left: number | null; heard_at: number };
+export type PullProgress = { order: string; attempt: number; unpacking: boolean; bytes: number; total_bytes: number; total_final: boolean; progress_pct: number | null; bytes_per_second: number | null; seconds_left: number | null; heard_at: number };
 
 export function pullProgressOf(data: unknown, heardAt: number): PullProgress | null {
 	if (!data || typeof data !== 'object') return null;
@@ -122,10 +122,43 @@ export function pullProgressOf(data: unknown, heardAt: number): PullProgress | n
 	const attempt = int(d.attempt);
 	const bytes = int(d.bytes);
 	const total = int(d.total_bytes);
-	const rate = int(d.bytes_per_second);
-	const left = d.seconds_left === null || d.seconds_left === undefined ? null : int(d.seconds_left);
-	if (order === null || attempt === null || bytes === null || total === null || rate === null) return null;
-	return { order, attempt, bytes, total_bytes: total, bytes_per_second: rate, seconds_left: left, heard_at: heardAt };
+	if (order === null || attempt === null || bytes === null || total === null) return null;
+	return {
+		order,
+		attempt,
+		unpacking: d.phase === 'unpacking',
+		bytes,
+		total_bytes: total,
+		total_final: d.total_final === true,
+		progress_pct: int(d.progress_pct),
+		bytes_per_second: int(d.bytes_per_second),
+		seconds_left: int(d.seconds_left),
+		heard_at: heardAt
+	};
+}
+
+export type JobStarting = { order: string; attempt: number; step: string; heard_at: number };
+
+export function jobStartingOf(data: unknown, heardAt: number): JobStarting | null {
+	if (!data || typeof data !== 'object') return null;
+	const d = data as Record<string, unknown>;
+	const order = str(d.order);
+	const attempt = int(d.attempt);
+	const step = str(d.step);
+	if (order === null || attempt === null || step === null) return null;
+	return { order, attempt, step, heard_at: heardAt };
+}
+
+const STARTING_STEP: Record<string, string> = {
+	disk: 'making its disk',
+	network: 'opening its closed network',
+	container: 'setting up its container and card'
+};
+
+export function startingNotice(order: Pick<Order, 'phase' | 'started_at' | 'ended_at' | 'attempt'>, starting: JobStarting | undefined, now: number): string | null {
+	if (!starting || order.phase !== 'pulling' || order.started_at || order.ended_at) return null;
+	if (starting.attempt !== order.attempt || now - starting.heard_at > FETCHING_HEARD_WITHIN_MS) return null;
+	return `Its node has its image and is ${STARTING_STEP[starting.step] ?? 'setting it up'}. ${UNTIL_IT_STARTS}`;
 }
 
 export function pullNotice(
@@ -138,10 +171,11 @@ export function pullNotice(
 ): string | null {
 	if (!pull || pulled || order.phase !== 'pulling' || order.started_at || order.ended_at) return null;
 	if (pull.attempt !== order.attempt || now - pull.heard_at > FETCHING_HEARD_WITHIN_MS) return null;
-	if (pull.bytes >= pull.total_bytes) return `Its node has downloaded its image, ${bytes(pull.total_bytes)}, and is unpacking it. ${UNTIL_IT_STARTS}`;
-	const rate = pull.bytes_per_second > 0 ? `, ${bytes(pull.bytes_per_second)}/s` : '';
+	const done = pull.progress_pct === null ? '' : `, ${pull.progress_pct}% done`;
+	if (pull.unpacking) return `Its node has downloaded its image, ${bytes(pull.total_bytes)}, and is unpacking it${done}. ${UNTIL_IT_STARTS}`;
+	const rate = pull.bytes_per_second ? `, ${bytes(pull.bytes_per_second)}/s` : '';
 	const left = pull.seconds_left === null ? '' : `, about ${duration(pull.seconds_left)} left`;
-	return `Its node is pulling its image: ${bytes(pull.bytes)} of ${bytes(pull.total_bytes)}${rate}${left}. ${UNTIL_IT_STARTS}`;
+	return `Its node is pulling its image: ${bytes(pull.bytes)} ${pull.total_final ? `of ${bytes(pull.total_bytes)}` : 'so far'}${rate}${left}. ${UNTIL_IT_STARTS}`;
 }
 
 export function readiedThisAttempt(facts: readonly BestFact[], order: string): { pulled: boolean; fetched: boolean } {
@@ -157,9 +191,14 @@ export function readyingNotice(
 	now: number,
 	bytes: (n: number) => string,
 	duration: (s: number) => string,
-	done: { pulled: boolean; fetched: boolean }
+	done: { pulled: boolean; fetched: boolean },
+	starting?: JobStarting
 ): string | null {
-	return fetchingNotice(order, fetching, now, bytes, done.fetched) ?? pullNotice(order, pull, now, bytes, duration, done.pulled || done.fetched);
+	return (
+		fetchingNotice(order, fetching, now, bytes, done.fetched) ??
+		pullNotice(order, pull, now, bytes, duration, done.pulled || done.fetched) ??
+		startingNotice(order, starting, now)
+	);
 }
 
 export function exitNotice(order: Pick<Order, 'exit_code'>): string | null {

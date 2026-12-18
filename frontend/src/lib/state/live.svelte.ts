@@ -9,7 +9,7 @@ import { keepKeyUse, keyUsedOf } from '#lib/keys.js';
 import { workspacesOf } from '#lib/workspaceWork.js';
 import { keepNodeReadings, nodeReadingsOf, type NodeReadingsTold } from '#lib/nodeReadings.js';
 import { keepReading, orderReadingOf, type HeardReadings } from '#lib/orderReadings.js';
-import { FETCHING_HEARD_WITHIN_MS, inputsFetchingOf, pullProgressOf, type InputsFetching, type PullProgress } from '#lib/phases.js';
+import { FETCHING_HEARD_WITHIN_MS, inputsFetchingOf, jobStartingOf, pullProgressOf, type InputsFetching, type JobStarting, type PullProgress } from '#lib/phases.js';
 import { createSseParser, toEnvelope, toTelemetry, type Telemetry } from '#lib/sse.js';
 import { wait } from '#lib/wait.js';
 import { reportStreamLost, reportStreamRestored } from './connectivity.svelte';
@@ -26,6 +26,7 @@ class Live {
 	charged = $state<boolean | null>(null);
 	fetching = $state.raw<Record<string, InputsFetching>>({});
 	pulls = $state.raw<Record<string, PullProgress>>({});
+	starting = $state.raw<Record<string, JobStarting>>({});
 	readings = $state.raw<Record<string, HeardReadings>>({});
 	nodeReadings = $state.raw<Record<string, NodeReadingsTold>>({});
 	keyUses = $state.raw<Record<string, string>>({});
@@ -72,6 +73,11 @@ export function quotedNow(): boolean {
 	return quotesPrices({ charged: live.charged ?? undefined });
 }
 
+function keepHeard<T extends { order: string; heard_at: number }>(kept: Record<string, T>, heard: T): Record<string, T> {
+	const current = Object.entries(kept).filter(([, k]) => heard.heard_at - k.heard_at <= FETCHING_HEARD_WITHIN_MS);
+	return { ...Object.fromEntries(current), [heard.order]: heard };
+}
+
 export function hear(telemetry: Telemetry): void {
 	if (telemetry.type === 'Menu') {
 		const told = menuOf(telemetry.data);
@@ -106,17 +112,15 @@ export function hear(telemetry: Telemetry): void {
 	}
 	if (telemetry.type === 'PullProgress') {
 		const heard = pullProgressOf(telemetry.data, Date.now());
-		if (heard) {
-			const current = Object.entries(live.pulls).filter(([, p]) => heard.heard_at - p.heard_at <= FETCHING_HEARD_WITHIN_MS);
-			live.pulls = { ...Object.fromEntries(current), [heard.order]: heard };
-		}
+		if (heard) live.pulls = keepHeard(live.pulls, heard);
+	}
+	if (telemetry.type === 'JobStarting') {
+		const heard = jobStartingOf(telemetry.data, Date.now());
+		if (heard) live.starting = keepHeard(live.starting, heard);
 	}
 	if (telemetry.type === 'InputsFetching') {
 		const heard = inputsFetchingOf(telemetry.data, Date.now());
-		if (heard) {
-			const current = Object.entries(live.fetching).filter(([, f]) => heard.heard_at - f.heard_at <= FETCHING_HEARD_WITHIN_MS);
-			live.fetching = { ...Object.fromEntries(current), [heard.order]: heard };
-		}
+		if (heard) live.fetching = keepHeard(live.fetching, heard);
 	}
 }
 
@@ -166,6 +170,7 @@ async function run(url: string, signal: AbortSignal): Promise<void> {
 		live.menu = null;
 		live.fetching = {};
 		live.pulls = {};
+		live.starting = {};
 		reportStreamLost();
 		await wait(Math.min(Math.max(retry, 1) * 2 ** losses, Math.max(retry, MAX_RETRY_MS)), signal);
 		losses += 1;
@@ -201,6 +206,7 @@ export function disconnectLive(): void {
 	live.charged = null;
 	live.fetching = {};
 	live.pulls = {};
+	live.starting = {};
 	live.readings = {};
 	live.nodeReadings = {};
 	live.keyUses = {};

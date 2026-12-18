@@ -148,6 +148,13 @@ describe('the live stream', () => {
 		}
 	});
 
+	it('hears the step an order is at before it starts, and lets it go on a disconnect', () => {
+		hear({ type: 'JobStarting', time: '2026-12-18T00:00:00Z', data: { order: 'o-1', attempt: 1, step: 'container', seconds: 5 } });
+		expect(live.starting['o-1']?.step).toBe('container');
+		disconnectLive();
+		expect(live.starting).toEqual({});
+	});
+
 	it('hears the inputs being fetched, forgets those no longer told, and lets them go on a disconnect', () => {
 		const told = (order: string) => ({ type: 'InputsFetching', time: '2026-11-03T00:00:00Z', data: { order, attempt: 1, objects: 2, objects_fetched: 1, bytes: 5, total_bytes: 9 } });
 		vi.useFakeTimers();

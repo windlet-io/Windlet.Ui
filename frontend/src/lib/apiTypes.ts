@@ -63,6 +63,7 @@ export interface Node {
 	download_bytes_per_second?: number | null;
 	download_measured_at?: string | null;
 	build?: string | null;
+	wanted_build?: string | null;
 	draining?: boolean;
 	contract?: number | null;
 	held?: string | null;

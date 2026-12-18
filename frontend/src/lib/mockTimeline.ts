@@ -49,7 +49,7 @@ function placedAndStarted(o: OwnOrder, at: { queued: number; placed: number; pul
 			deadline_seconds: o.deadline_seconds,
 			receipt: receipt(o.size)
 		}),
-		fact(at.pulling, 'ImagePulling', { job, peer: MOCK_NODE, image: o.image, progress_pct: 0 }),
+		fact(at.pulling, 'ImagePulling', { job, peer: MOCK_NODE, image: o.image }),
 		fact(at.pulled, 'ImagePulled', { job, peer: MOCK_NODE, image: o.image }),
 		fact(at.started, 'JobStarted', { job, order: o.order, peer: MOCK_NODE, device: DEVICE, image: o.image })
 	];

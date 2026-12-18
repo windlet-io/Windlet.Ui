@@ -2,7 +2,7 @@ import type { Device, Node, NodeSettingsSaid } from './apiTypes';
 
 export type NodeReadingsFields = Pick<
 	Node,
-	'driver' | 'devices' | 'host_memory_bytes' | 'image_bound_bytes' | 'image_room_bytes' | 'download_bytes_per_second' | 'download_measured_at' | 'build' | 'draining' | 'contract' | 'held' | 'failed_build' | 'settings_said'
+	'driver' | 'devices' | 'host_memory_bytes' | 'image_bound_bytes' | 'image_room_bytes' | 'download_bytes_per_second' | 'download_measured_at' | 'build' | 'wanted_build' | 'draining' | 'contract' | 'held' | 'failed_build' | 'settings_said'
 >;
 
 export interface NodeReadingsTold extends Partial<NodeReadingsFields> {
@@ -40,6 +40,7 @@ export function nodeReadingsOf(data: unknown, heard: number): NodeReadingsTold |
 	if ('download_bytes_per_second' in d) told.download_bytes_per_second = num(d.download_bytes_per_second);
 	if ('download_measured_at' in d) told.download_measured_at = str(d.download_measured_at);
 	if ('build' in d) told.build = str(d.build);
+	if ('wanted_build' in d) told.wanted_build = str(d.wanted_build);
 	if (typeof d.draining === 'boolean') told.draining = d.draining;
 	if ('contract' in d) told.contract = num(d.contract);
 	if ('held' in d) told.held = str(d.held);

@@ -78,7 +78,7 @@
 	const waits = $derived(order ? waitsForNotice(order) : null);
 	const fetching = $derived(
 		order
-			? readyingNotice(order, stream.fetching[order.order], stream.pulls[order.order], clock.now, (n) => formatBytes(n), (s) => formatDuration(s), readiedThisAttempt(stream.facts, order.order))
+			? readyingNotice(order, stream.fetching[order.order], stream.pulls[order.order], clock.now, (n) => formatBytes(n), (s) => formatDuration(s), readiedThisAttempt(stream.facts, order.order), stream.starting[order.order])
 			: null
 	);
 	const exited = $derived(order ? exitNotice(order) : null);

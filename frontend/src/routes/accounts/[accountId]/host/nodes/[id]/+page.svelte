@@ -80,6 +80,9 @@
 			<StatTile label="Orders live" value={String(live.length)} sub="on this machine now" live={live.length > 0} />
 		</div>
 		<p class="details">{nodeDetails(n, formatDate).join(' · ')}</p>
+		{#if n.build && n.wanted_build && n.build !== n.wanted_build && n.status !== 'retired'}
+			<p class="details">A newer build of the node is out, <span class="mono">{shortBuild(n.wanted_build)}</span>; this machine runs <span class="mono">{shortBuild(n.build)}</span>. It upgrades itself once idle when your account's node upgrades are automatic; else run the install command again on it.</p>
+		{/if}
 		{#if n.failed_build}
 			<p class="failed">The build <span class="mono">{shortBuild(n.failed_build)}</span> did not come up on this host, so its installer put the node's build back; that build is never installed here again.</p>
 		{/if}

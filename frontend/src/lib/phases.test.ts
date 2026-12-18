@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BestFact, Order, Workload, WorkloadPhase } from './apiTypes';
-import { beforeStart, earlierAttempts, endedNewestFirst, exitNotice, fetchingNotice, foldWorkloads, inputsFetchingOf, phaseOf, pullNotice, pullProgressOf, readiedThisAttempt, readyingNotice, UNPLACED_WHEN_WAIT_ENDS, waitsForNotice } from './phases';
+import { beforeStart, earlierAttempts, endedNewestFirst, exitNotice, fetchingNotice, foldWorkloads, inputsFetchingOf, jobStartingOf, phaseOf, pullNotice, pullProgressOf, readiedThisAttempt, readyingNotice, UNPLACED_WHEN_WAIT_ENDS, waitsForNotice } from './phases';
 
 const t = (s: number) => new Date(Date.UTC(2026, 9, 20, 10, 0, s)).toISOString();
 const f = (s: number, type: string, data: Record<string, unknown>, correlationid = 'c-1'): BestFact => ({ type, time: t(s), correlationid, data });
@@ -184,23 +184,28 @@ describe('the image being pulled', () => {
 	const duration = (s: number) => `${s}s`;
 
 	it('says the bytes, the rate and the time left, as the stream tells them', () => {
-		const heard = pullProgressOf({ order: 'o-1', attempt: 1, bytes: 2100, total_bytes: 9000, bytes_per_second: 2, seconds_left: 3450 }, 1000)!;
+		const heard = pullProgressOf({ order: 'o-1', attempt: 1, bytes: 2100, total_bytes: 9000, total_final: true, phase: 'downloading', bytes_per_second: 2, seconds_left: 3450 }, 1000)!;
 		const words = pullNotice(pulling, heard, 2000, bytes, duration);
 		expect(words).toContain('pulling its image: 2100 B of 9000 B, 2 B/s, about 3450s left');
 		expect(words).toContain('nothing is billed');
 	});
 
 	it('says no time left while no rate is known, and nothing once quiet, another attempt or started', () => {
-		const unrated = pullProgressOf({ order: 'o-1', attempt: 1, bytes: 0, total_bytes: 9000, bytes_per_second: 0, seconds_left: null }, 1000)!;
+		const unrated = pullProgressOf({ order: 'o-1', attempt: 1, bytes: 0, total_bytes: 9000, total_final: true, bytes_per_second: 0, seconds_left: null }, 1000)!;
 		expect(pullNotice(pulling, unrated, 2000, bytes, duration)).toContain('0 B of 9000 B. ');
 		expect(pullNotice(pulling, unrated, 1000 + 120_001, bytes, duration)).toBeNull();
 		expect(pullNotice({ ...pulling, attempt: 2 }, unrated, 2000, bytes, duration)).toBeNull();
 		const started: Pick<Order, 'phase' | 'started_at' | 'ended_at' | 'attempt'> = { phase: 'running', started_at: '2026-11-03T00:00:00Z', ended_at: null, attempt: 1 };
 		expect(pullNotice(started, unrated, 2000, bytes, duration)).toBeNull();
 		expect(pullNotice(pulling, unrated, 2000, bytes, duration, true)).toBeNull();
-		const downloaded = pullProgressOf({ order: 'o-1', attempt: 1, bytes: 9000, total_bytes: 9000, bytes_per_second: 2, seconds_left: null }, 1000)!;
-		expect(pullNotice(pulling, downloaded, 2000, bytes, duration)).toContain('downloaded its image, 9000 B, and is unpacking it');
+		const downloaded = pullProgressOf({ order: 'o-1', attempt: 1, bytes: 9000, total_bytes: 9000, total_final: true, phase: 'unpacking', progress_pct: 70, bytes_per_second: null, seconds_left: null }, 1000)!;
+		expect(pullNotice(pulling, downloaded, 2000, bytes, duration)).toContain('downloaded its image, 9000 B, and is unpacking it, 70% done.');
 		expect(pullProgressOf({ order: 'o-1', attempt: 1, bytes: 1 }, 1000)).toBeNull();
+	});
+
+	it('says no total while a layer has not said its size, and never reads the first layer as the whole image', () => {
+		const first = pullProgressOf({ order: 'o-1', attempt: 1, bytes: 37, total_bytes: 37, total_final: false, phase: 'downloading', bytes_per_second: 9, seconds_left: null }, 1000)!;
+		expect(pullNotice(pulling, first, 2000, bytes, duration)).toContain('pulling its image: 37 B so far, 9 B/s. ');
 	});
 });
 
@@ -216,6 +221,17 @@ describe('what the node is readying before its job starts', () => {
 		expect(readiedThisAttempt(first, 'o-1')).toEqual({ pulled: true, fetched: true });
 		expect(readiedThisAttempt([...first, f(5, 'JobQueued', {}, 'o-1'), f(6, 'JobPlaced', {}, 'o-1')], 'o-1')).toEqual({ pulled: false, fetched: false });
 		expect(readiedThisAttempt([f(1, 'ImagePulled', {}, 'o-1')], 'o-1')).toEqual({ pulled: true, fetched: false });
+	});
+
+	it('says the step its node is at once its image is there, until its job starts, and nothing of an earlier attempt', () => {
+		const starting = jobStartingOf({ order: 'o-1', attempt: 1, step: 'container', seconds: 40 }, 1000)!;
+		const both = { pulled: true, fetched: true };
+		expect(readyingNotice(pulling, fetching, pull, 2000, bytes, duration, both, starting)).toContain('has its image and is setting up its container and card. ');
+		expect(readyingNotice(pulling, undefined, pull, 2000, bytes, duration, { pulled: false, fetched: false }, starting), 'a pull goes first').toContain('pulling its image');
+		expect(readyingNotice({ ...pulling, attempt: 2 }, undefined, undefined, 2000, bytes, duration, both, starting)).toBeNull();
+		expect(readyingNotice({ ...pulling, started_at: 'x' }, undefined, undefined, 2000, bytes, duration, both, starting)).toBeNull();
+		expect(readyingNotice(pulling, undefined, undefined, 1000 + 120_001, bytes, duration, both, starting)).toBeNull();
+		expect(jobStartingOf({ order: 'o-1', attempt: 1 }, 1000)).toBeNull();
 	});
 
 	it('says the inputs being fetched before the image, the image while no fetch is told, and neither once both are done', () => {
