@@ -9,7 +9,7 @@ import { keepKeyUse, keyUsedOf } from '#lib/keys.js';
 import { workspacesOf } from '#lib/workspaceWork.js';
 import { keepNodeReadings, nodeReadingsOf, type NodeReadingsTold } from '#lib/nodeReadings.js';
 import { keepReading, orderReadingOf, type HeardReadings } from '#lib/orderReadings.js';
-import { FETCHING_HEARD_WITHIN_MS, inputsFetchingOf, type InputsFetching } from '#lib/phases.js';
+import { FETCHING_HEARD_WITHIN_MS, inputsFetchingOf, pullProgressOf, type InputsFetching, type PullProgress } from '#lib/phases.js';
 import { createSseParser, toEnvelope, toTelemetry, type Telemetry } from '#lib/sse.js';
 import { wait } from '#lib/wait.js';
 import { reportStreamLost, reportStreamRestored } from './connectivity.svelte';
@@ -25,6 +25,7 @@ class Live {
 	menu = $state.raw<Menu | null>(null);
 	charged = $state<boolean | null>(null);
 	fetching = $state.raw<Record<string, InputsFetching>>({});
+	pulls = $state.raw<Record<string, PullProgress>>({});
 	readings = $state.raw<Record<string, HeardReadings>>({});
 	nodeReadings = $state.raw<Record<string, NodeReadingsTold>>({});
 	keyUses = $state.raw<Record<string, string>>({});
@@ -102,6 +103,13 @@ export function hear(telemetry: Telemetry): void {
 	if (telemetry.type === 'OrderLogs') {
 		const told = orderLogsOf(telemetry.data);
 		if (told) live.orderLogs = keepLogs(live.orderLogs, told, Date.now());
+	}
+	if (telemetry.type === 'PullProgress') {
+		const heard = pullProgressOf(telemetry.data, Date.now());
+		if (heard) {
+			const current = Object.entries(live.pulls).filter(([, p]) => heard.heard_at - p.heard_at <= FETCHING_HEARD_WITHIN_MS);
+			live.pulls = { ...Object.fromEntries(current), [heard.order]: heard };
+		}
 	}
 	if (telemetry.type === 'InputsFetching') {
 		const heard = inputsFetchingOf(telemetry.data, Date.now());

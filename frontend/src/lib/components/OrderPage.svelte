@@ -20,7 +20,7 @@
 	import { stoppable } from '#lib/stopOrder.js';
 	import Tabs from '#lib/components/Tabs.svelte';
 	import { fitTable } from '#lib/fitTable.js';
-	import { beforeStart, earlierAttempts, exitNotice, fetchingNotice, waitsForNotice } from '#lib/phases.js';
+	import { beforeStart, earlierAttempts, exitNotice, fetchingNotice, pullNotice, waitsForNotice } from '#lib/phases.js';
 	import { landedOf } from '#lib/liveFold.js';
 	import { live as stream, quotedNow } from '#lib/state/live.svelte.js';
 	import { formatBytes, formatClock, formatDuration, formatMoney, formatNumber, formatTime } from '#lib/format.js';
@@ -78,7 +78,8 @@
 	const waits = $derived(order ? waitsForNotice(order) : null);
 	const fetching = $derived(
 		order
-			? fetchingNotice(order, stream.fetching[order.order], clock.now, (n) => formatBytes(n), stream.facts.some((f) => f.type === 'InputsFetched' && f.correlationid === order.order))
+			? (fetchingNotice(order, stream.fetching[order.order], clock.now, (n) => formatBytes(n), stream.facts.some((f) => f.type === 'InputsFetched' && f.correlationid === order.order)) ??
+				pullNotice(order, stream.pulls[order.order], clock.now, (n) => formatBytes(n), (s) => formatDuration(s)))
 			: null
 	);
 	const exited = $derived(order ? exitNotice(order) : null);

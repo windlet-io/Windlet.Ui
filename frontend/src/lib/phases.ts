@@ -113,6 +113,35 @@ export function fetchingNotice(
 	return `Its node is fetching its inputs: ${fetching.objects_fetched} of ${fetching.objects} ${fetching.objects === 1 ? 'object' : 'objects'} done, ${fetching.total_bytes === null ? `${bytes(fetching.bytes)} so far` : `${bytes(fetching.bytes)} of ${bytes(fetching.total_bytes)}`}. Nothing runs yet. ${UNTIL_IT_STARTS}`;
 }
 
+export type PullProgress = { order: string; attempt: number; bytes: number; total_bytes: number; bytes_per_second: number; seconds_left: number | null; heard_at: number };
+
+export function pullProgressOf(data: unknown, heardAt: number): PullProgress | null {
+	if (!data || typeof data !== 'object') return null;
+	const d = data as Record<string, unknown>;
+	const order = str(d.order);
+	const attempt = int(d.attempt);
+	const bytes = int(d.bytes);
+	const total = int(d.total_bytes);
+	const rate = int(d.bytes_per_second);
+	const left = d.seconds_left === null || d.seconds_left === undefined ? null : int(d.seconds_left);
+	if (order === null || attempt === null || bytes === null || total === null || rate === null) return null;
+	return { order, attempt, bytes, total_bytes: total, bytes_per_second: rate, seconds_left: left, heard_at: heardAt };
+}
+
+export function pullNotice(
+	order: Pick<Order, 'phase' | 'started_at' | 'ended_at' | 'attempt'>,
+	pull: PullProgress | undefined,
+	now: number,
+	bytes: (n: number) => string,
+	duration: (s: number) => string
+): string | null {
+	if (!pull || order.phase !== 'pulling' || order.started_at || order.ended_at) return null;
+	if (pull.attempt !== order.attempt || now - pull.heard_at > FETCHING_HEARD_WITHIN_MS) return null;
+	const rate = pull.bytes_per_second > 0 ? `, ${bytes(pull.bytes_per_second)}/s` : '';
+	const left = pull.seconds_left === null ? '' : `, about ${duration(pull.seconds_left)} left`;
+	return `Its node is pulling its image: ${bytes(pull.bytes)} of ${bytes(pull.total_bytes)}${rate}${left}. ${UNTIL_IT_STARTS}`;
+}
+
 export function exitNotice(order: Pick<Order, 'exit_code'>): string | null {
 	return order.exit_code ? `Its job exited ${order.exit_code}, its own failure: its logs say why.` : null;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BestFact, Workload, WorkloadPhase } from './apiTypes';
-import { beforeStart, earlierAttempts, endedNewestFirst, exitNotice, fetchingNotice, foldWorkloads, inputsFetchingOf, phaseOf, UNPLACED_WHEN_WAIT_ENDS, waitsForNotice } from './phases';
+import { beforeStart, earlierAttempts, endedNewestFirst, exitNotice, fetchingNotice, foldWorkloads, inputsFetchingOf, phaseOf, pullNotice, pullProgressOf, UNPLACED_WHEN_WAIT_ENDS, waitsForNotice } from './phases';
 
 const t = (s: number) => new Date(Date.UTC(2026, 9, 20, 10, 0, s)).toISOString();
 const f = (s: number, type: string, data: Record<string, unknown>, correlationid = 'c-1'): BestFact => ({ type, time: t(s), correlationid, data });
@@ -175,6 +175,28 @@ describe('the attempts its nodes failed', () => {
 		];
 		expect(earlierAttempts({ attempts }).map((a) => a.attempt)).toEqual([1, 2]);
 		expect(earlierAttempts({})).toEqual([]);
+	});
+});
+
+describe('the image being pulled', () => {
+	const pulling = { phase: 'pulling' as const, started_at: null, ended_at: null, attempt: 1 };
+	const bytes = (n: number) => `${n} B`;
+	const duration = (s: number) => `${s}s`;
+
+	it('says the bytes, the rate and the time left, as the stream tells them', () => {
+		const heard = pullProgressOf({ order: 'o-1', attempt: 1, bytes: 2100, total_bytes: 9000, bytes_per_second: 2, seconds_left: 3450 }, 1000)!;
+		const words = pullNotice(pulling, heard, 2000, bytes, duration);
+		expect(words).toContain('pulling its image: 2100 B of 9000 B, 2 B/s, about 3450s left');
+		expect(words).toContain('nothing is billed');
+	});
+
+	it('says no time left while no rate is known, and nothing once quiet, another attempt or started', () => {
+		const unrated = pullProgressOf({ order: 'o-1', attempt: 1, bytes: 0, total_bytes: 9000, bytes_per_second: 0, seconds_left: null }, 1000)!;
+		expect(pullNotice(pulling, unrated, 2000, bytes, duration)).toContain('0 B of 9000 B. ');
+		expect(pullNotice(pulling, unrated, 1000 + 120_001, bytes, duration)).toBeNull();
+		expect(pullNotice({ ...pulling, attempt: 2 }, unrated, 2000, bytes, duration)).toBeNull();
+		expect(pullNotice({ ...pulling, phase: 'running', started_at: 'x' } as never, unrated, 2000, bytes, duration)).toBeNull();
+		expect(pullProgressOf({ order: 'o-1', attempt: 1, bytes: 1 }, 1000)).toBeNull();
 	});
 });
 
