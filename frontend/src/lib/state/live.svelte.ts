@@ -165,6 +165,7 @@ async function run(url: string, signal: AbortSignal): Promise<void> {
 		if (signal.aborted) return;
 		live.menu = null;
 		live.fetching = {};
+		live.pulls = {};
 		reportStreamLost();
 		await wait(Math.min(Math.max(retry, 1) * 2 ** losses, Math.max(retry, MAX_RETRY_MS)), signal);
 		losses += 1;
@@ -199,6 +200,7 @@ export function disconnectLive(): void {
 	live.menu = null;
 	live.charged = null;
 	live.fetching = {};
+	live.pulls = {};
 	live.readings = {};
 	live.nodeReadings = {};
 	live.keyUses = {};

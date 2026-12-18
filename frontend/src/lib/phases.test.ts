@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { BestFact, Workload, WorkloadPhase } from './apiTypes';
-import { beforeStart, earlierAttempts, endedNewestFirst, exitNotice, fetchingNotice, foldWorkloads, inputsFetchingOf, phaseOf, pullNotice, pullProgressOf, UNPLACED_WHEN_WAIT_ENDS, waitsForNotice } from './phases';
+import type { BestFact, Order, Workload, WorkloadPhase } from './apiTypes';
+import { beforeStart, earlierAttempts, endedNewestFirst, exitNotice, fetchingNotice, foldWorkloads, inputsFetchingOf, phaseOf, pullNotice, pullProgressOf, readyingNotice, UNPLACED_WHEN_WAIT_ENDS, waitsForNotice } from './phases';
 
 const t = (s: number) => new Date(Date.UTC(2026, 9, 20, 10, 0, s)).toISOString();
 const f = (s: number, type: string, data: Record<string, unknown>, correlationid = 'c-1'): BestFact => ({ type, time: t(s), correlationid, data });
@@ -195,8 +195,25 @@ describe('the image being pulled', () => {
 		expect(pullNotice(pulling, unrated, 2000, bytes, duration)).toContain('0 B of 9000 B. ');
 		expect(pullNotice(pulling, unrated, 1000 + 120_001, bytes, duration)).toBeNull();
 		expect(pullNotice({ ...pulling, attempt: 2 }, unrated, 2000, bytes, duration)).toBeNull();
-		expect(pullNotice({ ...pulling, phase: 'running', started_at: 'x' } as never, unrated, 2000, bytes, duration)).toBeNull();
+		const started: Pick<Order, 'phase' | 'started_at' | 'ended_at' | 'attempt'> = { phase: 'running', started_at: '2026-11-03T00:00:00Z', ended_at: null, attempt: 1 };
+		expect(pullNotice(started, unrated, 2000, bytes, duration)).toBeNull();
+		expect(pullNotice(pulling, unrated, 2000, bytes, duration, true)).toBeNull();
 		expect(pullProgressOf({ order: 'o-1', attempt: 1, bytes: 1 }, 1000)).toBeNull();
+	});
+});
+
+describe('what the node is readying before its job starts', () => {
+	const pulling = { phase: 'pulling' as const, started_at: null, ended_at: null, attempt: 1 };
+	const bytes = (n: number) => `${n} B`;
+	const duration = (s: number) => `${s}s`;
+	const pull = pullProgressOf({ order: 'o-1', attempt: 1, bytes: 10, total_bytes: 90, bytes_per_second: 2, seconds_left: 40 }, 1000)!;
+	const fetching = inputsFetchingOf({ order: 'o-1', attempt: 1, objects: 2, objects_fetched: 1, bytes: 5, total_bytes: 9 }, 1000)!;
+
+	it('says the inputs being fetched before the image, the image while no fetch is told, and neither once both are done', () => {
+		expect(readyingNotice(pulling, fetching, pull, 2000, bytes, duration, { pulled: true, fetched: false })).toContain('fetching its inputs');
+		expect(readyingNotice(pulling, undefined, pull, 2000, bytes, duration, { pulled: false, fetched: false })).toContain('pulling its image');
+		expect(readyingNotice(pulling, undefined, pull, 2000, bytes, duration, { pulled: true, fetched: false })).toBeNull();
+		expect(readyingNotice(pulling, fetching, pull, 2000, bytes, duration, { pulled: true, fetched: true })).toBeNull();
 	});
 });
 

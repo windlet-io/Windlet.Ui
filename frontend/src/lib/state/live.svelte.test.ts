@@ -132,6 +132,22 @@ describe('the live stream', () => {
 		expect(live.seq).toBe(before + 4);
 	});
 
+	it('hears the image being pulled, forgets those no longer told, and lets them go on a disconnect', () => {
+		const told = (order: string) => ({ type: 'PullProgress', time: '2026-11-03T00:00:00Z', data: { order, attempt: 1, bytes: 5, total_bytes: 9, bytes_per_second: 1, seconds_left: 4 } });
+		vi.useFakeTimers();
+		try {
+			hear(told('o-1'));
+			expect(live.pulls['o-1']?.seconds_left).toBe(4);
+			vi.advanceTimersByTime(120_001);
+			hear(told('o-2'));
+			expect(Object.keys(live.pulls)).toEqual(['o-2']);
+			disconnectLive();
+			expect(live.pulls).toEqual({});
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('hears the inputs being fetched, forgets those no longer told, and lets them go on a disconnect', () => {
 		const told = (order: string) => ({ type: 'InputsFetching', time: '2026-11-03T00:00:00Z', data: { order, attempt: 1, objects: 2, objects_fetched: 1, bytes: 5, total_bytes: 9 } });
 		vi.useFakeTimers();

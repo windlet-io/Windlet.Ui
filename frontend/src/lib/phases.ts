@@ -133,13 +133,26 @@ export function pullNotice(
 	pull: PullProgress | undefined,
 	now: number,
 	bytes: (n: number) => string,
-	duration: (s: number) => string
+	duration: (s: number) => string,
+	pulled = false
 ): string | null {
-	if (!pull || order.phase !== 'pulling' || order.started_at || order.ended_at) return null;
+	if (!pull || pulled || order.phase !== 'pulling' || order.started_at || order.ended_at) return null;
 	if (pull.attempt !== order.attempt || now - pull.heard_at > FETCHING_HEARD_WITHIN_MS) return null;
 	const rate = pull.bytes_per_second > 0 ? `, ${bytes(pull.bytes_per_second)}/s` : '';
 	const left = pull.seconds_left === null ? '' : `, about ${duration(pull.seconds_left)} left`;
 	return `Its node is pulling its image: ${bytes(pull.bytes)} of ${bytes(pull.total_bytes)}${rate}${left}. ${UNTIL_IT_STARTS}`;
+}
+
+export function readyingNotice(
+	order: Pick<Order, 'phase' | 'started_at' | 'ended_at' | 'attempt'>,
+	fetching: InputsFetching | undefined,
+	pull: PullProgress | undefined,
+	now: number,
+	bytes: (n: number) => string,
+	duration: (s: number) => string,
+	done: { pulled: boolean; fetched: boolean }
+): string | null {
+	return fetchingNotice(order, fetching, now, bytes, done.fetched) ?? pullNotice(order, pull, now, bytes, duration, done.pulled || done.fetched);
 }
 
 export function exitNotice(order: Pick<Order, 'exit_code'>): string | null {
