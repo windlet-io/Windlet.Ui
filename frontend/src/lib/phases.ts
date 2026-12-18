@@ -138,6 +138,7 @@ export function pullNotice(
 ): string | null {
 	if (!pull || pulled || order.phase !== 'pulling' || order.started_at || order.ended_at) return null;
 	if (pull.attempt !== order.attempt || now - pull.heard_at > FETCHING_HEARD_WITHIN_MS) return null;
+	if (pull.bytes >= pull.total_bytes) return `Its node has downloaded its image, ${bytes(pull.total_bytes)}, and is unpacking it. ${UNTIL_IT_STARTS}`;
 	const rate = pull.bytes_per_second > 0 ? `, ${bytes(pull.bytes_per_second)}/s` : '';
 	const left = pull.seconds_left === null ? '' : `, about ${duration(pull.seconds_left)} left`;
 	return `Its node is pulling its image: ${bytes(pull.bytes)} of ${bytes(pull.total_bytes)}${rate}${left}. ${UNTIL_IT_STARTS}`;

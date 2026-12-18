@@ -198,6 +198,8 @@ describe('the image being pulled', () => {
 		const started: Pick<Order, 'phase' | 'started_at' | 'ended_at' | 'attempt'> = { phase: 'running', started_at: '2026-11-03T00:00:00Z', ended_at: null, attempt: 1 };
 		expect(pullNotice(started, unrated, 2000, bytes, duration)).toBeNull();
 		expect(pullNotice(pulling, unrated, 2000, bytes, duration, true)).toBeNull();
+		const downloaded = pullProgressOf({ order: 'o-1', attempt: 1, bytes: 9000, total_bytes: 9000, bytes_per_second: 2, seconds_left: null }, 1000)!;
+		expect(pullNotice(pulling, downloaded, 2000, bytes, duration)).toContain('downloaded its image, 9000 B, and is unpacking it');
 		expect(pullProgressOf({ order: 'o-1', attempt: 1, bytes: 1 }, 1000)).toBeNull();
 	});
 });
