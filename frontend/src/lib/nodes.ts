@@ -70,6 +70,12 @@ export function idleSince(node: Pick<Node, 'state' | 'status' | 'idle_since'>): 
 	return node.status === 'open' && node.state === 'up' && typeof node.idle_since === 'string' && node.idle_since.length > 0 ? node.idle_since : null;
 }
 
+export function newerBuildOf(node: Pick<Node, 'status' | 'build' | 'wanted_build' | 'failed_build'>): string | null {
+	const wanted = node.wanted_build;
+	if (!node.build || !wanted || node.status === 'retired') return null;
+	return wanted === node.build || wanted === node.failed_build ? null : wanted;
+}
+
 export function shortBuild(build: string | null | undefined): string | null {
 	return build ? build.slice(0, 7) : null;
 }

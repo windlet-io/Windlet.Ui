@@ -38,6 +38,13 @@ describe('nodeReadingsOf', () => {
 		expect(nodeReadingsOf(null, 1)).toBeNull();
 	});
 
+	it('reads the released build as it is told, so a machine falls behind on its page with no read again', () => {
+		const of = (more: object) => nodeReadingsOf({ node: 'lab-a', observed_at: '2026-11-07T00:00:06Z', devices: [], ...more }, 1)!;
+		expect(layNodeReadings([node], { 'lab-a': of({ wanted_build: 'out' }) }, 0)[0]?.wanted_build).toBe('out');
+		expect(of({ wanted_build: null }).wanted_build).toBeNull();
+		expect(of({})).not.toHaveProperty('wanted_build');
+	});
+
 	it("reads a node's image figures live as its readings come, and no size or floor, which no node is sold by", () => {
 		const t = nodeReadingsOf(
 			{ node: 'lab-a', observed_at: '2026-11-07T00:00:06Z', devices: [], sizes: [], floors: [], image_bound_bytes: 80, image_room_bytes: 5, download_bytes_per_second: null, download_measured_at: '2026-11-07T00:00:00Z' },

@@ -18,7 +18,7 @@
 	import { factsSince, foldNodeWorkloads, layNodeStates, PLACED } from '#lib/liveFold.js';
 	import { layNodeReadings } from '#lib/nodeReadings.js';
 	import TrainPanel from '#lib/components/TrainPanel.svelte';
-	import { cardModels, cardsOf, heldText, IDLE_NOTICE, idleSince, nodeBadge, nodeDetails, ordersBlocked, shortBuild } from '#lib/nodes.js';
+	import { cardModels, cardsOf, heldText, IDLE_NOTICE, idleSince, newerBuildOf, nodeBadge, nodeDetails, ordersBlocked, shortBuild } from '#lib/nodes.js';
 	import { endedNewestFirst, isLive } from '#lib/phases.js';
 	import { live as liveFacts } from '#lib/state/live.svelte.js';
 	import { Paging } from '#lib/state/paging.svelte.js';
@@ -80,8 +80,8 @@
 			<StatTile label="Orders live" value={String(live.length)} sub="on this machine now" live={live.length > 0} />
 		</div>
 		<p class="details">{nodeDetails(n, formatDate).join(' · ')}</p>
-		{#if n.build && n.wanted_build && n.build !== n.wanted_build && n.status !== 'retired'}
-			<p class="details">A newer build of the node is out, <span class="mono">{shortBuild(n.wanted_build)}</span>; this machine runs <span class="mono">{shortBuild(n.build)}</span>. It upgrades itself once idle when your account's node upgrades are automatic; else run the install command again on it.</p>
+		{#if newerBuildOf(n)}
+			<p class="details">A newer build of the node is out, <span class="mono">{shortBuild(newerBuildOf(n))}</span>; this machine runs <span class="mono">{shortBuild(n.build)}</span>. It upgrades itself once idle when your account's node upgrades are automatic; else run the install command again on it.</p>
 		{/if}
 		{#if n.failed_build}
 			<p class="failed">The build <span class="mono">{shortBuild(n.failed_build)}</span> did not come up on this host, so its installer put the node's build back; that build is never installed here again.</p>

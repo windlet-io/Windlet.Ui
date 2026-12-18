@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Node, Order, OwnModel } from './apiTypes';
 import { mockHostCpu, mockRtx5090 } from './mockFixtures';
-import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, appliedQuery, cardModels, machineGroups, machinesWithCards, NO_ROOM, nodesShown, nodeBadge, nodeDetails, NOT_UP, ordersBlocked, retiredApart, shortBuild, shortDeviceId } from './nodes';
+import { applyNodeState, cardsOf, DRAINING, HELD, heldText, IDLE_NOTICE, idleSince, appliedQuery, cardModels, machineGroups, machinesWithCards, newerBuildOf, NO_ROOM, nodesShown, nodeBadge, nodeDetails, NOT_UP, ordersBlocked, retiredApart, shortBuild, shortDeviceId } from './nodes';
 
 const node: Node = {
 	name: 'node-a1',
@@ -12,6 +12,19 @@ const node: Node = {
 	observed_at: '2026-10-20T10:00:00.000Z',
 	devices: []
 };
+
+describe('newerBuildOf', () => {
+	it('names the released build a machine is behind, and none it runs, could not install or will never take', () => {
+		const behind: Node = { ...node, build: 'a', wanted_build: 'b' };
+		expect(newerBuildOf(behind)).toBe('b');
+		expect(newerBuildOf({ ...behind, failed_build: 'older' })).toBe('b');
+		expect(newerBuildOf({ ...behind, build: 'b' })).toBeNull();
+		expect(newerBuildOf({ ...behind, failed_build: 'b' })).toBeNull();
+		expect(newerBuildOf({ ...behind, status: 'retired' })).toBeNull();
+		expect(newerBuildOf({ ...behind, wanted_build: null })).toBeNull();
+		expect(newerBuildOf({ ...behind, build: null })).toBeNull();
+	});
+});
 
 describe('applyNodeState', () => {
 	it('moves a registered node up, then lost, stamping when it was seen', () => {
