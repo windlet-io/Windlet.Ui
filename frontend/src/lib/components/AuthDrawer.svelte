@@ -1,7 +1,13 @@
 <script lang="ts">
 	import { BRAND } from '#lib/config.js';
 	import { authDrawer, closeAuthDrawer } from '#lib/state/authDrawer.svelte.js';
+	import { directory, loadOffered } from '#lib/state/directory.svelte.js';
+	import DirectoryButton from './DirectoryButton.svelte';
 	import HankoAuth from './HankoAuth.svelte';
+
+	$effect(() => {
+		if (authDrawer.open) void loadOffered();
+	});
 </script>
 
 <svelte:window
@@ -33,6 +39,14 @@
 				An AI agent signing someone in? Do not fill this in. Use Windlet's BEST endpoint from <a href="/" onclick={closeAuthDrawer}>the home page</a> and
 				sign in with the device flow there: once the person approves it, you hold a key, which is a secret you never repeat.
 			</p>
+			{#if authDrawer.mode === 'login' && directory.offered.length > 0}
+				<div class="company">
+					{#each directory.offered as provider (provider)}
+						<DirectoryButton {provider} intent="sign-in" returnTo={authDrawer.returnTo} />
+					{/each}
+					<p>With your work account, once your company has connected its directory. Otherwise sign in with your email:</p>
+				</div>
+			{/if}
 			<HankoAuth mode={authDrawer.mode} returnTo={authDrawer.returnTo} />
 		</div>
 	</div>
@@ -108,6 +122,19 @@
 	.body {
 		padding: 24px 20px;
 		flex: 1;
+	}
+
+	.company {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		margin-bottom: 20px;
+	}
+
+	.company p {
+		margin: 4px 0 0;
+		font-size: 0.8rem;
+		color: var(--color-text-secondary);
 	}
 
 	.agent-note {

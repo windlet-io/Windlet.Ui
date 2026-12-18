@@ -1,4 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
+import { isDirectoryProvider, type DirectoryProvider } from '#lib/directory.js';
 import { isAccountId } from '#lib/ids.js';
 import { fetchRemoteApiWithAuth, fetchTyped, FetchError } from './fetchTyped';
 import { accountSurface, type QueryParams } from './surface';
@@ -72,9 +73,21 @@ export function proxyRead<T>(event: RequestEvent, read: ProxyRead<T>): Promise<R
 export function refusalOf(err: unknown): Response {
 	const status = err instanceof FetchError ? err.status : 502;
 	if (status === 401) return json({ error: 'Sign in to see this.' }, 401);
+	const signInWith = status === 403 ? signInWithOf(err as FetchError) : null;
+	if (signInWith) return json({ error: apiErrorText(err as FetchError) ?? 'Sign in with your company account to open this workspace.', signInWith }, 403);
 	if (status === 403 || status === 404) return json({ error: 'Not found.' }, status);
 	if (status >= 400 && status < 500) return json({ error: apiErrorText(err as FetchError) ?? 'The Windlet API refused this request.' }, status);
 	return json({ error: 'The Windlet API did not answer. Try again in a moment.' }, 502);
+}
+
+export function signInWithOf(err: FetchError): DirectoryProvider | null {
+	try {
+		const parsed = JSON.parse(err.body) as { error?: { details?: { sign_in_with?: unknown } | null } | null };
+		const provider = parsed.error?.details?.sign_in_with;
+		return isDirectoryProvider(provider) ? provider : null;
+	} catch {
+		return null;
+	}
 }
 
 export function apiErrorText(err: FetchError): string | null {

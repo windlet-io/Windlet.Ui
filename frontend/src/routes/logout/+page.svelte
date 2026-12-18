@@ -10,6 +10,7 @@
 			setUser(null);
 			disconnectLive();
 			sessionStorage.clear();
+			await fetch('/accounts/currentUser', { method: 'DELETE' });
 			if (HANKO_API_URL) {
 				const { hanko } = await register(HANKO_API_URL);
 				await hanko.logout();

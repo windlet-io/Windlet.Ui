@@ -25,7 +25,7 @@ const SPACE = '00000000-0000-4000-8000-000000000002';
 const INVITATION = '00000000-0000-4000-8000-000000000003';
 const API = 'http://localhost:5180';
 const commandsOf = (account: string) => `${API}/api/best/tenants/${account}/commands`;
-const MEMBERS_ACTIONS = ['invite', 'cancel', 'remove', 'handover', 'role', 'leave', 'close'];
+const MEMBERS_ACTIONS = ['invite', 'cancel', 'remove', 'handover', 'role', 'disconnect', 'leave', 'close'];
 
 function postFor(fetchFn: typeof fetch, account: string, body: unknown, isAuthenticated = true): RequestEvent {
 	const url = new URL(`https://windlet.example/accounts/${account}/members`);
@@ -56,6 +56,7 @@ describe('sendWorkspaceAction', () => {
 		['remove', { memberId: 'person-2' }, 'RemoveMember', 'remove-member/1.0', { MemberId: 'person-2' }],
 		['handover', { memberId: 'person-2' }, 'HandOverWorkspace', 'hand-over-workspace/1.0', { NewOwnerId: 'person-2' }],
 		['role', { memberId: 'person-2', roleId: 'admin' }, 'SetMemberRole', 'set-member-role/1.0', { MemberId: 'person-2', RoleId: 'admin' }],
+		['disconnect', {}, 'DisconnectDirectory', 'disconnect-directory/1.0', {}],
 		['leave', {}, 'LeaveWorkspace', 'leave-workspace/1.0', {}]
 	])('sends %s to the workspace the page is on', async (action, fields, type, dataschema, data) => {
 		env.WINDLET_API_URL = API;

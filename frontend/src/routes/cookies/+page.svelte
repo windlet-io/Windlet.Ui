@@ -10,7 +10,7 @@
 		},
 		{
 			title: 'The cookies the site needs',
-			text: `hanko: your sign-in session, set when you sign in through our authentication provider and sent with your requests so the site knows it is you. It ends when your session does, or when you sign out. windlet_consent: your answer to the cookie notice, accepted or rejected, kept for a year so we do not ask again. Both are strictly necessary, so they need no consent.`
+			text: `hanko: your sign-in session, set when you sign in through our authentication provider and sent with your requests so the site knows it is you. It ends when your session does, or when you sign out. windlet-session: the same, when you sign in with your company's Microsoft or Google account; it lasts 12 hours at most. windlet-signin and windlet-signin-refused: kept for minutes while such a sign-in goes to your company and back. windlet_consent: your answer to the cookie notice, accepted or rejected, kept for a year so we do not ask again. All are strictly necessary, so they need no consent.`
 		},
 		{
 			title: 'Advertising and analytics cookies, only with your OK',

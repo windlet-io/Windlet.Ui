@@ -1,3 +1,5 @@
+import type { DirectoryProvider } from './directory';
+
 export type ComputeApi = 'cuda' | 'rocm' | 'one-api' | 'metal' | 'vulkan' | 'cpu';
 
 export interface Compute {
@@ -725,9 +727,16 @@ export interface WaitingInvitation {
 	expires_at: string | null;
 }
 
+export interface WorkspaceDirectory {
+	provider: DirectoryProvider;
+	id: string;
+	connected_at: string | null;
+}
+
 export interface WorkspacePeople {
 	workspace_id: string;
 	name: string | null;
+	directory?: WorkspaceDirectory | null;
 	members: WorkspaceMember[];
 	invitations: WaitingInvitation[];
 }

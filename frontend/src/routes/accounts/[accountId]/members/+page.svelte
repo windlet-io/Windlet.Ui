@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { WorkspaceMember, WorkspacePeopleRead } from '#lib/apiTypes.js';
+	import CompanySignIn from '#lib/components/CompanySignIn.svelte';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import PageIntro from '#lib/components/PageIntro.svelte';
@@ -116,6 +117,16 @@
 		};
 	}
 
+	function askDisconnect() {
+		pending = {
+			title: 'Disconnect the company directory?',
+			warning: 'Everyone here opens this workspace with their own Windlet sign-in again. Someone who only ever signed in with the company has no other way in: invite them at their email address.',
+			confirmLabel: 'Disconnect',
+			variant: 'danger',
+			run: () => void changed('disconnect', {}, 'disconnect')
+		};
+	}
+
 	function askEnd() {
 		pending = owner
 			? {
@@ -195,6 +206,8 @@
 				</ul>
 			{/if}
 		</ContentCard>
+
+		<CompanySignIn workspace={res.data.workspace_id} connected={res.data.directory ?? null} {owner} busy={!!busy || settling} ondisconnect={askDisconnect} />
 
 		<ContentCard title={owner ? 'Close the workspace' : 'Leave the workspace'} subtitle={owner ? 'Hand it over first if it should go on without you.' : 'It stops opening to you and your agents.'} info>
 			<button type="button" class="btn-secondary danger" disabled={!!busy} onclick={askEnd}>{owner ? 'Close it…' : 'Leave…'}</button>

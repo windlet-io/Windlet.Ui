@@ -32,6 +32,7 @@ const COMMANDS: Record<string, { type: string; schema: string; fields: (body: Bo
 			return b.roleId === 'admin' || b.roleId === 'member' ? { MemberId: b.memberId, RoleId: b.roleId } : 'The role is admin or member.';
 		}
 	},
+	disconnect: { type: 'DisconnectDirectory', schema: 'disconnect-directory', fields: () => ({}) },
 	leave: { type: 'LeaveWorkspace', schema: 'leave-workspace', fields: () => ({}) },
 	close: { type: 'CloseWorkspace', schema: 'close-workspace', fields: () => ({ Reason: 'Closed by its owner on its pages' }) }
 };

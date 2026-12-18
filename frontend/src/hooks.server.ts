@@ -1,6 +1,7 @@
 import type { Handle } from '@sveltejs/kit/hooks';
 import { HANKO_API_URL } from '$app/env/private';
 import { MOCK_USER } from '#lib/server/mockData.js';
+import { DIRECTORY_COOKIE, HANKO_COOKIE, readDirectorySession } from '#lib/server/session.js';
 import { isMockMode } from '#lib/server/utils.js';
 
 const BOT_PATH_PATTERN = /wp-(?:admin|login|includes|content)|\.php$|\/\.env|\/\.git(?:\/|$)|\/config\.json$|\/\.aws\//i;
@@ -64,20 +65,21 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.accountId = '';
 	event.locals.userEmail = '';
 	event.locals.isAuthenticated = false;
+	event.locals.signedInWith = null;
 
 	if (isMockMode()) {
 		event.locals.accountId = MOCK_USER.accountId;
 		event.locals.userEmail = MOCK_USER.userEmail;
 		event.locals.isAuthenticated = true;
 	} else {
-		const token = event.cookies.get('hanko');
-		if (token) {
-			const user = await resolveHanko(token);
-			if (user) {
-				event.locals.accountId = user.accountId;
-				event.locals.userEmail = user.userEmail;
-				event.locals.isAuthenticated = true;
-			}
+		const directory = readDirectorySession(event.cookies.get(DIRECTORY_COOKIE));
+		const token = event.cookies.get(HANKO_COOKIE);
+		const user = directory ?? (token ? await resolveHanko(token) : null);
+		if (user) {
+			event.locals.accountId = user.accountId;
+			event.locals.userEmail = user.userEmail;
+			event.locals.isAuthenticated = true;
+			event.locals.signedInWith = directory?.provider ?? null;
 		}
 	}
 

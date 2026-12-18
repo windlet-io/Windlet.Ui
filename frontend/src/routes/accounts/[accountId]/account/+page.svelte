@@ -7,6 +7,7 @@
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import HankoProfile from '#lib/components/HankoProfile.svelte';
+	import { providerName } from '#lib/directory.js';
 	import IssuedKey from '#lib/components/IssuedKey.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import Pager from '#lib/components/Pager.svelte';
@@ -176,7 +177,11 @@
 					</dl>
 				</ContentCard>
 				<ContentCard title="Sign-in methods" subtitle="How you sign in. Open one to change it." info>
-					<HankoProfile />
+					{#if session.user?.signedInWith}
+						<p class="company">You are signed in with your company's {providerName(session.user.signedInWith)} account, which your company manages.</p>
+					{:else}
+						<HankoProfile />
+					{/if}
 				</ContentCard>
 			</div>
 			<div id="panel-agent" class="tab-pane" role="tabpanel" aria-labelledby="tab-agent" hidden={section !== 'agent'}>
@@ -328,6 +333,11 @@
 </ConfirmModal>
 
 <style>
+	.company {
+		margin: 0;
+		font-size: 0.85rem;
+	}
+
 	.tab-pane {
 		container: pane / inline-size;
 		display: grid;

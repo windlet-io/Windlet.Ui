@@ -1,7 +1,10 @@
+import type { DirectoryProvider } from '#lib/directory.js';
+
 export interface UserProfile {
 	accountId: string;
 	email: string;
 	authenticated: boolean;
+	signedInWith?: DirectoryProvider | null;
 }
 
 export type SessionState = 'pending' | 'anonymous' | 'authenticated';
@@ -43,10 +46,10 @@ export async function fetchCurrentUser(): Promise<UserProfile> {
 	try {
 		const res = await fetch('/accounts/currentUser', { credentials: 'include', cache: 'no-store' });
 		if (!res.ok) return ANONYMOUS;
-		const data = (await res.json()) as { isAuthenticated?: boolean; accountId?: string; userEmail?: string; mockMode?: boolean };
+		const data = (await res.json()) as { isAuthenticated?: boolean; accountId?: string; userEmail?: string; signedInWith?: DirectoryProvider | null; mockMode?: boolean };
 		session.mockMode = data.mockMode === true;
 		if (data.isAuthenticated && data.accountId) {
-			return { accountId: data.accountId, email: data.userEmail ?? '', authenticated: true };
+			return { accountId: data.accountId, email: data.userEmail ?? '', authenticated: true, signedInWith: data.signedInWith ?? null };
 		}
 	} catch {
 		return ANONYMOUS;
