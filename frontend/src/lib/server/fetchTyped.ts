@@ -1,5 +1,3 @@
-import { sessionToken } from './session';
-
 const DEFAULT_TIMEOUT_MS = 10_000;
 
 export class FetchError extends Error {
@@ -31,11 +29,11 @@ export async function fetchTyped<T>(fetchFn: typeof fetch, url: string, options?
 	}
 }
 
-export type AuthEvent = { cookies: { get(name: string): string | undefined } };
+export type AuthEvent = { cookies: { get(name: string): string | undefined }; locals?: { directoryToken?: string } };
 
 export function withSession(event: AuthEvent, init?: HeadersInit): Headers {
 	const headers = new Headers(init ?? {});
-	const jwt = sessionToken(event.cookies);
+	const jwt = event.locals?.directoryToken || event.cookies.get('hanko') || '';
 	if (jwt) headers.set('Authorization', `Bearer ${jwt}`);
 	return headers;
 }

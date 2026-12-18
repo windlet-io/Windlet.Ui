@@ -1,9 +1,9 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ATTEMPT_COOKIE, finishSignIn, forgetOffered, NOT_FINISHED, readOffered, REFUSED_COOKIE, startSignIn } from './directorySignIn';
-import { FetchError } from './fetchTyped';
+import { FetchError, withSession } from './fetchTyped';
 import { refusalOf } from './proxy';
-import { DIRECTORY_COOKIE, readDirectorySession, sessionToken } from './session';
+import { DIRECTORY_COOKIE, resolveDirectory } from './session';
 import { answer, asFetch, serving } from './testApi';
 
 const env = vi.hoisted(() => ({ MOCK_MODE: '', WINDLET_API_URL: '' }));
@@ -25,9 +25,6 @@ const API = 'http://localhost:5180';
 const DOOR = `${API}/api/best/auth/directory`;
 const ME = '00000000-0000-4000-8000-000000000001';
 const SPACE = '00000000-0000-4000-8000-000000000002';
-
-const token = (claims: Record<string, unknown>) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`;
-const claims = (over: Record<string, unknown> = {}) => ({ iss: 'windlet-directory', exp: Date.now() / 1000 + 60, sub: ME, directory_provider: 'microsoft', email: 'maria@acme.example', ...over });
 
 function browser(fetchFn: typeof fetch, path: string, jar: Record<string, string> = {}, body?: unknown, type = 'application/json') {
 	const url = new URL(`https://windlet.example${path}`);
@@ -61,19 +58,22 @@ afterEach(() => {
 });
 
 describe('the session of a company sign-in', () => {
-	it('is the one sent, before Hanko, until it ends', () => {
-		const live = token(claims());
-		const jar: Record<string, string> = { hanko: 'hanko-1', [DIRECTORY_COOKIE]: live };
-		expect(sessionToken({ get: (n) => jar[n] })).toBe(live);
-		jar[DIRECTORY_COOKIE] = token(claims({ exp: Date.now() / 1000 - 1 }));
-		expect(sessionToken({ get: (n) => jar[n] })).toBe('hanko-1');
-		expect(sessionToken({ get: () => undefined })).toBe('');
+	it('is the one sent, before Hanko', () => {
+		const cookies = { get: (n: string) => (n === 'hanko' ? 'hanko-1' : 'unchecked') };
+		expect(withSession({ cookies, locals: { directoryToken: 'checked' } }).get('authorization')).toBe('Bearer checked');
+		expect(withSession({ cookies, locals: {} }).get('authorization')).toBe('Bearer hanko-1');
+		expect(withSession({ cookies: { get: () => undefined } }).get('authorization')).toBeNull();
 	});
 
-	it('names the person and the provider, and nothing else is one', () => {
-		expect(readDirectorySession(token(claims()))).toEqual({ accountId: ME, userEmail: 'maria@acme.example', provider: 'microsoft' });
-		for (const bad of [undefined, '', 'x', 'a.b.c', token(claims({ iss: 'hanko' })), token(claims({ sub: '../x' })), token(claims({ directory_provider: 'other' })), token(claims({ exp: 'never' }))])
-			expect(readDirectorySession(bad)).toBeNull();
+	it('is whose the API says, never what the cookie says of itself', async () => {
+		const ended = vi.fn();
+		const held = (status: number, body: unknown) => resolveDirectory(asFetch(serving({ [`${DOOR}/session`]: () => answer(status, body) })), 'token-1', ended);
+		expect(await held(200, { account_id: ME, email: 'maria@acme.example', provider: 'microsoft' })).toEqual({ accountId: ME, userEmail: 'maria@acme.example', provider: 'microsoft' });
+		expect(await held(200, { account_id: '../x', provider: 'microsoft' })).toBeNull();
+		expect(await held(503, {})).toBeNull();
+		expect(ended).not.toHaveBeenCalled();
+		expect(await held(401, {})).toBeNull();
+		expect(ended).toHaveBeenCalledOnce();
 	});
 });
 
@@ -137,6 +137,12 @@ describe('coming back from the provider', () => {
 		expect([jar[DIRECTORY_COOKIE], jar[ATTEMPT_COOKIE]]).toEqual(['session-1', undefined]);
 		expect(options[DIRECTORY_COOKIE]).toMatchObject({ httpOnly: true, sameSite: 'lax', path: '/', maxAge: 43200 });
 		expect(posted(api)[0]?.body).toEqual({ attempt: 'sealed', state: 's-1', code: 'c-1' });
+	});
+
+	it('goes to no page but its own, whatever the cookie holds', async () => {
+		const api = serving({ [`${DOOR}/complete`]: () => answer(200, { access_token: 'session-1', expires_in: 60, workspace_id: SPACE }) });
+		for (const next of ['https://evil.example', '//evil.example', '/accountsevil'])
+			expect((await finishSignIn(browser(asFetch(api), '/signin/callback?code=c&state=s', kept(next)).event)).headers.get('location')).toBe(`/accounts/${SPACE}`);
 	});
 
 	it('says in words why nobody was signed in, never out of the address', async () => {

@@ -17,6 +17,7 @@ const REFUSED = '/signin/refused';
 const TRY_AGAIN = 'The sign-in could not be finished. Try again in a moment.';
 const INTENTS: DirectoryIntent[] = ['sign-in', 'link', 'connect'];
 const OFFERED_MS = 60_000;
+const OWN_PAGE = /^\/(activate|accounts)([/?]|$)/;
 
 let offered: { at: number; origin: string; providers: DirectoryProvider[] } | null = null;
 
@@ -77,7 +78,7 @@ function refuse(event: RequestEvent, words: string): Response {
 function attemptOf(kept: string | undefined): { attempt: string; next: string } | null {
 	try {
 		const read = JSON.parse(kept ?? '') as { attempt?: unknown; next?: unknown };
-		return typeof read.attempt === 'string' ? { attempt: read.attempt, next: typeof read.next === 'string' ? read.next : '' } : null;
+		return typeof read.attempt === 'string' ? { attempt: read.attempt, next: typeof read.next === 'string' && OWN_PAGE.test(read.next) ? read.next : '' } : null;
 	} catch {
 		return null;
 	}

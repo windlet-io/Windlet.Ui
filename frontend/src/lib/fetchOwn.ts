@@ -38,7 +38,8 @@ export async function postOwn<T>(path: string, body: unknown, record = true, sig
 		signal
 	});
 	if (!res.ok) {
-		const refused = (await res.json().catch(() => null)) as { error?: string } | null;
+		const refused = (await res.json().catch(() => null)) as { error?: string; signInWith?: unknown } | null;
+		if (refused?.signInWith) noteDirectoryAsked(path, refused.signInWith);
 		throw new OwnFetchError(res.status, refused?.error ?? `HTTP ${res.status}`);
 	}
 	return (await res.json()) as T;

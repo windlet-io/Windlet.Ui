@@ -178,8 +178,9 @@
 				</ContentCard>
 				<ContentCard title="Sign-in methods" subtitle="How you sign in. Open one to change it." info>
 					{#if session.user?.signedInWith}
-						<p class="company">You are signed in with your company's {providerName(session.user.signedInWith)} account, which your company manages.</p>
-					{:else}
+						<p class="company">You are signed in with your company's {providerName(session.user.signedInWith)} account.</p>
+					{/if}
+					{#if !session.user?.signedInWith || session.user.ownSignIn}
 						<HankoProfile />
 					{/if}
 				</ContentCard>

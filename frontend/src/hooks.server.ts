@@ -1,7 +1,7 @@
 import type { Handle } from '@sveltejs/kit/hooks';
 import { HANKO_API_URL } from '$app/env/private';
 import { MOCK_USER } from '#lib/server/mockData.js';
-import { DIRECTORY_COOKIE, HANKO_COOKIE, readDirectorySession } from '#lib/server/session.js';
+import { DIRECTORY_COOKIE, HANKO_COOKIE, resolveDirectory } from '#lib/server/session.js';
 import { isMockMode } from '#lib/server/utils.js';
 
 const BOT_PATH_PATTERN = /wp-(?:admin|login|includes|content)|\.php$|\/\.env|\/\.git(?:\/|$)|\/config\.json$|\/\.aws\//i;
@@ -72,7 +72,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.locals.userEmail = MOCK_USER.userEmail;
 		event.locals.isAuthenticated = true;
 	} else {
-		const directory = readDirectorySession(event.cookies.get(DIRECTORY_COOKIE));
+		const held = event.cookies.get(DIRECTORY_COOKIE);
+		const directory = held ? await resolveDirectory(fetch, held, () => event.cookies.delete(DIRECTORY_COOKIE, { path: '/' })) : null;
 		const token = event.cookies.get(HANKO_COOKIE);
 		const user = directory ?? (token ? await resolveHanko(token) : null);
 		if (user) {
@@ -80,6 +81,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 			event.locals.userEmail = user.userEmail;
 			event.locals.isAuthenticated = true;
 			event.locals.signedInWith = directory?.provider ?? null;
+			event.locals.directoryToken = directory ? held : undefined;
 		}
 	}
 

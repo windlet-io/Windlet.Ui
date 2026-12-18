@@ -7,6 +7,7 @@ declare global {
 			accountId: string;
 			isAuthenticated: boolean;
 			signedInWith?: DirectoryProvider | null;
+			directoryToken?: string;
 		}
 	}
 }
