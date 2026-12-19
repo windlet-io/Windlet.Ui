@@ -79,17 +79,30 @@ describe('the session of a company sign-in', () => {
 });
 
 describe('what the sign-in form offers', () => {
-	it('is what the API offers, asked once a minute', async () => {
-		const api = serving({ [DOOR]: () => answer(200, { providers: ['microsoft', 'other'] }) });
-		expect(await (await readOffered(browser(asFetch(api), '/signin').event)).json()).toEqual({ providers: ['microsoft'] });
+	it('is what some workspace has connected, beside what an owner can connect, asked once a minute', async () => {
+		const api = serving({ [DOOR]: () => answer(200, { providers: ['microsoft', 'google', 'other'], connected: ['microsoft', 'other'] }) });
+		expect(await (await readOffered(browser(asFetch(api), '/signin').event)).json()).toEqual({ providers: ['microsoft', 'google'], connected: ['microsoft'] });
 		await readOffered(browser(asFetch(api), '/signin').event);
 		expect(api).toHaveBeenCalledTimes(1);
 	});
 
-	it('is nothing when the API does not say, or in mock mode', async () => {
-		expect(await (await readOffered(browser(asFetch(serving({})), '/signin').event)).json()).toEqual({ providers: [] });
+	it('stays what it last was while the API cannot say', async () => {
+		vi.useFakeTimers();
+		try {
+			await readOffered(browser(asFetch(serving({ [DOOR]: () => answer(200, { providers: ['microsoft'], connected: ['microsoft'] }) })), '/signin').event);
+			vi.advanceTimersByTime(61_000);
+			const down = serving({ [DOOR]: () => answer(503, {}) });
+			expect(await (await readOffered(browser(asFetch(down), '/signin').event)).json()).toEqual({ providers: ['microsoft'], connected: ['microsoft'] });
+			expect(down).toHaveBeenCalled();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('is nothing when the API never said, or in mock mode', async () => {
+		expect(await (await readOffered(browser(asFetch(serving({})), '/signin').event)).json()).toEqual({ providers: [], connected: [] });
 		env.MOCK_MODE = 'true';
-		expect(await (await readOffered(browser(asFetch(serving({})), '/signin').event)).json()).toEqual({ providers: [] });
+		expect(await (await readOffered(browser(asFetch(serving({})), '/signin').event)).json()).toEqual({ providers: [], connected: [] });
 	});
 });
 

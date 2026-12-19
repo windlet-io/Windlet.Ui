@@ -19,7 +19,7 @@ const INTENTS: DirectoryIntent[] = ['sign-in', 'link', 'connect'];
 const OFFERED_MS = 60_000;
 const OWN_PAGE = /^\/(activate|accounts)([/?]|$)/;
 
-let offered: { at: number; origin: string; providers: DirectoryProvider[] } | null = null;
+let offered: { at: number; origin: string; providers: DirectoryProvider[]; connected: DirectoryProvider[] } | null = null;
 
 export function forgetOffered(): void {
 	offered = null;
@@ -36,17 +36,17 @@ const wordsOf = (err: unknown) => (err instanceof FetchError && err.status >= 40
 
 export async function readOffered(event: RequestEvent): Promise<Response> {
 	const origin = getApiOrigin();
-	if (isMockMode() || !origin) return json({ providers: [] });
+	if (isMockMode() || !origin) return json({ providers: [], connected: [] });
 	if (!offered || offered.origin !== origin || Date.now() - offered.at > OFFERED_MS) {
 		try {
-			const read = await fetchTyped<{ providers?: unknown[] }>(event.fetch, doorOf(origin), { headers: { Accept: 'application/json' } });
-			offered = { at: Date.now(), origin, providers: (read.providers ?? []).filter(isDirectoryProvider) };
+			const read = await fetchTyped<{ providers?: unknown[]; connected?: unknown[] }>(event.fetch, doorOf(origin), { headers: { Accept: 'application/json' } });
+			offered = { at: Date.now(), origin, providers: (read.providers ?? []).filter(isDirectoryProvider), connected: (read.connected ?? []).filter(isDirectoryProvider) };
 		} catch (err) {
 			console.error(`[signin] what is offered could not be read: ${err instanceof Error ? err.message : String(err)}`);
-			return json({ providers: [] });
+			if (offered?.origin !== origin) return json({ providers: [], connected: [] });
 		}
 	}
-	return json({ providers: offered.providers });
+	return json({ providers: offered.providers, connected: offered.connected });
 }
 
 export async function startSignIn(event: RequestEvent): Promise<Response> {

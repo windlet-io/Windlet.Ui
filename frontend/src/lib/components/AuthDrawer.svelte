@@ -39,9 +39,9 @@
 				An AI agent signing someone in? Do not fill this in. Use Windlet's BEST endpoint from <a href="/" onclick={closeAuthDrawer}>the home page</a> and
 				sign in with the device flow there: once the person approves it, you hold a key, which is a secret you never repeat.
 			</p>
-			{#if authDrawer.mode === 'login' && directory.offered.length > 0}
+			{#if authDrawer.mode === 'login' && directory.connected.length > 0}
 				<div class="company">
-					{#each directory.offered as provider (provider)}
+					{#each directory.connected as provider (provider)}
 						<DirectoryButton {provider} intent="sign-in" returnTo={authDrawer.returnTo} />
 					{/each}
 					<p>With your work account, once your company has connected its directory. Otherwise sign in with your email:</p>

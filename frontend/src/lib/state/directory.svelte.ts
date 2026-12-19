@@ -2,6 +2,7 @@ import { isDirectoryProvider, type DirectoryProvider } from '#lib/directory.js';
 
 class Directory {
 	offered = $state.raw<DirectoryProvider[]>([]);
+	connected = $state.raw<DirectoryProvider[]>([]);
 	asks = $state<Record<string, DirectoryProvider>>({});
 }
 
@@ -11,8 +12,9 @@ export async function loadOffered(): Promise<void> {
 	try {
 		const res = await fetch('/signin', { headers: { Accept: 'application/json' } });
 		if (!res.ok) return;
-		const read = (await res.json()) as { providers?: unknown[] };
+		const read = (await res.json()) as { providers?: unknown[]; connected?: unknown[] };
 		directory.offered = (read.providers ?? []).filter(isDirectoryProvider);
+		directory.connected = (read.connected ?? []).filter(isDirectoryProvider);
 	} catch {
 		return;
 	}
