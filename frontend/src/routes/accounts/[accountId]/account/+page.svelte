@@ -11,6 +11,7 @@
 	import IssuedKey from '#lib/components/IssuedKey.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
 	import Pager from '#lib/components/Pager.svelte';
+	import RadioChoices from '#lib/components/RadioChoices.svelte';
 	import SettingGrid from '#lib/components/SettingGrid.svelte';
 	import SettingTile from '#lib/components/SettingTile.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
@@ -277,14 +278,14 @@
 							{#each res.data.settings as s (s.name)}
 								<SettingTile title={s.label} about={[s.description]}>
 									{#key settingResets}
-										<div class="choices">
-											{#each s.values as v (v)}
-												<label class="choice">
-													<input type="radio" name={s.name} value={v} checked={s.value === v} disabled={settingSending !== null} onchange={() => choose(s, v)} />
-													{valueLabel(s, v)}
-												</label>
-											{/each}
-										</div>
+										<RadioChoices
+											name={s.name}
+											label={s.label}
+											options={s.values.map((v) => ({ value: v, label: valueLabel(s, v) }))}
+											value={s.value}
+											disabled={settingSending !== null}
+											onchoose={(v) => void choose(s, v)}
+										/>
 									{/key}
 									<p class="hint">{settingSending === s.name ? 'Saving…' : settingLine(s, res.data.account_id)}</p>
 								</SettingTile>
@@ -377,21 +378,6 @@
 			justify-content: start;
 			gap: 2px 48px;
 		}
-	}
-
-	.choices {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px 18px;
-	}
-
-	.choice {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		font-size: 0.9rem;
-		color: var(--color-text-hi);
-		cursor: pointer;
 	}
 
 	.confirm-says {

@@ -1,4 +1,4 @@
-import type { DirectoryProvider } from './directory';
+import type { Admits, DirectoryProvider } from './directory';
 
 export type ComputeApi = 'cuda' | 'rocm' | 'one-api' | 'metal' | 'vulkan' | 'cpu';
 
@@ -743,6 +743,7 @@ export interface WorkspacePeople {
 
 export interface WorkspacePeopleRead extends WorkspacePeople {
 	standing: WorkspaceRole | null;
+	admits: Admits | null;
 }
 
 export interface NodeOnboardingScript {

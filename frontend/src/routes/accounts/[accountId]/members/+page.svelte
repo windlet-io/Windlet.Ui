@@ -8,6 +8,7 @@
 	import ContentCard from '#lib/components/ContentCard.svelte';
 	import PageIntro from '#lib/components/PageIntro.svelte';
 	import LoadState from '#lib/components/LoadState.svelte';
+	import { providerName, type Admits } from '#lib/directory.js';
 	import { OwnFetchError, postOwn } from '#lib/fetchOwn.js';
 	import { formatDate } from '#lib/format.js';
 	import { OwnResource } from '#lib/loader.svelte.js';
@@ -36,6 +37,7 @@
 	let actionError = $state('');
 	let pending = $state<Pending | null>(null);
 	let settling = $state(false);
+	let admitResets = $state(0);
 
 	const roleName = (role: string) => (role === 'owner' ? 'Owner' : role === 'admin' ? 'Admin' : 'Member');
 	const intro = $derived(
@@ -69,6 +71,12 @@
 	async function changed(action: string, fields: Record<string, unknown>, key: string) {
 		pending = null;
 		if (await act(action, fields, key)) settling = true;
+	}
+
+	async function admit(admits: Admits) {
+		await act('admits', { admits }, 'admits');
+		await res.refresh();
+		admitResets += 1;
 	}
 
 	async function depart(action: 'leave' | 'close') {
@@ -178,7 +186,13 @@
 			</ul>
 		</ContentCard>
 
-		<ContentCard title="Invite someone" subtitle="They find the invitation on their Workspaces page once they sign in with this address." info>
+		<ContentCard
+			title="Invite someone"
+			subtitle={res.data.directory
+				? `They join by signing in with the ${providerName(res.data.directory.provider)} account that has this address.`
+				: 'They find the invitation on their Workspaces page once they sign in with this address.'}
+			info
+		>
 			<form
 				class="line"
 				onsubmit={(e) => {
@@ -207,7 +221,17 @@
 			{/if}
 		</ContentCard>
 
-		<CompanySignIn workspace={res.data.workspace_id} connected={res.data.directory ?? null} {owner} busy={!!busy || settling} ondisconnect={askDisconnect} />
+		{#key admitResets}
+			<CompanySignIn
+				workspace={res.data.workspace_id}
+				connected={res.data.directory ?? null}
+				admits={res.data.admits}
+				{owner}
+				busy={!!busy || settling}
+				onadmits={(admits) => void admit(admits)}
+				ondisconnect={askDisconnect}
+			/>
+		{/key}
 
 		<ContentCard title={owner ? 'Close the workspace' : 'Leave the workspace'} subtitle={owner ? 'Hand it over first if it should go on without you.' : 'It stops opening to you and your agents.'} info>
 			<button type="button" class="btn-secondary danger" disabled={!!busy} onclick={askEnd}>{owner ? 'Close it…' : 'Leave…'}</button>

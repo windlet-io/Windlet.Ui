@@ -25,7 +25,7 @@ const SPACE = '00000000-0000-4000-8000-000000000002';
 const INVITATION = '00000000-0000-4000-8000-000000000003';
 const API = 'http://localhost:5180';
 const commandsOf = (account: string) => `${API}/api/best/tenants/${account}/commands`;
-const MEMBERS_ACTIONS = ['invite', 'cancel', 'remove', 'handover', 'role', 'disconnect', 'leave', 'close'];
+const MEMBERS_ACTIONS = ['invite', 'cancel', 'remove', 'handover', 'role', 'admits', 'disconnect', 'leave', 'close'];
 
 function postFor(fetchFn: typeof fetch, account: string, body: unknown, isAuthenticated = true): RequestEvent {
 	const url = new URL(`https://windlet.example/accounts/${account}/members`);
@@ -56,6 +56,7 @@ describe('sendWorkspaceAction', () => {
 		['remove', { memberId: 'person-2' }, 'RemoveMember', 'remove-member/1.0', { MemberId: 'person-2' }],
 		['handover', { memberId: 'person-2' }, 'HandOverWorkspace', 'hand-over-workspace/1.0', { NewOwnerId: 'person-2' }],
 		['role', { memberId: 'person-2', roleId: 'admin' }, 'SetMemberRole', 'set-member-role/1.0', { MemberId: 'person-2', RoleId: 'admin' }],
+		['admits', { admits: 'invited' }, 'SetSetting', 'set-setting/1.0', { Name: 'directory.admits', Value: 'invited' }],
 		['disconnect', {}, 'DisconnectDirectory', 'disconnect-directory/1.0', {}],
 		['leave', {}, 'LeaveWorkspace', 'leave-workspace/1.0', {}]
 	])('sends %s to the workspace the page is on', async (action, fields, type, dataschema, data) => {
@@ -116,6 +117,31 @@ describe('sendWorkspaceAction', () => {
 		const res = await sendWorkspaceAction(postFor(asFetch(fetchFn), ME, { action: 'create', name: 'Acme' }), ['create']);
 		expect(res.status).toBe(400);
 		expect(fetchFn).not.toHaveBeenCalled();
+	});
+});
+
+describe('who the company sign-in lets in', () => {
+	const query = (name: string) => `${API}/api/best/tenants/${SPACE}/queries/${name}`;
+	const people = (settings: () => Response) =>
+		servingApi(API, SPACE, {
+			[query('list-workspace-members')]: () => answer(200, { workspace_id: SPACE, name: 'Acme', members: [], invitations: [] }),
+			[query('get-account')]: () => answer(200, { role: 'owner' }),
+			[query('get-settings')]: settings
+		});
+
+	it('is read beside the people, and left out when it cannot be read', async () => {
+		env.WINDLET_API_URL = API;
+		const read = async (settings: () => Response) => (await (await readPeople(postFor(asFetch(people(settings)), SPACE, {}))).json()) as { admits: unknown; standing: unknown };
+		expect(await read(() => answer(200, { settings: [{ name: 'directory.admits', value: 'invited' }] }))).toMatchObject({ admits: 'invited', standing: 'owner' });
+		expect(await read(() => answer(200, { settings: [] }))).toMatchObject({ admits: null, standing: 'owner' });
+		expect(await read(() => answer(503, {}))).toMatchObject({ admits: null, standing: 'owner' });
+	});
+
+	it('is one of the two, or nothing is sent', async () => {
+		env.WINDLET_API_URL = API;
+		const fetchFn = servingApi(API, SPACE);
+		expect((await sendWorkspaceAction(postFor(asFetch(fetchFn), SPACE, { action: 'admits', admits: 'nobody' }), MEMBERS_ACTIONS)).status).toBe(400);
+		expect(sent(fetchFn, SPACE)).toEqual([]);
 	});
 });
 

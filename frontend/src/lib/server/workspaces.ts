@@ -1,6 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import type { WorkspaceList, WorkspacePeople, WorkspacePeopleRead, WorkspaceRole } from '#lib/apiTypes.js';
+import type { AccountSettings, WorkspaceList, WorkspacePeople, WorkspacePeopleRead, WorkspaceRole } from '#lib/apiTypes.js';
 import { createCloudEvent } from '#lib/cloudEvent.js';
+import { DIRECTORY_ADMITS, isAdmits } from '#lib/directory.js';
 import { FetchError } from './fetchTyped';
 import { ACCOUNT_BOUND, apiErrorText, proxyQueries, refuseAccount, routeAccount } from './proxy';
 import { sendCloudEventCommand } from './sendCloudEventCommand';
@@ -32,6 +33,7 @@ const COMMANDS: Record<string, { type: string; schema: string; fields: (body: Bo
 			return b.roleId === 'admin' || b.roleId === 'member' ? { MemberId: b.memberId, RoleId: b.roleId } : 'The role is admin or member.';
 		}
 	},
+	admits: { type: 'SetSetting', schema: 'set-setting', fields: (b) => (isAdmits(b.admits) ? { Name: DIRECTORY_ADMITS, Value: b.admits } : 'Choose who the company sign-in lets in.') },
 	disconnect: { type: 'DisconnectDirectory', schema: 'disconnect-directory', fields: () => ({}) },
 	leave: { type: 'LeaveWorkspace', schema: 'leave-workspace', fields: () => ({}) },
 	close: { type: 'CloseWorkspace', schema: 'close-workspace', fields: () => ({ Reason: 'Closed by its owner on its pages' }) }
@@ -51,8 +53,13 @@ export function readWorkspaces(event: RequestEvent): Promise<Response> {
 export function readPeople(event: RequestEvent): Promise<Response> {
 	return proxyQueries<WorkspacePeopleRead>(event, {
 		read: async (run) => {
-			const [people, account] = await Promise.all([run<WorkspacePeople>('list-workspace-members'), run<{ role?: WorkspaceRole }>('get-account')]);
-			return { ...people, standing: account.role ?? null };
+			const [people, account, settings] = await Promise.all([
+				run<WorkspacePeople>('list-workspace-members'),
+				run<{ role?: WorkspaceRole }>('get-account'),
+				run<AccountSettings>('get-settings').catch(() => null)
+			]);
+			const admits = settings?.settings.find((s) => s.name === DIRECTORY_ADMITS)?.value;
+			return { ...people, standing: account.role ?? null, admits: isAdmits(admits) ? admits : null };
 		},
 		mock: () => null,
 		anonymous: ACCOUNT_BOUND
